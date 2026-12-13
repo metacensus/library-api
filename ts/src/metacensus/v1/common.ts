@@ -129,3 +129,40 @@ export interface User {
   email: string;
   country: string;
 }
+
+/** Holds the forms, so their values sit in a message of their own. */
+export interface Form {
+}
+
+export enum Form_Kind {
+  Unspecified = "Unspecified",
+  /**
+   * Unsigned - Nobody attests it: the server fills and corrects it freely, and
+   * removing it is free and unrecorded.
+   */
+  Unsigned = "Unsigned",
+  /**
+   * Signed - Its author signs it and the institution countersigns, with no ledger
+   * behind it; it is never removed.
+   */
+  Signed = "Signed",
+  /**
+   * Anchored - Signed, and its digest is what a ledger protects: the user signature's
+   * challenge, which a read checks the content against. Its content alone
+   * can be removed; the digest and both signatures stay, and a read says
+   * so through `removal`.
+   */
+  Anchored = "Anchored",
+}
+
+/**
+ * The removal of an anchored record's content: who removed it, and when. The
+ * record keeps its id, interpretation and both signatures, which still verify
+ * over the digest the content was signed under.
+ */
+export interface Removal {
+  /** The user whose request removed it. */
+  userId: string;
+  /** Server's observation. */
+  recorded?: string | undefined;
+}

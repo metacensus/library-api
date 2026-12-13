@@ -4,6 +4,7 @@ syntax = "proto3";
 package metacensus.v1;
 
 import "google/api/annotations.proto";
+import "google/protobuf/descriptor.proto";
 import "google/protobuf/timestamp.proto";
 
 option go_package = "github.com/metacensus/library-api/go/metacensus/v1;metacensusv1";
@@ -112,4 +113,43 @@ message User {
   string name = 1;
   string email = 2;
   string country = 3;
+}
+
+extend google.protobuf.MessageOptions {
+  // A record's form: what attests it, and what removing it means. Declared on
+  // each record message, the one place its form is written; go/store's FormOf
+  // reads it for a backend, and the route manifest carries it per route.
+  Form.Kind form = 50000;
+}
+
+// Holds the forms, so their values sit in a message of their own.
+message Form {
+  enum Kind {
+    Unspecified = 0;
+
+    // Nobody attests it: the server fills and corrects it freely, and
+    // removing it is free and unrecorded.
+    Unsigned = 1;
+
+    // Its author signs it and the institution countersigns, with no ledger
+    // behind it; it is never removed.
+    Signed = 2;
+
+    // Signed, and its digest is what a ledger protects: the user signature's
+    // challenge, which a read checks the content against. Its content alone
+    // can be removed; the digest and both signatures stay, and a read says
+    // so through `removal`.
+    Anchored = 3;
+  }
+}
+
+// The removal of an anchored record's content: who removed it, and when. The
+// record keeps its id, interpretation and both signatures, which still verify
+// over the digest the content was signed under.
+message Removal {
+  // The user whose request removed it.
+  string user_id = 1;
+
+  // Server's observation.
+  google.protobuf.Timestamp recorded = 2;
 }

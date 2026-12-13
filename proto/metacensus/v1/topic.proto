@@ -36,6 +36,8 @@ service TopicRoutes {
 
 // A systematic review in progress, as a signed record.
 message TopicSigned {
+  option (form) = Anchored;
+
   // Minted by the server, outside every signature.
   string id = 1;
 
@@ -56,6 +58,9 @@ message TopicSigned {
   // Held for the next signature layer — see the reserve-the-next-field rule in
   // go/contract/signing_test.go.
   reserved 7;
+
+  // Set once the content is removed, which leaves `content` unset.
+  Removal removal = 8;
 }
 
 // What a topic's author signs; carries no id — the server mints the

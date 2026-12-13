@@ -28,7 +28,11 @@ import (
 //     trusted by every later read; reads resolve state, they do not re-verify.
 //     So a read returns the record exactly as it was written — every field,
 //     every timestamp to the nanosecond — or a signature over it (whose time
-//     is inside the digest) would no longer verify.
+//     is inside the digest) would no longer verify. The one check a read makes
+//     is an anchored record's (FormOf): its content against the Digest stored
+//     when it was written, as a ledger would hold it, failing rather than
+//     return content that no longer yields it. A record whose content a
+//     Remover removed reads back as RemoveContent says.
 //
 // A write's callerID is the session's authenticated user, resolved above this
 // seam and never a body field; it must equal the owner the author signature's

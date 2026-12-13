@@ -12,6 +12,7 @@ import (
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	descriptorpb "google.golang.org/protobuf/types/descriptorpb"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
@@ -24,6 +25,66 @@ const (
 	// Verify that runtime/protoimpl is sufficiently up-to-date.
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
+
+type Form_Kind int32
+
+const (
+	Form_Unspecified Form_Kind = 0
+	// Nobody attests it: the server fills and corrects it freely, and
+	// removing it is free and unrecorded.
+	Form_Unsigned Form_Kind = 1
+	// Its author signs it and the institution countersigns, with no ledger
+	// behind it; it is never removed.
+	Form_Signed Form_Kind = 2
+	// Signed, and its digest is what a ledger protects: the user signature's
+	// challenge, which a read checks the content against. Its content alone
+	// can be removed; the digest and both signatures stay, and a read says
+	// so through `removal`.
+	Form_Anchored Form_Kind = 3
+)
+
+// Enum value maps for Form_Kind.
+var (
+	Form_Kind_name = map[int32]string{
+		0: "Unspecified",
+		1: "Unsigned",
+		2: "Signed",
+		3: "Anchored",
+	}
+	Form_Kind_value = map[string]int32{
+		"Unspecified": 0,
+		"Unsigned":    1,
+		"Signed":      2,
+		"Anchored":    3,
+	}
+)
+
+func (x Form_Kind) Enum() *Form_Kind {
+	p := new(Form_Kind)
+	*p = x
+	return p
+}
+
+func (x Form_Kind) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (Form_Kind) Descriptor() protoreflect.EnumDescriptor {
+	return file_metacensus_v1_common_proto_enumTypes[0].Descriptor()
+}
+
+func (Form_Kind) Type() protoreflect.EnumType {
+	return &file_metacensus_v1_common_proto_enumTypes[0]
+}
+
+func (x Form_Kind) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use Form_Kind.Descriptor instead.
+func (Form_Kind) EnumDescriptor() ([]byte, []int) {
+	return file_metacensus_v1_common_proto_rawDescGZIP(), []int{6, 0}
+}
 
 // Pagination envelope for list responses; no route paginates yet.
 type ListMetadata struct {
@@ -379,6 +440,100 @@ func (x *User) GetCountry() string {
 	return ""
 }
 
+// Holds the forms, so their values sit in a message of their own.
+type Form struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Form) Reset() {
+	*x = Form{}
+	mi := &file_metacensus_v1_common_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Form) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Form) ProtoMessage() {}
+
+func (x *Form) ProtoReflect() protoreflect.Message {
+	mi := &file_metacensus_v1_common_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Form.ProtoReflect.Descriptor instead.
+func (*Form) Descriptor() ([]byte, []int) {
+	return file_metacensus_v1_common_proto_rawDescGZIP(), []int{6}
+}
+
+// The removal of an anchored record's content: who removed it, and when. The
+// record keeps its id, interpretation and both signatures, which still verify
+// over the digest the content was signed under.
+type Removal struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The user whose request removed it.
+	UserId string `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	// Server's observation.
+	Recorded      *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=recorded,proto3" json:"recorded,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Removal) Reset() {
+	*x = Removal{}
+	mi := &file_metacensus_v1_common_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Removal) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Removal) ProtoMessage() {}
+
+func (x *Removal) ProtoReflect() protoreflect.Message {
+	mi := &file_metacensus_v1_common_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Removal.ProtoReflect.Descriptor instead.
+func (*Removal) Descriptor() ([]byte, []int) {
+	return file_metacensus_v1_common_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *Removal) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *Removal) GetRecorded() *timestamppb.Timestamp {
+	if x != nil {
+		return x.Recorded
+	}
+	return nil
+}
+
 // What navigator.credentials.get() returns for a passkey, and what a headless
 // signer emits in the identical shape. WebAuthn does not sign arbitrary bytes:
 // it signs authenticator_data ‖ SHA-256(client_data_json), with the content
@@ -406,7 +561,7 @@ type Signature_Assertion struct {
 
 func (x *Signature_Assertion) Reset() {
 	*x = Signature_Assertion{}
-	mi := &file_metacensus_v1_common_proto_msgTypes[6]
+	mi := &file_metacensus_v1_common_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -418,7 +573,7 @@ func (x *Signature_Assertion) String() string {
 func (*Signature_Assertion) ProtoMessage() {}
 
 func (x *Signature_Assertion) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_common_proto_msgTypes[6]
+	mi := &file_metacensus_v1_common_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -455,11 +610,32 @@ func (x *Signature_Assertion) GetSignature() string {
 	return ""
 }
 
+var file_metacensus_v1_common_proto_extTypes = []protoimpl.ExtensionInfo{
+	{
+		ExtendedType:  (*descriptorpb.MessageOptions)(nil),
+		ExtensionType: (*Form_Kind)(nil),
+		Field:         50000,
+		Name:          "metacensus.v1.form",
+		Tag:           "varint,50000,opt,name=form,enum=metacensus.v1.Form_Kind",
+		Filename:      "metacensus/v1/common.proto",
+	},
+}
+
+// Extension fields to descriptorpb.MessageOptions.
+var (
+	// A record's form: what attests it, and what removing it means. Declared on
+	// each record message, the one place its form is written; go/store's FormOf
+	// reads it for a backend, and the route manifest carries it per route.
+	//
+	// optional metacensus.v1.Form.Kind form = 50000;
+	E_Form = &file_metacensus_v1_common_proto_extTypes[0]
+)
+
 var File_metacensus_v1_common_proto protoreflect.FileDescriptor
 
 const file_metacensus_v1_common_proto_rawDesc = "" +
 	"\n" +
-	"\x1ametacensus/v1/common.proto\x12\rmetacensus.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"N\n" +
+	"\x1ametacensus/v1/common.proto\x12\rmetacensus.v1\x1a\x1cgoogle/api/annotations.proto\x1a google/protobuf/descriptor.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"N\n" +
 	"\fListMetadata\x12\x12\n" +
 	"\x04page\x18\x01 \x01(\x05R\x04page\x12\x14\n" +
 	"\x05limit\x18\x02 \x01(\x05R\x05limit\x12\x14\n" +
@@ -481,9 +657,20 @@ const file_metacensus_v1_common_proto_rawDesc = "" +
 	"\x04User\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
 	"\x05email\x18\x02 \x01(\tR\x05email\x12\x18\n" +
-	"\acountry\x18\x03 \x01(\tR\acountry2z\n" +
+	"\acountry\x18\x03 \x01(\tR\acountry\"G\n" +
+	"\x04Form\"?\n" +
+	"\x04Kind\x12\x0f\n" +
+	"\vUnspecified\x10\x00\x12\f\n" +
+	"\bUnsigned\x10\x01\x12\n" +
+	"\n" +
+	"\x06Signed\x10\x02\x12\f\n" +
+	"\bAnchored\x10\x03\"Z\n" +
+	"\aRemoval\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x126\n" +
+	"\brecorded\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\brecorded2z\n" +
 	"\fHealthRoutes\x12j\n" +
-	"\vHealthcheck\x12!.metacensus.v1.HealthcheckRequest\x1a\".metacensus.v1.HealthcheckResponse\"\x14\x82\xd3\xe4\x93\x02\x0e\x12\f/healthcheckBAZ?github.com/metacensus/library-api/go/metacensus/v1;metacensusv1b\x06proto3"
+	"\vHealthcheck\x12!.metacensus.v1.HealthcheckRequest\x1a\".metacensus.v1.HealthcheckResponse\"\x14\x82\xd3\xe4\x93\x02\x0e\x12\f/healthcheck:O\n" +
+	"\x04form\x12\x1f.google.protobuf.MessageOptions\x18І\x03 \x01(\x0e2\x18.metacensus.v1.Form.KindR\x04formBAZ?github.com/metacensus/library-api/go/metacensus/v1;metacensusv1b\x06proto3"
 
 var (
 	file_metacensus_v1_common_proto_rawDescOnce sync.Once
@@ -497,27 +684,35 @@ func file_metacensus_v1_common_proto_rawDescGZIP() []byte {
 	return file_metacensus_v1_common_proto_rawDescData
 }
 
-var file_metacensus_v1_common_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_metacensus_v1_common_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_metacensus_v1_common_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
 var file_metacensus_v1_common_proto_goTypes = []any{
-	(*ListMetadata)(nil),          // 0: metacensus.v1.ListMetadata
-	(*HealthcheckRequest)(nil),    // 1: metacensus.v1.HealthcheckRequest
-	(*HealthcheckResponse)(nil),   // 2: metacensus.v1.HealthcheckResponse
-	(*Interpretation)(nil),        // 3: metacensus.v1.Interpretation
-	(*Signature)(nil),             // 4: metacensus.v1.Signature
-	(*User)(nil),                  // 5: metacensus.v1.User
-	(*Signature_Assertion)(nil),   // 6: metacensus.v1.Signature.Assertion
-	(*timestamppb.Timestamp)(nil), // 7: google.protobuf.Timestamp
+	(Form_Kind)(0),                      // 0: metacensus.v1.Form.Kind
+	(*ListMetadata)(nil),                // 1: metacensus.v1.ListMetadata
+	(*HealthcheckRequest)(nil),          // 2: metacensus.v1.HealthcheckRequest
+	(*HealthcheckResponse)(nil),         // 3: metacensus.v1.HealthcheckResponse
+	(*Interpretation)(nil),              // 4: metacensus.v1.Interpretation
+	(*Signature)(nil),                   // 5: metacensus.v1.Signature
+	(*User)(nil),                        // 6: metacensus.v1.User
+	(*Form)(nil),                        // 7: metacensus.v1.Form
+	(*Removal)(nil),                     // 8: metacensus.v1.Removal
+	(*Signature_Assertion)(nil),         // 9: metacensus.v1.Signature.Assertion
+	(*timestamppb.Timestamp)(nil),       // 10: google.protobuf.Timestamp
+	(*descriptorpb.MessageOptions)(nil), // 11: google.protobuf.MessageOptions
 }
 var file_metacensus_v1_common_proto_depIdxs = []int32{
-	7, // 0: metacensus.v1.Signature.time:type_name -> google.protobuf.Timestamp
-	6, // 1: metacensus.v1.Signature.assertion:type_name -> metacensus.v1.Signature.Assertion
-	1, // 2: metacensus.v1.HealthRoutes.Healthcheck:input_type -> metacensus.v1.HealthcheckRequest
-	2, // 3: metacensus.v1.HealthRoutes.Healthcheck:output_type -> metacensus.v1.HealthcheckResponse
-	3, // [3:4] is the sub-list for method output_type
-	2, // [2:3] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	10, // 0: metacensus.v1.Signature.time:type_name -> google.protobuf.Timestamp
+	9,  // 1: metacensus.v1.Signature.assertion:type_name -> metacensus.v1.Signature.Assertion
+	10, // 2: metacensus.v1.Removal.recorded:type_name -> google.protobuf.Timestamp
+	11, // 3: metacensus.v1.form:extendee -> google.protobuf.MessageOptions
+	0,  // 4: metacensus.v1.form:type_name -> metacensus.v1.Form.Kind
+	2,  // 5: metacensus.v1.HealthRoutes.Healthcheck:input_type -> metacensus.v1.HealthcheckRequest
+	3,  // 6: metacensus.v1.HealthRoutes.Healthcheck:output_type -> metacensus.v1.HealthcheckResponse
+	6,  // [6:7] is the sub-list for method output_type
+	5,  // [5:6] is the sub-list for method input_type
+	4,  // [4:5] is the sub-list for extension type_name
+	3,  // [3:4] is the sub-list for extension extendee
+	0,  // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_metacensus_v1_common_proto_init() }
@@ -530,14 +725,16 @@ func file_metacensus_v1_common_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_metacensus_v1_common_proto_rawDesc), len(file_metacensus_v1_common_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   7,
-			NumExtensions: 0,
+			NumEnums:      1,
+			NumMessages:   9,
+			NumExtensions: 1,
 			NumServices:   1,
 		},
 		GoTypes:           file_metacensus_v1_common_proto_goTypes,
 		DependencyIndexes: file_metacensus_v1_common_proto_depIdxs,
+		EnumInfos:         file_metacensus_v1_common_proto_enumTypes,
 		MessageInfos:      file_metacensus_v1_common_proto_msgTypes,
+		ExtensionInfos:    file_metacensus_v1_common_proto_extTypes,
 	}.Build()
 	File_metacensus_v1_common_proto = out.File
 	file_metacensus_v1_common_proto_goTypes = nil

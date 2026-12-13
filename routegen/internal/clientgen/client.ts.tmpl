@@ -75,10 +75,10 @@ async function request<T>(
 }
 
 {{end}}
-{{define "recordType"}}export type {{.Name}} = Pick<{{.Envelope}}, {{if .HasId}}"id" | {{end}}"recorded"> & {{.Content}};
+{{define "recordType"}}export type {{.Name}} = Pick<{{.Envelope}}, {{if .HasId}}"id" | {{end}}"recorded"{{if .HasRemoval}} | "removal"{{end}}> & {{.Content}};
 {{end}}
 {{define "flatten"}}function {{.Flatten}}(r: {{.Envelope}}): {{.Name}} {
-  return { {{if .HasId}}id: r.id, {{end}}recorded: r.recorded, ...(r.content as {{.Content}}) };
+  return { {{if .HasId}}id: r.id, {{end}}recorded: r.recorded, {{if .HasRemoval}}...(r.removal && { removal: r.removal }), {{end}}...(r.content as {{.Content}}) };
 }
 
 {{end}}

@@ -5,7 +5,7 @@
 // source: metacensus/v1/paper.proto
 
 /* eslint-disable */
-import type { Interpretation, Signature } from "./common.js";
+import type { Interpretation, Removal, Signature } from "./common.js";
 
 export const protobufPackage = "metacensus.v1";
 
@@ -32,7 +32,11 @@ export interface PaperSigned {
     | Signature
     | undefined;
   /** The institution vouches for `user_signature`; see UserSigned. */
-  institutionalSignature?: Signature | undefined;
+  institutionalSignature?:
+    | Signature
+    | undefined;
+  /** Set once the content is removed, which leaves `content` unset. */
+  removal?: Removal | undefined;
 }
 
 /**

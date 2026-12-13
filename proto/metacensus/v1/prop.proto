@@ -41,6 +41,8 @@ service PropRoutes {
 // `created` were removed: the author is `user_signature.key_id`'s resolved
 // owner, and the claimed time is `user_signature.time`.
 message PropSigned {
+  option (form) = Anchored;
+
   // Minted by the server, outside every signature.
   string id = 1;
 
@@ -62,6 +64,9 @@ message PropSigned {
   // Held for the next signature layer — see the reserve-the-next-field rule in
   // go/contract/signing_test.go.
   reserved 7;
+
+  // Set once the content is removed, which leaves `content` unset.
+  Removal removal = 8;
 }
 
 // What a prop's author signs; carries `topic_id` but not the prop's own
@@ -90,6 +95,8 @@ message Prop {
 // One member's position on one prop, keyed by `(propId, userId)`; a second
 // vote from the same user replaces the first rather than adding to it.
 message VoteSigned {
+  option (form) = Anchored;
+
   // 1 is the id the other envelopes mint; a vote is keyed by (prop, user) and
   // mints none, so every *Signed record numbers its fields alike.
   reserved 1;
@@ -112,6 +119,9 @@ message VoteSigned {
   // Held for the next signature layer — see the reserve-the-next-field rule in
   // go/contract/signing_test.go.
   reserved 7;
+
+  // Set once the content is removed, which leaves `content` unset.
+  Removal removal = 8;
 }
 
 // What a voter signs. `user_id` duplicates the author `user_signature.key_id`

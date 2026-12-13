@@ -20,6 +20,7 @@ type storeCase struct {
 	name    string
 	promise string // the clause of store.go/errors.go/doc.go this enforces, verbatim
 	hard    bool   // runs only against a Hard store
+	remover bool   // runs only against a store.Remover
 
 	given []step             // state built through the interface; each must succeed
 	call  func(*scene) error // the one call under test
@@ -54,6 +55,10 @@ type scene struct {
 	publication, storedPublication, otherPublication *v1.Publication
 	paper, storedPaper, secondPaper                  *v1.PaperSigned
 
+	// The record the call under test removes the content of, and the removal.
+	target  proto.Message
+	removal *v1.Removal
+
 	got            proto.Message
 	gotList        []proto.Message
 	gotID, gotHash string
@@ -64,6 +69,9 @@ func (c *storeCase) run(t *testing.T, h Harness, emails *emails) {
 		t.Skipf("runs only against a Hard store; this one declares %v", h.Signatures)
 	}
 	sc := &scene{t: t, ctx: t.Context(), s: h.Open(t), emails: emails, c: c}
+	if _, ok := sc.s.(store.Remover); c.remover && !ok {
+		t.Skip("runs only against a store.Remover; this one is not")
+	}
 	for _, given := range c.given {
 		given(sc)
 	}

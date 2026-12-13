@@ -39,8 +39,10 @@ type TopicSigned struct {
 	UserSignature *Signature `protobuf:"bytes,5,opt,name=user_signature,json=userSignature,proto3" json:"user_signature,omitempty"`
 	// The institution vouches for `user_signature`; see UserSigned.
 	InstitutionalSignature *Signature `protobuf:"bytes,6,opt,name=institutional_signature,json=institutionalSignature,proto3" json:"institutional_signature,omitempty"`
-	unknownFields          protoimpl.UnknownFields
-	sizeCache              protoimpl.SizeCache
+	// Set once the content is removed, which leaves `content` unset.
+	Removal       *Removal `protobuf:"bytes,8,opt,name=removal,proto3" json:"removal,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *TopicSigned) Reset() {
@@ -111,6 +113,13 @@ func (x *TopicSigned) GetUserSignature() *Signature {
 func (x *TopicSigned) GetInstitutionalSignature() *Signature {
 	if x != nil {
 		return x.InstitutionalSignature
+	}
+	return nil
+}
+
+func (x *TopicSigned) GetRemoval() *Removal {
+	if x != nil {
+		return x.Removal
 	}
 	return nil
 }
@@ -551,14 +560,15 @@ var File_metacensus_v1_topic_proto protoreflect.FileDescriptor
 
 const file_metacensus_v1_topic_proto_rawDesc = "" +
 	"\n" +
-	"\x19metacensus/v1/topic.proto\x12\rmetacensus.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1ametacensus/v1/common.proto\"\xe6\x02\n" +
+	"\x19metacensus/v1/topic.proto\x12\rmetacensus.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1ametacensus/v1/common.proto\"\x9e\x03\n" +
 	"\vTopicSigned\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x126\n" +
 	"\brecorded\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\brecorded\x12.\n" +
 	"\acontent\x18\x03 \x01(\v2\x14.metacensus.v1.TopicR\acontent\x12E\n" +
 	"\x0einterpretation\x18\x04 \x01(\v2\x1d.metacensus.v1.InterpretationR\x0einterpretation\x12?\n" +
 	"\x0euser_signature\x18\x05 \x01(\v2\x18.metacensus.v1.SignatureR\ruserSignature\x12Q\n" +
-	"\x17institutional_signature\x18\x06 \x01(\v2\x18.metacensus.v1.SignatureR\x16institutionalSignatureJ\x04\b\a\x10\b\"=\n" +
+	"\x17institutional_signature\x18\x06 \x01(\v2\x18.metacensus.v1.SignatureR\x16institutionalSignature\x120\n" +
+	"\aremoval\x18\b \x01(\v2\x16.metacensus.v1.RemovalR\aremoval:\x04\x80\xb5\x18\x03J\x04\b\a\x10\b\"=\n" +
 	"\x05Topic\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12 \n" +
 	"\vdescription\x18\x02 \x01(\tR\vdescription\"\x12\n" +
@@ -617,6 +627,7 @@ var file_metacensus_v1_topic_proto_goTypes = []any{
 	(*timestamppb.Timestamp)(nil), // 10: google.protobuf.Timestamp
 	(*Interpretation)(nil),        // 11: metacensus.v1.Interpretation
 	(*Signature)(nil),             // 12: metacensus.v1.Signature
+	(*Removal)(nil),               // 13: metacensus.v1.Removal
 }
 var file_metacensus_v1_topic_proto_depIdxs = []int32{
 	10, // 0: metacensus.v1.TopicSigned.recorded:type_name -> google.protobuf.Timestamp
@@ -624,27 +635,28 @@ var file_metacensus_v1_topic_proto_depIdxs = []int32{
 	11, // 2: metacensus.v1.TopicSigned.interpretation:type_name -> metacensus.v1.Interpretation
 	12, // 3: metacensus.v1.TopicSigned.user_signature:type_name -> metacensus.v1.Signature
 	12, // 4: metacensus.v1.TopicSigned.institutional_signature:type_name -> metacensus.v1.Signature
-	0,  // 5: metacensus.v1.TopicList.items:type_name -> metacensus.v1.TopicSigned
-	1,  // 6: metacensus.v1.TopicCreateRequest.content:type_name -> metacensus.v1.Topic
-	11, // 7: metacensus.v1.TopicCreateRequest.interpretation:type_name -> metacensus.v1.Interpretation
-	12, // 8: metacensus.v1.TopicCreateRequest.user_signature:type_name -> metacensus.v1.Signature
-	10, // 9: metacensus.v1.Member.joined:type_name -> google.protobuf.Timestamp
-	6,  // 10: metacensus.v1.MemberList.items:type_name -> metacensus.v1.Member
-	2,  // 11: metacensus.v1.TopicRoutes.ListTopics:input_type -> metacensus.v1.TopicListRequest
-	4,  // 12: metacensus.v1.TopicRoutes.GetTopic:input_type -> metacensus.v1.TopicGetRequest
-	5,  // 13: metacensus.v1.TopicRoutes.CreateTopic:input_type -> metacensus.v1.TopicCreateRequest
-	7,  // 14: metacensus.v1.TopicRoutes.ListMembers:input_type -> metacensus.v1.MemberListRequest
-	9,  // 15: metacensus.v1.TopicRoutes.GetMember:input_type -> metacensus.v1.MemberGetRequest
-	3,  // 16: metacensus.v1.TopicRoutes.ListTopics:output_type -> metacensus.v1.TopicList
-	0,  // 17: metacensus.v1.TopicRoutes.GetTopic:output_type -> metacensus.v1.TopicSigned
-	0,  // 18: metacensus.v1.TopicRoutes.CreateTopic:output_type -> metacensus.v1.TopicSigned
-	8,  // 19: metacensus.v1.TopicRoutes.ListMembers:output_type -> metacensus.v1.MemberList
-	6,  // 20: metacensus.v1.TopicRoutes.GetMember:output_type -> metacensus.v1.Member
-	16, // [16:21] is the sub-list for method output_type
-	11, // [11:16] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	13, // 5: metacensus.v1.TopicSigned.removal:type_name -> metacensus.v1.Removal
+	0,  // 6: metacensus.v1.TopicList.items:type_name -> metacensus.v1.TopicSigned
+	1,  // 7: metacensus.v1.TopicCreateRequest.content:type_name -> metacensus.v1.Topic
+	11, // 8: metacensus.v1.TopicCreateRequest.interpretation:type_name -> metacensus.v1.Interpretation
+	12, // 9: metacensus.v1.TopicCreateRequest.user_signature:type_name -> metacensus.v1.Signature
+	10, // 10: metacensus.v1.Member.joined:type_name -> google.protobuf.Timestamp
+	6,  // 11: metacensus.v1.MemberList.items:type_name -> metacensus.v1.Member
+	2,  // 12: metacensus.v1.TopicRoutes.ListTopics:input_type -> metacensus.v1.TopicListRequest
+	4,  // 13: metacensus.v1.TopicRoutes.GetTopic:input_type -> metacensus.v1.TopicGetRequest
+	5,  // 14: metacensus.v1.TopicRoutes.CreateTopic:input_type -> metacensus.v1.TopicCreateRequest
+	7,  // 15: metacensus.v1.TopicRoutes.ListMembers:input_type -> metacensus.v1.MemberListRequest
+	9,  // 16: metacensus.v1.TopicRoutes.GetMember:input_type -> metacensus.v1.MemberGetRequest
+	3,  // 17: metacensus.v1.TopicRoutes.ListTopics:output_type -> metacensus.v1.TopicList
+	0,  // 18: metacensus.v1.TopicRoutes.GetTopic:output_type -> metacensus.v1.TopicSigned
+	0,  // 19: metacensus.v1.TopicRoutes.CreateTopic:output_type -> metacensus.v1.TopicSigned
+	8,  // 20: metacensus.v1.TopicRoutes.ListMembers:output_type -> metacensus.v1.MemberList
+	6,  // 21: metacensus.v1.TopicRoutes.GetMember:output_type -> metacensus.v1.Member
+	17, // [17:22] is the sub-list for method output_type
+	12, // [12:17] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_metacensus_v1_topic_proto_init() }

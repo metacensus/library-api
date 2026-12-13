@@ -15,6 +15,8 @@ export const apiPrefix = "/metacensus/api/v1";
 // `params`, `query` and `body` between them account for every field of
 // `request`. `signed` means the request carries content and a userSignature over
 // it, so the caller needs a signing key; see the repository README, "Routes".
+// `form` is the form of the record the route answers with, as its message's
+// `form` option declares it, and empty for none.
 export interface Route {
   readonly prefix: string;
   readonly service: string;
@@ -25,33 +27,34 @@ export interface Route {
   readonly query: readonly string[];
   readonly body: string;
   readonly signed: boolean;
+  readonly form: string;
   readonly request: string;
   readonly response: string;
 }
 
 export const routes: readonly Route[] = [
-  { prefix: apiPrefix, service: "AuthRoutes", rpc: "Login", method: "POST", path: "/login", params: [], query: [], body: "*", signed: false, request: "LoginRequest", response: "Session" },
-  { prefix: apiPrefix, service: "AuthRoutes", rpc: "SignUp", method: "POST", path: "/signup", params: [], query: [], body: "*", signed: true, request: "SignUpRequest", response: "Session" },
-  { prefix: apiPrefix, service: "AuthRoutes", rpc: "Refresh", method: "POST", path: "/refresh", params: [], query: [], body: "*", signed: false, request: "RefreshRequest", response: "Session" },
-  { prefix: apiPrefix, service: "AuthRoutes", rpc: "Logout", method: "POST", path: "/logout", params: [], query: [], body: "*", signed: false, request: "LogoutRequest", response: "LogoutResponse" },
-  { prefix: apiPrefix, service: "HealthRoutes", rpc: "Healthcheck", method: "GET", path: "/healthcheck", params: [], query: [], body: "", signed: false, request: "HealthcheckRequest", response: "HealthcheckResponse" },
-  { prefix: apiPrefix, service: "PaperRoutes", rpc: "ListPapers", method: "GET", path: "/topic/{topicId}/paper", params: ["topicId"], query: [], body: "", signed: false, request: "PaperListRequest", response: "PaperList" },
-  { prefix: apiPrefix, service: "PaperRoutes", rpc: "GetPaper", method: "GET", path: "/topic/{topicId}/paper/{paperId}", params: ["topicId", "paperId"], query: [], body: "", signed: false, request: "PaperGetRequest", response: "PaperSigned" },
-  { prefix: apiPrefix, service: "PaperRoutes", rpc: "CreatePaper", method: "POST", path: "/topic/{topicId}/paper", params: ["topicId"], query: [], body: "*", signed: true, request: "PaperCreateRequest", response: "PaperSigned" },
-  { prefix: apiPrefix, service: "PropRoutes", rpc: "ListProps", method: "GET", path: "/topic/{topicId}/prop", params: ["topicId"], query: [], body: "", signed: false, request: "PropListRequest", response: "PropList" },
-  { prefix: apiPrefix, service: "PropRoutes", rpc: "GetProp", method: "GET", path: "/topic/{topicId}/prop/{propId}", params: ["topicId", "propId"], query: [], body: "", signed: false, request: "PropGetRequest", response: "PropSigned" },
-  { prefix: apiPrefix, service: "PropRoutes", rpc: "CreateProp", method: "POST", path: "/topic/{topicId}/prop", params: ["topicId"], query: [], body: "*", signed: true, request: "PropCreateRequest", response: "PropSigned" },
-  { prefix: apiPrefix, service: "PropRoutes", rpc: "ListVotes", method: "GET", path: "/topic/{topicId}/prop/{propId}/vote", params: ["topicId", "propId"], query: [], body: "", signed: false, request: "VoteListRequest", response: "VoteList" },
-  { prefix: apiPrefix, service: "PropRoutes", rpc: "SetVote", method: "POST", path: "/topic/{topicId}/prop/{propId}/vote", params: ["topicId", "propId"], query: [], body: "*", signed: true, request: "VoteSetRequest", response: "VoteSigned" },
-  { prefix: apiPrefix, service: "PublicationRoutes", rpc: "GetPublication", method: "GET", path: "/publication/{publicationId}", params: ["publicationId"], query: [], body: "", signed: false, request: "PublicationGetRequest", response: "Publication" },
-  { prefix: apiPrefix, service: "PublicationRoutes", rpc: "CreatePublication", method: "POST", path: "/publication", params: [], query: [], body: "*", signed: false, request: "PublicationCreateRequest", response: "Publication" },
-  { prefix: apiPrefix, service: "PublicationRoutes", rpc: "ListHits", method: "GET", path: "/topic/{topicId}/hit", params: ["topicId"], query: ["term"], body: "", signed: false, request: "HitListRequest", response: "HitList" },
-  { prefix: apiPrefix, service: "TopicRoutes", rpc: "ListTopics", method: "GET", path: "/topic", params: [], query: [], body: "", signed: false, request: "TopicListRequest", response: "TopicList" },
-  { prefix: apiPrefix, service: "TopicRoutes", rpc: "GetTopic", method: "GET", path: "/topic/{topicId}", params: ["topicId"], query: [], body: "", signed: false, request: "TopicGetRequest", response: "TopicSigned" },
-  { prefix: apiPrefix, service: "TopicRoutes", rpc: "CreateTopic", method: "POST", path: "/topic", params: [], query: [], body: "*", signed: true, request: "TopicCreateRequest", response: "TopicSigned" },
-  { prefix: apiPrefix, service: "TopicRoutes", rpc: "ListMembers", method: "GET", path: "/topic/{topicId}/member", params: ["topicId"], query: [], body: "", signed: false, request: "MemberListRequest", response: "MemberList" },
-  { prefix: apiPrefix, service: "TopicRoutes", rpc: "GetMember", method: "GET", path: "/topic/{topicId}/member/{userId}", params: ["topicId", "userId"], query: [], body: "", signed: false, request: "MemberGetRequest", response: "Member" },
-  { prefix: apiPrefix, service: "UserRoutes", rpc: "ListUsers", method: "GET", path: "/user", params: [], query: [], body: "", signed: false, request: "UserListRequest", response: "UserList" },
-  { prefix: apiPrefix, service: "UserRoutes", rpc: "GetUser", method: "GET", path: "/user/{userId}", params: ["userId"], query: [], body: "", signed: false, request: "UserGetRequest", response: "UserSigned" },
-  { prefix: apiPrefix, service: "UserRoutes", rpc: "GetSelf", method: "GET", path: "/self", params: [], query: [], body: "", signed: false, request: "SelfGetRequest", response: "UserSigned" },
+  { prefix: apiPrefix, service: "AuthRoutes", rpc: "Login", method: "POST", path: "/login", params: [], query: [], body: "*", signed: false, form: "", request: "LoginRequest", response: "Session" },
+  { prefix: apiPrefix, service: "AuthRoutes", rpc: "SignUp", method: "POST", path: "/signup", params: [], query: [], body: "*", signed: true, form: "", request: "SignUpRequest", response: "Session" },
+  { prefix: apiPrefix, service: "AuthRoutes", rpc: "Refresh", method: "POST", path: "/refresh", params: [], query: [], body: "*", signed: false, form: "", request: "RefreshRequest", response: "Session" },
+  { prefix: apiPrefix, service: "AuthRoutes", rpc: "Logout", method: "POST", path: "/logout", params: [], query: [], body: "*", signed: false, form: "", request: "LogoutRequest", response: "LogoutResponse" },
+  { prefix: apiPrefix, service: "HealthRoutes", rpc: "Healthcheck", method: "GET", path: "/healthcheck", params: [], query: [], body: "", signed: false, form: "", request: "HealthcheckRequest", response: "HealthcheckResponse" },
+  { prefix: apiPrefix, service: "PaperRoutes", rpc: "ListPapers", method: "GET", path: "/topic/{topicId}/paper", params: ["topicId"], query: [], body: "", signed: false, form: "Anchored", request: "PaperListRequest", response: "PaperList" },
+  { prefix: apiPrefix, service: "PaperRoutes", rpc: "GetPaper", method: "GET", path: "/topic/{topicId}/paper/{paperId}", params: ["topicId", "paperId"], query: [], body: "", signed: false, form: "Anchored", request: "PaperGetRequest", response: "PaperSigned" },
+  { prefix: apiPrefix, service: "PaperRoutes", rpc: "CreatePaper", method: "POST", path: "/topic/{topicId}/paper", params: ["topicId"], query: [], body: "*", signed: true, form: "Anchored", request: "PaperCreateRequest", response: "PaperSigned" },
+  { prefix: apiPrefix, service: "PropRoutes", rpc: "ListProps", method: "GET", path: "/topic/{topicId}/prop", params: ["topicId"], query: [], body: "", signed: false, form: "Anchored", request: "PropListRequest", response: "PropList" },
+  { prefix: apiPrefix, service: "PropRoutes", rpc: "GetProp", method: "GET", path: "/topic/{topicId}/prop/{propId}", params: ["topicId", "propId"], query: [], body: "", signed: false, form: "Anchored", request: "PropGetRequest", response: "PropSigned" },
+  { prefix: apiPrefix, service: "PropRoutes", rpc: "CreateProp", method: "POST", path: "/topic/{topicId}/prop", params: ["topicId"], query: [], body: "*", signed: true, form: "Anchored", request: "PropCreateRequest", response: "PropSigned" },
+  { prefix: apiPrefix, service: "PropRoutes", rpc: "ListVotes", method: "GET", path: "/topic/{topicId}/prop/{propId}/vote", params: ["topicId", "propId"], query: [], body: "", signed: false, form: "Anchored", request: "VoteListRequest", response: "VoteList" },
+  { prefix: apiPrefix, service: "PropRoutes", rpc: "SetVote", method: "POST", path: "/topic/{topicId}/prop/{propId}/vote", params: ["topicId", "propId"], query: [], body: "*", signed: true, form: "Anchored", request: "VoteSetRequest", response: "VoteSigned" },
+  { prefix: apiPrefix, service: "PublicationRoutes", rpc: "GetPublication", method: "GET", path: "/publication/{publicationId}", params: ["publicationId"], query: [], body: "", signed: false, form: "Unsigned", request: "PublicationGetRequest", response: "Publication" },
+  { prefix: apiPrefix, service: "PublicationRoutes", rpc: "CreatePublication", method: "POST", path: "/publication", params: [], query: [], body: "*", signed: false, form: "Unsigned", request: "PublicationCreateRequest", response: "Publication" },
+  { prefix: apiPrefix, service: "PublicationRoutes", rpc: "ListHits", method: "GET", path: "/topic/{topicId}/hit", params: ["topicId"], query: ["term"], body: "", signed: false, form: "Unsigned", request: "HitListRequest", response: "HitList" },
+  { prefix: apiPrefix, service: "TopicRoutes", rpc: "ListTopics", method: "GET", path: "/topic", params: [], query: [], body: "", signed: false, form: "Anchored", request: "TopicListRequest", response: "TopicList" },
+  { prefix: apiPrefix, service: "TopicRoutes", rpc: "GetTopic", method: "GET", path: "/topic/{topicId}", params: ["topicId"], query: [], body: "", signed: false, form: "Anchored", request: "TopicGetRequest", response: "TopicSigned" },
+  { prefix: apiPrefix, service: "TopicRoutes", rpc: "CreateTopic", method: "POST", path: "/topic", params: [], query: [], body: "*", signed: true, form: "Anchored", request: "TopicCreateRequest", response: "TopicSigned" },
+  { prefix: apiPrefix, service: "TopicRoutes", rpc: "ListMembers", method: "GET", path: "/topic/{topicId}/member", params: ["topicId"], query: [], body: "", signed: false, form: "", request: "MemberListRequest", response: "MemberList" },
+  { prefix: apiPrefix, service: "TopicRoutes", rpc: "GetMember", method: "GET", path: "/topic/{topicId}/member/{userId}", params: ["topicId", "userId"], query: [], body: "", signed: false, form: "", request: "MemberGetRequest", response: "Member" },
+  { prefix: apiPrefix, service: "UserRoutes", rpc: "ListUsers", method: "GET", path: "/user", params: [], query: [], body: "", signed: false, form: "Anchored", request: "UserListRequest", response: "UserList" },
+  { prefix: apiPrefix, service: "UserRoutes", rpc: "GetUser", method: "GET", path: "/user/{userId}", params: ["userId"], query: [], body: "", signed: false, form: "Anchored", request: "UserGetRequest", response: "UserSigned" },
+  { prefix: apiPrefix, service: "UserRoutes", rpc: "GetSelf", method: "GET", path: "/self", params: [], query: [], body: "", signed: false, form: "Anchored", request: "SelfGetRequest", response: "UserSigned" },
 ];

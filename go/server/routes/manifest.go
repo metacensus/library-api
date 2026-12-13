@@ -18,7 +18,8 @@ const Prefix = "/metacensus/api/v1"
 // parameters {lowerCamelCase}. Params, Query and Body between them account for
 // every field of Request. Signed means the request carries content and a
 // userSignature over it, so the caller needs a signing key; see README.md,
-// "Routes".
+// "Routes". Form is the form of the record the route answers with, as its
+// message's `form` option declares it, and empty for none.
 type Route struct {
 	Prefix   string
 	Service  string
@@ -29,34 +30,35 @@ type Route struct {
 	Query    []string
 	Body     string
 	Signed   bool
+	Form     string
 	Request  string
 	Response string
 }
 
 // Routes is every route across every surface.
 var Routes = []Route{
-	{Prefix: Prefix, Service: "AuthRoutes", RPC: "Login", Method: "POST", Path: "/login", Params: nil, Query: nil, Body: "*", Signed: false, Request: "LoginRequest", Response: "Session"},
-	{Prefix: Prefix, Service: "AuthRoutes", RPC: "SignUp", Method: "POST", Path: "/signup", Params: nil, Query: nil, Body: "*", Signed: true, Request: "SignUpRequest", Response: "Session"},
-	{Prefix: Prefix, Service: "AuthRoutes", RPC: "Refresh", Method: "POST", Path: "/refresh", Params: nil, Query: nil, Body: "*", Signed: false, Request: "RefreshRequest", Response: "Session"},
-	{Prefix: Prefix, Service: "AuthRoutes", RPC: "Logout", Method: "POST", Path: "/logout", Params: nil, Query: nil, Body: "*", Signed: false, Request: "LogoutRequest", Response: "LogoutResponse"},
-	{Prefix: Prefix, Service: "HealthRoutes", RPC: "Healthcheck", Method: "GET", Path: "/healthcheck", Params: nil, Query: nil, Body: "", Signed: false, Request: "HealthcheckRequest", Response: "HealthcheckResponse"},
-	{Prefix: Prefix, Service: "PaperRoutes", RPC: "ListPapers", Method: "GET", Path: "/topic/{topicId}/paper", Params: []string{"topicId"}, Query: nil, Body: "", Signed: false, Request: "PaperListRequest", Response: "PaperList"},
-	{Prefix: Prefix, Service: "PaperRoutes", RPC: "GetPaper", Method: "GET", Path: "/topic/{topicId}/paper/{paperId}", Params: []string{"topicId", "paperId"}, Query: nil, Body: "", Signed: false, Request: "PaperGetRequest", Response: "PaperSigned"},
-	{Prefix: Prefix, Service: "PaperRoutes", RPC: "CreatePaper", Method: "POST", Path: "/topic/{topicId}/paper", Params: []string{"topicId"}, Query: nil, Body: "*", Signed: true, Request: "PaperCreateRequest", Response: "PaperSigned"},
-	{Prefix: Prefix, Service: "PropRoutes", RPC: "ListProps", Method: "GET", Path: "/topic/{topicId}/prop", Params: []string{"topicId"}, Query: nil, Body: "", Signed: false, Request: "PropListRequest", Response: "PropList"},
-	{Prefix: Prefix, Service: "PropRoutes", RPC: "GetProp", Method: "GET", Path: "/topic/{topicId}/prop/{propId}", Params: []string{"topicId", "propId"}, Query: nil, Body: "", Signed: false, Request: "PropGetRequest", Response: "PropSigned"},
-	{Prefix: Prefix, Service: "PropRoutes", RPC: "CreateProp", Method: "POST", Path: "/topic/{topicId}/prop", Params: []string{"topicId"}, Query: nil, Body: "*", Signed: true, Request: "PropCreateRequest", Response: "PropSigned"},
-	{Prefix: Prefix, Service: "PropRoutes", RPC: "ListVotes", Method: "GET", Path: "/topic/{topicId}/prop/{propId}/vote", Params: []string{"topicId", "propId"}, Query: nil, Body: "", Signed: false, Request: "VoteListRequest", Response: "VoteList"},
-	{Prefix: Prefix, Service: "PropRoutes", RPC: "SetVote", Method: "POST", Path: "/topic/{topicId}/prop/{propId}/vote", Params: []string{"topicId", "propId"}, Query: nil, Body: "*", Signed: true, Request: "VoteSetRequest", Response: "VoteSigned"},
-	{Prefix: Prefix, Service: "PublicationRoutes", RPC: "GetPublication", Method: "GET", Path: "/publication/{publicationId}", Params: []string{"publicationId"}, Query: nil, Body: "", Signed: false, Request: "PublicationGetRequest", Response: "Publication"},
-	{Prefix: Prefix, Service: "PublicationRoutes", RPC: "CreatePublication", Method: "POST", Path: "/publication", Params: nil, Query: nil, Body: "*", Signed: false, Request: "PublicationCreateRequest", Response: "Publication"},
-	{Prefix: Prefix, Service: "PublicationRoutes", RPC: "ListHits", Method: "GET", Path: "/topic/{topicId}/hit", Params: []string{"topicId"}, Query: []string{"term"}, Body: "", Signed: false, Request: "HitListRequest", Response: "HitList"},
-	{Prefix: Prefix, Service: "TopicRoutes", RPC: "ListTopics", Method: "GET", Path: "/topic", Params: nil, Query: nil, Body: "", Signed: false, Request: "TopicListRequest", Response: "TopicList"},
-	{Prefix: Prefix, Service: "TopicRoutes", RPC: "GetTopic", Method: "GET", Path: "/topic/{topicId}", Params: []string{"topicId"}, Query: nil, Body: "", Signed: false, Request: "TopicGetRequest", Response: "TopicSigned"},
-	{Prefix: Prefix, Service: "TopicRoutes", RPC: "CreateTopic", Method: "POST", Path: "/topic", Params: nil, Query: nil, Body: "*", Signed: true, Request: "TopicCreateRequest", Response: "TopicSigned"},
-	{Prefix: Prefix, Service: "TopicRoutes", RPC: "ListMembers", Method: "GET", Path: "/topic/{topicId}/member", Params: []string{"topicId"}, Query: nil, Body: "", Signed: false, Request: "MemberListRequest", Response: "MemberList"},
-	{Prefix: Prefix, Service: "TopicRoutes", RPC: "GetMember", Method: "GET", Path: "/topic/{topicId}/member/{userId}", Params: []string{"topicId", "userId"}, Query: nil, Body: "", Signed: false, Request: "MemberGetRequest", Response: "Member"},
-	{Prefix: Prefix, Service: "UserRoutes", RPC: "ListUsers", Method: "GET", Path: "/user", Params: nil, Query: nil, Body: "", Signed: false, Request: "UserListRequest", Response: "UserList"},
-	{Prefix: Prefix, Service: "UserRoutes", RPC: "GetUser", Method: "GET", Path: "/user/{userId}", Params: []string{"userId"}, Query: nil, Body: "", Signed: false, Request: "UserGetRequest", Response: "UserSigned"},
-	{Prefix: Prefix, Service: "UserRoutes", RPC: "GetSelf", Method: "GET", Path: "/self", Params: nil, Query: nil, Body: "", Signed: false, Request: "SelfGetRequest", Response: "UserSigned"},
+	{Prefix: Prefix, Service: "AuthRoutes", RPC: "Login", Method: "POST", Path: "/login", Params: nil, Query: nil, Body: "*", Signed: false, Form: "", Request: "LoginRequest", Response: "Session"},
+	{Prefix: Prefix, Service: "AuthRoutes", RPC: "SignUp", Method: "POST", Path: "/signup", Params: nil, Query: nil, Body: "*", Signed: true, Form: "", Request: "SignUpRequest", Response: "Session"},
+	{Prefix: Prefix, Service: "AuthRoutes", RPC: "Refresh", Method: "POST", Path: "/refresh", Params: nil, Query: nil, Body: "*", Signed: false, Form: "", Request: "RefreshRequest", Response: "Session"},
+	{Prefix: Prefix, Service: "AuthRoutes", RPC: "Logout", Method: "POST", Path: "/logout", Params: nil, Query: nil, Body: "*", Signed: false, Form: "", Request: "LogoutRequest", Response: "LogoutResponse"},
+	{Prefix: Prefix, Service: "HealthRoutes", RPC: "Healthcheck", Method: "GET", Path: "/healthcheck", Params: nil, Query: nil, Body: "", Signed: false, Form: "", Request: "HealthcheckRequest", Response: "HealthcheckResponse"},
+	{Prefix: Prefix, Service: "PaperRoutes", RPC: "ListPapers", Method: "GET", Path: "/topic/{topicId}/paper", Params: []string{"topicId"}, Query: nil, Body: "", Signed: false, Form: "Anchored", Request: "PaperListRequest", Response: "PaperList"},
+	{Prefix: Prefix, Service: "PaperRoutes", RPC: "GetPaper", Method: "GET", Path: "/topic/{topicId}/paper/{paperId}", Params: []string{"topicId", "paperId"}, Query: nil, Body: "", Signed: false, Form: "Anchored", Request: "PaperGetRequest", Response: "PaperSigned"},
+	{Prefix: Prefix, Service: "PaperRoutes", RPC: "CreatePaper", Method: "POST", Path: "/topic/{topicId}/paper", Params: []string{"topicId"}, Query: nil, Body: "*", Signed: true, Form: "Anchored", Request: "PaperCreateRequest", Response: "PaperSigned"},
+	{Prefix: Prefix, Service: "PropRoutes", RPC: "ListProps", Method: "GET", Path: "/topic/{topicId}/prop", Params: []string{"topicId"}, Query: nil, Body: "", Signed: false, Form: "Anchored", Request: "PropListRequest", Response: "PropList"},
+	{Prefix: Prefix, Service: "PropRoutes", RPC: "GetProp", Method: "GET", Path: "/topic/{topicId}/prop/{propId}", Params: []string{"topicId", "propId"}, Query: nil, Body: "", Signed: false, Form: "Anchored", Request: "PropGetRequest", Response: "PropSigned"},
+	{Prefix: Prefix, Service: "PropRoutes", RPC: "CreateProp", Method: "POST", Path: "/topic/{topicId}/prop", Params: []string{"topicId"}, Query: nil, Body: "*", Signed: true, Form: "Anchored", Request: "PropCreateRequest", Response: "PropSigned"},
+	{Prefix: Prefix, Service: "PropRoutes", RPC: "ListVotes", Method: "GET", Path: "/topic/{topicId}/prop/{propId}/vote", Params: []string{"topicId", "propId"}, Query: nil, Body: "", Signed: false, Form: "Anchored", Request: "VoteListRequest", Response: "VoteList"},
+	{Prefix: Prefix, Service: "PropRoutes", RPC: "SetVote", Method: "POST", Path: "/topic/{topicId}/prop/{propId}/vote", Params: []string{"topicId", "propId"}, Query: nil, Body: "*", Signed: true, Form: "Anchored", Request: "VoteSetRequest", Response: "VoteSigned"},
+	{Prefix: Prefix, Service: "PublicationRoutes", RPC: "GetPublication", Method: "GET", Path: "/publication/{publicationId}", Params: []string{"publicationId"}, Query: nil, Body: "", Signed: false, Form: "Unsigned", Request: "PublicationGetRequest", Response: "Publication"},
+	{Prefix: Prefix, Service: "PublicationRoutes", RPC: "CreatePublication", Method: "POST", Path: "/publication", Params: nil, Query: nil, Body: "*", Signed: false, Form: "Unsigned", Request: "PublicationCreateRequest", Response: "Publication"},
+	{Prefix: Prefix, Service: "PublicationRoutes", RPC: "ListHits", Method: "GET", Path: "/topic/{topicId}/hit", Params: []string{"topicId"}, Query: []string{"term"}, Body: "", Signed: false, Form: "Unsigned", Request: "HitListRequest", Response: "HitList"},
+	{Prefix: Prefix, Service: "TopicRoutes", RPC: "ListTopics", Method: "GET", Path: "/topic", Params: nil, Query: nil, Body: "", Signed: false, Form: "Anchored", Request: "TopicListRequest", Response: "TopicList"},
+	{Prefix: Prefix, Service: "TopicRoutes", RPC: "GetTopic", Method: "GET", Path: "/topic/{topicId}", Params: []string{"topicId"}, Query: nil, Body: "", Signed: false, Form: "Anchored", Request: "TopicGetRequest", Response: "TopicSigned"},
+	{Prefix: Prefix, Service: "TopicRoutes", RPC: "CreateTopic", Method: "POST", Path: "/topic", Params: nil, Query: nil, Body: "*", Signed: true, Form: "Anchored", Request: "TopicCreateRequest", Response: "TopicSigned"},
+	{Prefix: Prefix, Service: "TopicRoutes", RPC: "ListMembers", Method: "GET", Path: "/topic/{topicId}/member", Params: []string{"topicId"}, Query: nil, Body: "", Signed: false, Form: "", Request: "MemberListRequest", Response: "MemberList"},
+	{Prefix: Prefix, Service: "TopicRoutes", RPC: "GetMember", Method: "GET", Path: "/topic/{topicId}/member/{userId}", Params: []string{"topicId", "userId"}, Query: nil, Body: "", Signed: false, Form: "", Request: "MemberGetRequest", Response: "Member"},
+	{Prefix: Prefix, Service: "UserRoutes", RPC: "ListUsers", Method: "GET", Path: "/user", Params: nil, Query: nil, Body: "", Signed: false, Form: "Anchored", Request: "UserListRequest", Response: "UserList"},
+	{Prefix: Prefix, Service: "UserRoutes", RPC: "GetUser", Method: "GET", Path: "/user/{userId}", Params: []string{"userId"}, Query: nil, Body: "", Signed: false, Form: "Anchored", Request: "UserGetRequest", Response: "UserSigned"},
+	{Prefix: Prefix, Service: "UserRoutes", RPC: "GetSelf", Method: "GET", Path: "/self", Params: nil, Query: nil, Body: "", Signed: false, Form: "Anchored", Request: "SelfGetRequest", Response: "UserSigned"},
 }

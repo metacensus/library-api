@@ -480,7 +480,7 @@ var File_metacensus_v1_publication_proto protoreflect.FileDescriptor
 
 const file_metacensus_v1_publication_proto_rawDesc = "" +
 	"\n" +
-	"\x1fmetacensus/v1/publication.proto\x12\rmetacensus.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x9c\x02\n" +
+	"\x1fmetacensus/v1/publication.proto\x12\rmetacensus.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1ametacensus/v1/common.proto\"\xa2\x02\n" +
 	"\vPublication\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x126\n" +
 	"\brecorded\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\brecorded\x12\x10\n" +
@@ -491,7 +491,7 @@ const file_metacensus_v1_publication_proto_rawDesc = "" +
 	"\tpublished\x18\b \x01(\tR\tpublished\x12\x1a\n" +
 	"\babstract\x18\t \x01(\tR\babstract\x12/\n" +
 	"\aauthors\x18\n" +
-	" \x03(\v2\x15.metacensus.v1.AuthorR\aauthorsJ\x04\b\x06\x10\a\"f\n" +
+	" \x03(\v2\x15.metacensus.v1.AuthorR\aauthors:\x04\x80\xb5\x18\x01J\x04\b\x06\x10\a\"f\n" +
 	"\x06Author\x12\x16\n" +
 	"\x06family\x18\x01 \x01(\tR\x06family\x12\x14\n" +
 	"\x05given\x18\x02 \x01(\tR\x05given\x12\x18\n" +
@@ -506,10 +506,10 @@ const file_metacensus_v1_publication_proto_rawDesc = "" +
 	"\btopic_id\x18\x01 \x01(\tR\atopicId\x12\x12\n" +
 	"\x04term\x18\x02 \x01(\tR\x04term\"3\n" +
 	"\aHitList\x12(\n" +
-	"\x05items\x18\x01 \x03(\v2\x12.metacensus.v1.HitR\x05items\"^\n" +
+	"\x05items\x18\x01 \x03(\v2\x12.metacensus.v1.HitR\x05items\"d\n" +
 	"\x03Hit\x12<\n" +
 	"\vpublication\x18\x01 \x01(\v2\x1a.metacensus.v1.PublicationR\vpublication\x12\x19\n" +
-	"\bpaper_id\x18\x02 \x01(\tR\apaperId2\xe3\x02\n" +
+	"\bpaper_id\x18\x02 \x01(\tR\apaperId:\x04\x80\xb5\x18\x012\xe3\x02\n" +
 	"\x11PublicationRoutes\x12y\n" +
 	"\x0eGetPublication\x12$.metacensus.v1.PublicationGetRequest\x1a\x1a.metacensus.v1.Publication\"%\x82\xd3\xe4\x93\x02\x1f\x12\x1d/publication/{publication_id}\x12q\n" +
 	"\x11CreatePublication\x12'.metacensus.v1.PublicationCreateRequest\x1a\x1a.metacensus.v1.Publication\"\x17\x82\xd3\xe4\x93\x02\x11:\x01*\"\f/publication\x12`\n" +
@@ -561,6 +561,7 @@ func file_metacensus_v1_publication_proto_init() {
 	if File_metacensus_v1_publication_proto != nil {
 		return
 	}
+	file_metacensus_v1_common_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
