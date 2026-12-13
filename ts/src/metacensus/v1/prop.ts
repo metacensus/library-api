@@ -5,7 +5,7 @@
 // source: metacensus/v1/prop.proto
 
 /* eslint-disable */
-import type { Interpretation, Signature } from "./common.js";
+import type { Interpretation, Removal, Signature } from "./common.js";
 
 export const protobufPackage = "metacensus.v1";
 
@@ -36,7 +36,11 @@ export interface PropSigned {
    * The institution vouches for `user_signature` (it nests over it); see
    * UserSigned and README.md, "The signing chain".
    */
-  institutionalSignature?: Signature | undefined;
+  institutionalSignature?:
+    | Signature
+    | undefined;
+  /** Set once the content is removed, which leaves `content` unset. */
+  removal?: Removal | undefined;
 }
 
 /**
@@ -84,7 +88,11 @@ export interface VoteSigned {
     | Signature
     | undefined;
   /** The institution vouches for `user_signature`; see UserSigned. */
-  institutionalSignature?: Signature | undefined;
+  institutionalSignature?:
+    | Signature
+    | undefined;
+  /** Set once the content is removed, which leaves `content` unset. */
+  removal?: Removal | undefined;
 }
 
 /**

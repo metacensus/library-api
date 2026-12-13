@@ -159,8 +159,10 @@ type PropSigned struct {
 	// The institution vouches for `user_signature` (it nests over it); see
 	// UserSigned and README.md, "The signing chain".
 	InstitutionalSignature *Signature `protobuf:"bytes,6,opt,name=institutional_signature,json=institutionalSignature,proto3" json:"institutional_signature,omitempty"`
-	unknownFields          protoimpl.UnknownFields
-	sizeCache              protoimpl.SizeCache
+	// Set once the content is removed, which leaves `content` unset.
+	Removal       *Removal `protobuf:"bytes,8,opt,name=removal,proto3" json:"removal,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *PropSigned) Reset() {
@@ -231,6 +233,13 @@ func (x *PropSigned) GetUserSignature() *Signature {
 func (x *PropSigned) GetInstitutionalSignature() *Signature {
 	if x != nil {
 		return x.InstitutionalSignature
+	}
+	return nil
+}
+
+func (x *PropSigned) GetRemoval() *Removal {
+	if x != nil {
+		return x.Removal
 	}
 	return nil
 }
@@ -312,8 +321,10 @@ type VoteSigned struct {
 	UserSignature *Signature `protobuf:"bytes,5,opt,name=user_signature,json=userSignature,proto3" json:"user_signature,omitempty"`
 	// The institution vouches for `user_signature`; see UserSigned.
 	InstitutionalSignature *Signature `protobuf:"bytes,6,opt,name=institutional_signature,json=institutionalSignature,proto3" json:"institutional_signature,omitempty"`
-	unknownFields          protoimpl.UnknownFields
-	sizeCache              protoimpl.SizeCache
+	// Set once the content is removed, which leaves `content` unset.
+	Removal       *Removal `protobuf:"bytes,8,opt,name=removal,proto3" json:"removal,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *VoteSigned) Reset() {
@@ -377,6 +388,13 @@ func (x *VoteSigned) GetUserSignature() *Signature {
 func (x *VoteSigned) GetInstitutionalSignature() *Signature {
 	if x != nil {
 		return x.InstitutionalSignature
+	}
+	return nil
+}
+
+func (x *VoteSigned) GetRemoval() *Removal {
+	if x != nil {
+		return x.Removal
 	}
 	return nil
 }
@@ -912,7 +930,7 @@ var File_metacensus_v1_prop_proto protoreflect.FileDescriptor
 
 const file_metacensus_v1_prop_proto_rawDesc = "" +
 	"\n" +
-	"\x18metacensus/v1/prop.proto\x12\rmetacensus.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1ametacensus/v1/common.proto\"\xe4\x02\n" +
+	"\x18metacensus/v1/prop.proto\x12\rmetacensus.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1ametacensus/v1/common.proto\"\x9c\x03\n" +
 	"\n" +
 	"PropSigned\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x126\n" +
@@ -920,7 +938,8 @@ const file_metacensus_v1_prop_proto_rawDesc = "" +
 	"\acontent\x18\x03 \x01(\v2\x13.metacensus.v1.PropR\acontent\x12E\n" +
 	"\x0einterpretation\x18\x04 \x01(\v2\x1d.metacensus.v1.InterpretationR\x0einterpretation\x12?\n" +
 	"\x0euser_signature\x18\x05 \x01(\v2\x18.metacensus.v1.SignatureR\ruserSignature\x12Q\n" +
-	"\x17institutional_signature\x18\x06 \x01(\v2\x18.metacensus.v1.SignatureR\x16institutionalSignatureJ\x04\b\a\x10\b\"\x99\x02\n" +
+	"\x17institutional_signature\x18\x06 \x01(\v2\x18.metacensus.v1.SignatureR\x16institutionalSignature\x120\n" +
+	"\aremoval\x18\b \x01(\v2\x16.metacensus.v1.RemovalR\aremoval:\x04\x80\xb5\x18\x03J\x04\b\a\x10\b\"\x99\x02\n" +
 	"\x04Prop\x12\x19\n" +
 	"\btopic_id\x18\x01 \x01(\tR\atopicId\x12,\n" +
 	"\x04type\x18\x02 \x01(\x0e2\x18.metacensus.v1.Prop.TypeR\x04type\x12 \n" +
@@ -933,14 +952,15 @@ const file_metacensus_v1_prop_proto_rawDesc = "" +
 	"\tUserAdmit\x10\x04\x12\x0f\n" +
 	"\vUserExpulse\x10\x05\x12\x1b\n" +
 	"\x17PaperExtractionComplete\x10\x06\x12\x1c\n" +
-	"\x18PaperIncludeMetaAnalysis\x10\a\"\xda\x02\n" +
+	"\x18PaperIncludeMetaAnalysis\x10\a\"\x92\x03\n" +
 	"\n" +
 	"VoteSigned\x126\n" +
 	"\brecorded\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\brecorded\x12-\n" +
 	"\acontent\x18\x03 \x01(\v2\x13.metacensus.v1.VoteR\acontent\x12E\n" +
 	"\x0einterpretation\x18\x04 \x01(\v2\x1d.metacensus.v1.InterpretationR\x0einterpretation\x12?\n" +
 	"\x0euser_signature\x18\x05 \x01(\v2\x18.metacensus.v1.SignatureR\ruserSignature\x12Q\n" +
-	"\x17institutional_signature\x18\x06 \x01(\v2\x18.metacensus.v1.SignatureR\x16institutionalSignatureJ\x04\b\x01\x10\x02J\x04\b\a\x10\b\"\xaa\x02\n" +
+	"\x17institutional_signature\x18\x06 \x01(\v2\x18.metacensus.v1.SignatureR\x16institutionalSignature\x120\n" +
+	"\aremoval\x18\b \x01(\v2\x16.metacensus.v1.RemovalR\aremoval:\x04\x80\xb5\x18\x03J\x04\b\x01\x10\x02J\x04\b\a\x10\b\"\xaa\x02\n" +
 	"\x04Vote\x12\x19\n" +
 	"\btopic_id\x18\x01 \x01(\tR\atopicId\x12\x17\n" +
 	"\aprop_id\x18\x02 \x01(\tR\x06propId\x12\x17\n" +
@@ -1020,6 +1040,7 @@ var file_metacensus_v1_prop_proto_goTypes = []any{
 	(*timestamppb.Timestamp)(nil), // 14: google.protobuf.Timestamp
 	(*Interpretation)(nil),        // 15: metacensus.v1.Interpretation
 	(*Signature)(nil),             // 16: metacensus.v1.Signature
+	(*Removal)(nil),               // 17: metacensus.v1.Removal
 }
 var file_metacensus_v1_prop_proto_depIdxs = []int32{
 	14, // 0: metacensus.v1.PropSigned.recorded:type_name -> google.protobuf.Timestamp
@@ -1027,37 +1048,39 @@ var file_metacensus_v1_prop_proto_depIdxs = []int32{
 	15, // 2: metacensus.v1.PropSigned.interpretation:type_name -> metacensus.v1.Interpretation
 	16, // 3: metacensus.v1.PropSigned.user_signature:type_name -> metacensus.v1.Signature
 	16, // 4: metacensus.v1.PropSigned.institutional_signature:type_name -> metacensus.v1.Signature
-	0,  // 5: metacensus.v1.Prop.type:type_name -> metacensus.v1.Prop.Type
-	14, // 6: metacensus.v1.VoteSigned.recorded:type_name -> google.protobuf.Timestamp
-	5,  // 7: metacensus.v1.VoteSigned.content:type_name -> metacensus.v1.Vote
-	15, // 8: metacensus.v1.VoteSigned.interpretation:type_name -> metacensus.v1.Interpretation
-	16, // 9: metacensus.v1.VoteSigned.user_signature:type_name -> metacensus.v1.Signature
-	16, // 10: metacensus.v1.VoteSigned.institutional_signature:type_name -> metacensus.v1.Signature
-	1,  // 11: metacensus.v1.Vote.position:type_name -> metacensus.v1.Vote.Position
-	6,  // 12: metacensus.v1.Vote.citations:type_name -> metacensus.v1.PropCitation
-	2,  // 13: metacensus.v1.PropList.items:type_name -> metacensus.v1.PropSigned
-	3,  // 14: metacensus.v1.PropCreateRequest.content:type_name -> metacensus.v1.Prop
-	15, // 15: metacensus.v1.PropCreateRequest.interpretation:type_name -> metacensus.v1.Interpretation
-	16, // 16: metacensus.v1.PropCreateRequest.user_signature:type_name -> metacensus.v1.Signature
-	4,  // 17: metacensus.v1.VoteList.items:type_name -> metacensus.v1.VoteSigned
-	5,  // 18: metacensus.v1.VoteSetRequest.content:type_name -> metacensus.v1.Vote
-	15, // 19: metacensus.v1.VoteSetRequest.interpretation:type_name -> metacensus.v1.Interpretation
-	16, // 20: metacensus.v1.VoteSetRequest.user_signature:type_name -> metacensus.v1.Signature
-	7,  // 21: metacensus.v1.PropRoutes.ListProps:input_type -> metacensus.v1.PropListRequest
-	9,  // 22: metacensus.v1.PropRoutes.GetProp:input_type -> metacensus.v1.PropGetRequest
-	10, // 23: metacensus.v1.PropRoutes.CreateProp:input_type -> metacensus.v1.PropCreateRequest
-	11, // 24: metacensus.v1.PropRoutes.ListVotes:input_type -> metacensus.v1.VoteListRequest
-	13, // 25: metacensus.v1.PropRoutes.SetVote:input_type -> metacensus.v1.VoteSetRequest
-	8,  // 26: metacensus.v1.PropRoutes.ListProps:output_type -> metacensus.v1.PropList
-	2,  // 27: metacensus.v1.PropRoutes.GetProp:output_type -> metacensus.v1.PropSigned
-	2,  // 28: metacensus.v1.PropRoutes.CreateProp:output_type -> metacensus.v1.PropSigned
-	12, // 29: metacensus.v1.PropRoutes.ListVotes:output_type -> metacensus.v1.VoteList
-	4,  // 30: metacensus.v1.PropRoutes.SetVote:output_type -> metacensus.v1.VoteSigned
-	26, // [26:31] is the sub-list for method output_type
-	21, // [21:26] is the sub-list for method input_type
-	21, // [21:21] is the sub-list for extension type_name
-	21, // [21:21] is the sub-list for extension extendee
-	0,  // [0:21] is the sub-list for field type_name
+	17, // 5: metacensus.v1.PropSigned.removal:type_name -> metacensus.v1.Removal
+	0,  // 6: metacensus.v1.Prop.type:type_name -> metacensus.v1.Prop.Type
+	14, // 7: metacensus.v1.VoteSigned.recorded:type_name -> google.protobuf.Timestamp
+	5,  // 8: metacensus.v1.VoteSigned.content:type_name -> metacensus.v1.Vote
+	15, // 9: metacensus.v1.VoteSigned.interpretation:type_name -> metacensus.v1.Interpretation
+	16, // 10: metacensus.v1.VoteSigned.user_signature:type_name -> metacensus.v1.Signature
+	16, // 11: metacensus.v1.VoteSigned.institutional_signature:type_name -> metacensus.v1.Signature
+	17, // 12: metacensus.v1.VoteSigned.removal:type_name -> metacensus.v1.Removal
+	1,  // 13: metacensus.v1.Vote.position:type_name -> metacensus.v1.Vote.Position
+	6,  // 14: metacensus.v1.Vote.citations:type_name -> metacensus.v1.PropCitation
+	2,  // 15: metacensus.v1.PropList.items:type_name -> metacensus.v1.PropSigned
+	3,  // 16: metacensus.v1.PropCreateRequest.content:type_name -> metacensus.v1.Prop
+	15, // 17: metacensus.v1.PropCreateRequest.interpretation:type_name -> metacensus.v1.Interpretation
+	16, // 18: metacensus.v1.PropCreateRequest.user_signature:type_name -> metacensus.v1.Signature
+	4,  // 19: metacensus.v1.VoteList.items:type_name -> metacensus.v1.VoteSigned
+	5,  // 20: metacensus.v1.VoteSetRequest.content:type_name -> metacensus.v1.Vote
+	15, // 21: metacensus.v1.VoteSetRequest.interpretation:type_name -> metacensus.v1.Interpretation
+	16, // 22: metacensus.v1.VoteSetRequest.user_signature:type_name -> metacensus.v1.Signature
+	7,  // 23: metacensus.v1.PropRoutes.ListProps:input_type -> metacensus.v1.PropListRequest
+	9,  // 24: metacensus.v1.PropRoutes.GetProp:input_type -> metacensus.v1.PropGetRequest
+	10, // 25: metacensus.v1.PropRoutes.CreateProp:input_type -> metacensus.v1.PropCreateRequest
+	11, // 26: metacensus.v1.PropRoutes.ListVotes:input_type -> metacensus.v1.VoteListRequest
+	13, // 27: metacensus.v1.PropRoutes.SetVote:input_type -> metacensus.v1.VoteSetRequest
+	8,  // 28: metacensus.v1.PropRoutes.ListProps:output_type -> metacensus.v1.PropList
+	2,  // 29: metacensus.v1.PropRoutes.GetProp:output_type -> metacensus.v1.PropSigned
+	2,  // 30: metacensus.v1.PropRoutes.CreateProp:output_type -> metacensus.v1.PropSigned
+	12, // 31: metacensus.v1.PropRoutes.ListVotes:output_type -> metacensus.v1.VoteList
+	4,  // 32: metacensus.v1.PropRoutes.SetVote:output_type -> metacensus.v1.VoteSigned
+	28, // [28:33] is the sub-list for method output_type
+	23, // [23:28] is the sub-list for method input_type
+	23, // [23:23] is the sub-list for extension type_name
+	23, // [23:23] is the sub-list for extension extendee
+	0,  // [0:23] is the sub-list for field type_name
 }
 
 func init() { file_metacensus_v1_prop_proto_init() }

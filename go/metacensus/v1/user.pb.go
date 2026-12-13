@@ -41,8 +41,10 @@ type UserSigned struct {
 	UserSignature *Signature `protobuf:"bytes,5,opt,name=user_signature,json=userSignature,proto3" json:"user_signature,omitempty"`
 	// The institution vouches for `user_signature`; see the Signature type.
 	InstitutionalSignature *Signature `protobuf:"bytes,6,opt,name=institutional_signature,json=institutionalSignature,proto3" json:"institutional_signature,omitempty"`
-	unknownFields          protoimpl.UnknownFields
-	sizeCache              protoimpl.SizeCache
+	// Set once the content is removed, which leaves `content` unset.
+	Removal       *Removal `protobuf:"bytes,8,opt,name=removal,proto3" json:"removal,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *UserSigned) Reset() {
@@ -113,6 +115,13 @@ func (x *UserSigned) GetUserSignature() *Signature {
 func (x *UserSigned) GetInstitutionalSignature() *Signature {
 	if x != nil {
 		return x.InstitutionalSignature
+	}
+	return nil
+}
+
+func (x *UserSigned) GetRemoval() *Removal {
+	if x != nil {
+		return x.Removal
 	}
 	return nil
 }
@@ -282,7 +291,7 @@ var File_metacensus_v1_user_proto protoreflect.FileDescriptor
 
 const file_metacensus_v1_user_proto_rawDesc = "" +
 	"\n" +
-	"\x18metacensus/v1/user.proto\x12\rmetacensus.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1ametacensus/v1/common.proto\"\xe4\x02\n" +
+	"\x18metacensus/v1/user.proto\x12\rmetacensus.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1ametacensus/v1/common.proto\"\x9c\x03\n" +
 	"\n" +
 	"UserSigned\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x126\n" +
@@ -290,7 +299,8 @@ const file_metacensus_v1_user_proto_rawDesc = "" +
 	"\acontent\x18\x03 \x01(\v2\x13.metacensus.v1.UserR\acontent\x12E\n" +
 	"\x0einterpretation\x18\x04 \x01(\v2\x1d.metacensus.v1.InterpretationR\x0einterpretation\x12?\n" +
 	"\x0euser_signature\x18\x05 \x01(\v2\x18.metacensus.v1.SignatureR\ruserSignature\x12Q\n" +
-	"\x17institutional_signature\x18\x06 \x01(\v2\x18.metacensus.v1.SignatureR\x16institutionalSignatureJ\x04\b\a\x10\b\"\x11\n" +
+	"\x17institutional_signature\x18\x06 \x01(\v2\x18.metacensus.v1.SignatureR\x16institutionalSignature\x120\n" +
+	"\aremoval\x18\b \x01(\v2\x16.metacensus.v1.RemovalR\aremoval:\x04\x80\xb5\x18\x03J\x04\b\a\x10\b\"\x11\n" +
 	"\x0fUserListRequest\";\n" +
 	"\bUserList\x12/\n" +
 	"\x05items\x18\x01 \x03(\v2\x19.metacensus.v1.UserSignedR\x05items\")\n" +
@@ -326,25 +336,27 @@ var file_metacensus_v1_user_proto_goTypes = []any{
 	(*User)(nil),                  // 6: metacensus.v1.User
 	(*Interpretation)(nil),        // 7: metacensus.v1.Interpretation
 	(*Signature)(nil),             // 8: metacensus.v1.Signature
+	(*Removal)(nil),               // 9: metacensus.v1.Removal
 }
 var file_metacensus_v1_user_proto_depIdxs = []int32{
-	5, // 0: metacensus.v1.UserSigned.recorded:type_name -> google.protobuf.Timestamp
-	6, // 1: metacensus.v1.UserSigned.content:type_name -> metacensus.v1.User
-	7, // 2: metacensus.v1.UserSigned.interpretation:type_name -> metacensus.v1.Interpretation
-	8, // 3: metacensus.v1.UserSigned.user_signature:type_name -> metacensus.v1.Signature
-	8, // 4: metacensus.v1.UserSigned.institutional_signature:type_name -> metacensus.v1.Signature
-	0, // 5: metacensus.v1.UserList.items:type_name -> metacensus.v1.UserSigned
-	1, // 6: metacensus.v1.UserRoutes.ListUsers:input_type -> metacensus.v1.UserListRequest
-	3, // 7: metacensus.v1.UserRoutes.GetUser:input_type -> metacensus.v1.UserGetRequest
-	4, // 8: metacensus.v1.UserRoutes.GetSelf:input_type -> metacensus.v1.SelfGetRequest
-	2, // 9: metacensus.v1.UserRoutes.ListUsers:output_type -> metacensus.v1.UserList
-	0, // 10: metacensus.v1.UserRoutes.GetUser:output_type -> metacensus.v1.UserSigned
-	0, // 11: metacensus.v1.UserRoutes.GetSelf:output_type -> metacensus.v1.UserSigned
-	9, // [9:12] is the sub-list for method output_type
-	6, // [6:9] is the sub-list for method input_type
-	6, // [6:6] is the sub-list for extension type_name
-	6, // [6:6] is the sub-list for extension extendee
-	0, // [0:6] is the sub-list for field type_name
+	5,  // 0: metacensus.v1.UserSigned.recorded:type_name -> google.protobuf.Timestamp
+	6,  // 1: metacensus.v1.UserSigned.content:type_name -> metacensus.v1.User
+	7,  // 2: metacensus.v1.UserSigned.interpretation:type_name -> metacensus.v1.Interpretation
+	8,  // 3: metacensus.v1.UserSigned.user_signature:type_name -> metacensus.v1.Signature
+	8,  // 4: metacensus.v1.UserSigned.institutional_signature:type_name -> metacensus.v1.Signature
+	9,  // 5: metacensus.v1.UserSigned.removal:type_name -> metacensus.v1.Removal
+	0,  // 6: metacensus.v1.UserList.items:type_name -> metacensus.v1.UserSigned
+	1,  // 7: metacensus.v1.UserRoutes.ListUsers:input_type -> metacensus.v1.UserListRequest
+	3,  // 8: metacensus.v1.UserRoutes.GetUser:input_type -> metacensus.v1.UserGetRequest
+	4,  // 9: metacensus.v1.UserRoutes.GetSelf:input_type -> metacensus.v1.SelfGetRequest
+	2,  // 10: metacensus.v1.UserRoutes.ListUsers:output_type -> metacensus.v1.UserList
+	0,  // 11: metacensus.v1.UserRoutes.GetUser:output_type -> metacensus.v1.UserSigned
+	0,  // 12: metacensus.v1.UserRoutes.GetSelf:output_type -> metacensus.v1.UserSigned
+	10, // [10:13] is the sub-list for method output_type
+	7,  // [7:10] is the sub-list for method input_type
+	7,  // [7:7] is the sub-list for extension type_name
+	7,  // [7:7] is the sub-list for extension extendee
+	0,  // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_metacensus_v1_user_proto_init() }

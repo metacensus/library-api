@@ -21,7 +21,8 @@ import (
 
 	// Registers each contract package's descriptors into protoregistry, which
 	// every walk below reads; CheckPackages fails when one registers nothing.
-	_ "github.com/metacensus/library-api/go/metacensus/v1"
+	// Its `form` option is read off each route's record.
+	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 )
 
 // protoDir holds the .proto sources, relative to the repository root.
@@ -133,6 +134,10 @@ type Route struct {
 	// Signature over it; TestEveryWriteCarriesASignature holds which
 	// writes are exempt.
 	Signed bool
+
+	// Form is the `form` its record declares, the record being the response
+	// or a List response's items; empty when it declares none.
+	Form string
 
 	// GoRequest, GoResponse and PathFields are the Go names protoc-gen-go
 	// gave the messages and, per path parameter, the struct field it binds.
@@ -315,6 +320,7 @@ func describe(pkg Package, md protoreflect.MethodDescriptor) (Route, error) {
 		Request:          string(md.Input().Name()),
 		Response:         string(md.Output().Name()),
 		Signed:           signed,
+		Form:             formOf(md.Output()),
 		GoRequest:        req.typeName,
 		GoResponse:       resp.typeName,
 		PathFields:       pathFields,
@@ -323,6 +329,20 @@ func describe(pkg Package, md protoreflect.MethodDescriptor) (Route, error) {
 		ContentParams:    contentParams,
 		Descriptor:       md,
 	}, nil
+}
+
+// formOf is the form a route's response declares for its record: its own, or
+// a List response's items'. Empty when the record declares none.
+func formOf(response protoreflect.MessageDescriptor) string {
+	record := response
+	if items := response.Fields().ByName("items"); items != nil && items.IsList() && items.Message() != nil {
+		record = items.Message()
+	}
+	form := proto.GetExtension(record.Options(), v1.E_Form).(v1.Form_Kind)
+	if form == v1.Form_Unspecified {
+		return ""
+	}
+	return form.String()
 }
 
 // goType is what the server rendering knows about one generated Go message

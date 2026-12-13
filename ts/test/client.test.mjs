@@ -37,6 +37,14 @@ test("a read flattens the envelope to {id, recorded, ...content}", async () => {
   assert.equal(calls[0].body, undefined);
 });
 
+test("a read of removed content flattens to {id, recorded, removal}", async () => {
+  const removal = { userId: "u1", recorded: "2023-02-01T00:00:00Z" };
+  const env = { id: "t1", recorded: "2023-01-01T00:00:00Z", removal, userSignature: { keyId: "k1" } };
+  const topic = await new Client({ baseUrl: BASE, fetch: fetcher(json(env)).fetch }).getTopic({ topicId: "t1" });
+
+  assert.deepEqual(topic, { id: "t1", recorded: "2023-01-01T00:00:00Z", removal });
+});
+
 test("the getXSigned variant returns the raw envelope, unchanged", async () => {
   const env = { id: "t1", recorded: "r", content: { name: "N", description: "d" }, userSignature: { signerId: "u1", value: "SIG" } };
   const signed = await new Client({ baseUrl: BASE, fetch: fetcher(json(env)).fetch }).getTopicSigned({ topicId: "t1" });

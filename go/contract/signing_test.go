@@ -142,28 +142,24 @@ func TestContentHasNoSingularMessageFields(t *testing.T) {
 	})
 }
 
-// Every stored signed record reserves the field just past its last, so the next
-// signature layer is a pure field addition the wire already protects. See
-// README.md ("The signing chain").
+// Every stored signed record reserves the field just past its last signature,
+// so the next signature layer is a pure field addition the wire already
+// protects. See README.md ("The signing chain").
 func TestSignedRecordsReserveTheNextField(t *testing.T) {
 	forEachContractMessage(t, func(md protoreflect.MessageDescriptor) {
 		fields := md.Fields()
-		var highest protoreflect.FieldNumber
-		signed := false
+		var last protoreflect.FieldNumber
 		for i := 0; i < fields.Len(); i++ {
 			fd := fields.Get(i)
-			if fd.Number() > highest {
-				highest = fd.Number()
-			}
-			if fd.Message() != nil && fd.Message().FullName() == "metacensus.v1.Signature" {
-				signed = true
+			if fd.Message() != nil && fd.Message().FullName() == signatureType && fd.Number() > last {
+				last = fd.Number()
 			}
 		}
 		// Requests carry a signature too but are never stored.
-		if !signed || strings.HasSuffix(string(md.Name()), "Request") {
+		if last == 0 || strings.HasSuffix(string(md.Name()), "Request") {
 			return
 		}
-		want := highest + 1
+		want := last + 1
 		ranges := md.ReservedRanges()
 		for i := 0; i < ranges.Len(); i++ {
 			if r := ranges.Get(i); want >= r[0] && want < r[1] {

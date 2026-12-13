@@ -75,30 +75,30 @@ async function request<T>(
   return (text === "" ? {} : JSON.parse(text)) as T;
 }
 
-export type PaperRecord = Pick<PaperSigned, "id" | "recorded"> & Paper;
-export type PropRecord = Pick<PropSigned, "id" | "recorded"> & Prop;
-export type TopicRecord = Pick<TopicSigned, "id" | "recorded"> & Topic;
-export type UserRecord = Pick<UserSigned, "id" | "recorded"> & User;
-export type VoteRecord = Pick<VoteSigned, "recorded"> & Vote;
+export type PaperRecord = Pick<PaperSigned, "id" | "recorded" | "removal"> & Paper;
+export type PropRecord = Pick<PropSigned, "id" | "recorded" | "removal"> & Prop;
+export type TopicRecord = Pick<TopicSigned, "id" | "recorded" | "removal"> & Topic;
+export type UserRecord = Pick<UserSigned, "id" | "recorded" | "removal"> & User;
+export type VoteRecord = Pick<VoteSigned, "recorded" | "removal"> & Vote;
 
 function flattenPaper(r: PaperSigned): PaperRecord {
-  return { id: r.id, recorded: r.recorded, ...(r.content as Paper) };
+  return { id: r.id, recorded: r.recorded, ...(r.removal && { removal: r.removal }), ...(r.content as Paper) };
 }
 
 function flattenProp(r: PropSigned): PropRecord {
-  return { id: r.id, recorded: r.recorded, ...(r.content as Prop) };
+  return { id: r.id, recorded: r.recorded, ...(r.removal && { removal: r.removal }), ...(r.content as Prop) };
 }
 
 function flattenTopic(r: TopicSigned): TopicRecord {
-  return { id: r.id, recorded: r.recorded, ...(r.content as Topic) };
+  return { id: r.id, recorded: r.recorded, ...(r.removal && { removal: r.removal }), ...(r.content as Topic) };
 }
 
 function flattenUser(r: UserSigned): UserRecord {
-  return { id: r.id, recorded: r.recorded, ...(r.content as User) };
+  return { id: r.id, recorded: r.recorded, ...(r.removal && { removal: r.removal }), ...(r.content as User) };
 }
 
 function flattenVote(r: VoteSigned): VoteRecord {
-  return { recorded: r.recorded, ...(r.content as Vote) };
+  return { recorded: r.recorded, ...(r.removal && { removal: r.removal }), ...(r.content as Vote) };
 }
 
 export interface ClientOptions {

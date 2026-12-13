@@ -151,7 +151,14 @@ type recordType struct {
 	Content  string // "Topic"
 	Envelope string // "TopicSigned"
 	HasId    bool
-	Flatten  string // "flattenTopic"
+	// HasRemoval: an anchored envelope's `removal` rides on its flat record,
+	// so a read of removed content says so.
+	HasRemoval bool
+	Flatten    string // "flattenTopic"
+}
+
+func hasRemoval(envelope protoreflect.MessageDescriptor) bool {
+	return envelope.Fields().ByName("removal") != nil
 }
 
 // clientMethod is one method a client class emits. Kind selects the template
@@ -257,7 +264,7 @@ func classify(r model.Route, addRecord func(recordType), refs *[]tsRef) []client
 		content, hasID, _ := envelopeContent(elem)
 		cRef := refOf(content)
 		*refs = append(*refs, cRef)
-		addRecord(recordType{Name: cRef.Name + "Record", Content: cRef.Name, Envelope: elemRef.Name, HasId: hasID, Flatten: "flatten" + cRef.Name})
+		addRecord(recordType{Name: cRef.Name + "Record", Content: cRef.Name, Envelope: elemRef.Name, HasId: hasID, HasRemoval: hasRemoval(elem), Flatten: "flatten" + cRef.Name})
 		m.Kind, m.Return, m.Envelope, m.Flatten = "write", cRef.Name+"Record", elemRef.Name, "flatten"+cRef.Name
 		return []clientMethod{m}
 	}
@@ -278,7 +285,7 @@ func classify(r model.Route, addRecord func(recordType), refs *[]tsRef) []client
 	if content, hasID, ok := envelopeContent(elem); ok {
 		cRef := refOf(content)
 		*refs = append(*refs, cRef)
-		addRecord(recordType{Name: cRef.Name + "Record", Content: cRef.Name, Envelope: elemRef.Name, HasId: hasID, Flatten: "flatten" + cRef.Name})
+		addRecord(recordType{Name: cRef.Name + "Record", Content: cRef.Name, Envelope: elemRef.Name, HasId: hasID, HasRemoval: hasRemoval(elem), Flatten: "flatten" + cRef.Name})
 
 		flat := base
 		flat.Envelope, flat.List, flat.Flatten = elemRef.Name, out.Name, "flatten"+cRef.Name

@@ -20,7 +20,8 @@ const {{.GoConst}} = {{printf "%q" .Prefix}}
 // parameters {lowerCamelCase}. Params, Query and Body between them account for
 // every field of Request. Signed means the request carries content and a
 // userSignature over it, so the caller needs a signing key; see README.md,
-// "Routes".
+// "Routes". Form is the form of the record the route answers with, as its
+// message's `form` option declares it, and empty for none.
 type Route struct {
 	Prefix   string
 	Service  string
@@ -31,6 +32,7 @@ type Route struct {
 	Query    []string
 	Body     string
 	Signed   bool
+	Form     string
 	Request  string
 	Response string
 }
@@ -38,7 +40,7 @@ type Route struct {
 // Routes is every route across every surface.
 var Routes = []Route{
 {{end}}
-{{define "route"}}	{Prefix: {{.Pkg.GoConst}}, Service: {{printf "%q" .Service}}, RPC: {{printf "%q" .RPC}}, Method: {{printf "%q" .Method}}, Path: {{printf "%q" .Path}}, Params: {{goSlice .Params}}, Query: {{goSlice .Query}}, Body: {{printf "%q" .Body}}, Signed: {{.Signed}}, Request: {{printf "%q" .Request}}, Response: {{printf "%q" .Response}}},
+{{define "route"}}	{Prefix: {{.Pkg.GoConst}}, Service: {{printf "%q" .Service}}, RPC: {{printf "%q" .RPC}}, Method: {{printf "%q" .Method}}, Path: {{printf "%q" .Path}}, Params: {{goSlice .Params}}, Query: {{goSlice .Query}}, Body: {{printf "%q" .Body}}, Signed: {{.Signed}}, Form: {{printf "%q" .Form}}, Request: {{printf "%q" .Request}}, Response: {{printf "%q" .Response}}},
 {{end}}
 {{define "footer"}}}
 {{end}}

@@ -6,6 +6,7 @@ package metacensus.v1;
 
 import "google/api/annotations.proto";
 import "google/protobuf/timestamp.proto";
+import "metacensus/v1/common.proto";
 
 option go_package = "github.com/metacensus/library-api/go/metacensus/v1;metacensusv1";
 
@@ -38,6 +39,8 @@ service PublicationRoutes {
 // signs is the Paper that takes it up. Each of `doi` and `pmid` is held by at
 // most one publication.
 message Publication {
+  option (form) = Unsigned;
+
   // Minted by the server.
   string id = 1;
 
@@ -111,6 +114,8 @@ message HitList {
 // One work the provider found, and what the topic already holds of it,
 // matched as a posted id is: by DOI, then by PMID.
 message Hit {
+  option (form) = Unsigned;
+
   // The stored publication when one holds the work, its `id` set; otherwise
   // the provider's record, `id` and `recorded` unset, which
   // CreatePublication would store.

@@ -16,8 +16,9 @@
 // list only for its own records, so a store may be fresh or shared.
 //
 // Not covered, as not provokable through the interface: a failure partway
-// through a commit, Unavailable, agreement between replicas, and
-// context cancellation.
+// through a commit, Unavailable, agreement between replicas, context
+// cancellation, and an anchored record's stored content no longer yielding
+// its digest.
 package storetest
 
 import (
@@ -84,7 +85,8 @@ func (h Harness) validate() error {
 	return nil
 }
 
-// Run runs every conformance case against the store h opens.
+// Run runs every conformance case against the store h opens; the cases of
+// store.Remover's methods run only if it is one.
 func Run(t *testing.T, h Harness) {
 	t.Helper()
 	if err := h.validate(); err != nil {
@@ -121,13 +123,16 @@ var suite = map[string][]storeCase{
 	"GetPaper":          getPaperCases,
 	"ListPapers":        listPapersCases,
 	"FindPaper":         findPaperCases,
+	"RemoveContent":     removeContentCases,
 }
 
+// storeMethods is every method of store.Store, then of store.Remover.
 func storeMethods() []string {
-	iface := reflect.TypeFor[store.Store]()
-	out := make([]string, iface.NumMethod())
-	for i := range out {
-		out[i] = iface.Method(i).Name
+	var out []string
+	for _, iface := range []reflect.Type{reflect.TypeFor[store.Store](), reflect.TypeFor[store.Remover]()} {
+		for i := range iface.NumMethod() {
+			out = append(out, iface.Method(i).Name)
+		}
 	}
 	return out
 }

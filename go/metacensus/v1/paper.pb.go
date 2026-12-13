@@ -40,8 +40,10 @@ type PaperSigned struct {
 	UserSignature *Signature `protobuf:"bytes,5,opt,name=user_signature,json=userSignature,proto3" json:"user_signature,omitempty"`
 	// The institution vouches for `user_signature`; see UserSigned.
 	InstitutionalSignature *Signature `protobuf:"bytes,6,opt,name=institutional_signature,json=institutionalSignature,proto3" json:"institutional_signature,omitempty"`
-	unknownFields          protoimpl.UnknownFields
-	sizeCache              protoimpl.SizeCache
+	// Set once the content is removed, which leaves `content` unset.
+	Removal       *Removal `protobuf:"bytes,8,opt,name=removal,proto3" json:"removal,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *PaperSigned) Reset() {
@@ -112,6 +114,13 @@ func (x *PaperSigned) GetUserSignature() *Signature {
 func (x *PaperSigned) GetInstitutionalSignature() *Signature {
 	if x != nil {
 		return x.InstitutionalSignature
+	}
+	return nil
+}
+
+func (x *PaperSigned) GetRemoval() *Removal {
+	if x != nil {
+		return x.Removal
 	}
 	return nil
 }
@@ -384,14 +393,15 @@ var File_metacensus_v1_paper_proto protoreflect.FileDescriptor
 
 const file_metacensus_v1_paper_proto_rawDesc = "" +
 	"\n" +
-	"\x19metacensus/v1/paper.proto\x12\rmetacensus.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1ametacensus/v1/common.proto\"\xe6\x02\n" +
+	"\x19metacensus/v1/paper.proto\x12\rmetacensus.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1ametacensus/v1/common.proto\"\x9e\x03\n" +
 	"\vPaperSigned\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x126\n" +
 	"\brecorded\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\brecorded\x12.\n" +
 	"\acontent\x18\x03 \x01(\v2\x14.metacensus.v1.PaperR\acontent\x12E\n" +
 	"\x0einterpretation\x18\x04 \x01(\v2\x1d.metacensus.v1.InterpretationR\x0einterpretation\x12?\n" +
 	"\x0euser_signature\x18\x05 \x01(\v2\x18.metacensus.v1.SignatureR\ruserSignature\x12Q\n" +
-	"\x17institutional_signature\x18\x06 \x01(\v2\x18.metacensus.v1.SignatureR\x16institutionalSignatureJ\x04\b\a\x10\b\"I\n" +
+	"\x17institutional_signature\x18\x06 \x01(\v2\x18.metacensus.v1.SignatureR\x16institutionalSignature\x120\n" +
+	"\aremoval\x18\b \x01(\v2\x16.metacensus.v1.RemovalR\aremoval:\x04\x80\xb5\x18\x03J\x04\b\a\x10\b\"I\n" +
 	"\x05Paper\x12\x19\n" +
 	"\btopic_id\x18\x01 \x01(\tR\atopicId\x12%\n" +
 	"\x0epublication_id\x18\x02 \x01(\tR\rpublicationId\"-\n" +
@@ -436,6 +446,7 @@ var file_metacensus_v1_paper_proto_goTypes = []any{
 	(*timestamppb.Timestamp)(nil), // 6: google.protobuf.Timestamp
 	(*Interpretation)(nil),        // 7: metacensus.v1.Interpretation
 	(*Signature)(nil),             // 8: metacensus.v1.Signature
+	(*Removal)(nil),               // 9: metacensus.v1.Removal
 }
 var file_metacensus_v1_paper_proto_depIdxs = []int32{
 	6,  // 0: metacensus.v1.PaperSigned.recorded:type_name -> google.protobuf.Timestamp
@@ -443,21 +454,22 @@ var file_metacensus_v1_paper_proto_depIdxs = []int32{
 	7,  // 2: metacensus.v1.PaperSigned.interpretation:type_name -> metacensus.v1.Interpretation
 	8,  // 3: metacensus.v1.PaperSigned.user_signature:type_name -> metacensus.v1.Signature
 	8,  // 4: metacensus.v1.PaperSigned.institutional_signature:type_name -> metacensus.v1.Signature
-	0,  // 5: metacensus.v1.PaperList.items:type_name -> metacensus.v1.PaperSigned
-	1,  // 6: metacensus.v1.PaperCreateRequest.content:type_name -> metacensus.v1.Paper
-	7,  // 7: metacensus.v1.PaperCreateRequest.interpretation:type_name -> metacensus.v1.Interpretation
-	8,  // 8: metacensus.v1.PaperCreateRequest.user_signature:type_name -> metacensus.v1.Signature
-	2,  // 9: metacensus.v1.PaperRoutes.ListPapers:input_type -> metacensus.v1.PaperListRequest
-	4,  // 10: metacensus.v1.PaperRoutes.GetPaper:input_type -> metacensus.v1.PaperGetRequest
-	5,  // 11: metacensus.v1.PaperRoutes.CreatePaper:input_type -> metacensus.v1.PaperCreateRequest
-	3,  // 12: metacensus.v1.PaperRoutes.ListPapers:output_type -> metacensus.v1.PaperList
-	0,  // 13: metacensus.v1.PaperRoutes.GetPaper:output_type -> metacensus.v1.PaperSigned
-	0,  // 14: metacensus.v1.PaperRoutes.CreatePaper:output_type -> metacensus.v1.PaperSigned
-	12, // [12:15] is the sub-list for method output_type
-	9,  // [9:12] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	9,  // 5: metacensus.v1.PaperSigned.removal:type_name -> metacensus.v1.Removal
+	0,  // 6: metacensus.v1.PaperList.items:type_name -> metacensus.v1.PaperSigned
+	1,  // 7: metacensus.v1.PaperCreateRequest.content:type_name -> metacensus.v1.Paper
+	7,  // 8: metacensus.v1.PaperCreateRequest.interpretation:type_name -> metacensus.v1.Interpretation
+	8,  // 9: metacensus.v1.PaperCreateRequest.user_signature:type_name -> metacensus.v1.Signature
+	2,  // 10: metacensus.v1.PaperRoutes.ListPapers:input_type -> metacensus.v1.PaperListRequest
+	4,  // 11: metacensus.v1.PaperRoutes.GetPaper:input_type -> metacensus.v1.PaperGetRequest
+	5,  // 12: metacensus.v1.PaperRoutes.CreatePaper:input_type -> metacensus.v1.PaperCreateRequest
+	3,  // 13: metacensus.v1.PaperRoutes.ListPapers:output_type -> metacensus.v1.PaperList
+	0,  // 14: metacensus.v1.PaperRoutes.GetPaper:output_type -> metacensus.v1.PaperSigned
+	0,  // 15: metacensus.v1.PaperRoutes.CreatePaper:output_type -> metacensus.v1.PaperSigned
+	13, // [13:16] is the sub-list for method output_type
+	10, // [10:13] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_metacensus_v1_paper_proto_init() }
