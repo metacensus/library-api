@@ -1,5 +1,6 @@
-// Package memstore is an in-memory store.Store and store.Remover; it passes
-// storetest under both Soft and Hard.
+// Package memstore is an in-memory store.Store, store.Remover and
+// store.Unsigned; it passes storetest's Run under both Soft and Hard, and its
+// RunUnsigned.
 //
 // It is internal so that exporting a store from the published module is
 // decided when a consumer asks, not by an import.
@@ -18,7 +19,8 @@ import (
 	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
-// Store is the in-memory store.Store. It is not safe for concurrent use.
+// Store is the in-memory store.Store, and its store.Unsigned. It is not safe
+// for concurrent use.
 type Store struct {
 	verify    *signing.Policy
 	usersByID map[string]*v1.UserSigned

@@ -1,8 +1,8 @@
 // Package service is the middle of the MetaCensus API: it implements the
-// generated handler interfaces (go/server) in terms of the persistence port
-// (go/store) and the session port (go/auth). A backend supplies only its own
-// store and sessions, and either serves the handlers (Serve) or mounts them on
-// its own mux (Register).
+// generated handler interfaces (go/server) in terms of the persistence ports
+// (go/store's Store and Unsigned) and the session port (go/auth). A backend
+// supplies only its own stores and sessions, and either serves the handlers
+// (Serve) or mounts them on its own mux (Register).
 //
 // Its job is everything that is neither routing nor persistence:
 //
@@ -47,6 +47,11 @@ const defaultBcryptCost = 12
 type Config struct {
 	// Store is the persistence backend. Required.
 	Store store.Store
+
+	// Unsigned holds the unsigned records. Optional: without it, Store holds
+	// them if it is a store.Unsigned, and otherwise the publication routes,
+	// and a search's lookup of what is held, answer 503.
+	Unsigned store.Unsigned
 
 	// Sessions resolves a token to a caller. Defaults to
 	// auth.NewMemorySessions — a development placeholder, not a security
@@ -100,6 +105,7 @@ type Handlers struct {
 	server.UnimplementedPaperRoutes
 
 	store        store.Store
+	unsigned     store.Unsigned // nil if no backend holds unsigned records
 	resolver     Resolver
 	searcher     Searcher
 	sessions     auth.Sessions
@@ -149,8 +155,13 @@ func New(cfg Config) *Handlers {
 	if cookieName == "" {
 		cookieName = "mc_refresh"
 	}
+	unsigned := cfg.Unsigned
+	if unsigned == nil {
+		unsigned, _ = cfg.Store.(store.Unsigned)
+	}
 	return &Handlers{
 		store:        cfg.Store,
+		unsigned:     unsigned,
 		resolver:     cfg.Resolver,
 		searcher:     cfg.Searcher,
 		sessions:     sessions,
@@ -234,6 +245,15 @@ func resolvePathValue(mux server.Mux, rt *server.Runtime) *server.Runtime {
 	cp := *rt
 	cp.PathValue = server.StdPathValue
 	return &cp
+}
+
+// unsignedStore is the backend holding unsigned records, or a 503 if none
+// does.
+func (h *Handlers) unsignedStore() (store.Unsigned, *server.Error) {
+	if h.unsigned == nil {
+		return nil, unavailable("no store for unsigned records is configured", nil)
+	}
+	return h.unsigned, nil
 }
 
 // caller returns the session caller, or a 401 if the request carried none —

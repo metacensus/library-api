@@ -45,11 +45,13 @@ func signedUp(t *testing.T, res Resolver) *client {
 	return signedUpWith(t, Config{Resolver: res})
 }
 
-// signedUpWith mounts a service over cfg, with a fresh store and the test
-// clock, and returns a client signed up on it.
+// signedUpWith mounts a service over cfg, with a fresh store unless cfg
+// names one and the test clock, and returns a client signed up on it.
 func signedUpWith(t *testing.T, cfg Config) *client {
 	t.Helper()
-	cfg.Store = memstore.New(nil)
+	if cfg.Store == nil {
+		cfg.Store = memstore.New(nil)
+	}
 	cfg.Now = func() time.Time { return time.Unix(1_700_000_000, 0).UTC() }
 	cfg.BcryptCost = 4
 	h := New(cfg)
@@ -137,6 +139,56 @@ func TestPaperJourney(t *testing.T) {
 	decode(t, c.do("GET", "/topic/"+topicID+"/paper/"+paper.GetId(), nil), &gotPaper)
 	if gotPaper.GetId() != paper.GetId() {
 		t.Fatalf("GET /topic/%s/paper/%s = %s", topicID, paper.GetId(), gotPaper.GetId())
+	}
+}
+
+// TestUnsignedStoreResolves holds New's choice of where unsigned records go:
+// Config.Unsigned, else a Store that is a store.Unsigned, else nowhere, and
+// the routes that need one answer 503.
+func TestUnsignedStoreResolves(t *testing.T) {
+	notUnsigned := func(m *memstore.Store) store.Store {
+		return struct {
+			store.Store
+			store.Remover
+		}{m, m}
+	}
+	for _, tt := range []struct {
+		name       string
+		cfg        func(*memstore.Store) Config
+		wantStatus int
+	}{
+		{name: "Config.Unsigned", cfg: func(m *memstore.Store) Config {
+			return Config{Store: notUnsigned(m), Unsigned: m}
+		}, wantStatus: http.StatusOK},
+		{name: "a Store that is one", cfg: func(m *memstore.Store) Config {
+			return Config{Store: m}
+		}, wantStatus: http.StatusOK},
+		{name: "none", cfg: func(m *memstore.Store) Config {
+			return Config{Store: notUnsigned(m)}
+		}, wantStatus: http.StatusServiceUnavailable},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			cfg := tt.cfg(memstore.New(nil))
+			cfg.Resolver = &fakeResolver{works: []*v1.Publication{dpyd}}
+			cfg.Searcher = &fakeSearcher{works: []*v1.Publication{dpyd}}
+			c := signedUpWith(t, cfg)
+			topicID := c.topic()
+
+			created := c.do("POST", "/publication", &v1.PublicationCreateRequest{Pmid: dpyd.GetPmid()})
+			pub := &v1.Publication{Id: store.NewID(store.PublicationID)}
+			if created.Code == http.StatusOK {
+				decode(t, created, pub)
+			}
+			for route, rec := range map[string]*httptest.ResponseRecorder{
+				"POST /publication":     created,
+				"GET /publication/{id}": c.do("GET", "/publication/"+pub.GetId(), nil),
+				"GET /topic/{id}/hit":   c.do("GET", "/topic/"+topicID+"/hit?term=dpyd", nil),
+			} {
+				if rec.Code != tt.wantStatus {
+					t.Errorf("%s: status %d, want %d; body %s", route, rec.Code, tt.wantStatus, rec.Body.String())
+				}
+			}
+		})
 	}
 }
 
