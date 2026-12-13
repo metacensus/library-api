@@ -1,10 +1,15 @@
-// Package storetest is the conformance suite for store.Store: every
-// implementation runs it to prove it honours go/store's doc comments.
+// Package storetest is the conformance suite for store.Store and
+// store.Unsigned: every implementation runs it to prove it honours go/store's
+// doc comments.
 //
 //	func TestConformance(t *testing.T) {
 //		storetest.Run(t, storetest.Harness{
 //			Open:       func(t *testing.T) store.Store { return myStore(t) },
+//			Unsigned:   func(t *testing.T) store.Unsigned { return myUnsigned(t) },
 //			Signatures: storetest.Hard,
+//		})
+//		storetest.RunUnsigned(t, storetest.UnsignedHarness{
+//			Open: func(t *testing.T) store.Unsigned { return myUnsigned(t) },
 //		})
 //	}
 //
@@ -72,7 +77,28 @@ type Harness struct {
 	// return a fresh store or a shared one.
 	Open func(t *testing.T) store.Store
 
+	// Unsigned returns the unsigned store the papers' publications are created
+	// in, called once per case after Open. Optional: without it they are
+	// created in Open's store, which must then be a store.Unsigned.
+	Unsigned func(t *testing.T) store.Unsigned
+
 	Signatures Verification
+}
+
+// unsigned is the unsigned store a case beside s reaches publications
+// through, or nil if it has none.
+func (h Harness) unsigned(t *testing.T, s store.Store) store.Unsigned {
+	if h.Unsigned != nil {
+		return h.Unsigned(t)
+	}
+	u, _ := s.(store.Unsigned)
+	return u
+}
+
+type UnsignedHarness struct {
+	// Open returns the unsigned store one case runs against, as Harness.Open
+	// does.
+	Open func(t *testing.T) store.Unsigned
 }
 
 func (h Harness) validate() error {
@@ -102,34 +128,63 @@ func Run(t *testing.T, h Harness) {
 	}
 }
 
-// suite is every case, keyed by the store.Store method it covers.
+// RunUnsigned runs every conformance case of store.Unsigned against the
+// unsigned store h opens.
+func RunUnsigned(t *testing.T, h UnsignedHarness) {
+	t.Helper()
+	if h.Open == nil {
+		t.Fatal("storetest: UnsignedHarness.Open is nil")
+	}
+	for _, method := range unsignedMethods() {
+		t.Run(method, func(t *testing.T) {
+			for _, c := range unsignedSuite[method] {
+				t.Run(c.title(), func(t *testing.T) { c.runUnsigned(t, h) })
+			}
+		})
+	}
+}
+
+// suite is every case of Run, keyed by the store.Store or store.Remover
+// method it covers.
 var suite = map[string][]storeCase{
-	"EnrollUser":        enrollUserCases,
-	"Credential":        credentialCases,
-	"GetUser":           getUserCases,
-	"ListUsers":         listUsersCases,
-	"CreateTopic":       createTopicCases,
-	"GetTopic":          getTopicCases,
-	"ListTopics":        listTopicsCases,
-	"CreateProp":        createPropCases,
-	"GetProp":           getPropCases,
-	"ListProps":         listPropsCases,
-	"SetVote":           setVoteCases,
-	"ListVotes":         listVotesCases,
+	"EnrollUser":    enrollUserCases,
+	"Credential":    credentialCases,
+	"GetUser":       getUserCases,
+	"ListUsers":     listUsersCases,
+	"CreateTopic":   createTopicCases,
+	"GetTopic":      getTopicCases,
+	"ListTopics":    listTopicsCases,
+	"CreateProp":    createPropCases,
+	"GetProp":       getPropCases,
+	"ListProps":     listPropsCases,
+	"SetVote":       setVoteCases,
+	"ListVotes":     listVotesCases,
+	"CreatePaper":   createPaperCases,
+	"GetPaper":      getPaperCases,
+	"ListPapers":    listPapersCases,
+	"FindPaper":     findPaperCases,
+	"RemoveContent": removeContentCases,
+}
+
+// unsignedSuite is every case of RunUnsigned, keyed by the store.Unsigned
+// method it covers.
+var unsignedSuite = map[string][]storeCase{
 	"CreatePublication": createPublicationCases,
 	"GetPublication":    getPublicationCases,
 	"FindPublication":   findPublicationCases,
-	"CreatePaper":       createPaperCases,
-	"GetPaper":          getPaperCases,
-	"ListPapers":        listPapersCases,
-	"FindPaper":         findPaperCases,
-	"RemoveContent":     removeContentCases,
 }
 
 // storeMethods is every method of store.Store, then of store.Remover.
 func storeMethods() []string {
+	return methodsOf(reflect.TypeFor[store.Store](), reflect.TypeFor[store.Remover]())
+}
+
+// unsignedMethods is every method of store.Unsigned.
+func unsignedMethods() []string { return methodsOf(reflect.TypeFor[store.Unsigned]()) }
+
+func methodsOf(ifaces ...reflect.Type) []string {
 	var out []string
-	for _, iface := range []reflect.Type{reflect.TypeFor[store.Store](), reflect.TypeFor[store.Remover]()} {
+	for _, iface := range ifaces {
 		for i := range iface.NumMethod() {
 			out = append(out, iface.Method(i).Name)
 		}

@@ -163,7 +163,7 @@ func publicationExists(sc *scene) {
 
 func otherPublicationExists(sc *scene) {
 	sc.otherPublication = aPublication()
-	sc.must(sc.s.CreatePublication(sc.ctx, sc.otherPublication), "create the other publication")
+	sc.must(sc.unsigned().CreatePublication(sc.ctx, sc.otherPublication), "create the other publication")
 }
 
 func publicationLosesDOI(sc *scene)     { sc.publication.Doi = "" }
@@ -185,35 +185,37 @@ func publicationRedraftedWithSamePMID(sc *scene) {
 	sc.publication.Pmid = sc.storedPublication.GetPmid()
 }
 
-func submitPublication(sc *scene) error { return sc.s.CreatePublication(sc.ctx, sc.publication) }
+func submitPublication(sc *scene) error {
+	return sc.unsigned().CreatePublication(sc.ctx, sc.publication)
+}
 
 func getPublication(sc *scene) (err error) {
-	sc.got, err = sc.s.GetPublication(sc.ctx, sc.publication.GetId())
+	sc.got, err = sc.unsigned().GetPublication(sc.ctx, sc.publication.GetId())
 	return err
 }
 
 func findPublicationByDOI(sc *scene) (err error) {
-	sc.got, err = sc.s.FindPublication(sc.ctx, sc.storedPublication.GetDoi(), "")
+	sc.got, err = sc.unsigned().FindPublication(sc.ctx, sc.storedPublication.GetDoi(), "")
 	return err
 }
 
 func findPublicationByPMID(sc *scene) (err error) {
-	sc.got, err = sc.s.FindPublication(sc.ctx, "", sc.storedPublication.GetPmid())
+	sc.got, err = sc.unsigned().FindPublication(sc.ctx, "", sc.storedPublication.GetPmid())
 	return err
 }
 
 func findPublicationByDOIAndOthersPMID(sc *scene) (err error) {
-	sc.got, err = sc.s.FindPublication(sc.ctx, sc.storedPublication.GetDoi(), sc.otherPublication.GetPmid())
+	sc.got, err = sc.unsigned().FindPublication(sc.ctx, sc.storedPublication.GetDoi(), sc.otherPublication.GetPmid())
 	return err
 }
 
 func findPublicationByDraftsIDs(sc *scene) (err error) {
-	sc.got, err = sc.s.FindPublication(sc.ctx, sc.publication.GetDoi(), sc.publication.GetPmid())
+	sc.got, err = sc.unsigned().FindPublication(sc.ctx, sc.publication.GetDoi(), sc.publication.GetPmid())
 	return err
 }
 
 func findPublicationByNothing(sc *scene) (err error) {
-	sc.got, err = sc.s.FindPublication(sc.ctx, "", "")
+	sc.got, err = sc.unsigned().FindPublication(sc.ctx, "", "")
 	return err
 }
 
@@ -228,7 +230,7 @@ func publicationReadsBack(sc *scene) {
 
 func publicationUnknown(sc *scene) {
 	sc.t.Helper()
-	_, err := sc.s.GetPublication(sc.ctx, sc.publication.GetId())
+	_, err := sc.unsigned().GetPublication(sc.ctx, sc.publication.GetId())
 	if store.KindOf(err) != store.NotFound {
 		sc.t.Fatalf("the refused publication is readable: got %v\n  promise: %s", err, atomicity)
 	}
@@ -236,7 +238,7 @@ func publicationUnknown(sc *scene) {
 
 func storedPublicationUnchanged(sc *scene) {
 	sc.t.Helper()
-	got, err := sc.s.GetPublication(sc.ctx, sc.storedPublication.GetId())
+	got, err := sc.unsigned().GetPublication(sc.ctx, sc.storedPublication.GetId())
 	sc.must(err, "read the stored publication back")
 	if !proto.Equal(got, sc.storedPublication) {
 		sc.t.Fatalf("a refused publication overwrote the stored one\n  got:  %v\n  want: %v\n  promise: %s", got, sc.storedPublication, atomicity)

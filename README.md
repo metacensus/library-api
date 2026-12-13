@@ -86,7 +86,7 @@ go/service/       the handlers: store + auth + minting, behind the server interf
 go/pubmed/        a service.Resolver and service.Searcher over NCBI E-utilities
 ts/               the contract in TypeScript — the npm package
                   (ts/index.ts the contract, ts/signing.ts the signing chain)
-internal/         protoscan (the .proto tree scan both modules check against), memstore (an in-memory store.Store)
+internal/         protoscan (the .proto tree scan both modules check against), memstore (an in-memory store.Store and store.Unsigned)
 routegen/         module 2: the generator, renderers, templates, pinned tools,
                   and the suites that exercise what it emits (chitest, wireserver)
 scripts/          version.sh, which make release uses to mint tags
@@ -158,7 +158,7 @@ On a `chi.Router`, set `PathValue: server.EscapedPathValue` and register inside 
 
 `go/service` implements those handler interfaces over two ports, so a backend supplies persistence and nothing else — no routing, no request handling. `service.New(service.Config{Store: …})` returns the handlers; `h.Serve(ctx, port, logger)` runs them as a backend's whole HTTP process, or `h.Register(mux, rt)` mounts them on the backend's own mux. Either way the content routes sit behind the bearer middleware and the auth routes (login, sign-up, refresh, logout) behind the refresh-cookie adapter — none of the auth routes can require a live session, since each establishes or ends one.
 
-- **`go/store`** is the persistence port: a write takes a fully-minted `*v1.XSigned` and returns only an error, in a closed vocabulary (`store.KindOf`) the service maps to an HTTP status; every implementation proves itself with [`go/store/storetest`](go/store/storetest/storetest.go); the service's tests run against an in-memory store, `internal/memstore`, that passes the same suite.
+- **`go/store`** is the persistence port, `Store` for signed and anchored records and `Unsigned` for unsigned ones: a write takes a fully-minted record and returns only an error, in a closed vocabulary (`store.KindOf`) the service maps to an HTTP status; every implementation proves itself with [`go/store/storetest`](go/store/storetest/storetest.go); the service's tests run against an in-memory store, `internal/memstore`, that passes the same suite.
 - **`go/auth`** is the session port: a short-lived access token the bearer middleware resolves to a `callerID` per request, and a long-lived, rotating refresh token that mints a fresh one at `/refresh` and is revoked at logout. The token model is now settled; `MemorySessions` is its in-memory storage placeholder — swap it, proving the replacement with [`go/auth/sessiontest`](go/auth/sessiontest/sessiontest.go), before this is anything but a demo. How the refresh token stays out of a browser's JavaScript, and how that lifts out to a reverse proxy unchanged, is in the package doc.
 
 Per request it resolves the caller, mints the `id` and `recorded` (record-level, outside the signed content, so a signature survives assembly), hashes the password above the seam, calls the store once, and maps its `Kind` to a status. It verifies no signature, and fails fast only on checks the store re-enforces — a caller is present, and a vote's `user_id` is that caller. Binding the author to the caller (the key `keyId` resolves to must be the caller's) needs the key history, so it is the store's, below the seam; no record carries a signer id for the edge to shortcut with. `go/service`'s package comment is the account of itself.

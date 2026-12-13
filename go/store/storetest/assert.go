@@ -42,6 +42,7 @@ type scene struct {
 	t      *testing.T
 	ctx    context.Context
 	s      store.Store
+	u      store.Unsigned
 	emails *emails
 	c      *storeCase
 
@@ -72,6 +73,15 @@ func (c *storeCase) run(t *testing.T, h Harness, emails *emails) {
 	if _, ok := sc.s.(store.Remover); c.remover && !ok {
 		t.Skip("runs only against a store.Remover; this one is not")
 	}
+	sc.u = h.unsigned(t, sc.s)
+	c.play(sc)
+}
+
+func (c *storeCase) runUnsigned(t *testing.T, h UnsignedHarness) {
+	c.play(&scene{t: t, ctx: t.Context(), u: h.Open(t), c: c})
+}
+
+func (c *storeCase) play(sc *scene) {
 	for _, given := range c.given {
 		given(sc)
 	}
@@ -79,6 +89,15 @@ func (c *storeCase) run(t *testing.T, h Harness, emails *emails) {
 	for _, then := range c.then {
 		then(sc)
 	}
+}
+
+// unsigned is the unsigned store the case creates and reads publications in.
+func (sc *scene) unsigned() store.Unsigned {
+	sc.t.Helper()
+	if sc.u == nil {
+		sc.t.Fatal("setup: the case needs a publication, but Harness.Unsigned is nil and Open's store is no store.Unsigned")
+	}
+	return sc.u
 }
 
 func (sc *scene) must(err error, what string) {

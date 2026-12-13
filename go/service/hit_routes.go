@@ -39,6 +39,10 @@ func (h *Handlers) ListHits(ctx context.Context, req *v1.HitListRequest) (*v1.Hi
 	if h.searcher == nil {
 		return nil, unavailable("no bibliographic provider is configured", nil)
 	}
+	u, uerr := h.unsignedStore()
+	if uerr != nil {
+		return nil, uerr
+	}
 	found, err := h.searcher.Search(ctx, term, maxHits)
 	if err != nil {
 		return nil, unavailable("the bibliographic provider is unavailable", err)
@@ -55,7 +59,7 @@ func (h *Handlers) ListHits(ctx context.Context, req *v1.HitListRequest) (*v1.Hi
 
 	hits := make([]*v1.Hit, 0, len(found))
 	for _, pub := range found {
-		stored, err := h.findPublication(ctx, pub.GetDoi(), pub.GetPmid())
+		stored, err := h.findPublication(ctx, u, pub.GetDoi(), pub.GetPmid())
 		if err != nil {
 			return nil, err
 		}

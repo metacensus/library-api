@@ -28,7 +28,11 @@ type Resolver interface {
 var ErrUnresolved = errors.New("service: the provider knows no such work")
 
 func (h *Handlers) GetPublication(ctx context.Context, req *v1.PublicationGetRequest) (*v1.Publication, error) {
-	pub, err := h.store.GetPublication(ctx, req.GetPublicationId())
+	u, uerr := h.unsignedStore()
+	if uerr != nil {
+		return nil, uerr
+	}
+	pub, err := u.GetPublication(ctx, req.GetPublicationId())
 	if err != nil {
 		return nil, mapErr(err)
 	}
@@ -48,7 +52,11 @@ func (h *Handlers) CreatePublication(ctx context.Context, req *v1.PublicationCre
 	if berr != nil {
 		return nil, berr
 	}
-	if pub, err := h.findPublication(ctx, doi, pmid); pub != nil || err != nil {
+	u, uerr := h.unsignedStore()
+	if uerr != nil {
+		return nil, uerr
+	}
+	if pub, err := h.findPublication(ctx, u, doi, pmid); pub != nil || err != nil {
 		return pub, err
 	}
 	if h.resolver == nil {
@@ -64,16 +72,16 @@ func (h *Handlers) CreatePublication(ctx context.Context, req *v1.PublicationCre
 	if doi != "" && resolved.GetDoi() != doi || pmid != "" && resolved.GetPmid() != pmid {
 		return nil, invalidContent("the DOI and the PMID name different works")
 	}
-	if pub, err := h.findPublication(ctx, resolved.GetDoi(), resolved.GetPmid()); pub != nil || err != nil {
+	if pub, err := h.findPublication(ctx, u, resolved.GetDoi(), resolved.GetPmid()); pub != nil || err != nil {
 		return pub, err
 	}
 	record := proto.Clone(resolved).(*v1.Publication)
 	record.Id = store.NewID(store.PublicationID)
 	record.Recorded = timestamppb.New(h.now())
-	if err := h.store.CreatePublication(ctx, record); err != nil {
+	if err := u.CreatePublication(ctx, record); err != nil {
 		if store.KindOf(err) == store.AlreadyExists {
 			// Another request added it first.
-			if pub, ferr := h.findPublication(ctx, record.GetDoi(), record.GetPmid()); pub != nil || ferr != nil {
+			if pub, ferr := h.findPublication(ctx, u, record.GetDoi(), record.GetPmid()); pub != nil || ferr != nil {
 				return pub, ferr
 			}
 		}
@@ -82,9 +90,9 @@ func (h *Handlers) CreatePublication(ctx context.Context, req *v1.PublicationCre
 	return record, nil
 }
 
-// findPublication is FindPublication with NotFound as (nil, nil).
-func (h *Handlers) findPublication(ctx context.Context, doi, pmid string) (*v1.Publication, error) {
-	pub, err := h.store.FindPublication(ctx, doi, pmid)
+// findPublication is u's FindPublication with NotFound as (nil, nil).
+func (h *Handlers) findPublication(ctx context.Context, u store.Unsigned, doi, pmid string) (*v1.Publication, error) {
+	pub, err := u.FindPublication(ctx, doi, pmid)
 	if store.KindOf(err) == store.NotFound {
 		return nil, nil
 	}
