@@ -330,10 +330,12 @@ func requestMessage(t *testing.T, r routes.Route) protoreflect.MessageDescriptor
 	return md
 }
 
-// recordAliases names the record a caller-scoped resource stands for: GET
-// /self is the caller's own User, so it answers with UserSigned.
+// recordAliases names the record a resource stands for when its name is not the
+// record's: GET /self is the caller's own User; ListTopicVotes reads Vote
+// across a topic.
 var recordAliases = map[string]string{
-	"Self": "User",
+	"Self":      "User",
+	"TopicVote": "Vote",
 }
 
 var rpcName = regexp.MustCompile(`^([A-Z][a-z]+)([A-Z][a-zA-Z0-9]*)$`)

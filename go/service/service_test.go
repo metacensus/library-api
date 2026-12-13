@@ -234,6 +234,10 @@ func TestJourney(t *testing.T) {
 		t.Fatalf("create prop minted id: %v", err)
 	}
 
+	if propRec.GetAuthorId() != id {
+		t.Fatalf("prop author_id = %q, want the caller %q", propRec.GetAuthorId(), id)
+	}
+
 	// Vote on the prop.
 	vote := &v1.Vote{TopicId: topicID, PropId: propID, UserId: id}
 	vInterp, vSig := c.sign(vote)
@@ -251,6 +255,66 @@ func TestJourney(t *testing.T) {
 	decode(t, c.do("GET", "/topic/"+topicID+"/prop/"+propID+"/vote", nil), &votes)
 	if len(votes.GetItems()) != 1 || votes.GetItems()[0].GetContent().GetUserId() != id {
 		t.Fatalf("vote not read back: %+v", &votes)
+	}
+
+	// Read the topic's votes, all and the caller's.
+	for _, query := range []string{"", "?userId=" + id} {
+		var topicVotes v1.VoteList
+		decode(t, c.do("GET", "/topic/"+topicID+"/vote"+query, nil), &topicVotes)
+		if len(topicVotes.GetItems()) != 1 || topicVotes.GetItems()[0].GetContent().GetPropId() != propID {
+			t.Fatalf("topic votes%s: %+v", query, &topicVotes)
+		}
+	}
+
+	// The author is the topic's member, and the topic is theirs.
+	var members v1.MemberList
+	decode(t, c.do("GET", "/topic/"+topicID+"/member", nil), &members)
+	if len(members.GetItems()) != 1 || members.GetItems()[0].GetId() != id {
+		t.Fatalf("members: %+v", &members)
+	}
+	var member v1.Member
+	decode(t, c.do("GET", "/topic/"+topicID+"/member/"+id, nil), &member)
+	if !proto.Equal(member.GetJoined(), topicRec.GetRecorded()) {
+		t.Fatalf("joined = %v, want the topic's recorded %v", member.GetJoined(), topicRec.GetRecorded())
+	}
+	var mine v1.TopicList
+	decode(t, c.do("GET", "/topic?memberId="+id, nil), &mine)
+	if len(mine.GetItems()) != 1 || mine.GetItems()[0].GetId() != topicID {
+		t.Fatalf("member topics: %+v", &mine)
+	}
+}
+
+// TestCreatePropRefusesAPostedAuthor: the server sets a prop's author_id, so a
+// request that posts one is a 400.
+func TestCreatePropRefusesAPostedAuthor(t *testing.T) {
+	_, mux := newTestServer(t)
+	c := newClient(t, mux)
+	user := &v1.User{Name: "Ada", Email: "ada@example.com"}
+	suInterp, suSig := c.sign(user)
+	var session v1.Session
+	decode(t, c.do("POST", "/signup", &v1.SignUpRequest{
+		Content: user, Password: "pw", Interpretation: suInterp, PublicKey: c.publicKey(), UserSignature: suSig,
+	}), &session)
+	c.token = session.GetToken()
+
+	topic := &v1.Topic{Name: "T"}
+	tInterp, tSig := c.sign(topic)
+	var topicRec v1.TopicSigned
+	decode(t, c.do("POST", "/topic", &v1.TopicCreateRequest{Content: topic, Interpretation: tInterp, UserSignature: tSig}), &topicRec)
+
+	prop := &v1.Prop{TopicId: topicRec.GetId(), Description: "ranked choice"}
+	interp, sig := c.sign(prop)
+	raw, err := contract.Marshal(&v1.PropCreateRequest{TopicId: topicRec.GetId(), Content: prop, Interpretation: interp, UserSignature: sig})
+	if err != nil {
+		t.Fatalf("marshal request: %v", err)
+	}
+	body := strings.Replace(string(raw), "{", `{"authorId":"user:someone-else",`, 1)
+	r := httptest.NewRequest("POST", routes.Prefix+"/topic/"+topicRec.GetId()+"/prop", strings.NewReader(body))
+	r.Header.Set("Authorization", "Bearer "+c.token)
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, r)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("status = %d, want 400; body %s", rec.Code, rec.Body.String())
 	}
 }
 

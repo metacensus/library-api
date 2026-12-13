@@ -413,3 +413,22 @@ func TestUserSigningInputIsTheDocumentBothLanguagesBuild(t *testing.T) {
 		t.Errorf("got  %s\nwant %s", got, want)
 	}
 }
+
+// A prop with no target signs the bytes it signed before the field existed: an
+// unset message is no key in the canonical JSON.
+func TestUnsetPropTargetAddsNothingToTheSignedBytes(t *testing.T) {
+	got, err := Canonical(&v1.Prop{TopicId: "topic:1", Type: v1.Prop_Statement, Description: "d"})
+	if err != nil {
+		t.Fatalf("Canonical: %v", err)
+	}
+	if want := `{"description":"d","topicId":"topic:1","type":"Statement"}`; string(got) != want {
+		t.Fatalf("canonical = %s, want %s", got, want)
+	}
+	got, err = Canonical(&v1.Prop{TopicId: "topic:1", Type: v1.Prop_UserAdmit, Target: &v1.PropTarget{UserId: "user:2"}})
+	if err != nil {
+		t.Fatalf("Canonical: %v", err)
+	}
+	if want := `{"description":"","target":{"userId":"user:2"},"topicId":"topic:1","type":"UserAdmit"}`; string(got) != want {
+		t.Fatalf("canonical = %s, want %s", got, want)
+	}
+}

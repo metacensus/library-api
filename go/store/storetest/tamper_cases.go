@@ -27,6 +27,12 @@ var (
 			_, err := sc.s.ListVotes(sc.ctx, sc.storedTopic.GetId(), sc.storedProp.GetId())
 			return err
 		})
+	failsOnTamperedTopicVote = failsOnTampered("a vote read by topic", []step{adaEnrolled, adasTopicAndPropExist, adaVoted},
+		func(sc *scene) proto.Message { return sc.standingVote },
+		func(sc *scene) error { _, err := sc.s.ListTopicVotes(sc.ctx, sc.storedTopic.GetId(), ""); return err })
+	failsOnTamperedMemberTopic = failsOnTampered("a topic read by member", []step{adaEnrolled, adasTopicExists},
+		func(sc *scene) proto.Message { return sc.storedTopic },
+		func(sc *scene) error { _, err := sc.s.ListMemberTopics(sc.ctx, sc.ada.user.GetId()); return err })
 	failsOnTamperedPaper = failsOnTampered("a paper", []step{adaEnrolled, adasTopicExists, publicationExists, adasPaperExists},
 		func(sc *scene) proto.Message { return sc.storedPaper },
 		func(sc *scene) error {

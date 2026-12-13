@@ -45,7 +45,12 @@ export interface Topic {
   description: string;
 }
 
+/**
+ * `member_id` travels in the query string: only the topics that user is a
+ * member of; empty means every topic.
+ */
 export interface TopicListRequest {
+  memberId: string;
 }
 
 export interface TopicList {
@@ -62,7 +67,10 @@ export interface TopicCreateRequest {
   userSignature?: Signature | undefined;
 }
 
-/** A user's membership of a topic. */
+/**
+ * A user's membership of a topic. Derived, never written: see
+ * `store.Store.ListMembers`.
+ */
 export interface Member {
   /** The member's user id, not an id of the membership itself. */
   id: string;

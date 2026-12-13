@@ -120,6 +120,16 @@ func queryExpr(query []string, src string) string {
 	return " + query({ " + strings.Join(fields, ", ") + " })"
 }
 
+// optionalQuery types a read's request with its query fields optional, since a
+// zero query field means no filter: req, or req with those fields made partial.
+func optionalQuery(req string, query []string) string {
+	if len(query) == 0 {
+		return req
+	}
+	keys := `"` + strings.Join(query, `" | "`) + `"`
+	return fmt.Sprintf("Omit<%s, %s> & Partial<Pick<%s, %s>>", req, keys, req, keys)
+}
+
 // listElem returns the element type of an {items: T[]} list envelope and true,
 // or md unchanged and false.
 func listElem(md protoreflect.MessageDescriptor) (protoreflect.MessageDescriptor, bool) {
@@ -133,15 +143,32 @@ func listElem(md protoreflect.MessageDescriptor) (protoreflect.MessageDescriptor
 }
 
 // envelopeContent reports whether md is a {content, userSignature} envelope,
-// returning the content message and whether it also carries a server-minted id
-// (Vote does not).
-func envelopeContent(md protoreflect.MessageDescriptor) (content protoreflect.MessageDescriptor, hasID, ok bool) {
+// returning the content message.
+func envelopeContent(md protoreflect.MessageDescriptor) (content protoreflect.MessageDescriptor, ok bool) {
 	c := md.Fields().ByName(model.ContentField)
 	s := md.Fields().ByName(model.SignatureField)
 	if c == nil || s == nil || c.Kind() != protoreflect.MessageKind {
-		return nil, false, false
+		return nil, false
 	}
-	return c.Message(), md.Fields().ByName("id") != nil, true
+	return c.Message(), true
+}
+
+// envelopeFields names the server-owned fields an envelope carries beside its
+// content, in declaration order: every field but the content, the
+// interpretation, the removal (which hasRemoval carries) and the signatures.
+func envelopeFields(envelope protoreflect.MessageDescriptor) []string {
+	var names []string
+	fields := envelope.Fields()
+	for i := 0; i < fields.Len(); i++ {
+		f := fields.Get(i)
+		switch {
+		case f.Name() == model.ContentField, f.Name() == "interpretation", f.Name() == "removal":
+		case f.Kind() == protoreflect.MessageKind && f.Message().Name() == "Signature":
+		default:
+			names = append(names, f.JSONName())
+		}
+	}
+	return names
 }
 
 // recordType is a flat record alias and its flatten helper, emitted once per
@@ -150,7 +177,9 @@ type recordType struct {
 	Name     string // "TopicRecord"
 	Content  string // "Topic"
 	Envelope string // "TopicSigned"
-	HasId    bool
+	// Fields are the envelope's server-owned fields that ride on the flat
+	// record (`id`, `recorded`, `authorId`, ...).
+	Fields []string
 	// HasRemoval: an anchored envelope's `removal` rides on its flat record,
 	// so a read of removed content says so.
 	HasRemoval bool
@@ -279,15 +308,16 @@ func classify(r model.Route, addRecord func(recordType), refs *[]tsRef) []client
 			m.Kind, m.Return = "signup", out.Name
 			return []clientMethod{m}
 		}
-		content, hasID, _ := envelopeContent(elem)
+		content, _ := envelopeContent(elem)
 		cRef := refOf(content)
 		*refs = append(*refs, cRef)
-		addRecord(recordType{Name: cRef.Name + "Record", Content: cRef.Name, Envelope: elemRef.Name, HasId: hasID, HasRemoval: hasRemoval(elem), Flatten: "flatten" + cRef.Name})
+		addRecord(recordType{Name: cRef.Name + "Record", Content: cRef.Name, Envelope: elemRef.Name, Fields: envelopeFields(elem), HasRemoval: hasRemoval(elem), Flatten: "flatten" + cRef.Name})
 		m.Kind, m.Return, m.Envelope, m.Flatten = "write", cRef.Name+"Record", elemRef.Name, "flatten"+cRef.Name
 		return []clientMethod{m}
 	}
 
 	base.PathExpr = pathExpr(r.Path, r.Params, "req.") + queryExpr(r.Query, "req.")
+	base.Req = optionalQuery(in.Name, r.Query)
 
 	if respHasToken { // login
 		m := base
@@ -300,10 +330,10 @@ func classify(r model.Route, addRecord func(recordType), refs *[]tsRef) []client
 		return []clientMethod{m}
 	}
 
-	if content, hasID, ok := envelopeContent(elem); ok {
+	if content, ok := envelopeContent(elem); ok {
 		cRef := refOf(content)
 		*refs = append(*refs, cRef)
-		addRecord(recordType{Name: cRef.Name + "Record", Content: cRef.Name, Envelope: elemRef.Name, HasId: hasID, HasRemoval: hasRemoval(elem), Flatten: "flatten" + cRef.Name})
+		addRecord(recordType{Name: cRef.Name + "Record", Content: cRef.Name, Envelope: elemRef.Name, Fields: envelopeFields(elem), HasRemoval: hasRemoval(elem), Flatten: "flatten" + cRef.Name})
 
 		flat := base
 		flat.Envelope, flat.List, flat.Flatten = elemRef.Name, out.Name, "flatten"+cRef.Name

@@ -29,6 +29,10 @@ service PropRoutes {
     option (google.api.http) = {get: "/topic/{topic_id}/prop/{prop_id}/vote"};
   }
 
+  rpc ListTopicVotes(TopicVoteListRequest) returns (VoteList) {
+    option (google.api.http) = {get: "/topic/{topic_id}/vote"};
+  }
+
   rpc SetVote(VoteSetRequest) returns (VoteSigned) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/prop/{prop_id}/vote"
@@ -37,9 +41,8 @@ service PropRoutes {
   }
 }
 
-// A motion a topic's members vote on, as a signed record. `author_id` and
-// `created` were removed: the author is `user_signature.key_id`'s resolved
-// owner, and the claimed time is `user_signature.time`.
+// A motion a topic's members vote on, as a signed record. The author is
+// `author_id`; the claimed time is `user_signature.time`.
 message PropSigned {
   option (form) = Anchored;
 
@@ -67,6 +70,10 @@ message PropSigned {
 
   // Set once the content is removed, which leaves `content` unset.
   Removal removal = 8;
+
+  // Set by the server to the owner `user_signature.key_id` resolves to, outside
+  // every signature, beside `id` and `recorded`.
+  string author_id = 9;
 }
 
 // What a prop's author signs; carries `topic_id` but not the prop's own
@@ -90,6 +97,16 @@ message Prop {
 
   // The text `Vote.citations` indexes into.
   string description = 3;
+
+  // Whom a `UserAdmit` admits or a `UserExpulse` expels; unset for every
+  // other type. Signed, so the proposer vouches for it; unset, it adds nothing
+  // to the signed bytes.
+  PropTarget target = 4;
+}
+
+// The user a prop acts on.
+message PropTarget {
+  string user_id = 1;
 }
 
 // One member's position on one prop, keyed by `(propId, userId)`; a second
@@ -166,7 +183,7 @@ message PropGetRequest {
   string prop_id = 2;
 }
 
-// No author field — the author is `user_signature.key_id`'s resolved owner.
+// No author field: the server sets `PropSigned.author_id`.
 // `topic_id` is bound by the path and re-signed inside `content`; the two must
 // agree. `interpretation` is the client's, re-stamped onto the stored record.
 message PropCreateRequest {
@@ -181,7 +198,15 @@ message VoteListRequest {
   string prop_id = 2;
 }
 
-// The only way to read a prop's votes.
+// `user_id` travels in the query string: only that user's votes, one per prop
+// they voted on; empty means every vote in the topic.
+message TopicVoteListRequest {
+  string topic_id = 1;
+  string user_id = 2;
+}
+
+// Votes: one prop's (`ListVotes`) or one topic's across its props
+// (`ListTopicVotes`).
 message VoteList {
   repeated VoteSigned items = 1;
 }

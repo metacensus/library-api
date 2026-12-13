@@ -124,7 +124,7 @@ test("createProp keeps the path id out of the body and signs under Prop", async 
     contentType = ct;
     return fakeSigner()(c, ct);
   };
-  const created = { id: "p1", recorded: "r", content: { topicId: "t1", type: "Statement", description: "d" }, userSignature: {} };
+  const created = { id: "p1", recorded: "r", authorId: "u1", content: { topicId: "t1", type: "Statement", description: "d" }, userSignature: {} };
   const { calls, fetch } = fetcher(json(created));
 
   const view = await new Client({ baseUrl: BASE, fetch, signer }).createProp({
@@ -139,7 +139,7 @@ test("createProp keeps the path id out of the body and signs under Prop", async 
   assert.deepEqual(body.content, { topicId: "t1", type: "Statement", description: "d" });
   assert.ok(body.userSignature);
   assert.ok(body.interpretation);
-  assert.deepEqual(view, { id: "p1", recorded: "r", topicId: "t1", type: "Statement", description: "d" });
+  assert.deepEqual(view, { id: "p1", recorded: "r", authorId: "u1", topicId: "t1", type: "Statement", description: "d" });
 });
 
 test("setVote binds both path ids and signs under Vote", async () => {

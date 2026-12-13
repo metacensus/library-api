@@ -12,9 +12,8 @@ export const protobufPackage = "metacensus.v1";
 /** Propositions and votes: the consensus mechanism. */
 
 /**
- * A motion a topic's members vote on, as a signed record. `author_id` and
- * `created` were removed: the author is `user_signature.key_id`'s resolved
- * owner, and the claimed time is `user_signature.time`.
+ * A motion a topic's members vote on, as a signed record. The author is
+ * `author_id`; the claimed time is `user_signature.time`.
  */
 export interface PropSigned {
   /** Minted by the server, outside every signature. */
@@ -40,7 +39,14 @@ export interface PropSigned {
     | Signature
     | undefined;
   /** Set once the content is removed, which leaves `content` unset. */
-  removal?: Removal | undefined;
+  removal?:
+    | Removal
+    | undefined;
+  /**
+   * Set by the server to the owner `user_signature.key_id` resolves to, outside
+   * every signature, beside `id` and `recorded`.
+   */
+  authorId: string;
 }
 
 /**
@@ -52,6 +58,12 @@ export interface Prop {
   type: Prop_Type;
   /** The text `Vote.citations` indexes into. */
   description: string;
+  /**
+   * Whom a `UserAdmit` admits or a `UserExpulse` expels; unset for every
+   * other type. Signed, so the proposer vouches for it; unset, it adds nothing
+   * to the signed bytes.
+   */
+  target?: PropTarget | undefined;
 }
 
 /** What the proposition would do if it passed. */
@@ -64,6 +76,11 @@ export enum Prop_Type {
   UserExpulse = "UserExpulse",
   PaperExtractionComplete = "PaperExtractionComplete",
   PaperIncludeMetaAnalysis = "PaperIncludeMetaAnalysis",
+}
+
+/** The user a prop acts on. */
+export interface PropTarget {
+  userId: string;
 }
 
 /**
@@ -139,7 +156,7 @@ export interface PropGetRequest {
 }
 
 /**
- * No author field — the author is `user_signature.key_id`'s resolved owner.
+ * No author field: the server sets `PropSigned.author_id`.
  * `topic_id` is bound by the path and re-signed inside `content`; the two must
  * agree. `interpretation` is the client's, re-stamped onto the stored record.
  */
@@ -155,7 +172,19 @@ export interface VoteListRequest {
   propId: string;
 }
 
-/** The only way to read a prop's votes. */
+/**
+ * `user_id` travels in the query string: only that user's votes, one per prop
+ * they voted on; empty means every vote in the topic.
+ */
+export interface TopicVoteListRequest {
+  topicId: string;
+  userId: string;
+}
+
+/**
+ * Votes: one prop's (`ListVotes`) or one topic's across its props
+ * (`ListTopicVotes`).
+ */
 export interface VoteList {
   items: VoteSigned[];
 }

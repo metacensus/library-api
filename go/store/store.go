@@ -97,6 +97,22 @@ type Store interface {
 	// ListTopics returns every topic, as ListUsers does.
 	ListTopics(ctx context.Context) ([]*v1.TopicSigned, error)
 
+	// ListMemberTopics returns every topic userID is a member of, membership
+	// derived as ListMembers derives it; none for a user who belongs to no
+	// topic, and none for an empty userID.
+	ListMemberTopics(ctx context.Context, userID string) ([]*v1.TopicSigned, error)
+
+	// ListMembers returns a topic's members. A member is derived, never
+	// written: the topic's author is its first member, joined when the topic
+	// was recorded. Passed UserAdmit and UserExpulse props add and remove
+	// members once library-api#132 decides when a prop passes.
+	// NotFound if the topic does not exist.
+	ListMembers(ctx context.Context, topicID string) ([]*v1.Member, error)
+
+	// GetMember returns one member of a topic, derived as ListMembers derives
+	// it. NotFound if the topic does not exist or userID is not its member.
+	GetMember(ctx context.Context, topicID, userID string) (*v1.Member, error)
+
 	// CreateProp persists a new prop under its content.topic_id; the record is
 	// fully minted.
 	//
@@ -125,10 +141,15 @@ type Store interface {
 	// stand.
 	SetVote(ctx context.Context, callerID string, record *v1.VoteSigned) error
 
-	// ListVotes returns every vote on one prop — the only way to read votes;
-	// there is no GetVote, because a vote is addressed only as one member's
-	// position within a prop's full tally.
+	// ListVotes returns every vote on one prop. With ListTopicVotes, the only
+	// ways to read votes; there is no GetVote, because a vote is addressed only
+	// as one member's position within a tally.
 	ListVotes(ctx context.Context, topicID, propID string) ([]*v1.VoteSigned, error)
+
+	// ListTopicVotes returns every vote in one topic across its props, or, when
+	// userID is set, only that user's: one per prop they voted on.
+	// NotFound if the topic does not exist.
+	ListTopicVotes(ctx context.Context, topicID, userID string) ([]*v1.VoteSigned, error)
 
 	// CreatePaper persists a new paper under its content.topic_id; the record
 	// is fully minted.

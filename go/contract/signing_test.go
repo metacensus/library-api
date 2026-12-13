@@ -176,7 +176,7 @@ func TestSignedRecordsReserveTheNextField(t *testing.T) {
 // serverOwnedFields are the fields the server writes onto a stored record;
 // posted content that declared one would be a value the client signs and the
 // server then has to overwrite or trust.
-var serverOwnedFields = []string{"id", "recorded"}
+var serverOwnedFields = []string{"id", "recorded", "authorId"}
 
 func serverOwnedIn(content protoreflect.MessageDescriptor) []string {
 	var owned []string
@@ -196,6 +196,7 @@ func TestServerOwnedIn(t *testing.T) {
 	}{
 		{"error - id", []string{"id"}, []string{"id"}},
 		{"error - recorded", []string{"name", "recorded"}, []string{"recorded"}},
+		{"error - authorId", []string{"author_id"}, []string{"authorId"}},
 		{"error - both in rule order", []string{"recorded", "id"}, []string{"id", "recorded"}},
 		{"success - empty", nil, nil},
 		{"success - ordinary content", []string{"name", "description"}, nil},

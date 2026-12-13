@@ -179,3 +179,70 @@ func (sc *scene) votesAre(want ...*v1.VoteSigned) {
 	sc.must(listVotes(sc), "list the prop's votes")
 	assertExactly(sc, sc.gotList, messages(want)...)
 }
+
+var listTopicVotesCases = []storeCase{
+	{
+		name:    "lists every vote in the topic across its props",
+		promise: "ListTopicVotes returns every vote in one topic across its props",
+		given:   []step{adaEnrolled, bobEnrolled, adasTopicAndPropExist, adaVoted, bobVoted, adaVotedOnSecondProp, adaVotedInOtherTopic},
+		call:    listTopicVotes,
+		then:    []step{listsTheTopicsVotesOnly},
+	},
+	{
+		name:    "only the user's votes",
+		promise: "only that user's: one per prop they voted on",
+		given:   []step{adaEnrolled, bobEnrolled, adasTopicAndPropExist, adaVoted, bobVoted, adaVotedOnSecondProp},
+		call:    listTopicVotesOfAda,
+		then:    []step{listsAdasVotesOnly},
+	},
+	{
+		name:    "a user with no votes",
+		promise: "only that user's: one per prop they voted on",
+		given:   []step{adaEnrolled, bobEnrolled, adasTopicAndPropExist, adaVoted},
+		call:    listTopicVotesOfBob,
+		then:    []step{listsNoVotes},
+	},
+	{
+		name:    "no such topic",
+		promise: "NotFound if the topic does not exist.",
+		given:   []step{adaEnrolled, adaDraftsTopic},
+		call:    listTopicVotes,
+		want:    store.NotFound,
+	},
+}
+
+// adaVotedOnSecondProp votes on a second prop in the same topic.
+func adaVotedOnSecondProp(sc *scene) {
+	adasSecondPropExists(sc)
+	sc.secondVote = sc.voteBy(sc.ada, aVote(sc.secondProp, sc.ada, v1.Vote_Abstain))
+	sc.must(sc.s.SetVote(sc.ctx, sc.ada.user.GetId(), sc.secondVote), "record Ada's vote on her second prop")
+}
+
+// adaVotedInOtherTopic votes in a second topic, which listing the first must
+// not return.
+func adaVotedInOtherTopic(sc *scene) {
+	adasOtherTopicExists(sc)
+	prop := sc.propBy(sc.ada, aPropIn(sc.otherTopic))
+	sc.must(sc.s.CreateProp(sc.ctx, sc.ada.user.GetId(), prop), "create a prop in Ada's other topic")
+	sc.must(sc.s.SetVote(sc.ctx, sc.ada.user.GetId(), sc.voteBy(sc.ada, aVote(prop, sc.ada, v1.Vote_For))), "record Ada's vote in her other topic")
+}
+
+func listTopicVotes(sc *scene) error { return listTopicVotesOf(sc, "") }
+
+func listTopicVotesOfAda(sc *scene) error { return listTopicVotesOf(sc, sc.ada.user.GetId()) }
+
+func listTopicVotesOfBob(sc *scene) error { return listTopicVotesOf(sc, sc.bob.user.GetId()) }
+
+func listTopicVotesOf(sc *scene, userID string) error {
+	list, err := sc.s.ListTopicVotes(sc.ctx, sc.topic.GetId(), userID)
+	sc.gotList = messages(list)
+	return err
+}
+
+func listsTheTopicsVotesOnly(sc *scene) {
+	assertExactly(sc, sc.gotList, sc.standingVote, sc.otherVote, sc.secondVote)
+}
+
+func listsAdasVotesOnly(sc *scene) { assertExactly(sc, sc.gotList, sc.standingVote, sc.secondVote) }
+
+func listsNoVotes(sc *scene) { assertExactly(sc, sc.gotList) }
