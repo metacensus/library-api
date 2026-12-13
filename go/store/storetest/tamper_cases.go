@@ -2,8 +2,6 @@ package storetest
 
 import "google.golang.org/protobuf/proto"
 
-const failsRatherThanReturn = "failing rather than return content that no longer yields it."
-
 // Each case runs only against a store whose Harness sets Tamper: it alters an
 // anchored record's stored content, and the read of it must fail.
 var (
@@ -37,8 +35,8 @@ var (
 // stored, and read reads it back.
 func failsOnTampered(name string, given []step, target func(*scene) proto.Message, read func(*scene) error) storeCase {
 	return storeCase{
-		name:    "a read of " + name + " whose stored content was altered",
-		promise: failsRatherThanReturn,
+		name:    "tampering with " + name + "'s stored content makes its read fail",
+		promise: "failing rather than return content that no longer yields it.",
 		tamper:  true,
 		given:   given,
 		call: func(sc *scene) error {

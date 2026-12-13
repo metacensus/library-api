@@ -395,9 +395,6 @@ func (s *Store) RemoveContent(_ context.Context, record proto.Message, removal *
 	if u, ok := stored.(*v1.UserSigned); ok {
 		delete(s.idByEmail, u.GetContent().GetEmail())
 	}
-	if p, ok := stored.(*v1.PaperSigned); ok {
-		delete(s.paperByPub[p.GetContent().GetTopicId()], p.GetContent().GetPublicationId())
-	}
 	m := stored.ProtoReflect()
 	fields := m.Descriptor().Fields()
 	m.Clear(fields.ByName("content"))

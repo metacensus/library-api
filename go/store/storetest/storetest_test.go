@@ -58,6 +58,8 @@ func TestRun_Memstore(t *testing.T) {
 				},
 				Signatures: tt.verify,
 			}
+			// Tamper reaches into memstore's own maps, so only the plain memstore
+			// variants set it; the wrapped ones hide the concrete *memstore.Store.
 			if !tt.noUnsigned && !tt.noRemover {
 				h.Tamper = func(_ *testing.T, s store.Store, record proto.Message) func() {
 					return s.(*memstore.Store).Tamper(record)
