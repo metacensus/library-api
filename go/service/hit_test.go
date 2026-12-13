@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
+	"github.com/metacensus/library-api/internal/memstore"
 )
 
 // fakeSearcher answers every term with its works, and records what it was
@@ -71,6 +72,31 @@ func TestHitsMarkWhatTheTopicHolds(t *testing.T) {
 	}
 	if p := items[2].GetPublication(); p.GetId() != "" || p.GetRecorded() != nil || p.GetPmid() != other.GetPmid() || items[2].GetPaperId() != "" {
 		t.Errorf("new hit = %v, want the provider's record, unstored", items[2])
+	}
+}
+
+// A paper whose content was removed no longer marks its publication's hit.
+func TestHitsSkipRemovedPapers(t *testing.T) {
+	m := memstore.New(nil)
+	c := signedUpWith(t, Config{
+		Store:    m,
+		Resolver: &fakeResolver{works: []*v1.Publication{dpyd}},
+		Searcher: &fakeSearcher{works: []*v1.Publication{dpyd}},
+	})
+	topicID := c.topic()
+	pub := c.publication(dpyd.GetDoi(), "")
+	paper := c.paper(topicID, pub.GetId())
+	if got := c.hits(topicID, "dpyd").GetItems()[0].GetPaperId(); got != paper.GetId() {
+		t.Fatalf("hit paper = %q before removal, want %q", got, paper.GetId())
+	}
+
+	removal := &v1.Removal{UserId: paper.GetUserSignature().GetKeyId()}
+	if err := m.RemoveContent(t.Context(), paper, removal); err != nil {
+		t.Fatalf("RemoveContent: %v", err)
+	}
+	hit := c.hits(topicID, "dpyd").GetItems()[0]
+	if hit.GetPublication().GetId() != pub.GetId() || hit.GetPaperId() != "" {
+		t.Errorf("hit = %v after removal, want publication %s and no paper", hit, pub.GetId())
 	}
 }
 

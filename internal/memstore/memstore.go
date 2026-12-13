@@ -395,11 +395,30 @@ func (s *Store) RemoveContent(_ context.Context, record proto.Message, removal *
 	if u, ok := stored.(*v1.UserSigned); ok {
 		delete(s.idByEmail, u.GetContent().GetEmail())
 	}
+	if p, ok := stored.(*v1.PaperSigned); ok {
+		delete(s.paperByPub[p.GetContent().GetTopicId()], p.GetContent().GetPublicationId())
+	}
 	m := stored.ProtoReflect()
 	fields := m.Descriptor().Fields()
 	m.Clear(fields.ByName("content"))
 	m.Set(fields.ByName("removal"), protoreflect.ValueOfMessage(clone(removal).ProtoReflect()))
 	return nil
+}
+
+// Tamper clears the stored content of record, an anchored record the store
+// holds, so that it no longer yields the digest it was written with, and
+// returns the function that puts it back. It is storetest.Harness.Tamper's
+// hook for this store.
+func (s *Store) Tamper(record proto.Message) (restore func()) {
+	stored := s.held(record)
+	if stored == nil {
+		return func() {}
+	}
+	m := stored.ProtoReflect()
+	content := m.Descriptor().Fields().ByName("content")
+	was := m.Get(content)
+	m.Clear(content)
+	return func() { m.Set(content, was) }
 }
 
 // held is the stored anchored record that record names, or nil.

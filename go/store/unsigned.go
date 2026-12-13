@@ -8,8 +8,10 @@ import (
 
 // Unsigned is the seam for the records whose form is Unsigned (FormOf): no
 // member authors one, so no Signature crosses it and nothing beneath it
-// verifies one. Store's first two rules hold for it as they do for Store, and
-// a read returns the record exactly as it was written.
+// verifies one. For an unsigned record, one call is one atomic unit of work; a
+// call is a pure function of the request and the current state, its id and
+// recorded minted above the seam; and a read returns the record exactly as it
+// was written.
 //
 // A backend may implement it on its Store or apart from it, over its own
 // tables; service.Config.Unsigned takes whichever.

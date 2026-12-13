@@ -232,3 +232,23 @@ func errorCode(t *testing.T, rec *httptest.ResponseRecorder) string {
 	}
 	return body.Code
 }
+
+// When Store is a store.Unsigned too and Config.Unsigned is another store, a
+// created publication lands in Config.Unsigned and never in Store.
+func TestUnsignedConfigOverridesAStoreThatIsOne(t *testing.T) {
+	signed, unsigned := memstore.New(nil), memstore.New(nil)
+	c := signedUpWith(t, Config{
+		Store:    signed,
+		Unsigned: unsigned,
+		Resolver: &fakeResolver{works: []*v1.Publication{dpyd}},
+	})
+
+	pub := c.publication(dpyd.GetDoi(), "")
+
+	if _, err := unsigned.GetPublication(t.Context(), pub.GetId()); err != nil {
+		t.Errorf("Config.Unsigned.GetPublication = %v, want the publication", err)
+	}
+	if _, err := signed.GetPublication(t.Context(), pub.GetId()); store.KindOf(err) != store.NotFound {
+		t.Errorf("Store.GetPublication = %v, want NotFound", err)
+	}
+}

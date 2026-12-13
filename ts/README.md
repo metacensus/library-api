@@ -45,7 +45,7 @@ A record has a form (`Anchored` or `Unsigned`; see the repository README), and t
 
 | Client | Records | Signs |
 | --- | --- | --- |
-| `Client` | the auth routes (`login`, `signUp`, `refresh`, `logout`), and every anchored record: topic, paper, prop, vote, user | writes, through `signer` |
+| `Client` | the auth routes (`login`, `signUp`, `refresh`, `logout`), `healthcheck`, the member routes (`listMembers`, `getMember`), and every anchored record: topic, paper, prop, vote, user | writes, through `signer` |
 | `UnsignedClient` | every unsigned record: publication (`createPublication`, `getPublication`) and the search hits matched against a topic (`listHits`) | never; it takes no `signer` |
 
 `client.unsigned` is an `UnsignedClient` over the same session as `client`, so a `login` or `logout` on `client` is already in effect for it. `new UnsignedClient({ baseUrl, fetch?, prefix?, token?, credentials? })` also stands alone, for a caller that writes only unsigned records.

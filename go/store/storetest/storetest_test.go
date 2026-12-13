@@ -10,6 +10,7 @@ import (
 	"github.com/metacensus/library-api/go/signing"
 	"github.com/metacensus/library-api/go/store"
 	"github.com/metacensus/library-api/internal/memstore"
+	"google.golang.org/protobuf/proto"
 )
 
 // The suite proves itself on the in-memory store six ways. Fresh and shared
@@ -56,6 +57,11 @@ func TestRun_Memstore(t *testing.T) {
 					return memstore.New(tt.policy)
 				},
 				Signatures: tt.verify,
+			}
+			if !tt.noUnsigned && !tt.noRemover {
+				h.Tamper = func(_ *testing.T, s store.Store, record proto.Message) func() {
+					return s.(*memstore.Store).Tamper(record)
+				}
 			}
 			if tt.noUnsigned {
 				h.Unsigned = func(*testing.T) store.Unsigned { return shared }

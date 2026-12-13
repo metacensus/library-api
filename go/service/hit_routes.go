@@ -54,6 +54,9 @@ func (h *Handlers) ListHits(ctx context.Context, req *v1.HitListRequest) (*v1.Hi
 	}
 	paperOf := make(map[string]string, len(papers))
 	for _, p := range papers {
+		if p.GetRemoval() != nil {
+			continue
+		}
 		paperOf[p.GetContent().GetPublicationId()] = p.GetId()
 	}
 

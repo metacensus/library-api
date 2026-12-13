@@ -22,8 +22,8 @@
 //
 // Not covered, as not provokable through the interface: a failure partway
 // through a commit, Unavailable, agreement between replicas, context
-// cancellation, and an anchored record's stored content no longer yielding
-// its digest.
+// cancellation, and an anchored record's stored content no longer yielding its
+// digest where Harness.Tamper is unset.
 package storetest
 
 import (
@@ -35,6 +35,7 @@ import (
 	"testing"
 
 	"github.com/metacensus/library-api/go/store"
+	"google.golang.org/protobuf/proto"
 )
 
 // Origin and RPID are what every fixture's participant assertion carries: the
@@ -83,6 +84,14 @@ type Harness struct {
 	Unsigned func(t *testing.T) store.Unsigned
 
 	Signatures Verification
+
+	// Tamper alters the stored content of record, an anchored record s holds,
+	// so that it no longer yields the digest it was written with. Optional: a
+	// store that sets it is held to failing a read of the record; without it
+	// those cases are skipped by name. It returns the function that restores
+	// the content, which the case runs when it ends, so a shared store is left
+	// as found.
+	Tamper func(t *testing.T, s store.Store, record proto.Message) (restore func())
 }
 
 // unsigned is the unsigned store a case beside s reaches publications
@@ -95,6 +104,7 @@ func (h Harness) unsigned(t *testing.T, s store.Store) store.Unsigned {
 	return u
 }
 
+// UnsignedHarness is what RunUnsigned needs of a backend.
 type UnsignedHarness struct {
 	// Open returns the unsigned store one case runs against, as Harness.Open
 	// does.
@@ -149,18 +159,18 @@ func RunUnsigned(t *testing.T, h UnsignedHarness) {
 var suite = map[string][]storeCase{
 	"EnrollUser":    enrollUserCases,
 	"Credential":    credentialCases,
-	"GetUser":       getUserCases,
+	"GetUser":       append(getUserCases, failsOnTamperedUser),
 	"ListUsers":     listUsersCases,
 	"CreateTopic":   createTopicCases,
-	"GetTopic":      getTopicCases,
+	"GetTopic":      append(getTopicCases, failsOnTamperedTopic),
 	"ListTopics":    listTopicsCases,
 	"CreateProp":    createPropCases,
-	"GetProp":       getPropCases,
+	"GetProp":       append(getPropCases, failsOnTamperedProp),
 	"ListProps":     listPropsCases,
 	"SetVote":       setVoteCases,
-	"ListVotes":     listVotesCases,
+	"ListVotes":     append(listVotesCases, failsOnTamperedVote),
 	"CreatePaper":   createPaperCases,
-	"GetPaper":      getPaperCases,
+	"GetPaper":      append(getPaperCases, failsOnTamperedPaper),
 	"ListPapers":    listPapersCases,
 	"FindPaper":     findPaperCases,
 	"RemoveContent": removeContentCases,

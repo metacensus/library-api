@@ -33,7 +33,7 @@ func recordOf(t *testing.T, r routes.Route) (protoreflect.MessageDescriptor, boo
 		return nil, false
 	}
 	md := message(t, "metacensus.v1."+protoreflect.FullName(r.Response))
-	if items := md.Fields().ByName("items"); items != nil {
+	if items := md.Fields().ByName("items"); items != nil && items.IsList() && items.Message() != nil {
 		md = items.Message()
 	}
 	return md, true
