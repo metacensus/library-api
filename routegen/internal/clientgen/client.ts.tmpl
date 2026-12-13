@@ -82,44 +82,80 @@ async function request<T>(
 }
 
 {{end}}
-{{define "classOpen"}}export interface {{.Options}} {
+{{define "transport"}}export interface UnsignedClientOptions {
   readonly baseUrl: string;
   readonly fetch?: typeof globalThis.fetch;
-{{if .HasSigner}}  readonly signer?: Signer;
-{{end}}{{if .HasToken}}  readonly token?: string;
-{{end}}  readonly prefix?: string;
-{{if .HasToken}}  // Passed to every fetch. Set "include" in a browser so the `HttpOnly` refresh
+  readonly prefix?: string;
+  // The bearer token to start from, to resume a session.
+  readonly token?: string;
+  // Passed to every fetch. Set "include" in a browser so the `HttpOnly` refresh
   // cookie rides the `refresh()` and `logout()` calls; omit it server-side.
   readonly credentials?: RequestCredentials;
-{{end}}}
+}
 
-// {{.Class}} calls {{.Summary}}.
-export class {{.Class}} {
+// The session the clients share: where calls go, and the token as login,
+// refresh and logout change it. A Client hands its Transport to its
+// UnsignedClient, so one login authenticates both. Not exported from the package.
+export class Transport {
+  token: string | undefined;
   readonly #baseUrl: string;
   readonly #fetch: typeof globalThis.fetch;
   readonly #prefix: string;
-{{if .HasSigner}}  readonly #signer?: Signer;
-{{end}}{{if .HasToken}}  readonly #credentials?: RequestCredentials;
-  #token?: string;
-{{end}}
-  constructor(options: {{.Options}}) {
+  readonly #credentials?: RequestCredentials;
+
+  constructor(options: UnsignedClientOptions) {
     this.#baseUrl = options.baseUrl;
     this.#fetch = options.fetch ?? globalThis.fetch.bind(globalThis);
     this.#prefix = options.prefix ?? {{.TSConst}};
-{{if .HasSigner}}    this.#signer = options.signer;
-{{end}}{{if .HasToken}}    this.#credentials = options.credentials;
-    this.#token = options.token;
-{{end}}  }
-{{if .HasToken}}
+    this.#credentials = options.credentials;
+    this.token = options.token;
+  }
+
+  call<T>(method: string, path: string, body?: string): Promise<T> {
+    return request<T>(this.#fetch, this.#baseUrl + this.#prefix + path, method, body, this.token, this.#credentials);
+  }
+}
+
+{{end}}
+{{define "classOpen"}}{{if .Unsigned}}// {{.Class}} reads and writes {{.Summary}}'s unsigned records. It takes no
+// signer and never signs. Construct it on its own, or use the one a {{.Signed}}
+// holds as `client.unsigned`, which shares that client's session.
+export class {{.Class}} {
+  readonly #transport: Transport;
+
+  constructor(options: {{.Options}} | Transport) {
+    this.#transport = options instanceof Transport ? options : new Transport(options);
+  }
+
+  #request<T>(method: string, path: string, body?: string): Promise<T> {
+    return this.#transport.call<T>(method, path, body);
+  }
+{{else}}export interface {{.Options}} extends UnsignedClientOptions {
+  readonly signer?: Signer;
+}
+
+// {{.Class}} calls {{.Summary}}.
+export class {{.Class}} {
+  readonly #transport: Transport;
+  readonly #signer?: Signer;
+  // The unsigned records, over this client's session.
+  readonly unsigned: {{.UnsignedClass}};
+
+  constructor(options: {{.Options}}) {
+    this.#transport = new Transport(options);
+    this.#signer = options.signer;
+    this.unsigned = new {{.UnsignedClass}}(this.#transport);
+  }
+
   // The session token from the last login/signUp, for persisting a session.
   get token(): string | undefined {
-    return this.#token;
+    return this.#transport.token;
   }
-{{end}}
+
   #request<T>(method: string, path: string, body?: string): Promise<T> {
-    return request<T>(this.#fetch, this.#baseUrl + this.#prefix + path, method, body, {{if .HasToken}}this.#token, this.#credentials{{else}}undefined{{end}});
+    return this.#transport.call<T>(method, path, body);
   }
-{{if .HasSigner}}
+
   #sign(content: unknown, contentType: string): Promise<SignResult> {
     if (this.#signer === undefined) {
       throw new Error("{{.Class}}: a write needs a signer; construct new {{.Class}}({ ..., signer })");
@@ -161,7 +197,7 @@ export class {{.Class}} {
   // {{.Service}}.{{.RPC}}: {{.HTTP}} {{.Path}}
   async {{.Name}}(req: {{.Req}}): Promise<{{.Return}}> {
     const session = await this.#request<{{.Return}}>({{printf "%q" .HTTP}}, {{.PathExpr}}, JSON.stringify(req));
-    this.#token = session.token;
+    this.#transport.token = session.token;
     return session;
   }
 {{end}}
@@ -169,7 +205,7 @@ export class {{.Class}} {
   // {{.Service}}.{{.RPC}}: {{.HTTP}} {{.Path}}
   async {{.Name}}(req: {{.Req}}): Promise<{{.Return}}> {
     const res = await this.#request<{{.Return}}>({{printf "%q" .HTTP}}, {{.PathExpr}}, JSON.stringify(req));
-    this.#token = undefined;
+    this.#transport.token = undefined;
     return res;
   }
 {{end}}
@@ -188,7 +224,7 @@ export class {{.Class}} {
   async {{.Name}}(req: {{.Req}}): Promise<{{.Return}}> {
     const { interpretation, signature, publicKey } = await this.#sign(req.content, {{printf "%q" .CType}});
     const session = await this.#request<{{.Return}}>({{printf "%q" .HTTP}}, {{.PathExpr}}, JSON.stringify({ ...req, interpretation, publicKey, userSignature: signature }));
-    this.#token = session.token;
+    this.#transport.token = session.token;
     return session;
   }
 {{end}}

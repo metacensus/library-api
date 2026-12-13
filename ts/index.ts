@@ -14,12 +14,14 @@ export * from "./src/route-manifest.js";
 // `export *` can't pick one file's `protobufPackage` over another's.
 export { protobufPackage } from "./src/metacensus/v1/common.js";
 
-// `Client` is batteries-included; the `…Record` types are its flat reads and
-// `Signer` its write seam. See ts/README.md.
+// `Client` is batteries-included and `UnsignedClient` its unsigned records; the
+// `…Record` types are the flat reads and `Signer` the write seam. See ts/README.md.
 export {
   Client,
+  UnsignedClient,
   ApiError,
   type ClientOptions,
+  type UnsignedClientOptions,
   type Signer,
   type TopicRecord,
   type PaperRecord,

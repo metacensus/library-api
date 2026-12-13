@@ -28,7 +28,7 @@ client to reach for. Construct it with:
 - `baseUrl` — the origin; the client adds `/metacensus/api/v1` and the route.
 - `fetch?` — a `fetch` to use instead of the global, for tests or instrumentation
   (wrap the global to add retries, a 401 policy, or logging).
-- `signer?` — signs writes; see "Writes", below. Omit it for a read-only client.
+- `signer?` — signs writes; see "Writes", below. Omit it for a read-only client. (`UnsignedClient` has no such option.)
 - `token?` — an initial bearer token, to resume a session without logging in.
 - `credentials?` — the fetch credentials mode; set `"include"` in a browser so
   the `HttpOnly` refresh cookie rides `refresh()` and `logout`. See "Auth", below.
@@ -38,6 +38,22 @@ A non-2xx response throws `ApiError` (`method`, `url`, `status`, and the raw
 handler). Every scalar is required, which is what makes Go's `EmitDefaultValues`
 and these types describe the same document: `client.createTopic({ content: { name } })`
 does not type-check, `{ content: { name, description: "" } }` does.
+
+## Which client for which record
+
+A record has a form (`Anchored` or `Unsigned`; see the repository README), and the form says which client carries it:
+
+| Client | Records | Signs |
+| --- | --- | --- |
+| `Client` | the auth routes (`login`, `signUp`, `refresh`, `logout`), and every anchored record: topic, paper, prop, vote, user | writes, through `signer` |
+| `UnsignedClient` | every unsigned record: publication (`createPublication`, `getPublication`) and the search hits matched against a topic (`listHits`) | never; it takes no `signer` |
+
+`client.unsigned` is an `UnsignedClient` over the same session as `client`, so a `login` or `logout` on `client` is already in effect for it. `new UnsignedClient({ baseUrl, fetch?, prefix?, token?, credentials? })` also stands alone, for a caller that writes only unsigned records.
+
+```ts
+const publication = await client.unsigned.createPublication({ pmid, doi: "" });
+const hits = await client.unsigned.listHits({ topicId, term });
+```
 
 ## Reads: flat record or signed envelope
 

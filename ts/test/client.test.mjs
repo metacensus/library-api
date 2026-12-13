@@ -4,7 +4,7 @@
 // read comes back in — flat view or signed envelope.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Client, ApiError } from "../dist/src/client.js";
+import { Client, UnsignedClient, ApiError } from "../dist/src/client.js";
 
 const BASE = "https://api.test";
 
@@ -262,11 +262,50 @@ test("path params are percent-encoded per segment", async () => {
 test("a query field travels in the query string, and is left out at its zero value", async () => {
   const hit = { publication: { pmid: "1", title: "T" }, paperId: "" };
   const { calls, fetch } = fetcher(json({ items: [hit] }));
-  const client = new Client({ baseUrl: BASE, fetch });
+  const client = new UnsignedClient({ baseUrl: BASE, fetch });
   assert.deepEqual(await client.listHits({ topicId: "t1", term: "cannabis[tiab] AND sleep & rest" }), [hit]);
   assert.equal(calls[0].url, `${BASE}/metacensus/api/v1/topic/t1/hit?term=cannabis%5Btiab%5D+AND+sleep+%26+rest`);
   await client.listHits({ topicId: "t1", term: "" });
   assert.equal(calls[1].url, `${BASE}/metacensus/api/v1/topic/t1/hit`);
+});
+
+test("an unsigned write sends the request as given and never signs", async () => {
+  const pub = { id: "publication:1", pmid: "1", doi: "" };
+  const { calls, fetch } = fetcher(json(pub));
+  const got = await new UnsignedClient({ baseUrl: BASE, fetch }).createPublication({ pmid: "1", doi: "" });
+  assert.deepEqual(got, pub);
+  assert.equal(calls[0].url, `${BASE}/metacensus/api/v1/publication`);
+  assert.deepEqual(JSON.parse(calls[0].body), { pmid: "1", doi: "" });
+  assert.equal(calls[0].headers["Authorization"], undefined);
+});
+
+test("a login through Client authenticates client.unsigned, and a logout drops it", async () => {
+  const { calls, fetch } = fetcher((url) => (url.endsWith("/login") || url.endsWith("/logout") ? json({ token: "TK" }) : json({ items: [] })));
+  const client = new Client({ baseUrl: BASE, fetch });
+
+  await client.unsigned.listHits({ topicId: "t1", term: "" });
+  await client.login({ email: "a@b.c", password: "x" });
+  await client.unsigned.listHits({ topicId: "t1", term: "" });
+  await client.logout({});
+  await client.unsigned.listHits({ topicId: "t1", term: "" });
+
+  assert.equal(calls[0].headers["Authorization"], undefined);
+  assert.equal(calls[2].headers["Authorization"], "Bearer TK");
+  assert.equal(calls[4].headers["Authorization"], undefined);
+});
+
+test("client.unsigned follows Client's baseUrl, prefix and credentials", async () => {
+  const { calls, fetch } = fetcher(json({ items: [] }));
+  await new Client({ baseUrl: BASE, fetch, prefix: "/other", token: "TK" }).unsigned.listHits({ topicId: "t", term: "" });
+  assert.equal(calls[0].url, `${BASE}/other/topic/t/hit`);
+  assert.equal(calls[0].headers["Authorization"], "Bearer TK");
+});
+
+test("a standalone UnsignedClient takes a token and credentials, and has no signer option", async () => {
+  const { calls, fetch } = fetcher(json({ items: [] }));
+  await new UnsignedClient({ baseUrl: BASE, fetch, token: "TK" }).listHits({ topicId: "t", term: "" });
+  assert.equal(calls[0].headers["Authorization"], "Bearer TK");
+  assert.equal("signer" in new UnsignedClient({ baseUrl: BASE, fetch }), false);
 });
 
 test("an empty 2xx body becomes {}", async () => {

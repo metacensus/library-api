@@ -182,22 +182,32 @@ type clientMethod struct {
 }
 
 // surface is one client class: the routes it serves, and the machinery those
-// routes imply.
+// routes imply. A package's routes make two: its UnsignedClient, for the routes
+// whose manifest form is Unsigned, and its Client, for the rest.
 type surface struct {
 	Class     string
 	Options   string
 	TSConst   string
 	Summary   string
+	Unsigned  bool   // this is the UnsignedClient
+	Signed    string // the Client class that holds an UnsignedClient, on the UnsignedClient
 	HasSigner bool
-	HasToken  bool
-	Methods   []clientMethod
+	// UnsignedClass is the UnsignedClient a Client holds as `unsigned`.
+	UnsignedClass string
+	Methods       []clientMethod
 }
 
-// describeSurface classifies one package's routes into the methods its client
-// class emits, accumulating the record types and type imports the whole file
-// needs. It returns ok=false for a surface with no routes.
-func describeSurface(pkg model.Package, routes []model.Route, records *[]recordType, seen map[string]bool, refs *[]tsRef) (surface, bool, error) {
-	s := surface{Class: pkg.TSClient, Options: pkg.TSClient + "Options", TSConst: pkg.TSConst, Summary: pkg.Summary}
+// unsignedForm is the manifest form of a record carrying no signature.
+const unsignedForm = "Unsigned"
+
+// describeSurface classifies one package's routes into the methods its two
+// client classes emit, accumulating the record types and type imports the whole
+// file needs. It returns the UnsignedClient first, then the Client, and ok=false
+// for a package with no routes.
+func describeSurface(pkg model.Package, routes []model.Route, records *[]recordType, seen map[string]bool, refs *[]tsRef) ([]surface, bool, error) {
+	unsignedClass := "Unsigned" + pkg.TSClient
+	client := surface{Class: pkg.TSClient, Options: pkg.TSClient + "Options", TSConst: pkg.TSConst, Summary: pkg.Summary, UnsignedClass: unsignedClass}
+	unsigned := surface{Class: unsignedClass, Options: unsignedClass + "Options", TSConst: pkg.TSConst, Summary: pkg.Summary, Unsigned: true, Signed: pkg.TSClient}
 	addRecord := func(rt recordType) {
 		if !seen[rt.Name] {
 			seen[rt.Name] = true
@@ -210,24 +220,32 @@ func describeSurface(pkg model.Package, routes []model.Route, records *[]recordT
 		}
 		for _, q := range r.Query {
 			if r.Descriptor.Input().Fields().ByJSONName(q).IsList() {
-				return surface{}, false, fmt.Errorf("%s.%s: query parameter %q is repeated; the batteries-included client sends scalars only", r.Service, r.RPC, q)
+				return nil, false, fmt.Errorf("%s.%s: query parameter %q is repeated; the batteries-included client sends scalars only", r.Service, r.RPC, q)
 			}
 		}
 		for _, tree := range []protoreflect.MessageDescriptor{r.Descriptor.Input(), r.Descriptor.Output()} {
 			if err := rejectBytes(tree, map[protoreflect.FullName]bool{}); err != nil {
-				return surface{}, false, fmt.Errorf("%s.%s: %w", r.Service, r.RPC, err)
+				return nil, false, fmt.Errorf("%s.%s: %w", r.Service, r.RPC, err)
 			}
 		}
-		s.Methods = append(s.Methods, classify(r, addRecord, refs)...)
+		for _, m := range classify(r, addRecord, refs) {
+			if r.Form == unsignedForm {
+				unsigned.Methods = append(unsigned.Methods, m)
+			} else {
+				client.Methods = append(client.Methods, m)
+			}
+		}
 	}
-	if len(s.Methods) == 0 {
-		return surface{}, false, nil
+	if len(client.Methods)+len(unsigned.Methods) == 0 {
+		return nil, false, nil
 	}
-	for _, m := range s.Methods {
-		s.HasSigner = s.HasSigner || m.Kind == "write" || m.Kind == "signup"
-		s.HasToken = s.HasToken || m.Kind == "login" || m.Kind == "signup" || m.Kind == "logout"
+	if len(unsigned.Methods) == 0 {
+		return nil, false, fmt.Errorf("%s has no route of form %s: its Client holds an UnsignedClient", pkg.Proto, unsignedForm)
 	}
-	return s, true, nil
+	for _, m := range client.Methods {
+		client.HasSigner = client.HasSigner || m.Kind == "write" || m.Kind == "signup"
+	}
+	return []surface{unsigned, client}, true, nil
 }
 
 // classify turns one route into the one or two methods its client emits. A
@@ -347,12 +365,12 @@ func Render(routes []model.Route) ([]byte, error) {
 	)
 	seen := map[string]bool{}
 	for _, pkg := range model.Packages {
-		s, ok, err := describeSurface(pkg, routes, &records, seen, &refs)
+		ss, ok, err := describeSurface(pkg, routes, &records, seen, &refs)
 		if err != nil {
 			return nil, err
 		}
 		if ok {
-			surfaces = append(surfaces, s)
+			surfaces = append(surfaces, ss...)
 		}
 	}
 	sort.Slice(records, func(i, j int) bool { return records[i].Name < records[j].Name })
@@ -387,12 +405,16 @@ func Render(routes []model.Route) ([]byte, error) {
 	}
 
 	// The prefix constants come from route-manifest.ts, their one home.
-	var consts []string
+	consts := map[string]bool{}
 	for _, s := range surfaces {
-		consts = append(consts, s.TSConst)
+		consts[s.TSConst] = true
 	}
-	sort.Strings(consts)
-	if err := execute(&b, "valueImport", fileImport{File: "./route-manifest.js", Names: consts}); err != nil {
+	var constNames []string
+	for c := range consts {
+		constNames = append(constNames, c)
+	}
+	sort.Strings(constNames)
+	if err := execute(&b, "valueImport", fileImport{File: "./route-manifest.js", Names: constNames}); err != nil {
 		return nil, err
 	}
 
@@ -429,6 +451,11 @@ func Render(routes []model.Route) ([]byte, error) {
 	}
 
 	for _, s := range surfaces {
+		if s.Unsigned {
+			if err := execute(&b, "transport", s); err != nil {
+				return nil, err
+			}
+		}
 		if err := execute(&b, "classOpen", s); err != nil {
 			return nil, err
 		}
