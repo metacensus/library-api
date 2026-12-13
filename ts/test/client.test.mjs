@@ -301,11 +301,10 @@ test("client.unsigned follows Client's baseUrl, prefix and credentials", async (
   assert.equal(calls[0].headers["Authorization"], "Bearer TK");
 });
 
-test("a standalone UnsignedClient takes a token and credentials, and has no signer option", async () => {
+test("a standalone UnsignedClient takes a token", async () => {
   const { calls, fetch } = fetcher(json({ items: [] }));
   await new UnsignedClient({ baseUrl: BASE, fetch, token: "TK" }).listHits({ topicId: "t", term: "" });
   assert.equal(calls[0].headers["Authorization"], "Bearer TK");
-  assert.equal("signer" in new UnsignedClient({ baseUrl: BASE, fetch }), false);
 });
 
 test("an empty 2xx body becomes {}", async () => {

@@ -21,6 +21,7 @@ type storeCase struct {
 	promise string // the clause of store.go/errors.go/doc.go this enforces, verbatim
 	hard    bool   // runs only against a Hard store
 	remover bool   // runs only against a store.Remover
+	tamper  bool   // runs only against a store whose Harness sets Tamper
 
 	given []step             // state built through the interface; each must succeed
 	call  func(*scene) error // the one call under test
@@ -43,6 +44,7 @@ type scene struct {
 	ctx    context.Context
 	s      store.Store
 	u      store.Unsigned
+	tamper func(*testing.T, store.Store, proto.Message) func()
 	emails *emails
 	c      *storeCase
 
@@ -73,6 +75,10 @@ func (c *storeCase) run(t *testing.T, h Harness, emails *emails) {
 	if _, ok := sc.s.(store.Remover); c.remover && !ok {
 		t.Skip("runs only against a store.Remover; this one is not")
 	}
+	if c.tamper && h.Tamper == nil {
+		t.Skip("runs only against a store whose Harness sets Tamper; this one sets none")
+	}
+	sc.tamper = h.Tamper
 	sc.u = h.unsigned(t, sc.s)
 	c.play(sc)
 }
