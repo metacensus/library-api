@@ -101,42 +101,94 @@ function flattenVote(r: VoteSigned): VoteRecord {
   return { recorded: r.recorded, ...(r.removal && { removal: r.removal }), ...(r.content as Vote) };
 }
 
-export interface ClientOptions {
+export interface UnsignedClientOptions {
   readonly baseUrl: string;
   readonly fetch?: typeof globalThis.fetch;
-  readonly signer?: Signer;
-  readonly token?: string;
   readonly prefix?: string;
+  // The bearer token to start from, to resume a session.
+  readonly token?: string;
   // Passed to every fetch. Set "include" in a browser so the `HttpOnly` refresh
   // cookie rides the `refresh()` and `logout()` calls; omit it server-side.
   readonly credentials?: RequestCredentials;
 }
 
-// Client calls the authenticated API.
-export class Client {
+// The session the clients share: where calls go, and the token as login,
+// refresh and logout change it. A Client hands its Transport to its
+// UnsignedClient, so one login authenticates both. Not exported from the package.
+export class Transport {
+  token: string | undefined;
   readonly #baseUrl: string;
   readonly #fetch: typeof globalThis.fetch;
   readonly #prefix: string;
-  readonly #signer?: Signer;
   readonly #credentials?: RequestCredentials;
-  #token?: string;
 
-  constructor(options: ClientOptions) {
+  constructor(options: UnsignedClientOptions) {
     this.#baseUrl = options.baseUrl;
     this.#fetch = options.fetch ?? globalThis.fetch.bind(globalThis);
     this.#prefix = options.prefix ?? apiPrefix;
-    this.#signer = options.signer;
     this.#credentials = options.credentials;
-    this.#token = options.token;
+    this.token = options.token;
+  }
+
+  call<T>(method: string, path: string, body?: string): Promise<T> {
+    return request<T>(this.#fetch, this.#baseUrl + this.#prefix + path, method, body, this.token, this.#credentials);
+  }
+}
+
+// UnsignedClient reads and writes the authenticated API's unsigned records. It takes no
+// signer and never signs. Construct it on its own, or use the one a Client
+// holds as `client.unsigned`, which shares that client's session.
+export class UnsignedClient {
+  readonly #transport: Transport;
+
+  constructor(options: UnsignedClientOptions | Transport) {
+    this.#transport = options instanceof Transport ? options : new Transport(options);
+  }
+
+  #request<T>(method: string, path: string, body?: string): Promise<T> {
+    return this.#transport.call<T>(method, path, body);
+  }
+
+  // PublicationRoutes.GetPublication: GET /publication/{publicationId}
+  getPublication(req: PublicationGetRequest): Promise<Publication> {
+    return this.#request<Publication>("GET", `/publication/${param(req.publicationId)}`, undefined);
+  }
+
+  // PublicationRoutes.CreatePublication: POST /publication
+  createPublication(req: PublicationCreateRequest): Promise<Publication> {
+    return this.#request<Publication>("POST", "/publication", JSON.stringify(req));
+  }
+
+  // PublicationRoutes.ListHits: GET /topic/{topicId}/hit
+  listHits(req: HitListRequest): Promise<Hit[]> {
+    return this.#request<HitList>("GET", `/topic/${param(req.topicId)}/hit` + query({ term: req.term }), undefined).then((r) => r.items);
+  }
+}
+
+export interface ClientOptions extends UnsignedClientOptions {
+  readonly signer?: Signer;
+}
+
+// Client calls the authenticated API.
+export class Client {
+  readonly #transport: Transport;
+  readonly #signer?: Signer;
+  // The unsigned records, over this client's session.
+  readonly unsigned: UnsignedClient;
+
+  constructor(options: ClientOptions) {
+    this.#transport = new Transport(options);
+    this.#signer = options.signer;
+    this.unsigned = new UnsignedClient(this.#transport);
   }
 
   // The session token from the last login/signUp, for persisting a session.
   get token(): string | undefined {
-    return this.#token;
+    return this.#transport.token;
   }
 
   #request<T>(method: string, path: string, body?: string): Promise<T> {
-    return request<T>(this.#fetch, this.#baseUrl + this.#prefix + path, method, body, this.#token, this.#credentials);
+    return this.#transport.call<T>(method, path, body);
   }
 
   #sign(content: unknown, contentType: string): Promise<SignResult> {
@@ -149,7 +201,7 @@ export class Client {
   // AuthRoutes.Login: POST /login
   async login(req: LoginRequest): Promise<Session> {
     const session = await this.#request<Session>("POST", "/login", JSON.stringify(req));
-    this.#token = session.token;
+    this.#transport.token = session.token;
     return session;
   }
 
@@ -157,21 +209,21 @@ export class Client {
   async signUp(req: Omit<SignUpRequest, "userSignature" | "interpretation" | "publicKey">): Promise<Session> {
     const { interpretation, signature, publicKey } = await this.#sign(req.content, "metacensus.v1.User");
     const session = await this.#request<Session>("POST", "/signup", JSON.stringify({ ...req, interpretation, publicKey, userSignature: signature }));
-    this.#token = session.token;
+    this.#transport.token = session.token;
     return session;
   }
 
   // AuthRoutes.Refresh: POST /refresh
   async refresh(req: RefreshRequest): Promise<Session> {
     const session = await this.#request<Session>("POST", "/refresh", JSON.stringify(req));
-    this.#token = session.token;
+    this.#transport.token = session.token;
     return session;
   }
 
   // AuthRoutes.Logout: POST /logout
   async logout(req: LogoutRequest): Promise<LogoutResponse> {
     const res = await this.#request<LogoutResponse>("POST", "/logout", JSON.stringify(req));
-    this.#token = undefined;
+    this.#transport.token = undefined;
     return res;
   }
 
@@ -249,21 +301,6 @@ export class Client {
     const { topicId, propId, ...rest } = req;
     const { interpretation, signature } = await this.#sign(rest.content, "metacensus.v1.Vote");
     return flattenVote(await this.#request<VoteSigned>("POST", `/topic/${param(topicId)}/prop/${param(propId)}/vote`, JSON.stringify({ ...rest, interpretation, userSignature: signature })));
-  }
-
-  // PublicationRoutes.GetPublication: GET /publication/{publicationId}
-  getPublication(req: PublicationGetRequest): Promise<Publication> {
-    return this.#request<Publication>("GET", `/publication/${param(req.publicationId)}`, undefined);
-  }
-
-  // PublicationRoutes.CreatePublication: POST /publication
-  createPublication(req: PublicationCreateRequest): Promise<Publication> {
-    return this.#request<Publication>("POST", "/publication", JSON.stringify(req));
-  }
-
-  // PublicationRoutes.ListHits: GET /topic/{topicId}/hit
-  listHits(req: HitListRequest): Promise<Hit[]> {
-    return this.#request<HitList>("GET", `/topic/${param(req.topicId)}/hit` + query({ term: req.term }), undefined).then((r) => r.items);
   }
 
   // TopicRoutes.ListTopics: GET /topic

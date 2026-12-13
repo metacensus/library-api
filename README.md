@@ -165,7 +165,7 @@ Per request it resolves the caller, mints the `id` and `recorded` (record-level,
 
 ## The generated client
 
-The same walk writes `ts/src/client.ts`: a **batteries-included** `Client`. Constructed with `{ baseUrl, fetch?, signer?, token? }`, `Client` owns its HTTP — it builds the path, holds the session token across `login`/`logout` (adding `Authorization` itself), and signs writes through the injected `signer`. Reads return flat records (`getTopic` → `TopicRecord`, `{id, recorded, ...content}`); a signed-envelope read also gets a `getTopicSigned` twin returning the raw envelope, for verifying authorship. Writes take flat content, never an envelope. A 2xx is parsed and cast; a non-2xx throws `ApiError` (status, url, raw text). Usage is in [ts/README.md](ts/README.md).
+The same walk writes `ts/src/client.ts`: a **batteries-included** `Client`, and an `UnsignedClient` for the routes whose manifest `form` is `Unsigned` (it takes no signer and never signs; `client.unsigned` is one over `Client`'s session). Constructed with `{ baseUrl, fetch?, signer?, token? }`, `Client` owns its HTTP — it builds the path, holds the session token across `login`/`logout` (adding `Authorization` itself), and signs writes through the injected `signer`. Reads return flat records (`getTopic` → `TopicRecord`, `{id, recorded, ...content}`); a signed-envelope read also gets a `getTopicSigned` twin returning the raw envelope, for verifying authorship. Writes take flat content, never an envelope. A 2xx is parsed and cast; a non-2xx throws `ApiError` (status, url, raw text). Usage is in [ts/README.md](ts/README.md).
 
 ## Open questions
 
