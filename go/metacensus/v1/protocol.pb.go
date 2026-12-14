@@ -87,7 +87,7 @@ func (ProtocolElement_Type) EnumDescriptor() ([]byte, []int) {
 	return file_metacensus_v1_protocol_proto_rawDescGZIP(), []int{2, 0}
 }
 
-// A topic's one protocol. A topic's member writes it, and nobody signs it.
+// A topic's one protocol.
 type Protocol struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Minted by the server.
@@ -421,7 +421,6 @@ func (x *ProtocolGetRequest) GetTopicId() string {
 	return ""
 }
 
-// The server mints every section's and element's id, whatever is posted.
 type ProtocolCreateRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	TopicId       string                 `protobuf:"bytes,1,opt,name=topic_id,json=topicId,proto3" json:"topic_id,omitempty"`

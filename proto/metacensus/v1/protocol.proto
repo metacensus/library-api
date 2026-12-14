@@ -36,7 +36,7 @@ service ProtocolRoutes {
   }
 }
 
-// A topic's one protocol. A topic's member writes it, and nobody signs it.
+// A topic's one protocol.
 message Protocol {
   option (form) = Unsigned;
 
@@ -111,7 +111,6 @@ message ProtocolGetRequest {
   string topic_id = 1;
 }
 
-// The server mints every section's and element's id, whatever is posted.
 message ProtocolCreateRequest {
   string topic_id = 1;
   repeated ProtocolSection sections = 2;

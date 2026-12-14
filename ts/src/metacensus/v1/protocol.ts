@@ -10,7 +10,7 @@ export const protobufPackage = "metacensus.v1";
 
 /** Protocols: the form a topic's extraction fills in for each paper. */
 
-/** A topic's one protocol. A topic's member writes it, and nobody signs it. */
+/** A topic's one protocol. */
 export interface Protocol {
   /** Minted by the server. */
   id: string;
@@ -75,7 +75,6 @@ export interface ProtocolGetRequest {
   topicId: string;
 }
 
-/** The server mints every section's and element's id, whatever is posted. */
 export interface ProtocolCreateRequest {
   topicId: string;
   sections: ProtocolSection[];

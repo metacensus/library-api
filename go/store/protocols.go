@@ -13,9 +13,6 @@ import (
 // is checked there against the topic and the protocol it replaces, so two
 // overlapping edits are last write wins. A backend keys it by topic_id and
 // holds it for any topic_id it is given.
-//
-// A backend may implement it on its Store, its Unsigned or apart from both;
-// service.Config.Protocols takes whichever.
 type Protocols interface {
 	// CreateProtocol persists a topic's first protocol. AlreadyExists if the
 	// topic already has one, or on id collision.
