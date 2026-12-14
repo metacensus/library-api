@@ -47,7 +47,10 @@ const surfaces = {
 function reqFor(route) {
   const req = {};
   for (const p of [...route.params, ...route.query]) req[p] = `v/${p}`;
-  if (route.body === "*") req.content = {}; // writes read req.content
+  if (route.body === "*") {
+    req.content = {}; // writes read req.content
+    req.bytes = new Uint8Array(); // and an upload its bytes
+  }
   return req;
 }
 
@@ -71,6 +74,12 @@ test("every manifest route is sent by its flat method", async () => {
     assert.equal(typeof client[name], "function", `${route.service}.${route.rpc}: no method ${name}()`);
     assert.equal(typeof signed[name] === "function", !unsigned, `${name}: on Client exactly when the form is not Unsigned`);
 
+    // A route that serves bytes answers its URL, for the caller to fetch.
+    if (route.response === "google.api.HttpBody") {
+      assert.equal(client[name](reqFor(route)), wantPath(route), `${name}: url`);
+      assert.equal(calls.length, 0, `${name}: fetched ${calls.length} times`);
+      continue;
+    }
     await client[name](reqFor(route));
     assert.equal(calls.length, 1, `${name}: fetched ${calls.length} times`);
     assert.equal(calls[0].method, route.method, `${name}: http method`);

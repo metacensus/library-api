@@ -155,6 +155,8 @@ server.RegisterTopicRoutes(server.StdMux{ServeMux: mux}, &server.Runtime{Prefix:
 
 On a `chi.Router`, set `PathValue: server.EscapedPathValue` and register inside whatever it's mounted under. `routegen/chitest` pins both routers' behaviour.
 
+A route that serves bytes is handled by a method returning `*httpbody.HttpBody`, written as it is under its `content_type`. A request whose `bytes` field uploads a file is read under `Runtime.MaxFileBytes` in base64 plus `MaxBodyBytes`, and its file held to `MaxFileBytes`; every other body to `MaxBodyBytes`.
+
 ## The service layer
 
 `go/service` implements those handler interfaces over two ports, so a backend supplies persistence and nothing else — no routing, no request handling. `service.New(service.Config{Store: …})` returns the handlers; `h.Serve(ctx, port, logger)` runs them as a backend's whole HTTP process, or `h.Register(mux, rt)` mounts them on the backend's own mux. Either way the content routes sit behind the bearer middleware and the auth routes (login, sign-up, refresh, logout) behind the refresh-cookie adapter — none of the auth routes can require a live session, since each establishes or ends one.
@@ -166,7 +168,7 @@ Per request it resolves the caller, mints the `id` and `recorded` (record-level,
 
 ## The generated client
 
-The same walk writes `ts/src/client.ts`: a **batteries-included** `Client`, and an `UnsignedClient` for the routes whose manifest `form` is `Unsigned` (it takes no signer and never signs; `client.unsigned` is one over `Client`'s session). Constructed with `{ baseUrl, fetch?, signer?, token? }`, `Client` owns its HTTP — it builds the path, holds the session token across `login`/`logout` (adding `Authorization` itself), and signs writes through the injected `signer`. Reads return flat records (`getTopic` → `TopicRecord`, `{id, recorded, ...content}`); a signed-envelope read also gets a `getTopicSigned` twin returning the raw envelope, for verifying authorship. Writes take flat content, never an envelope. A 2xx is parsed and cast; a non-2xx throws `ApiError` (status, url, raw text). Usage is in [ts/README.md](ts/README.md).
+The same walk writes `ts/src/client.ts`: a **batteries-included** `Client`, and an `UnsignedClient` for the routes whose manifest `form` is `Unsigned` (it takes no signer and never signs; `client.unsigned` is one over `Client`'s session). Constructed with `{ baseUrl, fetch?, signer?, token? }`, `Client` owns its HTTP — it builds the path, holds the session token across `login`/`logout` (adding `Authorization` itself), and signs writes through the injected `signer`. Reads return flat records (`getTopic` → `TopicRecord`, `{id, recorded, ...content}`); a signed-envelope read also gets a `getTopicSigned` twin returning the raw envelope, for verifying authorship. Writes take flat content, never an envelope. A 2xx is parsed and cast; a non-2xx throws `ApiError` (status, url, raw text). An upload takes its file as a `Uint8Array` and sends it in base64; a route that serves bytes gets a method returning its URL, which the caller fetches with the session's `Authorization`. Usage is in [ts/README.md](ts/README.md).
 
 ## Open questions
 

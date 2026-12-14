@@ -26,10 +26,11 @@ func formOf(md protoreflect.MessageDescriptor) v1.Form_Kind {
 }
 
 // recordOf is the record a route answers with: its response, or a List
-// response's items. False for a route in unrecordedRoutes.
+// response's items. False for a route in unrecordedRoutes, and for one that
+// serves bytes.
 func recordOf(t *testing.T, r routes.Route) (protoreflect.MessageDescriptor, bool) {
 	t.Helper()
-	if _, ok := unrecordedRoutes[r.Method+" "+fullPath(r)]; ok {
+	if _, ok := unrecordedRoutes[r.Method+" "+fullPath(r)]; ok || r.Response == httpBody {
 		return nil, false
 	}
 	md := message(t, "metacensus.v1."+protoreflect.FullName(r.Response))

@@ -5,6 +5,7 @@ syntax = "proto3";
 package metacensus.v1;
 
 import "google/api/annotations.proto";
+import "google/api/httpbody.proto";
 import "google/protobuf/timestamp.proto";
 import "metacensus/v1/common.proto";
 
@@ -32,6 +33,45 @@ service PublicationRoutes {
   // topic; 503 when the provider cannot be reached.
   rpc ListHits(HitListRequest) returns (HitList) {
     option (google.api.http) = {get: "/topic/{topic_id}/hit"};
+  }
+
+  // Every version of the publication. 404 for an unknown publication.
+  rpc ListPublicationVersions(PublicationVersionListRequest) returns (PublicationVersionList) {
+    option (google.api.http) = {get: "/publication/{publication_id}/version"};
+  }
+
+  // Answers with the publication's version holding a posted identifier, or
+  // else the one at the same stage and `published`, creating it if there is
+  // none. 400 for an Unspecified stage; 404 for an unknown publication; 409
+  // when another publication or version holds a posted identifier.
+  rpc CreatePublicationVersion(PublicationVersionCreateRequest) returns (PublicationVersion) {
+    option (google.api.http) = {
+      post: "/publication/{publication_id}/version"
+      body: "*"
+    };
+  }
+
+  // Every file of every version of the publication. 404 for an unknown
+  // publication.
+  rpc ListPublicationFiles(PublicationFileListRequest) returns (PublicationFileList) {
+    option (google.api.http) = {get: "/publication/{publication_id}/file"};
+  }
+
+  // Stores `bytes` as a file of the version, or answers the version's
+  // existing file when it already holds those bytes. 400 when the bytes' SHA-256
+  // differs from `content.sha256` or they are not a PDF; 404 for an unknown
+  // version; 413 past 32 MiB.
+  rpc CreatePublicationFile(PublicationFileCreateRequest) returns (PublicationFileSigned) {
+    option (google.api.http) = {
+      post: "/publication-version/{publication_version_id}/file"
+      body: "*"
+    };
+  }
+
+  // The file's bytes, as `application/pdf`. 404 for an unknown publication,
+  // or a file of none of its versions.
+  rpc GetPublicationFile(PublicationFileGetRequest) returns (google.api.HttpBody) {
+    option (google.api.http) = {get: "/publication/{publication_id}/file/{publication_file_id}"};
   }
 }
 
@@ -117,6 +157,8 @@ message Identifier {
 // file of it, and it is found again by its own identifiers, else by its
 // publication, stage and date.
 message PublicationVersion {
+  option (form) = Unsigned;
+
   // The article's status, never its bytes, as JAV defines each.
   enum Stage {
     Unspecified = 0;
@@ -152,6 +194,8 @@ message PublicationVersion {
 // One copy of a version that a member uploaded, as a signed record. Its bytes
 // travel apart from this record.
 message PublicationFileSigned {
+  option (form) = Anchored;
+
   // Minted by the server, outside every signature.
   string id = 1;
 
@@ -202,6 +246,53 @@ message Author {
   // Bare and hyphenated ("0000-0002-1825-0097"); empty if the provider knows
   // none.
   string orcid = 4;
+}
+
+message PublicationVersionListRequest {
+  string publication_id = 1;
+}
+
+message PublicationVersionList {
+  repeated PublicationVersion items = 1;
+}
+
+// The version to find or create, named as `PublicationVersion` names it.
+message PublicationVersionCreateRequest {
+  string publication_id = 1;
+
+  PublicationVersion.Stage stage = 2;
+
+  repeated Identifier identifiers = 3;
+
+  string published = 4;
+}
+
+message PublicationFileListRequest {
+  string publication_id = 1;
+}
+
+message PublicationFileList {
+  repeated PublicationFileSigned items = 1;
+}
+
+// A signed `PublicationFile` and the bytes it names.
+message PublicationFileCreateRequest {
+  string publication_version_id = 1;
+
+  PublicationFile content = 2;
+
+  Interpretation interpretation = 3;
+
+  Signature user_signature = 4;
+
+  // The PDF, at most 32 MiB; base64 on the wire, as protojson writes bytes.
+  bytes bytes = 5;
+}
+
+message PublicationFileGetRequest {
+  string publication_id = 1;
+
+  string publication_file_id = 2;
 }
 
 message PublicationGetRequest {

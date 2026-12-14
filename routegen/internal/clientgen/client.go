@@ -48,19 +48,19 @@ func refOf(md protoreflect.MessageDescriptor) tsRef {
 
 // rejectBytes refuses a message tree with a bytes field: ts-proto types bytes
 // as Uint8Array, which JSON.stringify/parse cannot round-trip as protojson's
-// base64.
-func rejectBytes(md protoreflect.MessageDescriptor, seen map[protoreflect.FullName]bool) error {
+// base64. upload, when set, is the one a write encodes itself (see m_write).
+func rejectBytes(md protoreflect.MessageDescriptor, upload protoreflect.FieldDescriptor, seen map[protoreflect.FullName]bool) error {
 	if seen[md.FullName()] {
 		return nil
 	}
 	seen[md.FullName()] = true
 	for i := 0; i < md.Fields().Len(); i++ {
 		fd := md.Fields().Get(i)
-		if fd.Kind() == protoreflect.BytesKind {
+		if fd.Kind() == protoreflect.BytesKind && fd != upload {
 			return fmt.Errorf("field %s is bytes; JSON.stringify cannot encode Uint8Array as protojson base64", fd.FullName())
 		}
 		if fd.Kind() == protoreflect.MessageKind {
-			if err := rejectBytes(fd.Message(), seen); err != nil {
+			if err := rejectBytes(fd.Message(), nil, seen); err != nil {
 				return err
 			}
 		}
@@ -201,13 +201,14 @@ type clientMethod struct {
 	Params   []string // path parameters, for a write's destructuring
 	Req      string   // request type, or Omit<Req, "userSignature"> for a write
 	Return   string
-	Kind     string // raw|list|flatten|flattenList|post|login|logout|write|signup
+	Kind     string // raw|url|list|flatten|flattenList|post|login|logout|write|signup
 	Envelope string // envelope type, for flatten and raw single
 	List     string // list type, for flattenList and list
 	Flatten  string // "flattenTopic"
 	CType    string // contentType a write signs under
 	PathExpr string // the rendered path expression
 	BodyArg  string // the body argument for a raw method
+	Upload   string // the bytes field a write sends in base64, by JSON name
 }
 
 // surface is one client class: the routes it serves, and the machinery those
@@ -252,8 +253,11 @@ func describeSurface(pkg model.Package, routes []model.Route, records *[]recordT
 				return nil, false, fmt.Errorf("%s.%s: query parameter %q is repeated; the batteries-included client sends scalars only", r.Service, r.RPC, q)
 			}
 		}
-		for _, tree := range []protoreflect.MessageDescriptor{r.Descriptor.Input(), r.Descriptor.Output()} {
-			if err := rejectBytes(tree, map[protoreflect.FullName]bool{}); err != nil {
+		if err := rejectBytes(r.Descriptor.Input(), uploadField(r), map[protoreflect.FullName]bool{}); err != nil {
+			return nil, false, fmt.Errorf("%s.%s: %w", r.Service, r.RPC, err)
+		}
+		if !r.Raw() {
+			if err := rejectBytes(r.Descriptor.Output(), nil, map[protoreflect.FullName]bool{}); err != nil {
 				return nil, false, fmt.Errorf("%s.%s: %w", r.Service, r.RPC, err)
 			}
 		}
@@ -277,10 +281,34 @@ func describeSurface(pkg model.Package, routes []model.Route, records *[]recordT
 	return []surface{unsigned, client}, true, nil
 }
 
+// uploadField is the bytes field a signed write carries its file in, the one
+// model.Route.BytesGoField names, or nil.
+func uploadField(r model.Route) protoreflect.FieldDescriptor {
+	if r.BytesGoField == "" || !r.Signed {
+		return nil
+	}
+	fields := r.Descriptor.Input().Fields()
+	for i := 0; i < fields.Len(); i++ {
+		if fields.Get(i).Kind() == protoreflect.BytesKind {
+			return fields.Get(i)
+		}
+	}
+	return nil
+}
+
 // classify turns one route into the one or two methods its client emits. A
-// signed-envelope read yields two: the flat getX and the raw getXSigned.
+// signed-envelope read yields two: the flat getX and the raw getXSigned. A
+// route that serves bytes yields its URL, which the caller fetches itself.
 func classify(r model.Route, addRecord func(recordType), refs *[]tsRef) []clientMethod {
 	in := refOf(r.Descriptor.Input())
+	if r.Raw() {
+		*refs = append(*refs, in)
+		return []clientMethod{{
+			Name: lowerFirst(r.RPC), Service: r.Service, RPC: r.RPC,
+			HTTP: r.Method, Path: r.Path, Req: optionalQuery(in.Name, r.Query), Return: "string", Kind: "url",
+			PathExpr: pathExpr(r.Path, r.Params, "req.") + queryExpr(r.Query, "req."),
+		}}
+	}
 	out := refOf(r.Descriptor.Output())
 	elem, isList := listElem(r.Descriptor.Output())
 	elemRef := refOf(elem)
@@ -313,6 +341,9 @@ func classify(r model.Route, addRecord func(recordType), refs *[]tsRef) []client
 		*refs = append(*refs, cRef)
 		addRecord(recordType{Name: cRef.Name + "Record", Content: cRef.Name, Envelope: elemRef.Name, Fields: envelopeFields(elem), HasRemoval: hasRemoval(elem), Flatten: "flatten" + cRef.Name})
 		m.Kind, m.Return, m.Envelope, m.Flatten = "write", cRef.Name+"Record", elemRef.Name, "flatten"+cRef.Name
+		if f := uploadField(r); f != nil {
+			m.Upload = f.JSONName()
+		}
 		return []clientMethod{m}
 	}
 

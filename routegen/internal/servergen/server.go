@@ -22,19 +22,30 @@ var tmpl = template.Must(template.New("server.go.tmpl").Funcs(template.FuncMap{
 // routeView is model.Route plus what the template cannot work out for itself,
 // decided here rather than with nested {{if}}. NeedsErrVar: a handler declares
 // `var err error` up front unless a body="*" block already did with :=. Alias:
-// the per-surface import alias for this route's messages.
+// the per-surface import alias for this route's messages. Response: the Go
+// type the handler answers with, the contract's message or, for a route that
+// serves bytes, the HttpBody it writes as they are.
 type routeView struct {
 	model.Route
 	ServiceRPC  string
 	Alias       string
+	Response    string
 	NeedsErrVar bool
 }
 
+// httpBodyImport is the Go package of model.HttpBody, imported as httpbody.
+const httpBodyImport = "google.golang.org/genproto/googleapis/api/httpbody"
+
 func newRouteView(r model.Route) routeView {
+	response := r.Pkg.GoAlias + "." + r.GoResponse
+	if r.Raw() {
+		response = "httpbody.HttpBody"
+	}
 	return routeView{
 		Route:       r,
 		ServiceRPC:  r.Service + "." + r.RPC,
 		Alias:       r.Pkg.GoAlias,
+		Response:    response,
 		NeedsErrVar: r.Body != "*" && len(r.PathFields) > 0,
 	}
 }
@@ -92,7 +103,18 @@ func Render(routes []model.Route) ([]byte, error) {
 		err = execute(&b, block, data, service, rpc)
 	}
 
-	emit("header", struct{ Imports []model.Package }{imports}, "", "")
+	// HttpBody's package likewise, only when a route serves bytes.
+	var httpBody string
+	for _, r := range routes {
+		if r.Raw() {
+			httpBody = httpBodyImport
+		}
+	}
+
+	emit("header", struct {
+		Imports  []model.Package
+		HttpBody string
+	}{imports, httpBody}, "", "")
 
 	for _, svc := range order {
 		rs := byService[svc]

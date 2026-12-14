@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
+	httpbody "google.golang.org/genproto/googleapis/api/httpbody"
 )
 
 // AuthRoutes is what an implementation of the AuthRoutes service provides.
@@ -51,7 +52,7 @@ func RegisterAuthRoutes(mux Mux, rt *Runtime, impl AuthRoutes) {
 	rt.checkPathValue(mux)
 	mux.Method("POST", rt.Prefix+"/login", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		req := new(v1.LoginRequest)
-		raw, err := rt.readBody(w, r)
+		raw, err := rt.readBody(w, r, rt.maxBody())
 		if err != nil {
 			rt.writeError(w, err)
 			return
@@ -69,7 +70,7 @@ func RegisterAuthRoutes(mux Mux, rt *Runtime, impl AuthRoutes) {
 	}))
 	mux.Method("POST", rt.Prefix+"/signup", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		req := new(v1.SignUpRequest)
-		raw, err := rt.readBody(w, r)
+		raw, err := rt.readBody(w, r, rt.maxBody())
 		if err != nil {
 			rt.writeError(w, err)
 			return
@@ -98,7 +99,7 @@ func RegisterAuthRoutes(mux Mux, rt *Runtime, impl AuthRoutes) {
 	}))
 	mux.Method("POST", rt.Prefix+"/refresh", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		req := new(v1.RefreshRequest)
-		raw, err := rt.readBody(w, r)
+		raw, err := rt.readBody(w, r, rt.maxBody())
 		if err != nil {
 			rt.writeError(w, err)
 			return
@@ -116,7 +117,7 @@ func RegisterAuthRoutes(mux Mux, rt *Runtime, impl AuthRoutes) {
 	}))
 	mux.Method("POST", rt.Prefix+"/logout", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		req := new(v1.LogoutRequest)
-		raw, err := rt.readBody(w, r)
+		raw, err := rt.readBody(w, r, rt.maxBody())
 		if err != nil {
 			rt.writeError(w, err)
 			return
@@ -235,7 +236,7 @@ func RegisterPaperRoutes(mux Mux, rt *Runtime, impl PaperRoutes) {
 	}))
 	mux.Method("POST", rt.Prefix+"/topic/{topicId}/paper", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		req := new(v1.PaperCreateRequest)
-		raw, err := rt.readBody(w, r)
+		raw, err := rt.readBody(w, r, rt.maxBody())
 		if err != nil {
 			rt.writeError(w, err)
 			return
@@ -358,7 +359,7 @@ func RegisterPropRoutes(mux Mux, rt *Runtime, impl PropRoutes) {
 	}))
 	mux.Method("POST", rt.Prefix+"/topic/{topicId}/prop", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		req := new(v1.PropCreateRequest)
-		raw, err := rt.readBody(w, r)
+		raw, err := rt.readBody(w, r, rt.maxBody())
 		if err != nil {
 			rt.writeError(w, err)
 			return
@@ -427,7 +428,7 @@ func RegisterPropRoutes(mux Mux, rt *Runtime, impl PropRoutes) {
 	}))
 	mux.Method("POST", rt.Prefix+"/topic/{topicId}/prop/{propId}/vote", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		req := new(v1.VoteSetRequest)
-		raw, err := rt.readBody(w, r)
+		raw, err := rt.readBody(w, r, rt.maxBody())
 		if err != nil {
 			rt.writeError(w, err)
 			return
@@ -482,6 +483,16 @@ type PublicationRoutes interface {
 	CreatePublication(context.Context, *v1.PublicationCreateRequest) (*v1.Publication, error)
 	// GET /topic/{topicId}/hit
 	ListHits(context.Context, *v1.HitListRequest) (*v1.HitList, error)
+	// GET /publication/{publicationId}/version
+	ListPublicationVersions(context.Context, *v1.PublicationVersionListRequest) (*v1.PublicationVersionList, error)
+	// POST /publication/{publicationId}/version
+	CreatePublicationVersion(context.Context, *v1.PublicationVersionCreateRequest) (*v1.PublicationVersion, error)
+	// GET /publication/{publicationId}/file
+	ListPublicationFiles(context.Context, *v1.PublicationFileListRequest) (*v1.PublicationFileList, error)
+	// POST /publication-version/{publicationVersionId}/file
+	CreatePublicationFile(context.Context, *v1.PublicationFileCreateRequest) (*v1.PublicationFileSigned, error)
+	// GET /publication/{publicationId}/file/{publicationFileId}
+	GetPublicationFile(context.Context, *v1.PublicationFileGetRequest) (*httpbody.HttpBody, error)
 }
 
 // UnimplementedPublicationRoutes answers every PublicationRoutes route with 501. Embed it to
@@ -498,6 +509,26 @@ func (UnimplementedPublicationRoutes) CreatePublication(context.Context, *v1.Pub
 
 func (UnimplementedPublicationRoutes) ListHits(context.Context, *v1.HitListRequest) (*v1.HitList, error) {
 	return nil, errNotImplemented("PublicationRoutes.ListHits")
+}
+
+func (UnimplementedPublicationRoutes) ListPublicationVersions(context.Context, *v1.PublicationVersionListRequest) (*v1.PublicationVersionList, error) {
+	return nil, errNotImplemented("PublicationRoutes.ListPublicationVersions")
+}
+
+func (UnimplementedPublicationRoutes) CreatePublicationVersion(context.Context, *v1.PublicationVersionCreateRequest) (*v1.PublicationVersion, error) {
+	return nil, errNotImplemented("PublicationRoutes.CreatePublicationVersion")
+}
+
+func (UnimplementedPublicationRoutes) ListPublicationFiles(context.Context, *v1.PublicationFileListRequest) (*v1.PublicationFileList, error) {
+	return nil, errNotImplemented("PublicationRoutes.ListPublicationFiles")
+}
+
+func (UnimplementedPublicationRoutes) CreatePublicationFile(context.Context, *v1.PublicationFileCreateRequest) (*v1.PublicationFileSigned, error) {
+	return nil, errNotImplemented("PublicationRoutes.CreatePublicationFile")
+}
+
+func (UnimplementedPublicationRoutes) GetPublicationFile(context.Context, *v1.PublicationFileGetRequest) (*httpbody.HttpBody, error) {
+	return nil, errNotImplemented("PublicationRoutes.GetPublicationFile")
 }
 
 // RegisterPublicationRoutes registers every PublicationRoutes route on mux, under rt.Prefix,
@@ -522,7 +553,7 @@ func RegisterPublicationRoutes(mux Mux, rt *Runtime, impl PublicationRoutes) {
 	}))
 	mux.Method("POST", rt.Prefix+"/publication", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		req := new(v1.PublicationCreateRequest)
-		raw, err := rt.readBody(w, r)
+		raw, err := rt.readBody(w, r, rt.maxBody())
 		if err != nil {
 			rt.writeError(w, err)
 			return
@@ -551,6 +582,115 @@ func RegisterPublicationRoutes(mux Mux, rt *Runtime, impl PublicationRoutes) {
 		}
 		resp, err := impl.ListHits(r.Context(), req)
 		rt.respond(w, resp, err)
+	}))
+	mux.Method("GET", rt.Prefix+"/publication/{publicationId}/version", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req := new(v1.PublicationVersionListRequest)
+		var err error
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.PublicationId, err = rt.pathParam(r, "publicationId", req.PublicationId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		resp, err := impl.ListPublicationVersions(r.Context(), req)
+		rt.respond(w, resp, err)
+	}))
+	mux.Method("POST", rt.Prefix+"/publication/{publicationId}/version", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req := new(v1.PublicationVersionCreateRequest)
+		raw, err := rt.readBody(w, r, rt.maxBody())
+		if err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.decodeBody(raw, req); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.PublicationId, err = rt.pathParam(r, "publicationId", req.PublicationId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		resp, err := impl.CreatePublicationVersion(r.Context(), req)
+		rt.respond(w, resp, err)
+	}))
+	mux.Method("GET", rt.Prefix+"/publication/{publicationId}/file", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req := new(v1.PublicationFileListRequest)
+		var err error
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.PublicationId, err = rt.pathParam(r, "publicationId", req.PublicationId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		resp, err := impl.ListPublicationFiles(r.Context(), req)
+		rt.respond(w, resp, err)
+	}))
+	mux.Method("POST", rt.Prefix+"/publication-version/{publicationVersionId}/file", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req := new(v1.PublicationFileCreateRequest)
+		raw, err := rt.readBody(w, r, rt.maxUploadBody())
+		if err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.decodeBody(raw, req); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.checkFile(req.Bytes); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.PublicationVersionId, err = rt.pathParam(r, "publicationVersionId", req.PublicationVersionId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		// Signed route: both halves present, each path id matching its
+		// signed copy. Neither validates the signature — that is persistence's.
+		// See requireField and contentParam.
+		if err := requireField(req.Content, "content"); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := requireField(req.UserSignature, "userSignature"); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := contentParam("publicationVersionId", req.PublicationVersionId, req.Content.PublicationVersionId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		resp, err := impl.CreatePublicationFile(r.Context(), req)
+		rt.respond(w, resp, err)
+	}))
+	mux.Method("GET", rt.Prefix+"/publication/{publicationId}/file/{publicationFileId}", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req := new(v1.PublicationFileGetRequest)
+		var err error
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.PublicationId, err = rt.pathParam(r, "publicationId", req.PublicationId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.PublicationFileId, err = rt.pathParam(r, "publicationFileId", req.PublicationFileId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		resp, err := impl.GetPublicationFile(r.Context(), req)
+		rt.respondBytes(w, resp, err)
 	}))
 }
 
@@ -625,7 +765,7 @@ func RegisterTopicRoutes(mux Mux, rt *Runtime, impl TopicRoutes) {
 	}))
 	mux.Method("POST", rt.Prefix+"/topic", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		req := new(v1.TopicCreateRequest)
-		raw, err := rt.readBody(w, r)
+		raw, err := rt.readBody(w, r, rt.maxBody())
 		if err != nil {
 			rt.writeError(w, err)
 			return

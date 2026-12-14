@@ -343,7 +343,7 @@ var rpcName = regexp.MustCompile(`^([A-Z][a-z]+)([A-Z][a-zA-Z0-9]*)$`)
 // messageNameProblem says how a route's messages break the naming rule, or ""
 // if they keep it. An rpc is {Action}{Resource} (plural for List); its request
 // is {Resource}{Action}Request and its response {Record}List for a List,
-// otherwise {Record} or {Record}Signed.
+// otherwise {Record} or {Record}Signed, or HttpBody for a route serving bytes.
 func messageNameProblem(rpc, request, response string) string {
 	m := rpcName.FindStringSubmatch(rpc)
 	if m == nil {
@@ -364,6 +364,9 @@ func messageNameProblem(rpc, request, response string) string {
 	want := []string{record, record + "Signed"}
 	if action == "List" {
 		want = []string{record + "List"}
+	}
+	if action == "Get" {
+		want = append(want, httpBody)
 	}
 	if !slices.Contains(want, response) {
 		problems = append(problems, "response "+response+", want "+strings.Join(want, " or "))
@@ -387,6 +390,9 @@ func TestMessageNameProblem(t *testing.T) {
 		{"GetProp", "PropGetRequest", "PropList", false},
 		{"GetProp", "PropGetRequest", "TopicSigned", false},
 		{"Healthcheck", "HealthcheckRequest", "HealthcheckResponse", false},
+		{"GetPublicationFile", "PublicationFileGetRequest", "google.api.HttpBody", true},
+		{"GetPublicationFile", "FileGetRequest", "google.api.HttpBody", false},
+		{"ListPublicationFiles", "PublicationFileListRequest", "google.api.HttpBody", false},
 	} {
 		t.Run(tt.rpc+"/"+tt.request+"/"+tt.response, func(t *testing.T) {
 			if got := messageNameProblem(tt.rpc, tt.request, tt.response); (got == "") != tt.ok {
@@ -431,3 +437,29 @@ func TestRecordMessageNames(t *testing.T) {
 		}
 	}
 }
+
+// httpBody is the response of a route that serves bytes; the manifest names it
+// in full, since the contract declares no message for them.
+const httpBody = "google.api.HttpBody"
+
+// The manifest names messages relative to the route's package, except the one
+// a route serving bytes returns, which it names in full; each must resolve.
+func TestManifestMessagesResolve(t *testing.T) {
+	for _, r := range routes.Routes {
+		for _, name := range []string{r.Request, r.Response} {
+			full := "metacensus.v1." + name
+			if name == httpBody {
+				full = name
+			}
+			d, err := protoregistry.GlobalFiles.FindDescriptorByName(protoreflect.FullName(full))
+			if err != nil {
+				t.Errorf("%s.%s: %s: %v", r.Service, r.RPC, name, err)
+				continue
+			}
+			if _, ok := d.(protoreflect.MessageDescriptor); !ok {
+				t.Errorf("%s.%s: %s is not a message", r.Service, r.RPC, name)
+			}
+		}
+	}
+}
+

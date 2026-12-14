@@ -39,9 +39,10 @@ Every route in `metacensus.v1` is measured against this table. It stands with th
 | Record messages are `{Resource}`, `{Resource}Signed`, `{Resource}{Action}Request` and `{Resource}List`; the session and health routes are the exceptions. | `TestRecordMessageNames` |
 | Every record a route answers with declares its form, `option (form) = …;` (common.proto's `Form`), and only a record does; `Member`, derived, is the exception. The manifest carries each route's. | `TestEveryRecordNamesAForm`, `TestManifestCarriesEachRecordsForm` |
 | An unsigned record carries no `Signature`; a signed or anchored one is `{Resource}Signed`; only an anchored one carries `removal`. | `TestRecordsKeepTheirForm` |
+| A route that serves bytes returns `google.api.HttpBody` over a bodiless `GET`, and its client method returns the URL. | `TestDescribeRejects` (routegen), `every manifest route is sent by its flat method` (ts) |
 | A search at an external provider is a `List*` read of hits nested under the resource it is matched against (`GET /topic/{topicId}/hit?term=`), its input scalar query fields. It is typed, never a passthrough, records nothing, and answers a capped list, not a page; each hit names the stored records it matches. | review |
 
-**Extending it.** A shape with no precedent here — bulk writes, filtering, async work — starts from the closest existing pattern and adds no structure until a second consumer needs it. The same PR adds the rule to this table, with a test where one is possible. Uploads are outside it: file transfer may be a surface of its own rather than a place in `metacensus.v1` ([#98](https://github.com/metacensus/library-api/issues/98)).
+**Extending it.** A shape with no precedent here — bulk writes, filtering, async work — starts from the closest existing pattern and adds no structure until a second consumer needs it. The same PR adds the rule to this table, with a test where one is possible. A file travels in `metacensus.v1`: an upload carries its bytes as the request's one `bytes` field, base64 in the JSON body beside the signed record, and the bytes are read back from a route that serves them.
 
 ## Why /healthz is not in the contract
 

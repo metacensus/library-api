@@ -45,8 +45,8 @@ A record has a form (`Anchored` or `Unsigned`; see the repository README), and t
 
 | Client | Records | Signs |
 | --- | --- | --- |
-| `Client` | the auth, health and member routes, and every anchored record: topic, paper, prop, vote, user | writes, through `signer` |
-| `UnsignedClient` | every unsigned record: publication (`createPublication`, `getPublication`) and the search hits matched against a topic (`listHits`) | never; it takes no `signer` |
+| `Client` | the auth, health and member routes, a publication file's bytes, and every anchored record: topic, paper, prop, vote, user, publication file | writes, through `signer` |
+| `UnsignedClient` | every unsigned record: publication (`createPublication`, `getPublication`), its versions (`listPublicationVersions`, `createPublicationVersion`) and the search hits matched against a topic (`listHits`) | never; it takes no `signer` |
 
 `client.unsigned` is an `UnsignedClient` over the same session as `client`, so a `login` or `logout` on `client` is already in effect for it. `new UnsignedClient({ baseUrl, fetch?, prefix?, token?, credentials? })` also stands alone, for a caller that writes only unsigned records.
 
@@ -139,6 +139,23 @@ and the assertion. A headless signer (a server or a test) builds the same shape
 with `assert()` instead of a browser ceremony — one format, both layers. A write
 on a client built without a signer throws. **The browser ceremony above is a
 sketch; the package ships none.**
+
+## Files
+
+A file is uploaded with its signed record: `createPublicationFile` takes the
+PDF's bytes as a `Uint8Array` and sends them in base64 beside the content it
+signs. A route that serves bytes answers no record: its method returns the URL,
+and the caller fetches it with the session's token.
+
+```ts
+const bytes = new Uint8Array(await pdf.arrayBuffer());
+const sha256 = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)).toHex();
+const version = await client.unsigned.createPublicationVersion({ publicationId, stage: "VersionOfRecord", identifiers: [], published: "2018 Nov" });
+const file = await client.createPublicationFile({ publicationVersionId: version.id, content: { publicationVersionId: version.id, sha256 }, bytes });
+
+const url = client.getPublicationFile({ publicationId, publicationFileId: file.id });
+const res = await fetch(url, { headers: { Authorization: `Bearer ${client.token}` } });
+```
 
 ## Auth and the session token
 

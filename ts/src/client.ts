@@ -7,7 +7,7 @@ import type { LoginRequest, LogoutRequest, LogoutResponse, RefreshRequest, Sessi
 import type { HealthcheckRequest, HealthcheckResponse, Interpretation, Signature, User } from "./metacensus/v1/common.js";
 import type { Paper, PaperCreateRequest, PaperGetRequest, PaperList, PaperListRequest, PaperSigned } from "./metacensus/v1/paper.js";
 import type { Prop, PropCreateRequest, PropGetRequest, PropList, PropListRequest, PropSigned, TopicVoteListRequest, Vote, VoteList, VoteListRequest, VoteSetRequest, VoteSigned } from "./metacensus/v1/prop.js";
-import type { Hit, HitList, HitListRequest, Publication, PublicationCreateRequest, PublicationGetRequest } from "./metacensus/v1/publication.js";
+import type { Hit, HitList, HitListRequest, Publication, PublicationCreateRequest, PublicationFile, PublicationFileCreateRequest, PublicationFileGetRequest, PublicationFileList, PublicationFileListRequest, PublicationFileSigned, PublicationGetRequest, PublicationVersion, PublicationVersionCreateRequest, PublicationVersionList, PublicationVersionListRequest } from "./metacensus/v1/publication.js";
 import type { Member, MemberGetRequest, MemberList, MemberListRequest, Topic, TopicCreateRequest, TopicGetRequest, TopicList, TopicListRequest, TopicSigned } from "./metacensus/v1/topic.js";
 import type { SelfGetRequest, UserGetRequest, UserList, UserListRequest, UserSigned } from "./metacensus/v1/user.js";
 import { apiPrefix } from "./route-manifest.js";
@@ -77,6 +77,7 @@ async function request<T>(
 
 export type PaperRecord = Pick<PaperSigned, "id" | "recorded" | "removal"> & Paper;
 export type PropRecord = Pick<PropSigned, "id" | "recorded" | "authorId" | "removal"> & Prop;
+export type PublicationFileRecord = Pick<PublicationFileSigned, "id" | "recorded" | "removal"> & PublicationFile;
 export type TopicRecord = Pick<TopicSigned, "id" | "recorded" | "removal"> & Topic;
 export type UserRecord = Pick<UserSigned, "id" | "recorded" | "removal"> & User;
 export type VoteRecord = Pick<VoteSigned, "recorded" | "removal"> & Vote;
@@ -87,6 +88,10 @@ function flattenPaper(r: PaperSigned): PaperRecord {
 
 function flattenProp(r: PropSigned): PropRecord {
   return { id: r.id, recorded: r.recorded, authorId: r.authorId, ...(r.removal && { removal: r.removal }), ...(r.content as Prop) };
+}
+
+function flattenPublicationFile(r: PublicationFileSigned): PublicationFileRecord {
+  return { id: r.id, recorded: r.recorded, ...(r.removal && { removal: r.removal }), ...(r.content as PublicationFile) };
 }
 
 function flattenTopic(r: TopicSigned): TopicRecord {
@@ -130,6 +135,11 @@ export class Transport {
     this.token = options.token;
   }
 
+  // The URL a path is served at, for a route whose bytes the caller fetches.
+  url(path: string): string {
+    return this.#baseUrl + this.#prefix + path;
+  }
+
   call<T>(method: string, path: string, body?: string): Promise<T> {
     return request<T>(this.#fetch, this.#baseUrl + this.#prefix + path, method, body, this.token, this.#credentials);
   }
@@ -162,6 +172,16 @@ export class UnsignedClient {
   // PublicationRoutes.ListHits: GET /topic/{topicId}/hit
   listHits(req: Omit<HitListRequest, "term"> & Partial<Pick<HitListRequest, "term">>): Promise<Hit[]> {
     return this.#request<HitList>("GET", `/topic/${param(req.topicId)}/hit` + query({ term: req.term }), undefined).then((r) => r.items);
+  }
+
+  // PublicationRoutes.ListPublicationVersions: GET /publication/{publicationId}/version
+  listPublicationVersions(req: PublicationVersionListRequest): Promise<PublicationVersion[]> {
+    return this.#request<PublicationVersionList>("GET", `/publication/${param(req.publicationId)}/version`, undefined).then((r) => r.items);
+  }
+
+  // PublicationRoutes.CreatePublicationVersion: POST /publication/{publicationId}/version
+  createPublicationVersion(req: PublicationVersionCreateRequest): Promise<PublicationVersion> {
+    return this.#request<PublicationVersion>("POST", `/publication/${param(req.publicationId)}/version`, JSON.stringify(req));
   }
 }
 
@@ -311,6 +331,29 @@ export class Client {
     const { topicId, propId, ...rest } = req;
     const { interpretation, signature } = await this.#sign(rest.content, "metacensus.v1.Vote");
     return flattenVote(await this.#request<VoteSigned>("POST", `/topic/${param(topicId)}/prop/${param(propId)}/vote`, JSON.stringify({ ...rest, interpretation, userSignature: signature })));
+  }
+
+  // PublicationRoutes.ListPublicationFiles: GET /publication/{publicationId}/file
+  listPublicationFiles(req: PublicationFileListRequest): Promise<PublicationFileRecord[]> {
+    return this.#request<PublicationFileList>("GET", `/publication/${param(req.publicationId)}/file`, undefined).then((r) => r.items.map(flattenPublicationFile));
+  }
+
+  // PublicationRoutes.ListPublicationFiles: GET /publication/{publicationId}/file
+  listPublicationFilesSigned(req: PublicationFileListRequest): Promise<PublicationFileSigned[]> {
+    return this.#request<PublicationFileList>("GET", `/publication/${param(req.publicationId)}/file`, undefined).then((r) => r.items);
+  }
+
+  // PublicationRoutes.CreatePublicationFile: POST /publication-version/{publicationVersionId}/file
+  async createPublicationFile(req: Omit<PublicationFileCreateRequest, "userSignature" | "interpretation" | "publicKey">): Promise<PublicationFileRecord> {
+    const { publicationVersionId, ...rest } = req;
+    const { interpretation, signature } = await this.#sign(rest.content, "metacensus.v1.PublicationFile");
+    return flattenPublicationFile(await this.#request<PublicationFileSigned>("POST", `/publication-version/${param(publicationVersionId)}/file`, JSON.stringify({ ...rest, bytes: rest.bytes.toBase64(), interpretation, userSignature: signature })));
+  }
+
+  // PublicationRoutes.GetPublicationFile: GET /publication/{publicationId}/file/{publicationFileId}
+  // The URL its bytes are served at; fetch it with this client's token.
+  getPublicationFile(req: PublicationFileGetRequest): string {
+    return this.#transport.url(`/publication/${param(req.publicationId)}/file/${param(req.publicationFileId)}`);
   }
 
   // TopicRoutes.ListTopics: GET /topic

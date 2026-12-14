@@ -111,11 +111,16 @@ func CheckPackages() error {
 	return nil
 }
 
+// HttpBody is the response type of a route that serves bytes: the contract
+// declares no message for them, and the manifest names it in full.
+const HttpBody = "google.api.HttpBody"
+
 // Route is one route, in the shape every renderer consumes. Path is
 // relative to Pkg.Prefix and spells parameters {lowerCamelCase}. Params,
 // Query and Body between them account for every field of Request: Params
 // bind path segments, Query travels in the query string, and Body is "*"
-// when the rest travels in the body and empty when none does.
+// when the rest travels in the body and empty when none does. Response names
+// a message of Pkg, or is HttpBody.
 type Route struct {
 	// Pkg is the contract package this route was read from.
 	Pkg Package
@@ -141,7 +146,7 @@ type Route struct {
 
 	// GoRequest, GoResponse and PathFields are the Go names protoc-gen-go
 	// gave the messages and, per path parameter, the struct field it binds.
-	// See goNames.
+	// See goTypeOf.
 	GoRequest  string
 	GoResponse string
 	PathFields []PathField
@@ -155,10 +160,18 @@ type Route struct {
 	// field inside content that repeats it.
 	ContentParams []ContentParam
 
+	// BytesGoField is the Go struct field of the request's one top-level
+	// bytes field, which carries an uploaded file; empty when it has none.
+	BytesGoField string
+
 	// Descriptor is the rpc this route was read from; clientgen uses it for
 	// detail no other renderer needs.
 	Descriptor protoreflect.MethodDescriptor
 }
+
+// Raw reports whether the route serves bytes, its response an HttpBody, which
+// a client cannot decode and so addresses by URL instead.
+func (r Route) Raw() bool { return r.Response == HttpBody }
 
 // PathField pairs a path parameter's wire spelling with the generated Go
 // struct field that carries it.
@@ -269,7 +282,24 @@ func describe(pkg Package, md protoreflect.MethodDescriptor) (Route, error) {
 		// A named body would decode into one sub-message; no route needs that.
 		return Route{}, fmt.Errorf("%s: body %q names a field; only body: \"*\" or no body is supported", md.Name(), body)
 	}
-	req, resp, err := goNames(pkg, md.Input(), md.Output())
+	response, goResponse := string(md.Output().Name()), ""
+	if md.Output().FullName() == HttpBody {
+		if method != "GET" || body != "" {
+			return Route{}, fmt.Errorf("%s: %s is served over GET without a body", md.Name(), HttpBody)
+		}
+		response = HttpBody
+	} else {
+		resp, err := goTypeOf(pkg, md.Output())
+		if err != nil {
+			return Route{}, fmt.Errorf("%s: %w", md.Name(), err)
+		}
+		goResponse = resp.typeName
+	}
+	req, err := goTypeOf(pkg, md.Input())
+	if err != nil {
+		return Route{}, fmt.Errorf("%s: %w", md.Name(), err)
+	}
+	bytesField, err := uploadField(md.Input(), req, body)
 	if err != nil {
 		return Route{}, fmt.Errorf("%s: %w", md.Name(), err)
 	}
@@ -318,15 +348,16 @@ func describe(pkg Package, md protoreflect.MethodDescriptor) (Route, error) {
 		Query:            query,
 		Body:             body,
 		Request:          string(md.Input().Name()),
-		Response:         string(md.Output().Name()),
+		Response:         response,
 		Signed:           signed,
 		Form:             formOf(md.Output()),
 		GoRequest:        req.typeName,
-		GoResponse:       resp.typeName,
+		GoResponse:       goResponse,
 		PathFields:       pathFields,
 		ContentGoField:   contentField,
 		SignatureGoField: sigField,
 		ContentParams:    contentParams,
+		BytesGoField:     bytesField,
 		Descriptor:       md,
 	}, nil
 }
@@ -352,25 +383,37 @@ type goType struct {
 	fields   map[protoreflect.Name]string
 }
 
-// goNames reads the Go names protoc-gen-go emitted, off the generated
-// struct's `protobuf:"...,name=<proto name>,..."` tags rather than
-// re-deriving them. TestGoNamesAgreeWithProtogen cross-checks against
-// compiler/protogen.
-func goNames(pkg Package, mds ...protoreflect.MessageDescriptor) (goType, goType, error) {
-	var out [2]goType
-	for i, md := range mds {
-		gt, err := goTypeOf(pkg, md)
-		if err != nil {
-			return goType{}, goType{}, err
+// uploadField is the Go field of a request's one top-level bytes field, the
+// file an upload carries in its JSON body, or "" when it has none. A bytes
+// field anywhere else has no route shape: it would travel in a query string
+// or a path, or repeat a file within a record.
+func uploadField(md protoreflect.MessageDescriptor, req goType, body string) (string, error) {
+	var found protoreflect.FieldDescriptor
+	for i := 0; i < md.Fields().Len(); i++ {
+		fd := md.Fields().Get(i)
+		if fd.Kind() != protoreflect.BytesKind {
+			continue
 		}
-		out[i] = gt
+		switch {
+		case body != "*":
+			return "", fmt.Errorf("%s is bytes and the route carries no body; a file travels only in a body", fd.FullName())
+		case fd.IsList() || fd.ContainingOneof() != nil:
+			return "", fmt.Errorf("%s is bytes and not a singular field; a request carries one file", fd.FullName())
+		case found != nil:
+			return "", fmt.Errorf("%s and %s are both bytes; a request carries one file", found.FullName(), fd.FullName())
+		}
+		found = fd
 	}
-	return out[0], out[1], nil
+	if found == nil {
+		return "", nil
+	}
+	return req.fields[found.Name()], nil
 }
 
-// goTypeOf reads one message's generated Go names. Split out of goNames so a
-// signed route can also read the content message's fields, needed on both
-// sides of the generated path/content comparison.
+// goTypeOf reads the Go names protoc-gen-go emitted for one message, off the
+// generated struct's `protobuf:"...,name=<proto name>,..."` tags rather than
+// re-deriving them. TestGoNamesAgreeWithProtogen cross-checks against
+// compiler/protogen.
 func goTypeOf(pkg Package, md protoreflect.MessageDescriptor) (goType, error) {
 	mt, err := protoregistry.GlobalTypes.FindMessageByName(md.FullName())
 	if err != nil {
