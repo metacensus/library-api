@@ -19,10 +19,9 @@
 //
 // `UpdateAnalysis` and `ReplyAnalysisMessage` answer 403 `not_runner` to any
 // caller but their bound worker. Every other route answers 403 `not_member` to
-// a caller who is neither the topic's member nor a worker bound to what it
-// reads, on a route its binding allows, or after its Analysis leaves
-// `Running`. Every route answers 404 for an unknown topic, spec, revision or
-// analysis. A member reads every member's specs and analyses.
+// a caller who is not the topic's member, except a worker reading what its
+// binding names. Every route answers 404 for an unknown topic, spec, revision
+// or analysis. A member reads every member's specs and analyses.
 syntax = "proto3";
 
 package metacensus.v1;
