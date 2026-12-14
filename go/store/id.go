@@ -18,8 +18,10 @@ const (
 	TopicID IDKind = "topc"
 	PropID  IDKind = "prop"
 
-	PublicationID IDKind = "publ"
-	PaperID       IDKind = "papr"
+	PublicationID        IDKind = "publ"
+	PublicationVersionID IDKind = "version"
+	PublicationFileID    IDKind = "file"
+	PaperID              IDKind = "papr"
 )
 
 // NewID mints a fresh id of kind k.

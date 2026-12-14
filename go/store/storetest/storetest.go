@@ -1,5 +1,5 @@
-// Package storetest is the conformance suite for store.Store and
-// store.Unsigned: every implementation runs it to prove it honours go/store's
+// Package storetest is the conformance suite for store.Store, store.Unsigned
+// and store.Bytes: every implementation runs it to prove it honours go/store's
 // doc comments.
 //
 //	func TestConformance(t *testing.T) {
@@ -10,6 +10,9 @@
 //		})
 //		storetest.RunUnsigned(t, storetest.UnsignedHarness{
 //			Open: func(t *testing.T) store.Unsigned { return myUnsigned(t) },
+//		})
+//		storetest.RunBytes(t, storetest.BytesHarness{
+//			Open: func(t *testing.T) store.Bytes { return myBytes(t) },
 //		})
 //	}
 //
@@ -159,6 +162,28 @@ func RunUnsigned(t *testing.T, h UnsignedHarness) {
 	}
 }
 
+type BytesHarness struct {
+	// Open returns the bytes store one case runs against, as Harness.Open
+	// does.
+	Open func(t *testing.T) store.Bytes
+}
+
+// RunBytes runs every conformance case of store.Bytes against the bytes store
+// h opens.
+func RunBytes(t *testing.T, h BytesHarness) {
+	t.Helper()
+	if h.Open == nil {
+		t.Fatal("storetest: BytesHarness.Open is nil")
+	}
+	for _, method := range bytesMethods() {
+		t.Run(method, func(t *testing.T) {
+			for _, c := range bytesSuite[method] {
+				t.Run(c.title(), func(t *testing.T) { c.runBytes(t, h) })
+			}
+		})
+	}
+}
+
 // suite is every case of Run, keyed by the store.Store or store.Remover
 // method it covers.
 var suite = map[string][]storeCase{
@@ -182,6 +207,11 @@ var suite = map[string][]storeCase{
 	"GetPaper":         append(getPaperCases, failsOnTamperedPaper...),
 	"ListPapers":       listPapersCases,
 	"FindPaper":        findPaperCases,
+
+	"CreatePublicationFile": createPublicationFileCases,
+	"GetPublicationFile":    append(getPublicationFileCases, failsOnTamperedFile...),
+	"ListPublicationFiles":  append(listPublicationFilesCases, failsOnTamperedListedFile...),
+
 	"RemoveContent":    slices.Concat(removeContentCases, removeAgainCases),
 }
 
@@ -191,6 +221,17 @@ var unsignedSuite = map[string][]storeCase{
 	"CreatePublication": createPublicationCases,
 	"GetPublication":    getPublicationCases,
 	"FindPublication":   findPublicationCases,
+
+	"CreatePublicationVersion": createPublicationVersionCases,
+	"GetPublicationVersion":    getPublicationVersionCases,
+	"ListPublicationVersions":  listPublicationVersionsCases,
+}
+
+// bytesSuite is every case of RunBytes, keyed by the store.Bytes method it
+// covers.
+var bytesSuite = map[string][]storeCase{
+	"PutBytes": putBytesCases,
+	"GetBytes": getBytesCases,
 }
 
 // storeMethods is every method of store.Store, then of store.Remover.
@@ -200,6 +241,9 @@ func storeMethods() []string {
 
 // unsignedMethods is every method of store.Unsigned.
 func unsignedMethods() []string { return methodsOf(reflect.TypeFor[store.Unsigned]()) }
+
+// bytesMethods is every method of store.Bytes.
+func bytesMethods() []string { return methodsOf(reflect.TypeFor[store.Bytes]()) }
 
 func methodsOf(ifaces ...reflect.Type) []string {
 	var out []string

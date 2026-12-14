@@ -32,4 +32,23 @@ type Unsigned interface {
 	// the one holding pmid; an empty argument matches nothing. NotFound if
 	// neither is held.
 	FindPublication(ctx context.Context, doi, pmid string) (*v1.Publication, error)
+
+	// CreatePublicationVersion persists a new version of a publication; the
+	// record is fully minted, its identifiers already normalized above this
+	// seam. Like a publication, it is unsigned and takes no callerID.
+	// Identifiers are compared byte-exact, by scheme and value.
+	//
+	// InvalidContent if the id is not a version id, if publication_id names no
+	// publication, if the stage is Unspecified, or if an identifier has an
+	// Unspecified scheme or an empty value. AlreadyExists on id collision, if
+	// another version of the publication has the same stage and published, or
+	// if another publication or version holds one of its identifiers.
+	CreatePublicationVersion(ctx context.Context, record *v1.PublicationVersion) error
+
+	// GetPublicationVersion returns one version by id. NotFound if absent.
+	GetPublicationVersion(ctx context.Context, id string) (*v1.PublicationVersion, error)
+
+	// ListPublicationVersions returns every version of one publication.
+	// NotFound for an unknown publication.
+	ListPublicationVersions(ctx context.Context, publicationID string) ([]*v1.PublicationVersion, error)
 }

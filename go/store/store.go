@@ -181,4 +181,24 @@ type Store interface {
 	// FindPaper returns the paper by which a topic includes a publication.
 	// NotFound if the topic does not include it.
 	FindPaper(ctx context.Context, topicID, publicationID string) (*v1.PaperSigned, error)
+
+	// CreatePublicationFile persists a new file of the version its
+	// content.publication_version_id names; the record is fully minted. Its
+	// bytes are not the store's: they go through Bytes, by content.sha256.
+	//
+	// InvalidContent if the id is not a file id, if publication_version_id
+	// names no version, or if sha256 is not 64 lowercase hex characters.
+	// Unauthenticated if callerID is not the author. AlreadyExists on id
+	// collision, or if the version already holds a file of that sha256.
+	// SignatureInvalid if the signature does not stand.
+	CreatePublicationFile(ctx context.Context, callerID string, record *v1.PublicationFileSigned) error
+
+	// GetPublicationFile returns one file, addressed by the publication its
+	// version belongs to and its own id. NotFound if absent, or if it is a
+	// file of none of that publication's versions.
+	GetPublicationFile(ctx context.Context, publicationID, fileID string) (*v1.PublicationFileSigned, error)
+
+	// ListPublicationFiles returns every file of every version of one
+	// publication. NotFound for an unknown publication.
+	ListPublicationFiles(ctx context.Context, publicationID string) ([]*v1.PublicationFileSigned, error)
 }

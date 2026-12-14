@@ -96,6 +96,26 @@ func TestRunUnsigned_Memstore(t *testing.T) {
 	}
 }
 
+func TestRunBytes_Memstore(t *testing.T) {
+	for _, tt := range []struct {
+		name   string
+		shared bool
+	}{
+		{name: "fresh per case"},
+		{name: "one shared store", shared: true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			shared := memstore.New(nil)
+			RunBytes(t, BytesHarness{Open: func(*testing.T) store.Bytes {
+				if tt.shared {
+					return shared
+				}
+				return memstore.New(nil)
+			}})
+		})
+	}
+}
+
 func TestHarness_Validate(t *testing.T) {
 	open := func(*testing.T) store.Store { return memstore.New(nil) }
 	for _, tt := range []struct {
@@ -117,7 +137,7 @@ func TestHarness_Validate(t *testing.T) {
 	}
 }
 
-// A store.Store, store.Remover or store.Unsigned method with no cases would
+// A store.Store, store.Remover, store.Unsigned or store.Bytes method with no cases would
 // land unchecked; a table keyed by a method that no longer exists would never
 // run.
 func TestSuiteCoversEveryStoreMethod(t *testing.T) {
@@ -128,6 +148,7 @@ func TestSuiteCoversEveryStoreMethod(t *testing.T) {
 	}{
 		{name: "Run", methods: storeMethods(), suite: suite},
 		{name: "RunUnsigned", methods: unsignedMethods(), suite: unsignedSuite},
+		{name: "RunBytes", methods: bytesMethods(), suite: bytesSuite},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			for _, m := range tt.methods {
@@ -146,7 +167,7 @@ func TestSuiteCoversEveryStoreMethod(t *testing.T) {
 
 func TestEveryPromiseIsQuoted(t *testing.T) {
 	var doc strings.Builder
-	for _, f := range []string{"doc.go", "store.go", "unsigned.go", "errors.go", "form.go"} {
+	for _, f := range []string{"doc.go", "store.go", "unsigned.go", "bytes.go", "errors.go", "form.go"} {
 		b, err := os.ReadFile(filepath.Join("..", f))
 		if err != nil {
 			t.Fatal(err)
@@ -160,7 +181,7 @@ func TestEveryPromiseIsQuoted(t *testing.T) {
 	quoted := normalize(doc.String())
 
 	var promises []string
-	for _, s := range []map[string][]storeCase{suite, unsignedSuite} {
+	for _, s := range []map[string][]storeCase{suite, unsignedSuite, bytesSuite} {
 		for _, cases := range s {
 			for _, c := range cases {
 				promises = append(promises, c.promise)
