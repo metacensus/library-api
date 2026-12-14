@@ -39,9 +39,9 @@ service AnalysisRoutes {
   // cannot hold: a missing clause or measure, an `Unspecified` operator, a
   // filter without values, a field in two clauses or filters, a variant
   // without spellings, two studies of one paper, a step without a call or two
-  // steps of one key. 422 `invalid_content` for a run, schema version, field,
-  // value, paper or row the topic's run does not hold, or a study's row the
-  // selection does not keep.
+  // steps of one key. 422 `invalid_content` for a run the topic does not
+  // hold, a schema version, field, value, paper or row that run does not
+  // hold, or a study's row the selection does not keep.
   //
   // Answers 400 `spec_invalid`, 401 `unauthenticated`, 403 `not_member`, 404
   // `not_found`, 422 `invalid_content`, 503 `unavailable` and 501 `unimplemented`.
@@ -222,15 +222,20 @@ message AnalysisMeasure {
   }
 }
 
-// The rows a revision draws from: a run's rows under one extraction schema,
-// kept by its question's clauses and its filters. A row is a candidate when
-// every clause and every filter keeps it.
+// The rows a revision draws from: a run's rows under one version of its
+// schema, kept by its question's clauses and its filters. A row is a
+// candidate when every clause and every filter keeps it.
+//
+// Only results of `schema_version` are read; a paper whose result is of
+// another version has no candidates. Revisit: a run amends its schema
+// forward only, so a later version could read an earlier version's results
+// through its frame.
 message AnalysisSelection {
-  // The topic's Comparanda run, as its record's id (#232).
+  // The run the spec reads, as `Run.id`.
   string run_id = 1;
 
-  // The run's extraction schema version, which names the fields the clauses
-  // and filters read.
+  // A `RunFrame.version` of the run, which names the fields the clauses and
+  // filters read.
   string schema_version = 2;
 
   // The question's required clauses; each always set.
@@ -264,13 +269,14 @@ message AnalysisFilter {
     NotIn = 2;
   }
 
-  // A field of the schema, as Comparanda names it.
+  // A field of the frame, as `RunFrame.Field.name`.
   string field = 1;
 
   // Never Unspecified.
   Operator operator = 2;
 
-  // At least one, each in the field's vocabulary.
+  // At least one, each a `VocabularyEntry.id` of the field's vocabulary, as
+  // `ValueTerm.id` holds it.
   repeated string values = 3;
 
   repeated Provenance acts = 4;
@@ -307,7 +313,8 @@ message AnalysisComparability {
     // As `ListPapers`'s ids.
     string paper_id = 1;
 
-    // A row of the run that the filters keep, from this paper.
+    // A row of the run that the filters keep, from this paper, as
+    // `ResultRow.key`.
     string row_id = 2;
 
     string why = 3;
@@ -612,15 +619,16 @@ message AnalysisStudyEstimate {
 
   string weight = 6;
 
-  // The extraction cells it rests on, whose anchors open their passages.
+  // The result cells it rests on, whose evidence opens their passages.
   repeated AnalysisCell from = 7;
 }
 
 // One cell of a run's row.
 message AnalysisCell {
+  // As `ResultRow.key`.
   string row_id = 1;
 
-  // As Comparanda names it: "n_events".
+  // As `ResultCell.field`: "n_events".
   string field = 2;
 }
 

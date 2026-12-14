@@ -170,13 +170,13 @@ export interface Removal {
 }
 
 /**
- * One act on a datum. A datum, such as an extracted value or a run's result,
- * carries the acts on its value as `repeated Provenance acts`; every list of
- * acts is oldest first.
+ * One act on a datum. A datum, such as an answer's value or a judgment,
+ * carries its acts as `repeated Provenance acts`; every list of acts is
+ * oldest first.
  *
  * A write adds only acts whose `producer.user_id` is its caller, as it adds
  * only a `Vote` whose `user_id` is its signer, and carries every stored act
- * unchanged. A run's acts are written only with the run's results (#232).
+ * unchanged.
  */
 export interface Provenance {
   /** Always set. */
@@ -188,7 +188,9 @@ export interface Provenance {
   /**
    * How the producer acted, in the vocabulary it enforces: "select", "locate",
    * "draw" or "quote" for placing an anchor; "verbatim", "derived" or
-   * "inferred" for an extracted value.
+   * "inferred" for an extracted value; "read" or "recomputed" for a
+   * `Judgment`, the item checked against its evidence or its value derived
+   * again.
    */
   method: string;
   /**
@@ -231,8 +233,10 @@ export interface Producer {
   /** The person who acted, or for whom a model or tool acted. */
   userId: string;
   /**
-   * The run that acted, as its record's id (#232), which names the model and
-   * code behind each role.
+   * The run that acted, as `Run.id`, which names the model and code behind
+   * each role. Revisit: no record holds a run's acts today, since a run's
+   * values carry none; `run_id` and `role` stay for an engine whose acts are
+   * recorded.
    */
   runId: string;
   /** The run's role that acted, as the run names it ("extractor"). */
@@ -272,6 +276,80 @@ export interface Confidence {
   grade: string;
   /** Ten-thousandths, 0 to 10000. */
   score: number;
+}
+
+/**
+ * One extracted value: its kind, and that kind's field alone. A run's cell
+ * holds it, and so does a member's correction of one.
+ */
+export interface Value {
+  /** Never Unspecified. */
+  kind: Value_Kind;
+  text: string;
+  /** A decimal: "2". */
+  number: string;
+  flag: boolean;
+  term?: ValueTerm | undefined;
+  quantity?:
+    | ValueQuantity
+    | undefined;
+  /**
+   * Why there is no value: one of the field's `missing_reasons`
+   * ("not_reported").
+   */
+  missing: string;
+}
+
+/** Which field holds the value. */
+export enum Value_Kind {
+  Unspecified = "Unspecified",
+  Text = "Text",
+  Number = "Number",
+  Flag = "Flag",
+  Term = "Term",
+  Quantity = "Quantity",
+  Missing = "Missing",
+}
+
+/** An entry of a vocabulary, or a request for one. */
+export interface ValueTerm {
+  /** As `Vocabulary.name`. */
+  vocabulary: string;
+  /**
+   * As `VocabularyEntry.id`; empty for a pending request, which `printed`
+   * names.
+   */
+  id: string;
+  /**
+   * The label as the paper printed it.
+   *
+   * Revisit: a pending request's proposed id and scope, which a person
+   * reviews, are not carried; they are in the paper's pinned tables.
+   */
+  printed: string;
+}
+
+/**
+ * A number as the paper printed it, with its scale: one value, or a printed
+ * range's two bounds. A comparator stays inside `as_printed`. An estimate's
+ * interval is two other fields, never a quantity's bounds.
+ */
+export interface ValueQuantity {
+  /** The paper's spelling: "33.3%", "1.2-3.4". */
+  asPrinted: string;
+  /** As the number is printed, in the engine's words: "percent", "count". */
+  scale: string;
+  /** A decimal; empty when `lower` and `upper` are set. */
+  value: string;
+  lower?: ValueBound | undefined;
+  upper?: ValueBound | undefined;
+}
+
+/** One end of a printed range. */
+export interface ValueBound {
+  asPrinted: string;
+  /** A decimal. */
+  value: string;
 }
 
 /**
@@ -349,16 +427,20 @@ export interface Anchor_Quad {
  *   - `not_member` (403): the caller is not the topic's member.
  *   - `not_holder` (403): the caller does not hold the question.
  *   - `not_runner` (403): the caller is not the worker running the analysis.
+ *   - `not_recorder` (403): the caller is not the run's recorder.
  *   - `not_found` (404): no record has the id, or no provider knows the
  *     identifier.
  *   - `submitted` (409): the caller has submitted their review of the
  *     question.
  *   - `stale_revision` (409): a write's revision is not the record's latest.
  *   - `unconfirmed` (409): no member has confirmed the spec revision.
- *   - `finished` (409): the analysis is no longer running.
+ *   - `finished` (409): the analysis is no longer running, or the run is
+ *     complete.
  *   - `already_exists` (409): a create over an existing record.
  *   - `incomplete` (400): a submission lacks the grade, a required answer or
- *     a required reason.
+ *     a required reason; (422) a run's run-wide review set while an
+ *     extracted paper lacks its result or its review set, or a vocabulary a
+ *     frame names is missing.
  *   - `reason_omitted` (400): a reason where the methodology omits one.
  *   - `field_invalid` (400): a sign-up without the enrolling public key.
  *   - `identifier_missing`, `identifier_invalid`, `doi_invalid`,
@@ -375,13 +457,15 @@ export interface Anchor_Quad {
  *   - `spec_invalid` (400): content an analysis spec cannot hold.
  *   - `analysis_invalid` (400): a sandbox, revision, status, receipt or
  *     finding an analysis cannot hold.
+ *   - `run_invalid` (400): content a run, result, vocabulary, review set or
+ *     judgment cannot hold.
  *   - `invalid_content` (422): the request cannot be satisfied against
  *     stored state.
  *   - `unavailable` (503): a store or provider the route needs is not
  *     configured or cannot be reached; the same request may succeed later.
  *     Every route but `Login`, which answers a store's failure as 401, can
  *     answer it.
- *   - `unimplemented` (501): no backend serves the route; none serves the analysis routes yet.
+ *   - `unimplemented` (501): no backend serves the route; none serves the analysis or run routes yet.
  *   - `internal`, `encode_failed` (500): any other failure, or a response that
  *     cannot be encoded; every route can answer them.
  *

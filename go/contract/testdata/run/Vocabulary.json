@@ -1,0 +1,32 @@
+{
+  "id": "vocabulary:019b1b9e-0a31-7b6c-8d27-3f1e5a9c2b40",
+  "recorded": "2026-12-14T17:03:10.118204Z",
+  "topicId": "topc:019a9b70-1c2d-7e44-9a3b-5f0e1d2c3b4a",
+  "runId": "run:019b1b90-4c2e-7e01-a3f5-9d0c2b7e4a16",
+  "name": "batch.material",
+  "version": "v001",
+  "sha256": "sha256:6f63d460be380e5543bb8e7c9232dcf0f39a098b4e893421dc84f5cce0f18111",
+  "closed": false,
+  "authority": "",
+  "entries": [
+    {
+      "id": "foil",
+      "label": "Metal foil",
+      "status": "Active",
+      "scope": "sheet",
+      "excludes": "liquid",
+      "aliases": [
+        "AL-10"
+      ],
+      "broader": "",
+      "components": [],
+      "attributes": [
+        {
+          "name": "family",
+          "value": "metal"
+        }
+      ]
+    }
+  ],
+  "retired": []
+}

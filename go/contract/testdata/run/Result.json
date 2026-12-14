@@ -1,0 +1,197 @@
+{
+  "id": "result:019b1ba4-6f10-7a2e-9d35-1c8e4b7f0a92",
+  "recorded": "2026-12-14T17:04:02.918330Z",
+  "topicId": "topc:019a9b70-1c2d-7e44-9a3b-5f0e1d2c3b4a",
+  "runId": "run:019b1b90-4c2e-7e01-a3f5-9d0c2b7e4a16",
+  "paperId": "papr:019b1a02-7d3c-7f10-8e21-4c6b9a0d2e57",
+  "schemaVersion": "s001",
+  "evidence": [
+    {
+      "key": "counts",
+      "kind": "Quote",
+      "ref": "",
+      "at": "",
+      "text": "Batch A recorded 1 successes out of 3; reported yield 33.3%. AL-10. Rack."
+    },
+    {
+      "key": "label",
+      "kind": "Table",
+      "ref": "1",
+      "at": "row 1, material",
+      "text": "AL-10"
+    }
+  ],
+  "rows": [
+    {
+      "entity": "batch",
+      "key": "synthetic-workshop/batch/b3da6f9b1269",
+      "parentKey": "",
+      "cells": [
+        {
+          "field": "label",
+          "values": [
+            {
+              "kind": "Text",
+              "text": "A",
+              "number": "",
+              "flag": false,
+              "missing": ""
+            }
+          ],
+          "evidenceKeys": [
+            "counts"
+          ]
+        },
+        {
+          "field": "successes",
+          "values": [
+            {
+              "kind": "Quantity",
+              "text": "",
+              "number": "",
+              "flag": false,
+              "quantity": {
+                "asPrinted": "1",
+                "scale": "count",
+                "value": "1"
+              },
+              "missing": ""
+            }
+          ],
+          "evidenceKeys": [
+            "counts"
+          ]
+        },
+        {
+          "field": "tested",
+          "values": [
+            {
+              "kind": "Quantity",
+              "text": "",
+              "number": "",
+              "flag": false,
+              "quantity": {
+                "asPrinted": "3",
+                "scale": "count",
+                "value": "3"
+              },
+              "missing": ""
+            }
+          ],
+          "evidenceKeys": [
+            "counts"
+          ]
+        },
+        {
+          "field": "yield_fraction",
+          "values": [
+            {
+              "kind": "Quantity",
+              "text": "",
+              "number": "",
+              "flag": false,
+              "quantity": {
+                "asPrinted": "33.3%",
+                "scale": "percent",
+                "value": "33.3"
+              },
+              "missing": ""
+            }
+          ],
+          "evidenceKeys": [
+            "counts"
+          ]
+        },
+        {
+          "field": "material",
+          "values": [
+            {
+              "kind": "Term",
+              "text": "",
+              "number": "",
+              "flag": false,
+              "term": {
+                "vocabulary": "batch.material",
+                "id": "foil",
+                "printed": "AL-10"
+              },
+              "missing": ""
+            }
+          ],
+          "evidenceKeys": [
+            "counts"
+          ]
+        },
+        {
+          "field": "printed_material",
+          "values": [
+            {
+              "kind": "Text",
+              "text": "AL-10",
+              "number": "",
+              "flag": false,
+              "missing": ""
+            }
+          ],
+          "evidenceKeys": [
+            "label"
+          ]
+        },
+        {
+          "field": "family",
+          "values": [
+            {
+              "kind": "Text",
+              "text": "metal",
+              "number": "",
+              "flag": false,
+              "missing": ""
+            }
+          ],
+          "evidenceKeys": []
+        },
+        {
+          "field": "verified_partition",
+          "values": [
+            {
+              "kind": "Flag",
+              "text": "",
+              "number": "",
+              "flag": true,
+              "missing": ""
+            }
+          ],
+          "evidenceKeys": []
+        },
+        {
+          "field": "net_count",
+          "values": [
+            {
+              "kind": "Number",
+              "text": "",
+              "number": "2",
+              "flag": false,
+              "missing": ""
+            }
+          ],
+          "evidenceKeys": []
+        },
+        {
+          "field": "sampling_note",
+          "values": [
+            {
+              "kind": "Text",
+              "text": "Rack",
+              "number": "",
+              "flag": false,
+              "missing": ""
+            }
+          ],
+          "evidenceKeys": [
+            "counts"
+          ]
+        }
+      ]
+    }
+  ]
+}

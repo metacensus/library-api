@@ -1,0 +1,888 @@
+// Runs: the results of an extraction engine's run over a topic's papers, as
+// the engine produced them elsewhere. A `Run` is the run's identity and the
+// digests of what it read and wrote; a `Result` is what it read from one
+// paper; a `Vocabulary` is one of the term lists its values are drawn from; a
+// `ReviewSet` is what a person must judge for its values to be trusted; a
+// `Judgment` is one member's act on one of those items. A member never edits
+// or copies a run's value: their work is a judgment beside it.
+//
+// A member records a run with `CreateRun`, and its recorder posts its output:
+// each paper's result and review set, each vocabulary, and last the run-wide
+// review set, after which the run is complete and takes no more writes. The
+// run's recorder is the member who created it, or a worker the service bound
+// to it; the record names no worker. Revisit: how the service binds a worker
+// is #84's, with starting a run from the app, which may also give `Run` a
+// `Running` status.
+//
+// Revisit: `Form.Unsigned` says removing a record is free; these are Unsigned
+// until sealing is designed, and the store's tests will hold them write-once.
+//
+// Identity is local to a run unless it is a digest: a row key, an evidence
+// key, a review item key, a schema version and a vocabulary version each mean
+// something only inside the run that wrote them. Every `sha256` is the
+// engine's digest of the bytes it names. Revisit: sealing a run later adds the
+// server's own digest of each record, which a member or the institution signs.
+//
+// Revisit: which of a run's papers a member works on (#204) is not recorded
+// here; `AnalysisComparability.exclusions` holds a spec's today.
+//
+// Revisit: the formal layer (readings, routes, rules, conflicts and the
+// certificate) is pinned by digest, not typed. Only the review items a
+// person acts on are typed.
+//
+// Revisit: these shapes were drawn from the engine's code and its public,
+// synthetic bundle (`f4-ir-v1`), as no output of a real run on the current
+// format can be published. Check them against a real run's output on the
+// current format before a store is built behind them.
+//
+// Every route answers 403 `not_member` when the caller is neither the
+// topic's member nor the worker bound to the run, which reads the run and
+// makes its recorder's writes; and 404 for an unknown topic, run or result.
+syntax = "proto3";
+
+package metacensus.v1;
+
+import "google/api/annotations.proto";
+import "google/protobuf/timestamp.proto";
+import "metacensus/v1/common.proto";
+
+option go_package = "github.com/metacensus/library-api/go/metacensus/v1;metacensusv1";
+
+service RunRoutes {
+  // The topic's runs, oldest first.
+  //
+  // Answers 401 `unauthenticated`, 403 `not_member`, 404 `not_found`, 503
+  // `unavailable` and 501 `unimplemented`.
+  rpc ListRuns(RunListRequest) returns (RunList) {
+    option (google.api.http) = {get: "/topic/{topic_id}/run"};
+  }
+
+  // Answers 401 `unauthenticated`, 403 `not_member`, 404 `not_found`, 503
+  // `unavailable` and 501 `unimplemented`.
+  rpc GetRun(RunGetRequest) returns (Run) {
+    option (google.api.http) = {get: "/topic/{topic_id}/run/{run_id}"};
+  }
+
+  // Records a run and mints its id; the caller becomes its recorder. 400
+  // `run_invalid` for an engine without a name, two roles or frames of one
+  // name or version, a paper listed twice, a `Failed` paper without a reason
+  // or with pins, an `Unspecified` outcome, or a digest not of the "sha256:"
+  // form. 422 `invalid_content` for a paper that is not the topic's, or a
+  // file that is not the paper's.
+  //
+  // Answers 400 `run_invalid`, 401 `unauthenticated`, 403 `not_member`, 404
+  // `not_found`, 422 `invalid_content`, 503 `unavailable` and 501
+  // `unimplemented`.
+  rpc CreateRun(RunCreateRequest) returns (Run) {
+    option (google.api.http) = {
+      post: "/topic/{topic_id}/run"
+      body: "*"
+    };
+  }
+
+  // A summary of each of the run's results, in the order they landed;
+  // `paper_id` keeps one paper's. `GetResult` reads a result whole.
+  //
+  // Answers 401 `unauthenticated`, 403 `not_member`, 404 `not_found`, 503
+  // `unavailable` and 501 `unimplemented`.
+  rpc ListResults(ResultListRequest) returns (ResultList) {
+    option (google.api.http) = {get: "/topic/{topic_id}/run/{run_id}/result"};
+  }
+
+  // Answers 401 `unauthenticated`, 403 `not_member`, 404 `not_found`, 503
+  // `unavailable` and 501 `unimplemented`.
+  rpc GetResult(ResultGetRequest) returns (Result) {
+    option (google.api.http) = {get: "/topic/{topic_id}/run/{run_id}/result/{result_id}"};
+  }
+
+  // Stores what the run read from one paper, whole, and mints its id. 403
+  // `not_recorder` when the caller is not the run's recorder; 409
+  // `already_exists` when the run holds the paper's result, and 409
+  // `finished` once the run is complete. 400 `run_invalid` for an evidence
+  // key given twice, a cell citing a key the result does not hold, a row
+  // whose parent comes after it or is not a row of the parent entity, two
+  // rows of one key or two cells of one field, or a value without its kind's
+  // field or with another kind's. 422 `invalid_content` for a paper the run
+  // did not extract, a schema version the run has no frame of, an entity,
+  // field or vocabulary that frame does not hold, a row key another result
+  // of the run holds, or a `Missing` value whose reason is not among its
+  // field's.
+  //
+  // Answers 400 `run_invalid`, 401 `unauthenticated`, 403 `not_member`, 403
+  // `not_recorder`, 404 `not_found`, 409 `already_exists`, 409 `finished`,
+  // 422 `invalid_content`, 503 `unavailable` and 501 `unimplemented`.
+  rpc CreateResult(ResultCreateRequest) returns (Result) {
+    option (google.api.http) = {
+      post: "/topic/{topic_id}/run/{run_id}/result"
+      body: "*"
+    };
+  }
+
+  // The run's vocabularies, oldest first; `name` keeps one.
+  //
+  // Answers 401 `unauthenticated`, 403 `not_member`, 404 `not_found`, 503
+  // `unavailable` and 501 `unimplemented`.
+  rpc ListVocabularies(VocabularyListRequest) returns (VocabularyList) {
+    option (google.api.http) = {get: "/topic/{topic_id}/run/{run_id}/vocabulary"};
+  }
+
+  // Stores one of the run's vocabularies as the run ended, and mints its id.
+  // 403 `not_recorder`, 409 `already_exists` for a name the run holds, and
+  // 409 `finished`, as `CreateResult`. 400 `run_invalid` for an entry or
+  // retired id given twice or in both lists, an `Unspecified` status, or a
+  // `replaced_by` or `consider` the vocabulary does not hold. 422
+  // `invalid_content` for a name no frame of the run names.
+  //
+  // Answers 400 `run_invalid`, 401 `unauthenticated`, 403 `not_member`, 403
+  // `not_recorder`, 404 `not_found`, 409 `already_exists`, 409 `finished`,
+  // 422 `invalid_content`, 503 `unavailable` and 501 `unimplemented`.
+  rpc CreateVocabulary(VocabularyCreateRequest) returns (Vocabulary) {
+    option (google.api.http) = {
+      post: "/topic/{topic_id}/run/{run_id}/vocabulary"
+      body: "*"
+    };
+  }
+
+  // The run's review sets, oldest first; `paper_id` keeps one paper's.
+  //
+  // Answers 401 `unauthenticated`, 403 `not_member`, 404 `not_found`, 503
+  // `unavailable` and 501 `unimplemented`.
+  rpc ListReviewSets(ReviewSetListRequest) returns (ReviewSetList) {
+    option (google.api.http) = {get: "/topic/{topic_id}/run/{run_id}/review-set"};
+  }
+
+  // Stores one paper's review set, or the run-wide one, and mints its id.
+  // The run-wide set is the run's last write, and completes it. 403
+  // `not_recorder`, 409 `already_exists` for a set the run holds, and 409
+  // `finished`, as `CreateResult`. 422 `incomplete` for the run-wide set
+  // while an extracted paper lacks its result or its set, or a vocabulary a
+  // frame names is missing. 400 `run_invalid` for an item key given twice,
+  // an item without a kind, or evidence keys on an item of the run-wide
+  // set. 422 `invalid_content` for a paper whose result the run does not
+  // hold, an item key another set of the run holds, or a covered row or
+  // evidence key the results do not hold.
+  //
+  // Answers 400 `run_invalid`, 401 `unauthenticated`, 403 `not_member`, 403
+  // `not_recorder`, 404 `not_found`, 409 `already_exists`, 409 `finished`,
+  // 422 `incomplete`, 422 `invalid_content`, 503 `unavailable` and 501
+  // `unimplemented`.
+  rpc CreateReviewSet(ReviewSetCreateRequest) returns (ReviewSet) {
+    option (google.api.http) = {
+      post: "/topic/{topic_id}/run/{run_id}/review-set"
+      body: "*"
+    };
+  }
+
+  // The run's judgments, oldest first; `user_id` and `item_key` keep one
+  // member's, or one item's. The engine reads members' judgments back
+  // through it.
+  //
+  // Answers 401 `unauthenticated`, 403 `not_member`, 404 `not_found`, 503
+  // `unavailable` and 501 `unimplemented`.
+  rpc ListJudgments(JudgmentListRequest) returns (JudgmentList) {
+    option (google.api.http) = {get: "/topic/{topic_id}/run/{run_id}/judgment"};
+  }
+
+  // Records the caller's act on one review item, and mints its id. 400
+  // `run_invalid` for acts other than exactly one, an act other than
+  // `Confirmed`, `Corrected` or `Rejected`, a method other than "read" or
+  // "recomputed", a producer whose `user_id` is not the caller or that names
+  // a run, or `corrected` values given when the act is not `Corrected` or
+  // missing when it is, or more than one. 422 `invalid_content` for an item
+  // key no review set of the run holds, or a `Corrected` act on an item
+  // whose kind is not "value".
+  //
+  // Answers 400 `run_invalid`, 401 `unauthenticated`, 403 `not_member`, 404
+  // `not_found`, 422 `invalid_content`, 503 `unavailable` and 501
+  // `unimplemented`.
+  rpc CreateJudgment(JudgmentCreateRequest) returns (Judgment) {
+    option (google.api.http) = {
+      post: "/topic/{topic_id}/run/{run_id}/judgment"
+      body: "*"
+    };
+  }
+}
+
+// One run of an extraction engine over a topic's papers: the engine, the
+// models and prompts behind its roles, what it read from each paper, the
+// frames its results are rows of, and the digests of what it wrote. A
+// result, vocabulary, review set and judgment name it, and
+// `AnalysisSelection.run_id` names the one a spec reads.
+//
+// Revisit: which run is the topic's is not recorded; a spec names its run,
+// and a later record may promote one.
+message Run {
+  option (form) = Unsigned;
+
+  // Minted by the server.
+  string id = 1;
+
+  // Server's observation.
+  google.protobuf.Timestamp recorded = 2;
+
+  string topic_id = 3;
+
+  // The member who recorded it, set by the server. The engine's every claim
+  // rests on this member.
+  string user_id = 4;
+
+  // The engine's own name for the run ("pi-v3-PLUGS2-r1").
+  string name = 5;
+
+  // Always set.
+  RunEngine engine = 6;
+
+  // Every role that acted, each name once.
+  repeated RunRole roles = 7;
+
+  // Each of the topic's papers the run read, each once.
+  repeated RunPaper papers = 8;
+
+  // The digests of the run-wide files no record here holds: its rules, seeds
+  // and authority tables. A schema's and a vocabulary's are their records'.
+  repeated RunPin pins = 9;
+
+  // Each schema version its results are rows of, in the order the run
+  // adopted them; each version once. A run amends its schema forward only,
+  // so a later frame still resolves an earlier version's ids.
+  repeated RunFrame frames = 10;
+}
+
+// The engine that ran, as its source stood.
+message RunEngine {
+  // "comparanda-dev".
+  string name = 1;
+
+  // The engine's own version: a release, or the commit it ran at.
+  string version = 2;
+
+  // Its source tree's digest; empty where the engine records none.
+  string source_sha256 = 3;
+
+  // True when the source had changes no commit holds.
+  bool modified = 4;
+}
+
+// One agent of a run, as the engine names it.
+message RunRole {
+  // "extractor", "curator".
+  string name = 1;
+
+  // Unset for a role that is code alone.
+  Model model = 2;
+
+  // Its prompt's digest; empty for a role with no prompt.
+  string prompt_sha256 = 3;
+}
+
+// One paper a run read, and what came of it.
+message RunPaper {
+  // Whether the run extracted the paper.
+  enum Outcome {
+    Unspecified = 0;
+
+    // The run holds, or will hold, a `Result` and a `ReviewSet` for it.
+    Extracted = 1;
+
+    // The paper failed the engine's gate; it has neither, and `reason` says
+    // why.
+    Failed = 2;
+  }
+
+  // As `ListPapers`'s ids.
+  string paper_id = 1;
+
+  // The file the engine's input was made from, as `PublicationFileSigned.id`;
+  // empty where the run did not record it.
+  string publication_file_id = 2;
+
+  // The digest of the input the engine read for this paper: for Comparanda,
+  // its bundle's manifest.
+  string input_sha256 = 3;
+
+  // Never Unspecified.
+  Outcome outcome = 4;
+
+  // The engine's reason, in its words; empty unless `Failed`.
+  string reason = 5;
+
+  // The digests of what the run wrote for this paper: its formal record
+  // ("ir"), its certificate ("certificate"), its tables ("tables"). None for
+  // a `Failed` paper.
+  repeated RunPin pins = 6;
+}
+
+// The digest of one file of a run, in the shape a certificate lists its
+// inputs.
+message RunPin {
+  // What the file is to the run, in the engine's words: "ir",
+  // "certificate", "tables", "rules", "seed", "authority".
+  string role = 1;
+
+  // Its name or path within the run: "ir.json", "rules.yaml".
+  string name = 2;
+
+  string sha256 = 3;
+}
+
+// One version of the schema a run's results are rows of: the entities, the
+// fields each holds, and what identifies a row. The run derives it, or is
+// given it; it is the run's and not the topic's.
+//
+// Revisit: the topic's `Protocol` stays a separate thing, a form a member
+// fills in. A protocol could later be given to a run as its schema, and the
+// two would then converge.
+message RunFrame {
+  // The run's own label for the version ("s001"), which a result names.
+  string version = 1;
+
+  // The digest of the schema file this frame was read from.
+  string sha256 = 2;
+
+  // Parents before their children.
+  repeated Entity entities = 3;
+
+  // One kind of row.
+  message Entity {
+    // "batch".
+    string name = 1;
+
+    // The parent entity's name; empty for a top-level entity.
+    string parent = 2;
+
+    // The fields whose values identify a row within its parent.
+    repeated string key = 3;
+
+    repeated Field fields = 4;
+  }
+
+  // One field of an entity.
+  message Field {
+    string name = 1;
+
+    // The engine's type: "string", "number", "integer", "quantity",
+    // "boolean", "list".
+    //
+    // Revisit: a list's element type is not carried; it is in the frame's
+    // pinned schema file.
+    string type = 2;
+
+    // What the field holds, in the engine's words.
+    string description = 3;
+
+    // Where the field's value comes from, in the engine's words: "free",
+    // the extractor's choice; "stated", printed in the paper; "read", a
+    // reading of the paper's words; "computed", derived by a rule. Whether
+    // a value is reported or derived is read here, or from `computed` when
+    // it is set.
+    string mode = 4;
+
+    bool required = 5;
+
+    // A `Vocabulary.name` of the run whose entries the field's values are;
+    // empty for a field with none.
+    string vocabulary = 6;
+
+    // The field holding the label as the paper printed it; empty for none.
+    string printed_field = 7;
+
+    // The reasons a `Missing` value of this field may give.
+    repeated string missing_reasons = 8;
+
+    // Set for a field code fills from another field's vocabulary entry.
+    Computed computed = 9;
+  }
+
+  // A field filled from an attribute of another field's entry.
+  message Computed {
+    // The field whose entry is read: "material".
+    string from_field = 1;
+
+    // The entry's attribute that gives the value: "family".
+    string via = 2;
+  }
+}
+
+// What one run read from one paper, under one version of its schema: the
+// paper's evidence, once each, and the rows whose cells cite it.
+//
+// Revisit: no row key survives a re-run. The honest join across runs is by
+// evidence and by a vocabulary entry's authority, until the engine emits a
+// claim key of its own.
+message Result {
+  option (form) = Unsigned;
+
+  // Minted by the server.
+  string id = 1;
+
+  // Server's observation.
+  google.protobuf.Timestamp recorded = 2;
+
+  string topic_id = 3;
+
+  string run_id = 4;
+
+  // A paper the run extracted, once per run.
+  string paper_id = 5;
+
+  // The `RunFrame.version` its rows are of.
+  string schema_version = 6;
+
+  // Each key once.
+  repeated ResultEvidence evidence = 7;
+
+  // Parents before their children.
+  repeated ResultRow rows = 8;
+}
+
+// A result as `ListResults` reads it, without its evidence and rows.
+message ResultSummary {
+  // As `Result.id`, which `GetResult` reads.
+  string id = 1;
+
+  // As `Result.recorded`.
+  google.protobuf.Timestamp recorded = 2;
+
+  // As `Result.paper_id`.
+  string paper_id = 3;
+
+  // As `Result.schema_version`.
+  string schema_version = 4;
+
+  // How many rows it holds.
+  uint32 rows = 5;
+}
+
+// A place in the paper, as the engine's input gives it: Comparanda's atom.
+// Its text is the input's rendering of the paper, not the PDF's own; a reader
+// finds the passage in the PDF by searching for it.
+message ResultEvidence {
+  // What kind of place it is.
+  enum Kind {
+    Unspecified = 0;
+    Quote = 1;
+    Table = 2;
+    Figure = 3;
+  }
+
+  // The engine's id for it, unique in the result.
+  string key = 1;
+
+  // Never Unspecified.
+  Kind kind = 2;
+
+  // A table's or figure's number as the paper prints it; empty for a quote.
+  string ref = 3;
+
+  // Where in it: a quote's section, a table's row and column, a figure's
+  // panel.
+  string at = 4;
+
+  // The words, as the engine's input gives them.
+  string text = 5;
+}
+
+// One row of a result.
+message ResultRow {
+  // A `RunFrame.Entity.name` of the result's frame.
+  string entity = 1;
+
+  // The engine's id for the row, unique in the run.
+  string key = 2;
+
+  // The parent row's key; empty for a top-level row.
+  string parent_key = 3;
+
+  // At most one per field.
+  repeated ResultCell cells = 4;
+}
+
+// One field's values in one row.
+message ResultCell {
+  // A field of the row's entity.
+  string field = 1;
+
+  // One, or several for a list field.
+  repeated Value values = 2;
+
+  // The evidence the values rest on, as `ResultEvidence.key`; empty for a
+  // computed field, whose derivation is in the paper's pinned formal record.
+  repeated string evidence_keys = 3;
+}
+
+// One vocabulary of a run, as the run ended. Retired ids are never reused,
+// and each points to what replaced it, so it resolves every id the run's
+// results hold, under any version.
+//
+// Revisit: an entry's `defined_from` (its definition's own provenance),
+// `introduced_in` (the version that added it) and `history` are not carried;
+// they are in the vocabulary's pinned file.
+message Vocabulary {
+  option (form) = Unsigned;
+
+  // Minted by the server, for a list's identity only; the run and `name`
+  // address it.
+  string id = 1;
+
+  // Server's observation.
+  google.protobuf.Timestamp recorded = 2;
+
+  string topic_id = 3;
+
+  string run_id = 4;
+
+  // As a frame's field names it, once per run: "batch.material".
+  string name = 5;
+
+  // The run's own counter ("v001"); it means nothing outside the run.
+  string version = 6;
+
+  // The digest of the store file it was written from.
+  string sha256 = 7;
+
+  // True when values off the list are refused rather than requested.
+  bool closed = 8;
+
+  // The standard its entries are bound to ("CTCAE v6.0"); empty for none.
+  string authority = 9;
+
+  // The live entries.
+  repeated VocabularyEntry entries = 10;
+
+  // Each id retired from it, never reused.
+  repeated Retired retired = 11;
+
+  // An id taken out of use.
+  message Retired {
+    // The id as the run's earlier values hold it.
+    string old_id = 1;
+
+    // The engine's: "duplicate", "split", "moved_to_field", "erroneous".
+    string reason = 2;
+
+    // The vocabulary version that retired it.
+    string version = 3;
+
+    // The entry that replaces it exactly; empty for none.
+    string replaced_by = 4;
+
+    // Entries that may replace it, where none does exactly.
+    repeated string consider = 5;
+
+    // The field its values moved to, when its reason is "moved_to_field".
+    string target_field = 6;
+
+    // How its values are migrated, in the engine's words.
+    string migration_rule = 7;
+  }
+}
+
+// One live concept of a vocabulary.
+message VocabularyEntry {
+  // Whether the entry is settled.
+  enum Status {
+    Unspecified = 0;
+    Active = 1;
+
+    // Added by the run, and not yet confirmed.
+    Provisional = 2;
+  }
+
+  // The engine's id, unique in the vocabulary.
+  string id = 1;
+
+  string label = 2;
+
+  // Never Unspecified.
+  Status status = 3;
+
+  // What it covers, in words.
+  string scope = 4;
+
+  // What it does not cover, in words.
+  string excludes = 5;
+
+  // Unset where no standard holds the concept.
+  Authority authority = 6;
+
+  // Spellings that resolve to it.
+  repeated string aliases = 7;
+
+  // A broader entry's id; empty for none.
+  string broader = 8;
+
+  // A composite's parts, as entry ids.
+  repeated string components = 9;
+
+  // What computed fields read from it: "family" = "metal".
+  repeated Attribute attributes = 10;
+
+  // The concept in a standard, as the engine maps it.
+  message Authority {
+    // The standard and its version: "CTCAE v6.0", "dbSNP".
+    string source = 1;
+
+    // The standard's own fields for it, as the engine names them: "id" =
+    // "rs3918290", "term", "soc".
+    repeated Attribute attributes = 2;
+  }
+
+  message Attribute {
+    string name = 1;
+    string value = 2;
+  }
+}
+
+// What a person must judge for one paper's values to be trusted, or, with
+// `paper_id` empty, for the run's: each item a premise judged once, which
+// may support many values.
+//
+// Revisit: written once per paper and once for the run. A person settling
+// a disputed reading makes the engine recompute the set, which will need
+// revisions.
+message ReviewSet {
+  option (form) = Unsigned;
+
+  // Minted by the server, for a list's identity only; the run and
+  // `paper_id` address it.
+  string id = 1;
+
+  // Server's observation.
+  google.protobuf.Timestamp recorded = 2;
+
+  string topic_id = 3;
+
+  string run_id = 4;
+
+  // A paper the run extracted; empty for the run-wide set, which holds the
+  // items that span papers, such as a rule or a vocabulary entry.
+  string paper_id = 5;
+
+  // Each key once in the run; in the order the engine would show them.
+  // The run-wide set merges the items each paper's certificate holds that
+  // span papers, each once.
+  repeated ReviewItem review_items = 6;
+}
+
+// One premise a person judges: evidence, a reading of it, a rule, a value, a
+// vocabulary entry or a conflict. The kinds, tiers and keys are the engine's
+// words, pinned by its version, and are never an enum here.
+message ReviewItem {
+  // The engine's id for the item, as one string unique in the run: for
+  // Comparanda, its id's canonical JSON, `["reading","disjoint"]`. Its parts
+  // are the engine's: a "vocabEntry" key names the store's field
+  // ("material"), not the `Vocabulary.name` ("batch.material").
+  string key = 1;
+
+  // The engine's: "atom", "reading", "rule", "value", "vocabEntry",
+  // "conflict", "low_confidence".
+  string kind = 2;
+
+  // True when a paper's certificate chose it for the smallest set of
+  // judgments that covers every value; the others are candidates no
+  // certificate chose. Which paper chose a run-wide item is in that paper's
+  // pinned certificate.
+  bool selected = 3;
+
+  // The digest of what is judged, by content, which another run can share.
+  // Revisit: empty until the engine emits one, and until then a judgment
+  // holds for its own run only.
+  string content_sha256 = 4;
+
+  // True when the paper's values cannot be trusted until it is judged.
+  bool mandatory = 5;
+
+  // A conflict's tier, as the engine names it; empty for any other kind.
+  string tier = 6;
+
+  // The engine's estimate of the time a person needs.
+  uint32 seconds = 7;
+
+  // What is to be judged, for a person.
+  string summary = 8;
+
+  // The evidence it shows, as `ResultEvidence.key` in its set's paper's
+  // result; empty in the run-wide set.
+  repeated string evidence_keys = 9;
+
+  // The cells whose values it supports, across every paper that holds it.
+  //
+  // Revisit: this flattens the engine's routes. A value stands when every
+  // premise of one of its routes is judged, all of a route's and any of its
+  // routes; the routes themselves are in the pinned formal record.
+  repeated Claim covers = 10;
+
+  // One cell of a row of the run.
+  message Claim {
+    // As `ResultRow.key`.
+    string row_key = 1;
+
+    string field = 2;
+  }
+}
+
+// One member's act on one review item of a run. Never updated: a second
+// thought is a second judgment, and the latest per (item, member) stands.
+//
+// Revisit: a member's job here is to review the run, not to extract blind;
+// a member's own extraction (#198) waits for that to be decided, and would
+// hold the same `Value`.
+//
+// Revisit: unsigned. It records its actor through its act's producer, which
+// says when a model or tool acted for the member. It is not expected ever to
+// be signed directly; if it is, signing replaces this route's shape with a
+// signed record's.
+//
+// Revisit: only a value item is corrected; a correction to a reading or a
+// vocabulary entry would need a shape of its own.
+message Judgment {
+  option (form) = Unsigned;
+
+  // Minted by the server, for a list's identity only.
+  string id = 1;
+
+  // Server's observation.
+  google.protobuf.Timestamp recorded = 2;
+
+  string topic_id = 3;
+
+  string run_id = 4;
+
+  // The caller, set by the server.
+  string user_id = 5;
+
+  // As `ReviewItem.key`.
+  string item_key = 6;
+
+  // Copied by the server from the item, so the judgment outlives its run.
+  string content_sha256 = 7;
+
+  // Exactly one: `Confirmed`, `Corrected` or `Rejected`, whose producer's
+  // `user_id` is the caller, and whose method is "read" or "recomputed".
+  repeated Provenance acts = 8;
+
+  // Exactly one when the act is `Corrected`, and none otherwise: the value
+  // the member gives in place of the item's, the element at the item's
+  // offset for a list field.
+  repeated Value corrected = 9;
+}
+
+message RunListRequest {
+  string topic_id = 1;
+}
+
+message RunList {
+  repeated Run items = 1;
+}
+
+message RunGetRequest {
+  string topic_id = 1;
+  string run_id = 2;
+}
+
+message RunCreateRequest {
+  string topic_id = 1;
+  string name = 2;
+  RunEngine engine = 3;
+  repeated RunRole roles = 4;
+  repeated RunPaper papers = 5;
+  repeated RunPin pins = 6;
+  repeated RunFrame frames = 7;
+}
+
+message ResultListRequest {
+  string topic_id = 1;
+  string run_id = 2;
+
+  // Empty keeps every paper's.
+  string paper_id = 3;
+}
+
+message ResultList {
+  repeated ResultSummary items = 1;
+}
+
+message ResultGetRequest {
+  string topic_id = 1;
+  string run_id = 2;
+  string result_id = 3;
+}
+
+message ResultCreateRequest {
+  string topic_id = 1;
+  string run_id = 2;
+  string paper_id = 3;
+  string schema_version = 4;
+  repeated ResultEvidence evidence = 5;
+  repeated ResultRow rows = 6;
+}
+
+message VocabularyListRequest {
+  string topic_id = 1;
+  string run_id = 2;
+
+  // Empty keeps every vocabulary.
+  string name = 3;
+}
+
+message VocabularyList {
+  repeated Vocabulary items = 1;
+}
+
+message VocabularyCreateRequest {
+  string topic_id = 1;
+  string run_id = 2;
+  string name = 3;
+  string version = 4;
+  string sha256 = 5;
+  bool closed = 6;
+  string authority = 7;
+  repeated VocabularyEntry entries = 8;
+  repeated Vocabulary.Retired retired = 9;
+}
+
+message ReviewSetListRequest {
+  string topic_id = 1;
+  string run_id = 2;
+
+  // Empty keeps every set, the run-wide one included, which is the set
+  // whose `paper_id` is empty.
+  string paper_id = 3;
+}
+
+message ReviewSetList {
+  repeated ReviewSet items = 1;
+}
+
+message ReviewSetCreateRequest {
+  string topic_id = 1;
+  string run_id = 2;
+
+  // Empty for the run-wide set.
+  string paper_id = 3;
+
+  repeated ReviewItem review_items = 4;
+}
+
+message JudgmentListRequest {
+  string topic_id = 1;
+  string run_id = 2;
+
+  // Empty keeps every member's.
+  string user_id = 3;
+
+  // Empty keeps every item's.
+  string item_key = 4;
+}
+
+message JudgmentList {
+  repeated Judgment items = 1;
+}
+
+message JudgmentCreateRequest {
+  string topic_id = 1;
+  string run_id = 2;
+  string item_key = 3;
+  repeated Provenance acts = 4;
+  repeated Value corrected = 5;
+}

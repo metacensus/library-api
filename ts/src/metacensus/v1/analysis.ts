@@ -118,16 +118,21 @@ export enum AnalysisMeasure_Kind {
 }
 
 /**
- * The rows a revision draws from: a run's rows under one extraction schema,
- * kept by its question's clauses and its filters. A row is a candidate when
- * every clause and every filter keeps it.
+ * The rows a revision draws from: a run's rows under one version of its
+ * schema, kept by its question's clauses and its filters. A row is a
+ * candidate when every clause and every filter keeps it.
+ *
+ * Only results of `schema_version` are read; a paper whose result is of
+ * another version has no candidates. Revisit: a run amends its schema
+ * forward only, so a later version could read an earlier version's results
+ * through its frame.
  */
 export interface AnalysisSelection {
-  /** The topic's Comparanda run, as its record's id (#232). */
+  /** The run the spec reads, as `Run.id`. */
   runId: string;
   /**
-   * The run's extraction schema version, which names the fields the clauses
-   * and filters read.
+   * A `RunFrame.version` of the run, which names the fields the clauses and
+   * filters read.
    */
   schemaVersion: string;
   /** The question's required clauses; each always set. */
@@ -149,11 +154,14 @@ export interface AnalysisSelection {
 
 /** Keeps a row by one field of the schema. */
 export interface AnalysisFilter {
-  /** A field of the schema, as Comparanda names it. */
+  /** A field of the frame, as `RunFrame.Field.name`. */
   field: string;
   /** Never Unspecified. */
   operator: AnalysisFilter_Operator;
-  /** At least one, each in the field's vocabulary. */
+  /**
+   * At least one, each a `VocabularyEntry.id` of the field's vocabulary, as
+   * `ValueTerm.id` holds it.
+   */
   values: string[];
   acts: Provenance[];
 }
@@ -194,7 +202,10 @@ export interface AnalysisComparability_Variant {
 export interface AnalysisComparability_Study {
   /** As `ListPapers`'s ids. */
   paperId: string;
-  /** A row of the run that the filters keep, from this paper. */
+  /**
+   * A row of the run that the filters keep, from this paper, as
+   * `ResultRow.key`.
+   */
   rowId: string;
   why: string;
   acts: Provenance[];
@@ -439,14 +450,15 @@ export interface AnalysisStudyEstimate {
   ci95Lower: string;
   ci95Upper: string;
   weight: string;
-  /** The extraction cells it rests on, whose anchors open their passages. */
+  /** The result cells it rests on, whose evidence opens their passages. */
   from: AnalysisCell[];
 }
 
 /** One cell of a run's row. */
 export interface AnalysisCell {
+  /** As `ResultRow.key`. */
   rowId: string;
-  /** As Comparanda names it: "n_events". */
+  /** As `ResultCell.field`: "n_events". */
   field: string;
 }
 
