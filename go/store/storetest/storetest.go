@@ -375,18 +375,19 @@ var analysesSuite = map[string][]storeCase{
 // runsSuite is every case of RunRuns, keyed by the store.Runs method it
 // covers.
 var runsSuite = map[string][]storeCase{
-	"CreateRun":        createRunCases,
-	"GetRun":           getRunCases,
-	"ListRuns":         listRunsCases,
-	"CreateResult":     createResultCases,
-	"GetResult":        getResultCases,
-	"ListResults":      listResultsCases,
-	"CreateVocabulary": createVocabularyCases,
-	"ListVocabularies": listVocabulariesCases,
-	"CreateReviewSet":  createReviewSetCases,
-	"ListReviewSets":   listReviewSetsCases,
-	"CreateJudgment":   createJudgmentCases,
-	"ListJudgments":    listJudgmentsCases,
+	"CreateRun":           createRunCases,
+	"GetRun":              getRunCases,
+	"ListRuns":            listRunsCases,
+	"CreateResult":        createResultCases,
+	"GetResult":           getResultCases,
+	"ListResults":         listResultsCases,
+	"ListResultSummaries": listResultSummariesCases,
+	"CreateVocabulary":    createVocabularyCases,
+	"ListVocabularies":    listVocabulariesCases,
+	"CreateReviewSet":     createReviewSetCases,
+	"ListReviewSets":      listReviewSetsCases,
+	"CreateJudgment":      createJudgmentCases,
+	"ListJudgments":       listJudgmentsCases,
 }
 
 // storeMethods is every method of store.Store, then of store.Remover.
