@@ -154,8 +154,8 @@ service AnalysisRoutes {
   // with none of `cell`, `analysis_id` and `quote` set, an `about` with a
   // `step` or a `ref` but no `analysis_id`, or a `ref` whose prefix is not its
   // `step`; 422 `invalid_content` for a `cell` the latest revision's run does
-  // not hold, an `analysis_id` that is not one of this spec's Analyses, or a
-  // `ref` that `analysis_id`'s receipt does not hold.
+  // not hold, an `analysis_id` of another spec's Analysis, or a `ref` that
+  // `analysis_id`'s receipt does not hold.
   //
   // Answers 400 `message_invalid`, 401 `unauthenticated`, 403 `not_member`,
   // 404 `not_found`, 409 `sandbox_required`, 422 `invalid_content`, 503
