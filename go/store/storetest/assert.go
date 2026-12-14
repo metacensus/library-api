@@ -30,6 +30,9 @@ type storeCase struct {
 }
 
 func (c storeCase) title() string {
+	if c.tamper {
+		return c.name
+	}
 	if c.want == "" {
 		return "success - " + c.name
 	}

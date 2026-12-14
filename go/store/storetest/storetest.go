@@ -18,12 +18,11 @@
 // are silent or disagree, the case is omitted and marked where it would sit.
 //
 // Every case mints its own ids (store.NewID) and emails, never deletes, and checks a global
-// list only for its own records, so a store may be fresh or shared.
+// list only for its own records, so a store may be fresh or shared; a tamper case restores what it altered.
 //
 // Not covered, as not provokable through the interface: a failure partway
-// through a commit, Unavailable, agreement between replicas, context
-// cancellation, and an anchored record's stored content no longer yielding its
-// digest where Harness.Tamper is unset.
+// through a commit, Unavailable, agreement between replicas, and context
+// cancellation.
 package storetest
 
 import (
@@ -88,9 +87,9 @@ type Harness struct {
 	// Tamper alters the stored content of record, an anchored record s holds,
 	// so that it no longer yields the digest it was written with. Optional: a
 	// store that sets it is held to failing a read of the record; without it
-	// those cases are skipped by name. It returns the function that restores
-	// the content, which the case runs when it ends, so a shared store is left
-	// as found.
+	// those cases are skipped by name. Cases run one at a time. restore must
+	// be non-nil: it undoes the tamper when the case ends, so a shared store is
+	// left as found.
 	Tamper func(t *testing.T, s store.Store, record proto.Message) (restore func())
 }
 
@@ -104,7 +103,6 @@ func (h Harness) unsigned(t *testing.T, s store.Store) store.Unsigned {
 	return u
 }
 
-// UnsignedHarness is what RunUnsigned needs of a backend.
 type UnsignedHarness struct {
 	// Open returns the unsigned store one case runs against, as Harness.Open
 	// does.

@@ -47,6 +47,23 @@ var removeContentCases = []storeCase{
 		want: store.NotFound,
 		then: []step{storedTopicUnchanged},
 	},
+	{
+		name:    "a removed paper is still found by its publication",
+		promise: "FindPaper still returns a removed paper, with removal set.",
+		remover: true,
+		given:   []step{adaEnrolled, adasTopicExists, publicationExists, adasPaperExists, adasPaperRemoved},
+		call:    findStoredPaper,
+		then:    []step{func(sc *scene) { assertRecord(sc, sc.got, removed(sc.storedPaper, sc.removal)) }},
+	},
+	{
+		name:    "a removed paper's publication cannot be taken up again",
+		promise: "CreatePaper still refuses the (topic, publication) pair of a removed paper.",
+		remover: true,
+		given:   []step{adaEnrolled, adasTopicExists, publicationExists, adasPaperExists, adasPaperRemoved, adaDraftsPaper},
+		call:    adaSubmitsPaper,
+		want:    store.AlreadyExists,
+		then:    []step{paperUnknown},
+	},
 
 	removesContentOf("a user", []step{adaEnrolled},
 		func(sc *scene) proto.Message { return sc.ada.user },
@@ -91,6 +108,11 @@ func removesContentOf(name string, given []step, target func(*scene) proto.Messa
 			assertRecord(sc, got, removed(sc.target, sc.removal))
 		}},
 	}
+}
+
+func adasPaperRemoved(sc *scene) {
+	sc.target = sc.storedPaper
+	sc.must(removeTarget(sc), "remove Ada's paper's content")
 }
 
 func targets(target func(*scene) proto.Message) step {

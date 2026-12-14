@@ -59,33 +59,3 @@ func storedTopic(t *testing.T) (*Store, *v1.TopicSigned) {
 	}
 	return s, topic
 }
-
-// Removing a paper's content frees its publication for the topic: FindPaper no
-// longer matches it.
-func TestStore_RemovedPaperIsNotFound(t *testing.T) {
-	s, topic := storedTopic(t)
-	pub := &v1.Publication{Id: store.NewID(store.PublicationID), Pmid: "11111111"}
-	if err := s.CreatePublication(t.Context(), pub); err != nil {
-		t.Fatal(err)
-	}
-	content := &v1.Paper{TopicId: topic.GetId(), PublicationId: pub.GetId()}
-	paper := &v1.PaperSigned{
-		Id:             store.NewID(store.PaperID),
-		Content:        content,
-		Interpretation: signing.Interpretation(content),
-		UserSignature:  topic.GetUserSignature(),
-	}
-	if err := s.CreatePaper(t.Context(), s.keys["key"].owner, paper); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := s.FindPaper(t.Context(), topic.GetId(), pub.GetId()); err != nil {
-		t.Fatalf("FindPaper before removal: %v", err)
-	}
-
-	if err := s.RemoveContent(t.Context(), paper, &v1.Removal{UserId: "user:x"}); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := s.FindPaper(t.Context(), topic.GetId(), pub.GetId()); store.KindOf(err) != store.NotFound {
-		t.Errorf("FindPaper after removal = %v, want NotFound", err)
-	}
-}
