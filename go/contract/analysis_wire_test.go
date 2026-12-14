@@ -17,6 +17,8 @@ import (
 // analysis as the contract encodes them. Each file is named for its message,
 // with an optional "-<case>" suffix.
 var analysisExamples = map[string]func() proto.Message{
+	"AnalysisSpec":                func() proto.Message { return new(v1.AnalysisSpec) },
+	"AnalysisSpecCreateRequest":   func() proto.Message { return new(v1.AnalysisSpecCreateRequest) },
 	"AnalysisMessage":             func() proto.Message { return new(v1.AnalysisMessage) },
 	"AnalysisMessageList":         func() proto.Message { return new(v1.AnalysisMessageList) },
 	"AnalysisMessageSendRequest":  func() proto.Message { return new(v1.AnalysisMessageSendRequest) },
