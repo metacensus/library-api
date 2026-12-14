@@ -50,6 +50,20 @@ const (
 	// succeed later — a lost or timed-out connection, or a conflict detected at
 	// commit. The one Kind that means retry may work.
 	Unavailable Kind = "unavailable"
+
+	// NotHolder: the user does not hold the question they write to.
+	NotHolder Kind = "not_holder"
+
+	// Submitted: the user has submitted their review of the question; their
+	// answers and grade no longer change, and they cannot leave.
+	Submitted Kind = "submitted"
+
+	// Incomplete: a submission lacks the grade, a required answer or a
+	// required reason.
+	Incomplete Kind = "incomplete"
+
+	// ReasonOmitted: a reason is set where its criterion's reason is Omitted.
+	ReasonOmitted Kind = "reason_omitted"
 )
 
 func (k Kind) Error() string { return string(k) }

@@ -1,0 +1,262 @@
+// Evidence questions: a topic's members hold a question, answer its
+// methodology's criteria paper by paper, and grade it across its papers.
+//
+// Every route answers 403 `not_member` when the caller is not the topic's
+// member, and 404 for an unknown topic or question; `SetAnswer` and `SetGrade`
+// answer 403 `not_holder` when the caller does not hold the question, and 409
+// `submitted` once the caller has submitted. A member who holds a question of
+// the topic and has not submitted their review of it reads only their own
+// answers and grades on every question of the topic; every other member reads
+// every member's. A known limit: a member can leave a question, read every
+// member's, and rejoin.
+syntax = "proto3";
+
+package metacensus.v1;
+
+import "google/api/annotations.proto";
+import "google/protobuf/timestamp.proto";
+import "metacensus/v1/common.proto";
+
+option go_package = "github.com/metacensus/library-api/go/metacensus/v1;metacensusv1";
+
+service QuestionRoutes {
+  // In the topic's order, which the seed sets.
+  rpc ListQuestions(QuestionListRequest) returns (QuestionList) {
+    option (google.api.http) = {get: "/topic/{topic_id}/question"};
+  }
+
+  rpc GetQuestion(QuestionGetRequest) returns (Question) {
+    option (google.api.http) = {get: "/topic/{topic_id}/question/{question_id}"};
+  }
+
+  // Claims or joins the question, or leaves it. 409 `submitted` for a holder
+  // leaving after submitting.
+  rpc SetHold(HoldSetRequest) returns (Hold) {
+    option (google.api.http) = {
+      post: "/topic/{topic_id}/question/{question_id}/hold"
+      body: "*"
+    };
+  }
+
+  // The answers the caller may read, filtered by the query fields.
+  rpc ListAnswers(AnswerListRequest) returns (AnswerList) {
+    option (google.api.http) = {get: "/topic/{topic_id}/question/{question_id}/answer"};
+  }
+
+  // Replaces the caller's answer to one criterion on one paper. 422
+  // `invalid_content` for a paper, criterion, value or anchor the question and
+  // its methodology do not hold; 400 `reason_omitted` for a reason the
+  // criterion omits.
+  rpc SetAnswer(AnswerSetRequest) returns (Answer) {
+    option (google.api.http) = {
+      post: "/topic/{topic_id}/question/{question_id}/answer"
+      body: "*"
+    };
+  }
+
+  // The grades the caller may read, filtered by the query field.
+  rpc ListGrades(GradeListRequest) returns (GradeList) {
+    option (google.api.http) = {get: "/topic/{topic_id}/question/{question_id}/grade"};
+  }
+
+  // Replaces the caller's grade, and with `submit` submits their review of the
+  // question. 422 `invalid_content` for a grade not on the methodology's grade
+  // scale; 400 `reason_omitted` for a reason the grade omits; 400 `incomplete`
+  // for a submission missing the grade, a required answer or a required
+  // reason.
+  rpc SetGrade(GradeSetRequest) returns (Grade) {
+    option (google.api.http) = {
+      post: "/topic/{topic_id}/question/{question_id}/grade"
+      body: "*"
+    };
+  }
+}
+
+// One statement a topic's members review against the papers it rests on,
+// under one methodology version. Its text, methodology and papers stay as
+// they are once it is held; a new wording is a new question.
+message Question {
+  option (form) = Unsigned;
+
+  // Minted by the server.
+  string id = 1;
+
+  // Server's observation.
+  google.protobuf.Timestamp recorded = 2;
+
+  string topic_id = 3;
+
+  // The methodology version its criteria and grade come from, as
+  // `Methodology.id`.
+  string methodology_id = 4;
+
+  // The statement reviewed, as the topic words it.
+  string text = 5;
+
+  // The group the topic puts it in.
+  string category = 6;
+
+  // The papers it rests on, as `ListPapers`'s ids, in the order a reviewer
+  // works them.
+  repeated string paper_ids = 7;
+
+  // Its holds whose `held` is true, in the order the members first held it;
+  // filled by the server.
+  repeated Hold holders = 8;
+}
+
+// One member's hold on one question, keyed by `(questionId, userId)`; a second
+// set from the same user replaces the first.
+message Hold {
+  option (form) = Unsigned;
+
+  // 1 is the id other records mint; a hold is keyed and mints none.
+  reserved 1;
+
+  // Server's observation of the last set.
+  google.protobuf.Timestamp recorded = 2;
+
+  string topic_id = 3;
+
+  string question_id = 4;
+
+  // The caller, set by the server.
+  string user_id = 5;
+
+  // False once the member has left; their answers stay theirs, and
+  // rejoining finds them.
+  bool held = 6;
+
+  // The member's `Grade.submitted`, filled by the server; unset until they
+  // submit.
+  google.protobuf.Timestamp submitted = 7;
+}
+
+// One member's answer to one criterion, keyed by `(questionId, paperId,
+// criterionId, userId)`; a second set from the same user replaces the first.
+message Answer {
+  option (form) = Unsigned;
+
+  // 1 is the id other records mint; an answer is keyed and mints none.
+  reserved 1;
+
+  // Server's observation of the last set.
+  google.protobuf.Timestamp recorded = 2;
+
+  string topic_id = 3;
+
+  string question_id = 4;
+
+  // The paper answered for, one of the question's; empty for a criterion of
+  // a `Question` group.
+  string paper_id = 5;
+
+  // As `MethodologyCriterion.criterion_id`.
+  string criterion_id = 6;
+
+  // The caller, set by the server.
+  string user_id = 7;
+
+  // A `MethodologyOption.value` of the criterion's scale; empty leaves it
+  // blank.
+  string value = 8;
+
+  // As the criterion's `reason` rules.
+  string reason = 9;
+
+  // The passages it rests on, each in a version of one of the question's
+  // papers, each act naming the caller.
+  repeated Anchor anchors = 10;
+}
+
+// One member's overall answer to one question, across its papers, keyed by
+// `(questionId, userId)`; a second set from the same user replaces the first
+// until it is submitted.
+message Grade {
+  option (form) = Unsigned;
+
+  // 1 is the id other records mint; a grade is keyed and mints none.
+  reserved 1;
+
+  // Server's observation of the last set.
+  google.protobuf.Timestamp recorded = 2;
+
+  string topic_id = 3;
+
+  string question_id = 4;
+
+  // The caller, set by the server.
+  string user_id = 5;
+
+  // A `MethodologyOption.value` of the methodology's grade scale; empty
+  // until chosen.
+  string grade = 6;
+
+  // As the methodology's `grade.reason` rules.
+  string reason = 7;
+
+  // Server's observation of the submission; unset until submitted. Once set,
+  // the member's answers and grade for the question no longer change.
+  google.protobuf.Timestamp submitted = 8;
+}
+
+message QuestionListRequest {
+  string topic_id = 1;
+}
+
+message QuestionList {
+  repeated Question items = 1;
+}
+
+message QuestionGetRequest {
+  string topic_id = 1;
+  string question_id = 2;
+}
+
+// True claims or joins; false leaves.
+message HoldSetRequest {
+  string topic_id = 1;
+  string question_id = 2;
+  bool held = 3;
+}
+
+message AnswerListRequest {
+  string topic_id = 1;
+  string question_id = 2;
+  string paper_id = 3;
+  string user_id = 4;
+}
+
+message AnswerList {
+  repeated Answer items = 1;
+}
+
+message AnswerSetRequest {
+  string topic_id = 1;
+  string question_id = 2;
+  string paper_id = 3;
+  string criterion_id = 4;
+  string value = 5;
+  string reason = 6;
+  repeated Anchor anchors = 7;
+}
+
+message GradeListRequest {
+  string topic_id = 1;
+  string question_id = 2;
+  string user_id = 3;
+}
+
+message GradeList {
+  repeated Grade items = 1;
+}
+
+message GradeSetRequest {
+  string topic_id = 1;
+  string question_id = 2;
+  string grade = 3;
+  string reason = 4;
+
+  // Submits the caller's review of the question with this grade.
+  bool submit = 5;
+}

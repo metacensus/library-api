@@ -12,11 +12,11 @@ import (
 	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
-// readBody reads the whole body under the cap. It is the only place the body
-// is read — signatures are checked over the decoded message, not the raw
-// bytes (see runtime.go) — and Content-Type is never inspected.
-func (rt *Runtime) readBody(w http.ResponseWriter, r *http.Request) ([]byte, error) {
-	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, rt.maxBody()))
+// readBody reads the whole body under max, the route's cap. It is the only
+// place the body is read — signatures are checked over the decoded message,
+// not the raw bytes (see runtime.go) — and Content-Type is never inspected.
+func (rt *Runtime) readBody(w http.ResponseWriter, r *http.Request, max int64) ([]byte, error) {
+	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, max))
 	if err != nil {
 		var tooLarge *http.MaxBytesError
 		if errors.As(err, &tooLarge) {
@@ -27,6 +27,16 @@ func (rt *Runtime) readBody(w http.ResponseWriter, r *http.Request) ([]byte, err
 			Message: "could not read request body", Err: err}
 	}
 	return raw, nil
+}
+
+// checkFile holds an uploaded file to the cap; the body's cap admits a little
+// more, the rest of the request's share.
+func (rt *Runtime) checkFile(file []byte) error {
+	if int64(len(file)) > rt.maxFile() {
+		return Errorf(http.StatusRequestEntityTooLarge, "file_too_large",
+			"file exceeds %d bytes", rt.maxFile())
+	}
+	return nil
 }
 
 // decodeBody parses the body with the contract's UnmarshalOptions: unknown

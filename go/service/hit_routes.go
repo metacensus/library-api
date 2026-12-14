@@ -23,8 +23,8 @@ const maxHits = 100
 const maxTermBytes = 2000
 
 // ListHits searches the provider and marks each hit with what the topic
-// already holds of it: the stored publication matched by DOI, then PMID, and
-// the topic's paper for it. Nothing is stored.
+// already holds of it: the stored publication sharing an identifier with the
+// hit, and the topic's paper for it. Nothing is stored.
 func (h *Handlers) ListHits(ctx context.Context, req *v1.HitListRequest) (*v1.HitList, error) {
 	term := strings.TrimSpace(req.GetTerm())
 	switch {
@@ -39,6 +39,10 @@ func (h *Handlers) ListHits(ctx context.Context, req *v1.HitListRequest) (*v1.Hi
 	if h.searcher == nil {
 		return nil, unavailable("no bibliographic provider is configured", nil)
 	}
+	u, uerr := h.unsignedStore()
+	if uerr != nil {
+		return nil, uerr
+	}
 	found, err := h.searcher.Search(ctx, term, maxHits)
 	if err != nil {
 		return nil, unavailable("the bibliographic provider is unavailable", err)
@@ -50,12 +54,15 @@ func (h *Handlers) ListHits(ctx context.Context, req *v1.HitListRequest) (*v1.Hi
 	}
 	paperOf := make(map[string]string, len(papers))
 	for _, p := range papers {
+		if p.GetRemoval() != nil {
+			continue
+		}
 		paperOf[p.GetContent().GetPublicationId()] = p.GetId()
 	}
 
 	hits := make([]*v1.Hit, 0, len(found))
 	for _, pub := range found {
-		stored, err := h.findPublication(ctx, pub.GetDoi(), pub.GetPmid())
+		stored, err := h.findPublication(ctx, u, pub.GetIdentifiers()...)
 		if err != nil {
 			return nil, err
 		}

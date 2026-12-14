@@ -46,6 +46,7 @@ const record = `<?xml version="1.0" ?>
     <ArticleIdList>
       <ArticleId IdType="pubmed">31452104</ArticleId>
       <ArticleId IdType="doi">10.1038/s41586-021-0001-x</ArticleId>
+      <ArticleId IdType="pmc">PMC8123456</ArticleId>
     </ArticleIdList>
   </PubmedData>
 </PubmedArticle>
@@ -68,8 +69,6 @@ var both = strings.Replace(record, "<PubmedArticleSet>", "<PubmedArticleSet>"+er
 const empty = `<?xml version="1.0" ?><PubmedArticleSet></PubmedArticleSet>`
 
 var resolved = &v1.Publication{
-	Doi:   "10.1038/s41586-021-0001-x",
-	Pmid:  "31452104",
 	Title: "Effects of Cannabis sativa on sleep.",
 	Authors: []*v1.Author{
 		{Family: "Smith", Given: "Jane A", Orcid: "0000-0002-1825-0097"},
@@ -79,6 +78,11 @@ var resolved = &v1.Publication{
 	Journal:   "Nature",
 	Published: "2021 Mar 4",
 	Abstract:  "BACKGROUND: Sleep is 1hard.\n\nRESULTS: It helped.",
+	Identifiers: []*v1.Identifier{
+		{Scheme: v1.Identifier_Doi, Value: "10.1038/s41586-021-0001-x"},
+		{Scheme: v1.Identifier_Pmid, Value: "31452104"},
+		{Scheme: v1.Identifier_Pmcid, Value: "PMC8123456"},
+	},
 }
 
 // ncbi answers esearch with search and efetch with fetch, keyed by the id
@@ -110,11 +114,21 @@ func (n *ncbi) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// resolveIDs resolves a DOI, else a PMID, as the service posts them.
+func resolveIDs(c *Client, doi, pmid string) (*v1.Publication, error) {
+	id := &v1.Identifier{Scheme: v1.Identifier_Pmid, Value: pmid}
+	if pmid == "" {
+		id = &v1.Identifier{Scheme: v1.Identifier_Doi, Value: doi}
+	}
+	return c.Resolve(context.Background(), id)
+}
+
 func TestResolve(t *testing.T) {
 	for _, tc := range []struct {
 		name      string
 		ncbi      ncbi
 		doi, pmid string
+		other     *v1.Identifier // resolved instead of doi and pmid when set
 		want      *v1.Publication
 		wantErr   error // ErrUnresolved, or nil for any other error when want is nil
 	}{
@@ -143,11 +157,10 @@ func TestResolve(t *testing.T) {
 			want: resolved,
 		},
 		{
-			name: "with both ids the PMID decides",
-			ncbi: ncbi{fetch: map[string]string{"31452104": record}},
-			doi:  "10.1000/other",
-			pmid: "31452104",
-			want: resolved,
+			name:    "a scheme PubMed does not resolve is unresolved",
+			ncbi:    ncbi{},
+			other:   &v1.Identifier{Scheme: v1.Identifier_Arxiv, Value: "2101.00001"},
+			wantErr: service.ErrUnresolved,
 		},
 		{
 			name:    "an unknown PMID is unresolved",
@@ -189,7 +202,14 @@ func TestResolve(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			srv := httptest.NewServer(&tc.ncbi)
 			defer srv.Close()
-			got, err := New(Config{BaseURL: srv.URL}).Resolve(context.Background(), tc.doi, tc.pmid)
+			c := New(Config{BaseURL: srv.URL})
+			var got *v1.Publication
+			var err error
+			if tc.other != nil {
+				got, err = c.Resolve(context.Background(), tc.other)
+			} else {
+				got, err = resolveIDs(c, tc.doi, tc.pmid)
+			}
 			switch {
 			case tc.want != nil:
 				if err != nil {
@@ -223,7 +243,7 @@ func TestConfigReachesNCBI(t *testing.T) {
 		Email:   "ops@example.org",
 		Wait:    func(context.Context) error { waits++; return nil },
 	})
-	if _, err := c.Resolve(context.Background(), "", "31452104"); err != nil {
+	if _, err := resolveIDs(c, "", "31452104"); err != nil {
 		t.Fatal(err)
 	}
 	if waits != 1 || len(n.got) != 1 {
@@ -237,7 +257,7 @@ func TestConfigReachesNCBI(t *testing.T) {
 
 	limited := errors.New("limited")
 	c = New(Config{BaseURL: srv.URL, Wait: func(context.Context) error { return limited }})
-	if _, err := c.Resolve(context.Background(), "", "31452104"); !errors.Is(err, limited) {
+	if _, err := resolveIDs(c, "", "31452104"); !errors.Is(err, limited) {
 		t.Errorf("Resolve error = %v, want the Wait error", err)
 	}
 	if len(n.got) != 1 {
@@ -260,15 +280,14 @@ func TestCacheIsFilledUnderBothIds(t *testing.T) {
 	defer srv.Close()
 	cache := mapCache{}
 	c := New(Config{BaseURL: srv.URL, Cache: cache})
-	ctx := context.Background()
-	if _, err := c.Resolve(ctx, "", "31452104"); err != nil {
+	if _, err := resolveIDs(c, "", "31452104"); err != nil {
 		t.Fatal(err)
 	}
 	for _, tc := range []struct{ doi, pmid string }{
 		{pmid: "31452104"},
 		{doi: "doi:10.1038/S41586-021-0001-X"},
 	} {
-		got, err := c.Resolve(ctx, tc.doi, tc.pmid)
+		got, err := resolveIDs(c, tc.doi, tc.pmid)
 		if err != nil || !proto.Equal(got, resolved) {
 			t.Errorf("Resolve(%q, %q) = %v, %v; want the cached publication", tc.doi, tc.pmid, got, err)
 		}
@@ -277,7 +296,7 @@ func TestCacheIsFilledUnderBothIds(t *testing.T) {
 		t.Errorf("cached lookups reached NCBI: %v", n.got)
 	}
 
-	if _, err := c.Resolve(ctx, "", "1"); !errors.Is(err, service.ErrUnresolved) {
+	if _, err := resolveIDs(c, "", "1"); !errors.Is(err, service.ErrUnresolved) {
 		t.Fatalf("Resolve error = %v, want ErrUnresolved", err)
 	}
 	if _, ok := cache["pmid:1"]; ok {
@@ -299,7 +318,7 @@ func TestSearch(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(got) != 2 || !proto.Equal(got[0], resolved) || got[1].GetPmid() != "39999999" {
+	if len(got) != 2 || !proto.Equal(got[0], resolved) || valueOf(got[1], v1.Identifier_Pmid) != "39999999" {
 		t.Fatalf("Search = %v, want the record then the erratum", got)
 	}
 	for _, want := range []string{"term=cannabis%5Btiab%5D+AND+sleep", "retmax=20", "sort=relevance"} {
@@ -307,7 +326,7 @@ func TestSearch(t *testing.T) {
 			t.Errorf("esearch %q lacks %q", n.got[0], want)
 		}
 	}
-	if !proto.Equal(cache["doi:"+resolved.GetDoi()], resolved) || cache["pmid:39999999"] == nil {
+	if !proto.Equal(cache["doi:"+valueOf(resolved, v1.Identifier_Doi)], resolved) || cache["pmid:39999999"] == nil {
 		t.Errorf("hits not cached under their ids: %v", cache)
 	}
 }
@@ -336,6 +355,34 @@ func TestSearchFailing(t *testing.T) {
 			defer srv.Close()
 			if _, err := New(Config{BaseURL: srv.URL}).Search(context.Background(), "x", 20); err == nil {
 				t.Error("Search succeeded")
+			}
+		})
+	}
+}
+
+func TestIdentifiersListOnlyAWellFormedPMCID(t *testing.T) {
+	pmid := &v1.Identifier{Scheme: v1.Identifier_Pmid, Value: "34567890"}
+	tests := map[string]struct {
+		pmc  string
+		want []*v1.Identifier
+	}{
+		"none":            {"", []*v1.Identifier{pmid}},
+		"prefix alone":    {"PMC", []*v1.Identifier{pmid}},
+		"letters after":   {"PMC12a", []*v1.Identifier{pmid}},
+		"lowercase, kept": {" pmc8123456 ", []*v1.Identifier{pmid, {Scheme: v1.Identifier_Pmcid, Value: "PMC8123456"}}},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			a := article{PMID: "34567890"}
+			if tc.pmc != "" {
+				a.ArticleIDs = append(a.ArticleIDs, struct {
+					Type  string `xml:"IdType,attr"`
+					Value string `xml:",chardata"`
+				}{"pmc", tc.pmc})
+			}
+			got := &v1.Publication{Identifiers: a.identifiers()}
+			if want := (&v1.Publication{Identifiers: tc.want}); !proto.Equal(got, want) {
+				t.Errorf("identifiers = %v, want %v", got.GetIdentifiers(), tc.want)
 			}
 		})
 	}

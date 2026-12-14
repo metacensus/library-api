@@ -4,7 +4,7 @@
 // read comes back in — flat view or signed envelope.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Client, ApiError } from "../dist/src/client.js";
+import { Client, UnsignedClient, ApiError } from "../dist/src/client.js";
 
 const BASE = "https://api.test";
 
@@ -35,6 +35,14 @@ test("a read flattens the envelope to {id, recorded, ...content}", async () => {
   assert.equal(calls[0].method, "GET");
   assert.equal(calls[0].url, `${BASE}/metacensus/api/v1/topic/t1`);
   assert.equal(calls[0].body, undefined);
+});
+
+test("a read of removed content flattens to {id, recorded, removal}", async () => {
+  const removal = { userId: "u1", recorded: "2023-02-01T00:00:00Z" };
+  const env = { id: "t1", recorded: "2023-01-01T00:00:00Z", removal, userSignature: { keyId: "k1" } };
+  const topic = await new Client({ baseUrl: BASE, fetch: fetcher(json(env)).fetch }).getTopic({ topicId: "t1" });
+
+  assert.deepEqual(topic, { id: "t1", recorded: "2023-01-01T00:00:00Z", removal });
 });
 
 test("the getXSigned variant returns the raw envelope, unchanged", async () => {
@@ -79,6 +87,24 @@ test("a list flattens per item; the signed list keeps the envelopes", async () =
   assert.deepEqual(await c.listTopicsSigned({}), items);
 });
 
+test("listTopics puts memberId in the query, and leaves it off when unset", async () => {
+  const { calls, fetch } = fetcher(json({ items: [] }));
+  const c = new Client({ baseUrl: BASE, fetch });
+  await c.listTopics({ memberId: "u 1" });
+  await c.listTopics({});
+  assert.equal(calls[0].url, `${BASE}/metacensus/api/v1/topic?memberId=u+1`);
+  assert.equal(calls[1].url, `${BASE}/metacensus/api/v1/topic`);
+});
+
+test("listTopicVotes puts userId in the query, and leaves it off when unset", async () => {
+  const { calls, fetch } = fetcher(json({ items: [] }));
+  const c = new Client({ baseUrl: BASE, fetch });
+  await c.listTopicVotes({ topicId: "t1", userId: "u1" });
+  await c.listTopicVotes({ topicId: "t1" });
+  assert.equal(calls[0].url, `${BASE}/metacensus/api/v1/topic/t1/vote?userId=u1`);
+  assert.equal(calls[1].url, `${BASE}/metacensus/api/v1/topic/t1/vote`);
+});
+
 // --- writes: flat content in, signer drives the envelope ----------------
 
 // A fake signer, standing in for a passkey ceremony: it returns the record's
@@ -116,7 +142,7 @@ test("createProp keeps the path id out of the body and signs under Prop", async 
     contentType = ct;
     return fakeSigner()(c, ct);
   };
-  const created = { id: "p1", recorded: "r", content: { topicId: "t1", type: "Statement", description: "d" }, userSignature: {} };
+  const created = { id: "p1", recorded: "r", authorId: "u1", content: { topicId: "t1", type: "Statement", description: "d" }, userSignature: {} };
   const { calls, fetch } = fetcher(json(created));
 
   const view = await new Client({ baseUrl: BASE, fetch, signer }).createProp({
@@ -131,7 +157,7 @@ test("createProp keeps the path id out of the body and signs under Prop", async 
   assert.deepEqual(body.content, { topicId: "t1", type: "Statement", description: "d" });
   assert.ok(body.userSignature);
   assert.ok(body.interpretation);
-  assert.deepEqual(view, { id: "p1", recorded: "r", topicId: "t1", type: "Statement", description: "d" });
+  assert.deepEqual(view, { id: "p1", recorded: "r", authorId: "u1", topicId: "t1", type: "Statement", description: "d" });
 });
 
 test("setVote binds both path ids and signs under Vote", async () => {
@@ -149,6 +175,37 @@ test("setVote binds both path ids and signs under Vote", async () => {
   assert.equal(calls[0].url, `${BASE}/metacensus/api/v1/topic/t1/prop/p1/vote`);
   assert.equal("id" in view, false);
   assert.equal(view.position, "Against");
+});
+
+test("createPublicationFile signs the file and sends its bytes in base64 beside it", async () => {
+  let contentType;
+  const signer = async (c, ct) => {
+    contentType = ct;
+    return fakeSigner()(c, ct);
+  };
+  const content = { publicationVersionId: "v1", sha256: "ab" };
+  const { calls, fetch } = fetcher(json({ id: "f1", recorded: "r", content, userSignature: {} }));
+
+  const view = await new Client({ baseUrl: BASE, fetch, signer }).createPublicationFile({
+    publicationVersionId: "v1",
+    content,
+    bytes: new TextEncoder().encode("%PDF-1.7"),
+  });
+
+  assert.equal(contentType, "metacensus.v1.PublicationFile");
+  assert.equal(calls[0].url, `${BASE}/metacensus/api/v1/publication-version/v1/file`);
+  const body = JSON.parse(calls[0].body);
+  assert.equal(body.bytes, "JVBERi0xLjc=");
+  assert.deepEqual(body.content, content);
+  assert.deepEqual(view, { id: "f1", recorded: "r", ...content });
+});
+
+test("a route that serves bytes answers its URL and fetches nothing", () => {
+  const { calls, fetch } = fetcher();
+  const url = new Client({ baseUrl: BASE, fetch }).getPublicationFile({ publicationId: "p/1", publicationFileId: "f1" });
+
+  assert.equal(url, `${BASE}/metacensus/api/v1/publication/p%2F1/file/f1`);
+  assert.equal(calls.length, 0);
 });
 
 test("a write with no signer throws, naming the fix", async () => {
@@ -245,6 +302,29 @@ test("a non-2xx throws ApiError carrying status, url and raw body", async () => 
   });
 });
 
+test("a refusal whose body is a Failure carries it decoded, beside the raw body", async () => {
+  const body = '{"error":"not a member","code":"not_member"}';
+  const { fetch } = fetcher({ status: 403, body });
+  await assert.rejects(new Client({ baseUrl: BASE, fetch }).getTopic({ topicId: "x" }), (e) => {
+    assert.ok(e instanceof ApiError);
+    assert.deepEqual(e.failure, { error: "not a member", code: "not_member" });
+    assert.equal(e.body, body);
+    return true;
+  });
+});
+
+test("a refusal whose body is not a Failure has no failure and keeps its raw text", async () => {
+  for (const body of ["404 page not found\n", "", "null", '{"error":"x"}', '{"error":1,"code":"c"}', "[]"]) {
+    const { fetch } = fetcher({ status: 404, body });
+    await assert.rejects(new Client({ baseUrl: BASE, fetch }).getTopic({ topicId: "x" }), (e) => {
+      assert.ok(e instanceof ApiError);
+      assert.equal(e.failure, undefined);
+      assert.equal(e.body, body);
+      return true;
+    });
+  }
+});
+
 test("path params are percent-encoded per segment", async () => {
   const { calls, fetch } = fetcher(json({ id: "u1", joined: "j" }));
   await new Client({ baseUrl: BASE, fetch }).getMember({ topicId: "a/b c", userId: "ü?#&" });
@@ -254,11 +334,50 @@ test("path params are percent-encoded per segment", async () => {
 test("a query field travels in the query string, and is left out at its zero value", async () => {
   const hit = { publication: { pmid: "1", title: "T" }, paperId: "" };
   const { calls, fetch } = fetcher(json({ items: [hit] }));
-  const client = new Client({ baseUrl: BASE, fetch });
+  const client = new UnsignedClient({ baseUrl: BASE, fetch });
   assert.deepEqual(await client.listHits({ topicId: "t1", term: "cannabis[tiab] AND sleep & rest" }), [hit]);
   assert.equal(calls[0].url, `${BASE}/metacensus/api/v1/topic/t1/hit?term=cannabis%5Btiab%5D+AND+sleep+%26+rest`);
   await client.listHits({ topicId: "t1", term: "" });
   assert.equal(calls[1].url, `${BASE}/metacensus/api/v1/topic/t1/hit`);
+});
+
+test("an unsigned write sends the request as given and never signs", async () => {
+  const identifier = { scheme: "Pmid", value: "1" };
+  const pub = { id: "publication:1", identifiers: [identifier] };
+  const { calls, fetch } = fetcher(json(pub));
+  const got = await new UnsignedClient({ baseUrl: BASE, fetch }).createPublication({ identifier });
+  assert.deepEqual(got, pub);
+  assert.equal(calls[0].url, `${BASE}/metacensus/api/v1/publication`);
+  assert.deepEqual(JSON.parse(calls[0].body), { identifier });
+  assert.equal(calls[0].headers["Authorization"], undefined);
+});
+
+test("a login through Client authenticates client.unsigned, and a logout drops it", async () => {
+  const { calls, fetch } = fetcher((url) => (url.endsWith("/login") || url.endsWith("/logout") ? json({ token: "TK" }) : json({ items: [] })));
+  const client = new Client({ baseUrl: BASE, fetch });
+
+  await client.unsigned.listHits({ topicId: "t1", term: "" });
+  await client.login({ email: "a@b.c", password: "x" });
+  await client.unsigned.listHits({ topicId: "t1", term: "" });
+  await client.logout({});
+  await client.unsigned.listHits({ topicId: "t1", term: "" });
+
+  assert.equal(calls[0].headers["Authorization"], undefined);
+  assert.equal(calls[2].headers["Authorization"], "Bearer TK");
+  assert.equal(calls[4].headers["Authorization"], undefined);
+});
+
+test("client.unsigned follows Client's baseUrl, prefix and credentials", async () => {
+  const { calls, fetch } = fetcher(json({ items: [] }));
+  await new Client({ baseUrl: BASE, fetch, prefix: "/other", token: "TK" }).unsigned.listHits({ topicId: "t", term: "" });
+  assert.equal(calls[0].url, `${BASE}/other/topic/t/hit`);
+  assert.equal(calls[0].headers["Authorization"], "Bearer TK");
+});
+
+test("a standalone UnsignedClient takes a token", async () => {
+  const { calls, fetch } = fetcher(json({ items: [] }));
+  await new UnsignedClient({ baseUrl: BASE, fetch, token: "TK" }).listHits({ topicId: "t", term: "" });
+  assert.equal(calls[0].headers["Authorization"], "Bearer TK");
 });
 
 test("an empty 2xx body becomes {}", async () => {

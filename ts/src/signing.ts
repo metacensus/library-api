@@ -23,6 +23,7 @@
 // protojson isn't byte-stable, so only canonicalizing keeps a record verifiable
 // after it's relayed, re-encoded and stored.
 
+import { decodeBase64, encodeBase64 } from "./base64.js";
 import type { Interpretation, Signature, Signature_Assertion } from "./metacensus/v1/common.js";
 
 // WebCrypto's BufferSource excludes SharedArrayBuffer, so every byte string in
@@ -441,14 +442,13 @@ function sha256(bytes: BufferSource): Promise<ArrayBuffer> {
 }
 
 function toBase64Url(bytes: Uint8Array): string {
-  return bytes.toBase64({ alphabet: "base64url", omitPadding: true });
+  return encodeBase64(bytes, true);
 }
 
 // Uint8Array<ArrayBuffer>, not the default <ArrayBufferLike>: WebCrypto's
-// BufferSource excludes SharedArrayBuffer. fromBase64's loose chunk handling
-// accepts the unpadded input toBase64Url writes.
+// BufferSource excludes SharedArrayBuffer.
 function fromBase64Url(s: string): Uint8Array<ArrayBuffer> {
-  return Uint8Array.fromBase64(s, { alphabet: "base64url" });
+  return decodeBase64(s, true);
 }
 
 // WebCrypto signs and verifies fixed-width r‖s (IEEE P1363); WebAuthn stores an

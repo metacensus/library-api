@@ -17,6 +17,8 @@ export const {{.TSConst}} = {{printf "%q" .Prefix}};
 // `params`, `query` and `body` between them account for every field of
 // `request`. `signed` means the request carries content and a userSignature over
 // it, so the caller needs a signing key; see the repository README, "Routes".
+// `form` is the form of the record the route answers with, as its message's
+// `form` option declares it, and empty for none.
 export interface Route {
   readonly prefix: string;
   readonly service: string;
@@ -27,13 +29,14 @@ export interface Route {
   readonly query: readonly string[];
   readonly body: string;
   readonly signed: boolean;
+  readonly form: string;
   readonly request: string;
   readonly response: string;
 }
 
 export const routes: readonly Route[] = [
 {{end}}
-{{define "route"}}  { prefix: {{.Pkg.TSConst}}, service: {{printf "%q" .Service}}, rpc: {{printf "%q" .RPC}}, method: {{printf "%q" .Method}}, path: {{printf "%q" .Path}}, params: [{{join ", " (quoteAll .Params)}}], query: [{{join ", " (quoteAll .Query)}}], body: {{printf "%q" .Body}}, signed: {{.Signed}}, request: {{printf "%q" .Request}}, response: {{printf "%q" .Response}} },
+{{define "route"}}  { prefix: {{.Pkg.TSConst}}, service: {{printf "%q" .Service}}, rpc: {{printf "%q" .RPC}}, method: {{printf "%q" .Method}}, path: {{printf "%q" .Path}}, params: [{{join ", " (quoteAll .Params)}}], query: [{{join ", " (quoteAll .Query)}}], body: {{printf "%q" .Body}}, signed: {{.Signed}}, form: {{printf "%q" .Form}}, request: {{printf "%q" .Request}}, response: {{printf "%q" .Response}} },
 {{end}}
 {{define "footer"}}];
 {{end}}

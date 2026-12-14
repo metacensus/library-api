@@ -1,17 +1,15 @@
-// Package store is the persistence seam of the MetaCensus API: the Go interface
-// the shared server layer calls and every persistence backend implements. Every
-// implementation runs go/store/storetest to prove it honours this contract.
+// Package store is the persistence seam of the MetaCensus API: the Go
+// interfaces the shared server layer calls and every persistence backend
+// implements — Store for signed and anchored records, Unsigned for unsigned
+// ones. Every implementation runs go/store/storetest to prove it honours this
+// contract.
 //
 // The seam lives here, in metacensus/library-api, beside go/server and go/signing,
 // because it is defined entirely in terms of the contract types and shares
-// their compatibility story; a separate repo would split the interface from the
-// messages it is written in. See Store for the rules that fix its shape.
+// their compatibility story; a separate repo would split the interfaces from the
+// messages they are written in. See Store for the rules that fix its shape.
 //
 // # What this seam deliberately leaves out
-//
-// Members. topic.proto's Member routes carry no signature; adding
-// EnrollMember/ListMembers now would design a signed membership record before
-// its provenance is decided.
 //
 // Key storage and resolution. How a key_id resolves to a public key and its
 // owner, and how a key history lets an old signature resolve against the key in
@@ -23,10 +21,12 @@
 // attributes no new record while its old ones stand) is undesigned; see the
 // repository README's open questions.
 //
-// Pagination, sort and filter. No method takes page/limit/cursor or an order,
-// and TestNoPaginationFields guards the contract against it drifting back in.
-// Lists return everything; when a route genuinely needs to page, that is a
-// deliberate per-route decision, not a default this interface bakes in.
+// Pagination and sort. No method takes page/limit/cursor or an order, and
+// TestNoPaginationFields guards the contract against it. Lists return
+// everything; when a route genuinely needs to page, that is a deliberate
+// per-route decision, not a default this interface bakes in. A filter a route
+// declares as a query field reaches the store as an argument (ListTopicVotes's
+// userID) or a method of its own (ListMemberTopics).
 //
 // MVCC. This pass does not model versioning, so a conflict a backend detects at
 // commit is absorbed into Unavailable rather than given a Kind of its own.

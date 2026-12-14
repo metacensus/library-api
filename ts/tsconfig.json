@@ -10,11 +10,7 @@
     // alternative — @types/node — would type the package for one runtime when
     // the browser is the consumer that matters. It is a type-level lib, not a
     // runtime dependency: nothing it names is imported.
-    //
-    // ESNext.TypedArrays, not the whole of ESNext, for one thing: Uint8Array's
-    // base64 codec (toBase64/fromBase64) that src/signing.ts uses. It sets the
-    // package floor: Node 25, Chrome/Edge 140, Firefox 133, Safari 18.2.
-    "lib": ["ES2022", "DOM", "ESNext.TypedArrays"],
+    "lib": ["ES2022", "DOM"],
 
     // strictNullChecks is what makes `?: T | undefined` mean anything.
     "strict": true,

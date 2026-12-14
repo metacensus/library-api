@@ -1,0 +1,763 @@
+// Analyses: a member's own exploration of a topic's extracted rows, keyed by
+// the topic alone. An `AnalysisSpec` says which rows, how they become one
+// comparable row per study, and the plan that combines them; a member confirms
+// a revision of it before any number exists, and an `Analysis` runs from that
+// confirmed revision in the sandbox the member picked. Nothing here is
+// published as the topic's result.
+//
+// Every route but `UpdateAnalysis` answers 403 `not_member` when the caller is
+// not the topic's member; every route answers 404 for an unknown topic, spec,
+// revision or analysis. A member reads every member's specs and analyses.
+syntax = "proto3";
+
+package metacensus.v1;
+
+import "google/api/annotations.proto";
+import "google/protobuf/timestamp.proto";
+import "metacensus/v1/common.proto";
+
+option go_package = "github.com/metacensus/library-api/go/metacensus/v1;metacensusv1";
+
+service AnalysisRoutes {
+  // Each of the topic's specs at its latest revision, oldest first.
+  rpc ListAnalysisSpecs(AnalysisSpecListRequest) returns (AnalysisSpecList) {
+    option (google.api.http) = {get: "/topic/{topic_id}/analysis-spec"};
+  }
+
+  // The spec at `revision`, or at its latest when `revision` is 0.
+  rpc GetAnalysisSpec(AnalysisSpecGetRequest) returns (AnalysisSpec) {
+    option (google.api.http) = {get: "/topic/{topic_id}/analysis-spec/{analysis_spec_id}"};
+  }
+
+  // Mints the id and revision 1. 400 `spec_invalid` for content the spec
+  // cannot hold: a missing clause or measure, an `Unspecified` operator, a
+  // filter without values, a field in two clauses or filters, a variant
+  // without spellings, two studies of one paper, a step without a call or two
+  // steps of one key. 422 `invalid_content` for a run, schema version, field,
+  // value, paper or row the topic's run does not hold, or a study's row the
+  // selection does not keep.
+  rpc CreateAnalysisSpec(AnalysisSpecCreateRequest) returns (AnalysisSpec) {
+    option (google.api.http) = {
+      post: "/topic/{topic_id}/analysis-spec"
+      body: "*"
+    };
+  }
+
+  // Replaces the spec's content whole, as a new revision. 409 `stale_revision`
+  // when `expected_revision` is not the spec's latest; 400 `spec_invalid` and
+  // 422 `invalid_content` as `CreateAnalysisSpec`.
+  rpc UpdateAnalysisSpec(AnalysisSpecUpdateRequest) returns (AnalysisSpec) {
+    option (google.api.http) = {
+      post: "/topic/{topic_id}/analysis-spec/{analysis_spec_id}"
+      body: "*"
+    };
+  }
+
+  // Confirms the comparability of the spec's latest revision; a second
+  // member's confirmation replaces the first. 409 `stale_revision` when
+  // `revision` is not the spec's latest.
+  rpc SetAnalysisConfirmation(AnalysisConfirmationSetRequest) returns (AnalysisConfirmation) {
+    option (google.api.http) = {
+      post: "/topic/{topic_id}/analysis-spec/{analysis_spec_id}/confirmation"
+      body: "*"
+    };
+  }
+
+  // The topic's analyses, oldest first.
+  rpc ListAnalyses(AnalysisListRequest) returns (AnalysisList) {
+    option (google.api.http) = {get: "/topic/{topic_id}/analysis"};
+  }
+
+  rpc GetAnalysis(AnalysisGetRequest) returns (Analysis) {
+    option (google.api.http) = {get: "/topic/{topic_id}/analysis/{analysis_id}"};
+  }
+
+  // Starts an analysis from a confirmed revision, `Running`. 400
+  // `analysis_invalid` for an `Unspecified` sandbox or a revision of 0; 409
+  // `unconfirmed` for a revision no member has confirmed.
+  rpc CreateAnalysis(AnalysisCreateRequest) returns (Analysis) {
+    option (google.api.http) = {
+      post: "/topic/{topic_id}/analysis"
+      body: "*"
+    };
+  }
+
+  // The run's findings or its failure, posted once by the worker the service
+  // bound to the analysis when it started; the service holds that binding,
+  // and the record names no worker. 403 `not_runner` for any other caller;
+  // 409 `finished` once the analysis is no longer `Running`. 400
+  // `analysis_invalid` for a status other than `Complete` or `Failed`, a
+  // `Complete` without a receipt or findings, a `Failed` with findings or
+  // without an error, a finding without its kind's message or with another
+  // kind's, a pooled measure not the selection's, a reference `receipt.values`
+  // does not hold, or a fit the rules on `AnalysisReceipt.Fit` refuse. 422
+  // `invalid_content` for a cell outside the revision's rows.
+  rpc UpdateAnalysis(AnalysisUpdateRequest) returns (Analysis) {
+    option (google.api.http) = {
+      post: "/topic/{topic_id}/analysis/{analysis_id}"
+      body: "*"
+    };
+  }
+}
+
+// One revision of a member's statistical question over a topic: which rows,
+// how they become one comparable row per study, and how the studies are
+// combined. An analysis names the revision it ran from.
+message AnalysisSpec {
+  option (form) = Unsigned;
+
+  // Minted by the server; the same across the spec's revisions.
+  string id = 1;
+
+  // Server's observation of this revision.
+  google.protobuf.Timestamp recorded = 2;
+
+  string topic_id = 3;
+
+  // 1 for the first, one more for each write.
+  uint32 revision = 4;
+
+  // The caller whose write made this revision, set by the server.
+  string user_id = 5;
+
+  // The member's question, in their words.
+  string question = 6;
+
+  // The candidate rows; always set.
+  AnalysisSelection selection = 7;
+
+  // How the candidates become one comparable row per study.
+  AnalysisComparability comparability = 8;
+
+  // The steps the runner executes, in order.
+  repeated AnalysisStep plan = 9;
+
+  // What this revision selects, filled by the server from the run's rows.
+  AnalysisPreview preview = 10;
+
+  // What this revision changed from the one before it, filled by the server;
+  // empty for revision 1.
+  repeated Change changes = 11;
+
+  // This revision's confirmation, filled by the server; unset until a member
+  // confirms it. A new revision starts unconfirmed.
+  AnalysisConfirmation confirmation = 12;
+
+  enum Part {
+    Unspecified = 0;
+    Question = 1;
+    // The run or its schema version.
+    Run = 2;
+
+    Outcome = 3;
+    Exposure = 4;
+    Comparator = 5;
+    Measure = 6;
+    Derived = 7;
+    Filter = 8;
+    Variant = 9;
+    Study = 10;
+    Overlap = 11;
+    Exclusion = 12;
+    Step = 13;
+  }
+
+  // One part of the content a revision added, removed or changed.
+  message Change {
+    // What happened to it.
+    enum Kind {
+      Unspecified = 0;
+      Added = 1;
+      Removed = 2;
+      Changed = 3;
+    }
+
+    // Never Unspecified.
+    Part part = 1;
+
+    // The part's key: a filter's `field`, a variant's `name`, a study's or
+    // exclusion's `paper_id`, an overlap's `dropped_paper_id`, a step's
+    // `step`; empty for a part the spec holds once, a clause among them.
+    string key = 2;
+
+    // Never Unspecified.
+    Kind kind = 3;
+  }
+}
+
+// How two groups' risks are compared.
+message AnalysisMeasure {
+  enum Kind {
+    Unspecified = 0;
+    OddsRatio = 1;
+    RiskRatio = 2;
+  }
+}
+
+// The rows a revision draws from: a run's rows under one extraction schema,
+// kept by its question's clauses and its filters. A row is a candidate when
+// every clause and every filter keeps it.
+message AnalysisSelection {
+  // The topic's Comparanda run, as its record's id (#232).
+  string run_id = 1;
+
+  // The run's extraction schema version, which names the fields the clauses
+  // and filters read.
+  string schema_version = 2;
+
+  // The question's required clauses; each always set.
+  AnalysisFilter outcome = 3;
+
+  AnalysisFilter exposure = 4;
+
+  AnalysisFilter comparator = 5;
+
+  // Never Unspecified.
+  AnalysisMeasure.Kind measure = 6;
+
+  // False keeps only values the papers report; true also keeps values the
+  // run derived from them.
+  bool include_derived = 7;
+
+  // Any further filters; a field sits in at most one clause or filter.
+  repeated AnalysisFilter filters = 8;
+}
+
+// Keeps a row by one field of the schema.
+message AnalysisFilter {
+  // How the field's value is tested.
+  enum Operator {
+    Unspecified = 0;
+
+    // Keeps a row whose field holds one of `values`.
+    In = 1;
+
+    // Keeps a row whose field holds none of `values`.
+    NotIn = 2;
+  }
+
+  // A field of the schema, as Comparanda names it.
+  string field = 1;
+
+  // Never Unspecified.
+  Operator operator = 2;
+
+  // At least one, each in the field's vocabulary.
+  repeated string values = 3;
+
+  repeated Provenance acts = 4;
+}
+
+// The decisions that make the candidates comparable, each with the acts on
+// it.
+message AnalysisComparability {
+  // Raw variant spellings that are one variant.
+  repeated Variant variants = 1;
+
+  // The row that stands for each study, one per paper.
+  repeated Study studies = 2;
+
+  // Papers that report the same patients.
+  repeated Overlap overlaps = 3;
+
+  // Papers left out, each with its reason.
+  repeated Exclusion exclusions = 4;
+
+  message Variant {
+    // The one name the spellings stand for: "DPYD*2A".
+    string name = 1;
+
+    // The spellings as the rows hold them; at least one.
+    repeated string raw = 2;
+
+    string why = 3;
+
+    repeated Provenance acts = 4;
+  }
+
+  message Study {
+    // As `ListPapers`'s ids.
+    string paper_id = 1;
+
+    // A row of the run that the filters keep, from this paper.
+    string row_id = 2;
+
+    string why = 3;
+
+    repeated Provenance acts = 4;
+  }
+
+  message Overlap {
+    string kept_paper_id = 1;
+
+    string dropped_paper_id = 2;
+
+    string why = 3;
+
+    repeated Provenance acts = 4;
+  }
+
+  message Exclusion {
+    string paper_id = 1;
+
+    string why = 2;
+
+    repeated Provenance acts = 3;
+  }
+}
+
+// One call to the stats library, which names its calls and their parameters.
+message AnalysisStep {
+  // Its key within the plan, which a finding's references begin with: "s2".
+  string step = 1;
+
+  // The library's function: "pool".
+  string call = 2;
+
+  // In the order the call lists them.
+  repeated Param params = 3;
+
+  string why = 4;
+
+  message Param {
+    string name = 1;
+
+    // As the library parses it: "random_effects", "true".
+    string value = 2;
+  }
+}
+
+// What a revision selects before anything is computed.
+message AnalysisPreview {
+  // The papers, rows and studies it keeps, and the rows it drops.
+  AnalysisInclusion inclusion = 1;
+
+  // Why the selection cannot pool; empty when it can.
+  repeated AnalysisNotPoolable.Reason not_poolable = 2;
+}
+
+// From papers to candidate rows to studies.
+message AnalysisInclusion {
+  // The topic's papers the run holds rows for.
+  uint32 papers = 1;
+
+  // Rows every filter keeps.
+  uint32 candidates = 2;
+
+  // Studies that remain, one row each.
+  uint32 studies = 3;
+
+  // Each candidate row not used, with its reason.
+  repeated AnalysisDrop dropped = 4;
+}
+
+// A candidate row a revision does not use.
+message AnalysisDrop {
+  // Why a row is not used.
+  enum Reason {
+    Unspecified = 0;
+
+    // Its variant spelling is in no `Variant`.
+    UnmappedVariant = 1;
+
+    // Another row stands for its study.
+    NotPicked = 2;
+
+    // Its paper is an overlap's `dropped_paper_id`.
+    OverlapsIncluded = 3;
+
+    // Its paper is excluded.
+    Excluded = 4;
+
+    // It holds no effect with its interval or its counts.
+    NoEffect = 5;
+
+    // Its ratio is not the spec's measure.
+    OtherMeasure = 6;
+
+    // Its effect is derived, and the selection keeps only reported values.
+    Derived = 7;
+  }
+
+  string paper_id = 1;
+
+  string row_id = 2;
+
+  // Never Unspecified.
+  Reason reason = 3;
+}
+
+// One member's confirmation of one revision, keyed by
+// `(analysisSpecId, revision)`.
+message AnalysisConfirmation {
+  option (form) = Unsigned;
+
+  // 1 is the id other records mint; a confirmation is keyed and mints none.
+  reserved 1;
+
+  // Server's observation.
+  google.protobuf.Timestamp recorded = 2;
+
+  string topic_id = 3;
+
+  string analysis_spec_id = 4;
+
+  uint32 revision = 5;
+
+  // The caller, set by the server.
+  string user_id = 6;
+}
+
+// One run of a confirmed spec revision in one sandbox.
+message Analysis {
+  option (form) = Unsigned;
+
+  // Minted by the server.
+  string id = 1;
+
+  // Server's observation of the last write.
+  google.protobuf.Timestamp recorded = 2;
+
+  string topic_id = 3;
+
+  string analysis_spec_id = 4;
+
+  uint32 spec_revision = 5;
+
+  // The member who started it, set by the server.
+  string user_id = 6;
+
+  // The member's pick; never Unspecified.
+  AnalysisSandbox.Kind sandbox = 7;
+
+  // Never Unspecified.
+  Status status = 8;
+
+  // Why it failed, for a person; empty unless `Failed`.
+  string error = 9;
+
+  // Unset while `Running`.
+  AnalysisReceipt receipt = 10;
+
+  // In the order they are read.
+  repeated AnalysisFinding findings = 11;
+
+  enum Status {
+    Unspecified = 0;
+
+    Running = 1;
+
+    // The worker posted findings that passed its gates.
+    Complete = 2;
+
+    // The worker posted no findings.
+    Failed = 3;
+  }
+}
+
+// The stats sandbox the agent works in, which the member picks.
+message AnalysisSandbox {
+  enum Kind {
+    Unspecified = 0;
+    StatsPython = 1;
+    StatsR = 2;
+  }
+}
+
+// What the run read, what it ran, and every value it recorded.
+message AnalysisReceipt {
+  // The rows read in, as "sha256:" and the hex digest of their manifest.
+  string manifest = 1;
+
+  // The stats library and its version: "stats-0.1.0".
+  string library = 2;
+
+  // Every executed plan, in order.
+  repeated Fit fits = 3;
+
+  // Every value the runner recorded, which a finding's references resolve
+  // to.
+  repeated Value values = 4;
+
+  // Each names a revision a member confirmed, no later than
+  // `Analysis.spec_revision`; the last is that revision's, and the findings
+  // are its.
+  message Fit {
+    // The plan's revision of the spec.
+    uint32 spec_revision = 1;
+
+    // The runner's.
+    google.protobuf.Timestamp time = 2;
+
+    // True when a result was visible before this plan was set.
+    bool after_result_seen = 3;
+  }
+
+  message Value {
+    // "<step>/<name>", or "<step>/<name>/<rowId>" for one row's.
+    string ref = 1;
+
+    // A decimal, as the runner prints it: "3.21".
+    string value = 2;
+  }
+}
+
+// One finding of an analysis: its kind, and that kind's message alone.
+message AnalysisFinding {
+  enum Kind {
+    Unspecified = 0;
+    PooledEstimate = 1;
+    Heterogeneity = 2;
+    Table = 3;
+    Narrative = 4;
+    Inclusion = 5;
+    NotPoolable = 6;
+  }
+
+  // Never Unspecified.
+  Kind kind = 1;
+
+  // Set by the server from its rules; cautions posted with a finding are
+  // ignored.
+  repeated AnalysisCaution.Kind cautions = 2;
+
+  AnalysisPooledEstimate pooled_estimate = 3;
+
+  AnalysisHeterogeneity heterogeneity = 4;
+
+  AnalysisTable table = 5;
+
+  AnalysisNarrative narrative = 6;
+
+  AnalysisInclusion inclusion = 7;
+
+  AnalysisNotPoolable not_poolable = 8;
+}
+
+// A warning a fixed rule in code puts on a finding.
+message AnalysisCaution {
+  enum Kind {
+    Unspecified = 0;
+
+    // Fewer than five studies pooled.
+    FewerThanFiveStudies = 1;
+
+    // Too few studies to measure how much they disagree.
+    HeterogeneityUnreliable = 2;
+
+    // A study's group had no events, and the step repaired it.
+    ZeroCellsRepaired = 3;
+  }
+}
+
+// The studies combined into one estimate.
+message AnalysisPooledEstimate {
+  // The plan step that pooled.
+  string step = 1;
+
+  // The selection's.
+  AnalysisMeasure.Kind measure = 2;
+
+  // Each a reference into `AnalysisReceipt.values`.
+  string estimate = 3;
+
+  string ci95_lower = 4;
+
+  string ci95_upper = 5;
+
+  // One per study combined, in the plot's order.
+  repeated AnalysisStudyEstimate rows = 6;
+}
+
+// One study as the runner combined it, beside the cells it was rebuilt from.
+message AnalysisStudyEstimate {
+  string paper_id = 1;
+
+  string row_id = 2;
+
+  // References; `weight` is empty where no pool weighed it.
+  string estimate = 3;
+
+  string ci95_lower = 4;
+
+  string ci95_upper = 5;
+
+  string weight = 6;
+
+  // The extraction cells it rests on, whose anchors open their passages.
+  repeated AnalysisCell from = 7;
+}
+
+// One cell of a run's row.
+message AnalysisCell {
+  string row_id = 1;
+
+  // As Comparanda names it: "n_events".
+  string field = 2;
+}
+
+// How much the studies disagree beyond chance.
+message AnalysisHeterogeneity {
+  string step = 1;
+
+  // Each a reference into `AnalysisReceipt.values`.
+  string i_squared = 2;
+
+  string tau_squared = 3;
+
+  // Cochran's Q test's.
+  string p_value = 4;
+}
+
+// A result no other kind draws, in typed columns.
+message AnalysisTable {
+  string step = 1;
+
+  string title = 2;
+
+  repeated Column columns = 3;
+
+  repeated Row rows = 4;
+
+  message Column {
+    // What a column holds.
+    enum Role {
+      Unspecified = 0;
+      Label = 1;
+      Estimate = 2;
+      Lower = 3;
+      Upper = 4;
+      Weight = 5;
+      Count = 6;
+    }
+
+    string key = 1;
+
+    string label = 2;
+
+    // Never Unspecified.
+    Role role = 3;
+  }
+
+  message Row {
+    // One per column, in the columns' order.
+    repeated Cell cells = 1;
+  }
+
+  message Cell {
+    // A `Label` column's text; empty in every other.
+    string text = 1;
+
+    // A reference; empty in a `Label` column.
+    string value = 2;
+  }
+}
+
+// Prose around the findings. Its numbers are references in braces,
+// "{s2/estimate}", which the app formats.
+message AnalysisNarrative {
+  string text = 1;
+}
+
+// The candidate studies side by side, with no pooled estimate, and why.
+message AnalysisNotPoolable {
+  // Why a selection cannot pool.
+  enum Reason {
+    Unspecified = 0;
+    FewerThanTwoStudies = 1;
+
+    // Adjusted and unadjusted ratios among the studies.
+    MixedAdjustment = 2;
+
+    // Both papers of an overlap remain.
+    OverlapUnresolved = 3;
+
+    // A candidate's variant spelling is in no `Variant`.
+    UnmappedVariants = 4;
+
+    // The agent declined; `unblock` says why.
+    Declined = 5;
+  }
+
+  // At least one.
+  repeated Reason reasons = 1;
+
+  repeated AnalysisStudyEstimate studies = 2;
+
+  // What would make the question answerable.
+  string unblock = 3;
+}
+
+message AnalysisSpecListRequest {
+  string topic_id = 1;
+}
+
+message AnalysisSpecList {
+  repeated AnalysisSpec items = 1;
+}
+
+message AnalysisSpecGetRequest {
+  string topic_id = 1;
+  string analysis_spec_id = 2;
+
+  // 0 reads the latest.
+  uint32 revision = 3;
+}
+
+message AnalysisSpecCreateRequest {
+  string topic_id = 1;
+  string question = 2;
+  AnalysisSelection selection = 3;
+  AnalysisComparability comparability = 4;
+  repeated AnalysisStep plan = 5;
+}
+
+message AnalysisSpecUpdateRequest {
+  string topic_id = 1;
+  string analysis_spec_id = 2;
+
+  // The revision the content was read at.
+  uint32 expected_revision = 3;
+
+  string question = 4;
+  AnalysisSelection selection = 5;
+  AnalysisComparability comparability = 6;
+  repeated AnalysisStep plan = 7;
+}
+
+message AnalysisConfirmationSetRequest {
+  string topic_id = 1;
+  string analysis_spec_id = 2;
+
+  // The revision read and confirmed.
+  uint32 revision = 3;
+}
+
+message AnalysisListRequest {
+  string topic_id = 1;
+}
+
+message AnalysisList {
+  repeated Analysis items = 1;
+}
+
+message AnalysisGetRequest {
+  string topic_id = 1;
+  string analysis_id = 2;
+}
+
+message AnalysisCreateRequest {
+  string topic_id = 1;
+  string analysis_spec_id = 2;
+  uint32 spec_revision = 3;
+  AnalysisSandbox.Kind sandbox = 4;
+}
+
+message AnalysisUpdateRequest {
+  string topic_id = 1;
+  string analysis_id = 2;
+  Analysis.Status status = 3;
+  string error = 4;
+  AnalysisReceipt receipt = 5;
+  repeated AnalysisFinding findings = 6;
+}
