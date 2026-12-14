@@ -20,26 +20,22 @@ export const protobufFileName = "metacensus/v1/run.proto";
  * `Judgment` is one member's act on one of those items. A member never edits
  * or copies a run's value: their work is a judgment beside it.
  *
- * The run itself is presupposed: it was triggered and ran outside the
- * contract. A member records it with `CreateRun`, and its recorder posts its
- * output: each paper's result and review set, each vocabulary, and last the
- * run-wide review set, after which the run is complete and takes no more
- * writes. The run's recorder is the member who created it, or a worker the
- * service bound to it; the record names no worker. Revisit: how the service
- * binds a worker is #84's, with starting a run from the app, which may also
- * give `Run` a `Running` status.
+ * A member records a run with `CreateRun`, and its recorder posts its output:
+ * each paper's result and review set, each vocabulary, and last the run-wide
+ * review set, after which the run is complete and takes no more writes. The
+ * run's recorder is the member who created it, or a worker the service bound
+ * to it; the record names no worker. Revisit: how the service binds a worker
+ * is #84's, with starting a run from the app, which may also give `Run` a
+ * `Running` status.
  *
- * Every record here is written once and never updated or removed. Revisit:
- * `Form.Unsigned` says removing a record is free; these are Unsigned until
- * sealing is designed, and the store's tests will hold them write-once.
+ * Revisit: `Form.Unsigned` says removing a record is free; these are Unsigned
+ * until sealing is designed, and the store's tests will hold them write-once.
  *
  * Identity is local to a run unless it is a digest: a row key, an evidence
  * key, a review item key, a schema version and a vocabulary version each mean
- * something only inside the run that wrote them. Every `sha256` is "sha256:"
- * and 64 lowercase hex characters, the engine's digest of the bytes it names,
- * as `AnalysisReceipt.manifest` writes one. Revisit: sealing a run later adds
- * the server's own digest of each record, which a member or the institution
- * signs.
+ * something only inside the run that wrote them. Every `sha256` is the
+ * engine's digest of the bytes it names. Revisit: sealing a run later adds the
+ * server's own digest of each record, which a member or the institution signs.
  *
  * Revisit: which of a run's papers a member works on (#204) is not recorded
  * here; `AnalysisComparability.exclusions` holds a spec's today.
@@ -55,8 +51,7 @@ export const protobufFileName = "metacensus/v1/run.proto";
  *
  * Every route answers 403 `not_member` when the caller is neither the
  * topic's member nor the worker bound to the run, which reads the run and
- * makes its recorder's writes; and 404 for an unknown topic, run or result. A member reads every run
- * of their topic.
+ * makes its recorder's writes; and 404 for an unknown topic, run or result.
  */
 
 /**

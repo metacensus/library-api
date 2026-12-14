@@ -14,8 +14,8 @@ import (
 )
 
 // testdata/run holds a run's records as the contract encodes them, built from
-// comparanda-dev's public bundle; #232's proposal quotes them. Each file is
-// named for its message, with an optional "-<case>" suffix.
+// comparanda-dev's public bundle. Each file is named for its message, with an
+// optional "-<case>" suffix.
 var runExamples = map[string]func() proto.Message{
 	"Run":        func() proto.Message { return new(v1.Run) },
 	"ResultList": func() proto.Message { return new(v1.ResultList) },
@@ -25,8 +25,7 @@ var runExamples = map[string]func() proto.Message{
 	"Judgment":   func() proto.Message { return new(v1.Judgment) },
 }
 
-// Each example decodes and encodes back to the same document, so it is exactly
-// what a producer of the contract writes: every field present, none null.
+// Each example decodes and encodes back to the same document.
 func TestRunExamplesRoundTrip(t *testing.T) {
 	files, err := filepath.Glob("testdata/run/*.json")
 	if err != nil || len(files) == 0 {
