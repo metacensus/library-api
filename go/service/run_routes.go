@@ -119,6 +119,9 @@ func (h *Handlers) CreateResult(ctx context.Context, req *v1.ResultCreateRequest
 	if err != nil {
 		return nil, mapErr(err)
 	}
+	if slices.ContainsFunc(held, func(r *v1.Result) bool { return r.GetPaperId() == record.GetPaperId() }) {
+		return nil, mapErr(store.AlreadyExists)
+	}
 	if err := resultFits(run, held, record); err != nil {
 		var invalid shapeError
 		if errors.As(err, &invalid) {
@@ -219,6 +222,9 @@ func (h *Handlers) CreateReviewSet(ctx context.Context, req *v1.ReviewSetCreateR
 	if err != nil {
 		return nil, mapErr(err)
 	}
+	if slices.ContainsFunc(sets, func(s *v1.ReviewSet) bool { return s.GetPaperId() == record.GetPaperId() }) {
+		return nil, mapErr(store.AlreadyExists)
+	}
 	if record.GetPaperId() == "" {
 		vocabularies, err := rs.ListVocabularies(ctx, req.GetTopicId(), req.GetRunId(), "")
 		if err != nil {
@@ -269,6 +275,7 @@ func (h *Handlers) CreateJudgment(ctx context.Context, req *v1.JudgmentCreateReq
 	for _, set := range sets {
 		if i := slices.IndexFunc(set.GetReviewItems(), func(it *v1.ReviewItem) bool { return it.GetKey() == req.GetItemKey() }); i >= 0 {
 			item = set.GetReviewItems()[i]
+			break
 		}
 	}
 	switch {
@@ -294,27 +301,17 @@ func (h *Handlers) CreateJudgment(ctx context.Context, req *v1.JudgmentCreateReq
 	return record, nil
 }
 
-// runStore is the backend holding runs, or a 501 if none does: no backend
-// serves the run routes.
-func (h *Handlers) runStore() (store.Runs, *server.Error) {
-	if h.runs == nil {
-		return nil, &server.Error{Status: http.StatusNotImplemented, Code: "unimplemented", Message: "no store for runs is configured"}
-	}
-	return h.runs, nil
-}
-
 // runner is the runs backend and the caller, once the caller is a member of
-// the topic.
+// the topic; a 501 when no backend holds runs.
 func (h *Handlers) runner(ctx context.Context, topicID string) (store.Runs, string, *server.Error) {
-	rs, rerr := h.runStore()
-	if rerr != nil {
-		return nil, "", rerr
+	if h.runs == nil {
+		return nil, "", &server.Error{Status: http.StatusNotImplemented, Code: "unimplemented", Message: "no store for runs is configured"}
 	}
 	caller, merr := h.member(ctx, topicID)
 	if merr != nil {
 		return nil, "", merr
 	}
-	return rs, caller, nil
+	return h.runs, caller, nil
 }
 
 // heldRun is runner's backend with the topic's run, or a 404 for an unknown
@@ -520,19 +517,24 @@ func resultFits(run *v1.Run, held []*v1.Result, r *v1.Result) error {
 			taken[row.GetKey()] = true
 		}
 	}
+	entities := map[string]*v1.RunFrame_Entity{}
+	for _, e := range frame.GetEntities() {
+		entities[e.GetName()] = e
+	}
 	entityOf := map[string]string{}
+	for _, row := range r.GetRows() {
+		entityOf[row.GetKey()] = row.GetEntity()
+		if entity, ok := entities[row.GetEntity()]; ok && entity.GetParent() != entityOf[row.GetParentKey()] {
+			return shapeError{fmt.Errorf("row %q's parent is not a row of entity %q", row.GetKey(), entity.GetParent())}
+		}
+	}
 	for _, row := range r.GetRows() {
 		if taken[row.GetKey()] {
 			return fmt.Errorf("another result of the run holds row %q", row.GetKey())
 		}
-		j := slices.IndexFunc(frame.GetEntities(), func(e *v1.RunFrame_Entity) bool { return e.GetName() == row.GetEntity() })
-		if j < 0 {
+		entity, ok := entities[row.GetEntity()]
+		if !ok {
 			return fmt.Errorf("the frame holds no entity %q", row.GetEntity())
-		}
-		entity := frame.GetEntities()[j]
-		entityOf[row.GetKey()] = entity.GetName()
-		if row.GetParentKey() != "" && entityOf[row.GetParentKey()] != entity.GetParent() {
-			return shapeError{fmt.Errorf("row %q's parent is not a row of entity %q", row.GetKey(), entity.GetParent())}
 		}
 		for _, cell := range row.GetCells() {
 			k := slices.IndexFunc(entity.GetFields(), func(f *v1.RunFrame_Field) bool { return f.GetName() == cell.GetField() })

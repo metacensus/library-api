@@ -14,7 +14,9 @@ import (
 // any topic_id, and keys each of the rest under its run. A run is complete
 // once it holds its run-wide review set, the one whose paper_id is empty, and
 // each write of a result, vocabulary or review set checks that and stores as
-// one step. Every list is in creation order.
+// one step: a backend serializes the writes of one run, as by locking its
+// row. The run-wide set's paper_id is stored as the empty string, so one key
+// of (run, paper_id) holds each set once. Every list is in creation order.
 type Runs interface {
 	// CreateRun persists a run. AlreadyExists on id collision.
 	CreateRun(ctx context.Context, record *v1.Run) error

@@ -100,6 +100,13 @@ var createResultCases = []storeCase{
 		want:    store.NotFound,
 	},
 	{
+		name:    "another topic's run",
+		promise: "NotFound if the topic holds no such run.",
+		given:   []step{runHeld, resultDrafted, resultOfAnotherTopic},
+		call:    createResult,
+		want:    store.NotFound,
+	},
+	{
 		name:    "the run holds the paper's result",
 		promise: "AlreadyExists if the run holds a result of the paper",
 		given:   []step{runHeld, resultHeld, resultDrafted, samePaper},
@@ -297,6 +304,13 @@ var listReviewSetsCases = []storeCase{
 }
 
 var createJudgmentCases = []storeCase{
+	{
+		name:    "a judgment on a complete run",
+		promise: "CreateJudgment persists a member's judgment on a run's review item.",
+		given:   []step{runHeld, runCompleted, judgmentDrafted},
+		call:    createJudgment,
+		then:    []step{judgmentReadsBack},
+	},
 	{
 		name:    "persists a member's judgment",
 		promise: "CreateJudgment persists a member's judgment on a run's review item.",
@@ -505,9 +519,10 @@ func secondResultHeld(sc *scene) {
 	sc.rn.others = append(sc.rn.others, second)
 }
 
-func otherPaper(sc *scene) { sc.rn.result.PaperId = sc.rn.run.GetPapers()[1].GetPaperId() }
-func freshID(sc *scene)    { sc.rn.vocabulary.Id = store.NewID(store.VocabularyID) }
-func samePaper(sc *scene)  { sc.rn.result.PaperId = sc.rn.heldResult.GetPaperId() }
+func resultOfAnotherTopic(sc *scene) { sc.rn.result.TopicId = store.NewID(store.TopicID) }
+func otherPaper(sc *scene)           { sc.rn.result.PaperId = sc.rn.run.GetPapers()[1].GetPaperId() }
+func freshID(sc *scene)              { sc.rn.vocabulary.Id = store.NewID(store.VocabularyID) }
+func samePaper(sc *scene)            { sc.rn.result.PaperId = sc.rn.heldResult.GetPaperId() }
 func sameResultID(sc *scene) {
 	sc.rn.result.Id, sc.rn.result.PaperId = sc.rn.heldResult.GetId(), sc.rn.run.GetPapers()[1].GetPaperId()
 }

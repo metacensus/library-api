@@ -55,14 +55,11 @@ func (s *Store) child(topicID, runID, id string) (*run, error) {
 
 // open is child's, once the run is not complete.
 func (s *Store) open(topicID, runID, id string) (*run, error) {
-	r, err := s.heldRun(topicID, runID)
-	if err != nil {
-		return nil, err
-	}
-	if slices.ContainsFunc(r.reviewSets, func(m *v1.ReviewSet) bool { return m.GetPaperId() == "" }) {
+	r, err := s.child(topicID, runID, id)
+	if err == nil && slices.ContainsFunc(r.reviewSets, func(m *v1.ReviewSet) bool { return m.GetPaperId() == "" }) {
 		return nil, store.Finished
 	}
-	return s.child(topicID, runID, id)
+	return r, err
 }
 
 func clones[M proto.Message](list []M, keep func(M) bool) []M {

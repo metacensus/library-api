@@ -204,7 +204,17 @@ func TestRunRefuses(t *testing.T) {
 			return r.ada, "/topic/" + r.topicID + "/run", req
 		}
 	}
+	// result posts to a fresh run of ada's, which holds no result yet.
 	result := func(edit func(*v1.ResultCreateRequest)) rigged {
+		return func(r *runRig, _ string) (*client, string, proto.Message) {
+			var run v1.Run
+			decode(r.ada.t, r.ada.do("POST", "/topic/"+r.topicID+"/run", r.runPosted()), &run)
+			req := r.resultPosted(run.GetId())
+			edit(req)
+			return r.ada, runPath(r.topicID, run.GetId(), "/result"), req
+		}
+	}
+	again := func(edit func(*v1.ResultCreateRequest)) rigged {
 		return post("/result", func(r *runRig, runID string) proto.Message {
 			req := r.resultPosted(runID)
 			edit(req)
@@ -254,8 +264,19 @@ func TestRunRefuses(t *testing.T) {
 		{name: "error - a result by bob, who did not record the run", want: http.StatusForbidden, code: "not_recorder", do: func(r *runRig, runID string) (*client, string, proto.Message) {
 			return r.bob, runPath(r.topicID, runID, "/result"), r.resultPosted(runID)
 		}},
-		{name: "error - a second result of the paper", want: http.StatusConflict, code: "already_exists", do: result(func(q *v1.ResultCreateRequest) { q.Rows[0].Key = "batch/2" })},
-		{name: "error - a result once the run is complete", complete: true, want: http.StatusConflict, code: "finished", do: result(none)},
+		{name: "error - a second result of the paper", want: http.StatusConflict, code: "already_exists", do: again(func(q *v1.ResultCreateRequest) { q.Rows[0].Key = "batch/2" })},
+		{name: "error - a verbatim second post of the result", want: http.StatusConflict, code: "already_exists", do: again(none)},
+		{name: "error - a verbatim second post of the paper's set", want: http.StatusConflict, code: "already_exists", do: post("/review-set", func(r *runRig, runID string) proto.Message { return r.reviewSetPosted(runID) })},
+		{name: "error - a child row with no parent", want: http.StatusBadRequest, code: "run_invalid", do: func(r *runRig, _ string) (*client, string, proto.Message) {
+			req := r.runPosted()
+			req.Frames[0].Entities = append(req.Frames[0].Entities, &v1.RunFrame_Entity{Name: "lot", Parent: "batch", Fields: []*v1.RunFrame_Field{{Name: "label", Type: "string"}}})
+			var run v1.Run
+			decode(r.ada.t, r.ada.do("POST", "/topic/"+r.topicID+"/run", req), &run)
+			res := r.resultPosted(run.GetId())
+			res.Rows = append(res.Rows, &v1.ResultRow{Entity: "lot", Key: "lot/1"})
+			return r.ada, runPath(r.topicID, run.GetId(), "/result"), res
+		}},
+		{name: "error - a result once the run is complete", complete: true, want: http.StatusConflict, code: "finished", do: again(none)},
 		{name: "error - evidence twice", want: http.StatusBadRequest, code: "run_invalid", do: result(func(q *v1.ResultCreateRequest) { q.Evidence = append(q.Evidence, q.Evidence[0]) })},
 		{name: "error - a cell citing no evidence held", want: http.StatusBadRequest, code: "run_invalid", do: result(func(q *v1.ResultCreateRequest) { q.Rows[0].Cells[0].EvidenceKeys = []string{"elsewhere"} })},
 		{name: "error - a row before its parent", want: http.StatusBadRequest, code: "run_invalid", do: result(func(q *v1.ResultCreateRequest) { q.Rows[0].ParentKey = "later" })},
