@@ -46,6 +46,7 @@ const record = `<?xml version="1.0" ?>
     <ArticleIdList>
       <ArticleId IdType="pubmed">31452104</ArticleId>
       <ArticleId IdType="doi">10.1038/s41586-021-0001-x</ArticleId>
+      <ArticleId IdType="pmc">PMC8123456</ArticleId>
     </ArticleIdList>
   </PubmedData>
 </PubmedArticle>
@@ -79,6 +80,11 @@ var resolved = &v1.Publication{
 	Journal:   "Nature",
 	Published: "2021 Mar 4",
 	Abstract:  "BACKGROUND: Sleep is 1hard.\n\nRESULTS: It helped.",
+	Identifiers: []*v1.Identifier{
+		{Scheme: v1.Identifier_Doi, Value: "10.1038/s41586-021-0001-x"},
+		{Scheme: v1.Identifier_Pmid, Value: "31452104"},
+		{Scheme: v1.Identifier_Pmcid, Value: "PMC8123456"},
+	},
 }
 
 // ncbi answers esearch with search and efetch with fetch, keyed by the id
@@ -336,6 +342,35 @@ func TestSearchFailing(t *testing.T) {
 			defer srv.Close()
 			if _, err := New(Config{BaseURL: srv.URL}).Search(context.Background(), "x", 20); err == nil {
 				t.Error("Search succeeded")
+			}
+		})
+	}
+}
+
+func TestIdentifiersListOnlyAWellFormedPMCID(t *testing.T) {
+	pub := &v1.Publication{Pmid: "34567890"}
+	pmid := &v1.Identifier{Scheme: v1.Identifier_Pmid, Value: "34567890"}
+	tests := map[string]struct {
+		pmc  string
+		want []*v1.Identifier
+	}{
+		"none":            {"", []*v1.Identifier{pmid}},
+		"prefix alone":    {"PMC", []*v1.Identifier{pmid}},
+		"letters after":   {"PMC12a", []*v1.Identifier{pmid}},
+		"lowercase, kept": {" pmc8123456 ", []*v1.Identifier{pmid, {Scheme: v1.Identifier_Pmcid, Value: "PMC8123456"}}},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			var a article
+			if tc.pmc != "" {
+				a.ArticleIDs = append(a.ArticleIDs, struct {
+					Type  string `xml:"IdType,attr"`
+					Value string `xml:",chardata"`
+				}{"pmc", tc.pmc})
+			}
+			got := &v1.Publication{Identifiers: identifiers(pub, a)}
+			if want := (&v1.Publication{Identifiers: tc.want}); !proto.Equal(got, want) {
+				t.Errorf("identifiers = %v, want %v", got.GetIdentifiers(), tc.want)
 			}
 		})
 	}

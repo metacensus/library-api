@@ -166,6 +166,15 @@ func (f filler) fill(m protoreflect.Message) {
 		m.Set(fields.ByName("type"), protoreflect.ValueOfEnum(typ.Number()))
 	}
 
+	// An identifier's value is its scheme's, as the fields named for it hold.
+	if md.FullName() == "metacensus.v1.Identifier" {
+		scheme := fields.ByName("scheme")
+		name := scheme.Enum().Values().ByNumber(m.Get(scheme).Enum()).Name()
+		if s, ok := strs[strings.ToLower(string(name))]; ok {
+			m.Set(fields.ByName("value"), protoreflect.ValueOfString(s))
+		}
+	}
+
 	// A signed message's interpretation names the message its content holds.
 	if content, interp := fields.ByName("content"), fields.ByName("interpretation"); content != nil && interp != nil && content.Message() != nil {
 		im := m.Mutable(interp).Message()
