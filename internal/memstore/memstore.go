@@ -402,10 +402,7 @@ func (s *Store) CreatePublication(_ context.Context, record *v1.Publication) err
 	if _, taken := s.publications[record.GetId()]; taken {
 		return store.AlreadyExists
 	}
-	if _, taken := s.pubByDOI[doi]; doi != "" && taken {
-		return store.AlreadyExists
-	}
-	if _, taken := s.pubByPMID[pmid]; pmid != "" && taken {
+	if s.holdsAny(publicationIdentifiers(record)) {
 		return store.AlreadyExists
 	}
 	s.publications[record.GetId()] = clone(record)
@@ -510,26 +507,33 @@ func (s *Store) CreatePublicationVersion(_ context.Context, record *v1.Publicati
 		if v.GetPublicationId() == record.GetPublicationId() && v.GetStage() == record.GetStage() && v.GetPublished() == record.GetPublished() {
 			return store.AlreadyExists
 		}
-		if holdsAny(v.GetIdentifiers(), record.GetIdentifiers()) {
-			return store.AlreadyExists
-		}
 	}
-	for _, p := range s.publications {
-		held := append([]*v1.Identifier{
-			{Scheme: v1.Identifier_Doi, Value: p.GetDoi()},
-			{Scheme: v1.Identifier_Pmid, Value: p.GetPmid()},
-		}, p.GetIdentifiers()...)
-		if holdsAny(held, record.GetIdentifiers()) {
-			return store.AlreadyExists
-		}
+	if s.holdsAny(record.GetIdentifiers()) {
+		return store.AlreadyExists
 	}
 	s.versions[record.GetId()] = clone(record)
 	return nil
 }
 
-// holdsAny reports whether held and ids share an identifier, an empty value
-// matching nothing.
-func holdsAny(held, ids []*v1.Identifier) bool {
+// publicationIdentifiers is every identifier p holds: its DOI, its PMID and
+// each entry of identifiers.
+func publicationIdentifiers(p *v1.Publication) []*v1.Identifier {
+	return append([]*v1.Identifier{
+		{Scheme: v1.Identifier_Doi, Value: p.GetDoi()},
+		{Scheme: v1.Identifier_Pmid, Value: p.GetPmid()},
+	}, p.GetIdentifiers()...)
+}
+
+// holdsAny reports whether any publication or version holds one of ids, an
+// empty value matching nothing.
+func (s *Store) holdsAny(ids []*v1.Identifier) bool {
+	var held []*v1.Identifier
+	for _, p := range s.publications {
+		held = append(held, publicationIdentifiers(p)...)
+	}
+	for _, v := range s.versions {
+		held = append(held, v.GetIdentifiers()...)
+	}
 	for _, h := range held {
 		for _, id := range ids {
 			if h.GetValue() != "" && h.GetScheme() == id.GetScheme() && h.GetValue() == id.GetValue() {

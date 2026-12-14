@@ -87,15 +87,23 @@ var createPublicationVersionCases = []storeCase{
 	},
 	{
 		name:    "another publication holds one of its identifiers",
-		promise: "or if another publication or version holds one of its identifiers",
+		promise: "or if any publication or version already holds one of its identifiers",
 		given:   []step{publicationExists, otherPublicationExists, versionDrafted, versionHoldsOtherPublicationsDOI},
 		call:    submitVersion,
 		want:    store.AlreadyExists,
 		then:    []step{versionUnknown},
 	},
 	{
+		name:    "its own publication holds one of its identifiers",
+		promise: "its own publication included",
+		given:   []step{publicationExists, versionDrafted, versionHoldsItsPublicationsDOI},
+		call:    submitVersion,
+		want:    store.AlreadyExists,
+		then:    []step{versionUnknown},
+	},
+	{
 		name:    "another version holds one of its identifiers",
-		promise: "or if another publication or version holds one of its identifiers",
+		promise: "or if any publication or version already holds one of its identifiers",
 		given:   []step{publicationExists, versionExists, otherPublicationExists, versionRedraftedForOtherWithSameIdentifier},
 		call:    submitVersion,
 		want:    store.AlreadyExists,
@@ -204,6 +212,10 @@ func versionRedraftedWithSameStageAndDate(sc *scene) {
 
 func versionHoldsOtherPublicationsDOI(sc *scene) {
 	sc.version.Identifiers[0] = &v1.Identifier{Scheme: v1.Identifier_Doi, Value: sc.otherPublication.GetDoi()}
+}
+
+func versionHoldsItsPublicationsDOI(sc *scene) {
+	sc.version.Identifiers[0] = &v1.Identifier{Scheme: v1.Identifier_Doi, Value: sc.storedPublication.GetDoi()}
 }
 
 func versionRedraftedForOtherWithSameIdentifier(sc *scene) {

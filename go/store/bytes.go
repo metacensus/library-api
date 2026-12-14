@@ -12,8 +12,8 @@ import "context"
 // A backend holds bytes wherever it can, apart from its Store;
 // service.Config.Bytes takes it.
 type Bytes interface {
-	// PutBytes holds body under sha256. It is idempotent: putting bytes
-	// already held succeeds and changes nothing.
+	// PutBytes holds body under sha256. It is idempotent: a put at an address
+	// already held succeeds and changes nothing, whatever its body.
 	PutBytes(ctx context.Context, sha256 string, body []byte) error
 
 	// GetBytes returns the bytes held under sha256. NotFound if absent.

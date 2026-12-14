@@ -19,9 +19,16 @@ var putBytesCases = []storeCase{
 	},
 	{
 		name:    "puts bytes already held",
-		promise: "putting bytes already held succeeds and changes nothing.",
+		promise: "a put at an address already held succeeds and changes nothing, whatever its body.",
 		given:   []step{bodyHeld},
 		call:    putBody,
+		then:    []step{bodyReadsBack},
+	},
+	{
+		name:    "puts another body at an address already held",
+		promise: "a put at an address already held succeeds and changes nothing, whatever its body.",
+		given:   []step{bodyHeld},
+		call:    putOtherBody,
 		then:    []step{bodyReadsBack},
 	},
 }
@@ -60,6 +67,10 @@ func bodyHeld(sc *scene) {
 }
 
 func putBody(sc *scene) error { return sc.b.PutBytes(sc.ctx, sc.sha256, bytes.Clone(sc.body)) }
+
+func putOtherBody(sc *scene) error {
+	return sc.b.PutBytes(sc.ctx, sc.sha256, append(bytes.Clone(sc.body), "another body"...))
+}
 
 func getBody(sc *scene) (err error) {
 	sc.gotBytes, err = sc.b.GetBytes(sc.ctx, sc.sha256)

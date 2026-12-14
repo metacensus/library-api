@@ -181,9 +181,7 @@ func New(cfg Config) *Handlers {
 }
 
 // Register mounts every service on mux under rt. Health, Login and SignUp
-// mount open; every other route is wrapped in the session middleware. Every
-// response carries X-Content-Type-Options: nosniff, so a browser renders a
-// served file only as its declared type.
+// mount open; every other route is wrapped in the session middleware.
 func (h *Handlers) Register(mux server.Mux, rt *server.Runtime) {
 	// Wrapping the mux (for the middleware, and for the auth split) hides a
 	// StdMux from the runtime's own path-value inference, which would then
@@ -191,7 +189,6 @@ func (h *Handlers) Register(mux server.Mux, rt *server.Runtime) {
 	// caller still needs no PathValue and a chi caller still gets the guiding
 	// panic if they forgot server.EscapedPathValue.
 	rt = resolvePathValue(mux, rt)
-	mux = middlewareMux{inner: mux, mw: noSniff}
 	authed := middlewareMux{inner: mux, mw: auth.Middleware(h.sessions)}
 	cookie := middlewareMux{inner: mux, mw: auth.CookieAdapter(h.cookieConfig(rt))}
 
@@ -238,13 +235,6 @@ type middlewareMux struct {
 
 func (m middlewareMux) Method(method, pattern string, handler http.Handler) {
 	m.inner.Method(method, pattern, m.mw(handler))
-}
-
-func noSniff(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("X-Content-Type-Options", "nosniff")
-		next.ServeHTTP(w, r)
-	})
 }
 
 // resolvePathValue returns rt unchanged if it already carries a PathValue, or a

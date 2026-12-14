@@ -151,12 +151,15 @@ func (h *Handlers) CreatePublicationFile(ctx context.Context, req *v1.Publicatio
 	}
 	err = h.store.CreatePublicationFile(ctx, id, record)
 	if store.KindOf(err) == store.AlreadyExists {
+		// A list fails whole when any file in it no longer yields its
+		// signature's challenge; that failure is the answer, not the 409.
 		files, lerr := h.store.ListPublicationFiles(ctx, version.GetPublicationId())
-		if lerr == nil {
-			for _, f := range files {
-				if f.GetContent().GetPublicationVersionId() == version.GetId() && f.GetContent().GetSha256() == digest {
-					return f, nil
-				}
+		if lerr != nil {
+			return nil, mapErr(lerr)
+		}
+		for _, f := range files {
+			if f.GetContent().GetPublicationVersionId() == version.GetId() && f.GetContent().GetSha256() == digest {
+				return f, nil
 			}
 		}
 	}

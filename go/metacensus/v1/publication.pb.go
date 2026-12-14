@@ -164,8 +164,8 @@ func (PublicationVersion_Stage) EnumDescriptor() ([]byte, []int) {
 
 // One work, shared by every topic. Nobody signs it: the server fills it in
 // from the provider (PubMed), so its metadata stays correctable; what a member
-// signs is the Paper that takes it up. Each of `doi` and `pmid` is held by at
-// most one publication.
+// signs is the Paper that takes it up. Each identifier, its `doi` and `pmid`
+// among them, is held by one publication or version at most.
 type Publication struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Minted by the server.

@@ -100,6 +100,15 @@ var createPublicationFileCases = []storeCase{
 		then:    []step{storedFileUnchanged},
 	},
 	{
+		name:    "id collides under another publication's version",
+		promise: "AlreadyExists on id collision",
+		given: []step{adaEnrolled, publicationExists, versionExists, adasFileExists, otherPublicationExists, otherPublicationsVersionExists,
+			adaRedraftsFileUnderSameIDOfOtherPublication},
+		call: adaSubmitsFile,
+		want: store.AlreadyExists,
+		then: []step{storedFileUnchanged, fileUnknownUnderOtherPublication},
+	},
+	{
 		name:    "the version already holds the sha256",
 		promise: "or if the version already holds a file of that sha256",
 		given:   []step{adaEnrolled, publicationExists, versionExists, adasFileExists, adaRedraftsSameFile},
@@ -216,6 +225,11 @@ func adaRedraftsFileUnderSameID(sc *scene) {
 	sc.file.Id = sc.storedFile.GetId()
 }
 
+func adaRedraftsFileUnderSameIDOfOtherPublication(sc *scene) {
+	sc.file = sc.fileBy(sc.ada, aFileOf(sc.otherVersion))
+	sc.file.Id = sc.storedFile.GetId()
+}
+
 func adaRedraftsSameFile(sc *scene) {
 	sc.file = sc.fileBy(sc.ada, proto.Clone(sc.storedFile.GetContent()).(*v1.PublicationFile))
 }
@@ -258,6 +272,14 @@ func fileUnknown(sc *scene) {
 	_, err := sc.s.GetPublicationFile(sc.ctx, sc.publication.GetId(), sc.file.GetId())
 	if store.KindOf(err) != store.NotFound {
 		sc.t.Fatalf("the refused file is readable: got %v\n  promise: %s", err, atomicity)
+	}
+}
+
+func fileUnknownUnderOtherPublication(sc *scene) {
+	sc.t.Helper()
+	_, err := sc.s.GetPublicationFile(sc.ctx, sc.otherPublication.GetId(), sc.file.GetId())
+	if store.KindOf(err) != store.NotFound {
+		sc.t.Fatalf("the refused file is readable under the other publication: got %v\n  promise: %s", err, atomicity)
 	}
 }
 
