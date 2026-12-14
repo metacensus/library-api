@@ -14,7 +14,7 @@ import (
 )
 
 // TestGoNamesAgreeWithProtogen feeds the real descriptors to compiler/protogen,
-// the public package protoc-gen-go is built on, and checks goNames agrees
+// the public package protoc-gen-go is built on, and checks goTypeOf agrees
 // with it on every message and field, over every contract package (so an
 // entry in Packages naming the wrong GoImport is caught here too).
 func TestGoNamesAgreeWithProtogen(t *testing.T) {
@@ -34,7 +34,7 @@ func TestGoNamesAgreeWithProtogen(t *testing.T) {
 		}
 		req.ProtoFile = append(req.ProtoFile, protodesc.ToFileDescriptorProto(fd))
 	}
-	// The package each generated file belongs to, for goNames below.
+	// The package each generated file belongs to, for goTypeOf below.
 	pkgOf := map[string]Package{}
 	protoregistry.GlobalFiles.RangeFiles(func(fd protoreflect.FileDescriptor) bool {
 		for _, pkg := range Packages {
@@ -80,7 +80,7 @@ func TestGoNamesAgreeWithProtogen(t *testing.T) {
 				if m.Desc.IsMapEntry() {
 					continue
 				}
-				got, _, err := goNames(pkg, m.Desc, m.Desc)
+				got, err := goTypeOf(pkg, m.Desc)
 				if err != nil {
 					t.Errorf("%s: %v", m.Desc.FullName(), err)
 					continue

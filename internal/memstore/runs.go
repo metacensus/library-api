@@ -1,0 +1,214 @@
+package memstore
+
+import (
+	"context"
+	"slices"
+
+	v1 "github.com/metacensus/library-api/go/metacensus/v1"
+	"github.com/metacensus/library-api/go/store"
+	"google.golang.org/protobuf/proto"
+)
+
+// run is one run and what it holds, each in the order it was created.
+type run struct {
+	run          *v1.Run
+	results      []*v1.Result
+	vocabularies []*v1.Vocabulary
+	reviewSets   []*v1.ReviewSet
+	judgments    []*v1.Judgment
+}
+
+// heldRun is the topic's run, or NotFound.
+func (s *Store) heldRun(topicID, runID string) (*run, error) {
+	r, ok := s.runs[runID]
+	if !ok || r.run.GetTopicId() != topicID {
+		return nil, store.NotFound
+	}
+	return r, nil
+}
+
+// minted reports whether id names any record of a run s holds.
+func (s *Store) minted(id string) bool {
+	for _, r := range s.runs {
+		if r.run.GetId() == id ||
+			slices.ContainsFunc(r.results, func(m *v1.Result) bool { return m.GetId() == id }) ||
+			slices.ContainsFunc(r.vocabularies, func(m *v1.Vocabulary) bool { return m.GetId() == id }) ||
+			slices.ContainsFunc(r.reviewSets, func(m *v1.ReviewSet) bool { return m.GetId() == id }) ||
+			slices.ContainsFunc(r.judgments, func(m *v1.Judgment) bool { return m.GetId() == id }) {
+			return true
+		}
+	}
+	return false
+}
+
+// child is the topic's run that record names, once record's id is fresh.
+func (s *Store) child(topicID, runID, id string) (*run, error) {
+	r, err := s.heldRun(topicID, runID)
+	if err != nil {
+		return nil, err
+	}
+	if s.minted(id) {
+		return nil, store.AlreadyExists
+	}
+	return r, nil
+}
+
+// open is child's, once the run is not complete.
+func (s *Store) open(topicID, runID, id string) (*run, error) {
+	r, err := s.child(topicID, runID, id)
+	if err == nil && slices.ContainsFunc(r.reviewSets, func(m *v1.ReviewSet) bool { return m.GetPaperId() == "" }) {
+		return nil, store.Finished
+	}
+	return r, err
+}
+
+func clones[M proto.Message](list []M, keep func(M) bool) []M {
+	out := []M{}
+	for _, m := range list {
+		if keep(m) {
+			out = append(out, proto.Clone(m).(M))
+		}
+	}
+	return out
+}
+
+func (s *Store) CreateRun(_ context.Context, record *v1.Run) error {
+	if s.minted(record.GetId()) {
+		return store.AlreadyExists
+	}
+	s.runs[record.GetId()] = &run{run: proto.Clone(record).(*v1.Run)}
+	s.runOrder = append(s.runOrder, record.GetId())
+	return nil
+}
+
+func (s *Store) GetRun(_ context.Context, topicID, runID string) (*v1.Run, error) {
+	r, err := s.heldRun(topicID, runID)
+	if err != nil {
+		return nil, err
+	}
+	return proto.Clone(r.run).(*v1.Run), nil
+}
+
+func (s *Store) ListRuns(_ context.Context, topicID string) ([]*v1.Run, error) {
+	out := []*v1.Run{}
+	for _, id := range s.runOrder {
+		if r := s.runs[id]; r.run.GetTopicId() == topicID {
+			out = append(out, proto.Clone(r.run).(*v1.Run))
+		}
+	}
+	return out, nil
+}
+
+func (s *Store) CreateResult(_ context.Context, record *v1.Result) error {
+	r, err := s.open(record.GetTopicId(), record.GetRunId(), record.GetId())
+	if err != nil {
+		return err
+	}
+	if slices.ContainsFunc(r.results, func(m *v1.Result) bool { return m.GetPaperId() == record.GetPaperId() }) {
+		return store.AlreadyExists
+	}
+	r.results = append(r.results, proto.Clone(record).(*v1.Result))
+	return nil
+}
+
+func (s *Store) GetResult(_ context.Context, topicID, runID, resultID string) (*v1.Result, error) {
+	r, err := s.heldRun(topicID, runID)
+	if err != nil {
+		return nil, err
+	}
+	m := find(r.results, func(m *v1.Result) bool { return m.GetId() == resultID })
+	if m == nil {
+		return nil, store.NotFound
+	}
+	return proto.Clone(m).(*v1.Result), nil
+}
+
+func (s *Store) ListResults(_ context.Context, topicID, runID, paperID string) ([]*v1.Result, error) {
+	r, err := s.heldRun(topicID, runID)
+	if err != nil {
+		return []*v1.Result{}, nil
+	}
+	return clones(r.results, func(m *v1.Result) bool { return paperID == "" || m.GetPaperId() == paperID }), nil
+}
+
+func (s *Store) ListResultSummaries(ctx context.Context, topicID, runID, paperID string) ([]*v1.ResultSummary, error) {
+	results, err := s.ListResults(ctx, topicID, runID, paperID)
+	if err != nil {
+		return nil, err
+	}
+	return summaries(results), nil
+}
+
+// summaries is each result as the summary of it; the rows are counted, not kept.
+func summaries(results []*v1.Result) []*v1.ResultSummary {
+	items := make([]*v1.ResultSummary, len(results))
+	for i, r := range results {
+		items[i] = &v1.ResultSummary{
+			Id:            r.GetId(),
+			Recorded:      r.GetRecorded(),
+			PaperId:       r.GetPaperId(),
+			SchemaVersion: r.GetSchemaVersion(),
+			Rows:          uint32(len(r.GetRows())), //nolint:gosec // a result's rows fit a body far under 2^32
+		}
+	}
+	return items
+}
+
+func (s *Store) CreateVocabulary(_ context.Context, record *v1.Vocabulary) error {
+	r, err := s.open(record.GetTopicId(), record.GetRunId(), record.GetId())
+	if err != nil {
+		return err
+	}
+	if slices.ContainsFunc(r.vocabularies, func(m *v1.Vocabulary) bool { return m.GetName() == record.GetName() }) {
+		return store.AlreadyExists
+	}
+	r.vocabularies = append(r.vocabularies, proto.Clone(record).(*v1.Vocabulary))
+	return nil
+}
+
+func (s *Store) ListVocabularies(_ context.Context, topicID, runID, name string) ([]*v1.Vocabulary, error) {
+	r, err := s.heldRun(topicID, runID)
+	if err != nil {
+		return []*v1.Vocabulary{}, nil
+	}
+	return clones(r.vocabularies, func(m *v1.Vocabulary) bool { return name == "" || m.GetName() == name }), nil
+}
+
+func (s *Store) CreateReviewSet(_ context.Context, record *v1.ReviewSet) error {
+	r, err := s.open(record.GetTopicId(), record.GetRunId(), record.GetId())
+	if err != nil {
+		return err
+	}
+	if slices.ContainsFunc(r.reviewSets, func(m *v1.ReviewSet) bool { return m.GetPaperId() == record.GetPaperId() }) {
+		return store.AlreadyExists
+	}
+	r.reviewSets = append(r.reviewSets, proto.Clone(record).(*v1.ReviewSet))
+	return nil
+}
+
+func (s *Store) ListReviewSets(_ context.Context, topicID, runID, paperID string) ([]*v1.ReviewSet, error) {
+	r, err := s.heldRun(topicID, runID)
+	if err != nil {
+		return []*v1.ReviewSet{}, nil
+	}
+	return clones(r.reviewSets, func(m *v1.ReviewSet) bool { return paperID == "" || m.GetPaperId() == paperID }), nil
+}
+
+func (s *Store) CreateJudgment(_ context.Context, record *v1.Judgment) error {
+	r, err := s.child(record.GetTopicId(), record.GetRunId(), record.GetId())
+	if err != nil {
+		return err
+	}
+	r.judgments = append(r.judgments, proto.Clone(record).(*v1.Judgment))
+	return nil
+}
+
+func (s *Store) ListJudgments(_ context.Context, topicID, runID, userID, itemKey string) ([]*v1.Judgment, error) {
+	r, err := s.heldRun(topicID, runID)
+	if err != nil {
+		return []*v1.Judgment{}, nil
+	}
+	return clones(r.judgments, func(m *v1.Judgment) bool {
+		return (userID == "" || m.GetUserId() == userID) && (itemKey == "" || m.GetItemKey() == itemKey)
+	}), nil
+}

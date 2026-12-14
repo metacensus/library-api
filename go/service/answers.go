@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"strings"
 	"sync"
 	"time"
 
@@ -49,13 +50,28 @@ const (
 	recordTTL = 30 * 24 * time.Hour
 )
 
-func recordIDs(pub *v1.Publication) []string {
-	var ids []string
-	if pub.GetDoi() != "" {
-		ids = append(ids, "doi:"+pub.GetDoi())
+// idKey is the id Answers keys an identifier by: its scheme lowercased, a
+// colon, its value ("pmid:30279136").
+func idKey(id *v1.Identifier) string {
+	return strings.ToLower(id.GetScheme().String()) + ":" + id.GetValue()
+}
+
+// keyID is the identifier key names, nil for a scheme the contract does not
+// recognize.
+func keyID(key string) *v1.Identifier {
+	scheme, value, _ := strings.Cut(key, ":")
+	for n, name := range v1.Identifier_Scheme_name {
+		if n != 0 && strings.EqualFold(name, scheme) {
+			return &v1.Identifier{Scheme: v1.Identifier_Scheme(n), Value: value}
+		}
 	}
-	if pub.GetPmid() != "" {
-		ids = append(ids, "pmid:"+pub.GetPmid())
+	return nil
+}
+
+func recordIDs(pub *v1.Publication) []string {
+	ids := make([]string, len(pub.GetIdentifiers()))
+	for i, id := range pub.GetIdentifiers() {
+		ids[i] = idKey(id)
 	}
 	return ids
 }

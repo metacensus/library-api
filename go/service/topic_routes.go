@@ -8,8 +8,14 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-func (h *Handlers) ListTopics(ctx context.Context, _ *v1.TopicListRequest) (*v1.TopicList, error) {
-	topics, err := h.store.ListTopics(ctx)
+func (h *Handlers) ListTopics(ctx context.Context, req *v1.TopicListRequest) (*v1.TopicList, error) {
+	var topics []*v1.TopicSigned
+	var err error
+	if req.GetMemberId() != "" {
+		topics, err = h.store.ListMemberTopics(ctx, req.GetMemberId())
+	} else {
+		topics, err = h.store.ListTopics(ctx)
+	}
 	if err != nil {
 		return nil, mapErr(err)
 	}
@@ -42,4 +48,20 @@ func (h *Handlers) CreateTopic(ctx context.Context, req *v1.TopicCreateRequest) 
 		return nil, mapErr(err)
 	}
 	return record, nil
+}
+
+func (h *Handlers) ListMembers(ctx context.Context, req *v1.MemberListRequest) (*v1.MemberList, error) {
+	members, err := h.store.ListMembers(ctx, req.GetTopicId())
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	return &v1.MemberList{Items: members}, nil
+}
+
+func (h *Handlers) GetMember(ctx context.Context, req *v1.MemberGetRequest) (*v1.Member, error) {
+	member, err := h.store.GetMember(ctx, req.GetTopicId(), req.GetUserId())
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	return member, nil
 }

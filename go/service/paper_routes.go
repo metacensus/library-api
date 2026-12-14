@@ -5,6 +5,7 @@ import (
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/store"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -13,7 +14,13 @@ func (h *Handlers) ListPapers(ctx context.Context, req *v1.PaperListRequest) (*v
 	if err != nil {
 		return nil, mapErr(err)
 	}
-	return &v1.PaperList{Items: papers}, nil
+	items := make([]*v1.PaperSigned, len(papers))
+	for i, p := range papers {
+		if items[i], err = h.withPublication(ctx, p); err != nil {
+			return nil, mapErr(err)
+		}
+	}
+	return &v1.PaperList{Items: items}, nil
 }
 
 func (h *Handlers) GetPaper(ctx context.Context, req *v1.PaperGetRequest) (*v1.PaperSigned, error) {
@@ -21,7 +28,11 @@ func (h *Handlers) GetPaper(ctx context.Context, req *v1.PaperGetRequest) (*v1.P
 	if err != nil {
 		return nil, mapErr(err)
 	}
-	return paper, nil
+	out, err := h.withPublication(ctx, paper)
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	return out, nil
 }
 
 // CreatePaper mints the paper's id and recorded time, wraps the client's
@@ -45,11 +56,34 @@ func (h *Handlers) CreatePaper(ctx context.Context, req *v1.PaperCreateRequest) 
 	if store.KindOf(err) == store.AlreadyExists {
 		c := req.GetContent()
 		if existing, ferr := h.store.FindPaper(ctx, c.GetTopicId(), c.GetPublicationId()); ferr == nil {
-			return existing, nil
+			record, err = existing, nil
 		}
 	}
 	if err != nil {
 		return nil, mapErr(err)
 	}
+	// The paper stands: a failed read of its publication answers the paper
+	// without one rather than an error for a paper that is held.
+	if out, perr := h.withPublication(ctx, record); perr == nil {
+		return out, nil
+	}
 	return record, nil
+}
+
+// withPublication is a copy of paper carrying the publication its content
+// names, as GetPublication answers it; the stored record stays as signed. A
+// removed paper, which names none, and a service with no unsigned store answer
+// it unset.
+func (h *Handlers) withPublication(ctx context.Context, paper *v1.PaperSigned) (*v1.PaperSigned, error) {
+	id := paper.GetContent().GetPublicationId()
+	if h.unsigned == nil || id == "" {
+		return paper, nil
+	}
+	pub, err := h.unsigned.GetPublication(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	out := proto.Clone(paper).(*v1.PaperSigned)
+	out.Publication = pub
+	return out, nil
 }

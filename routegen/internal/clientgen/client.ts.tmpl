@@ -9,9 +9,11 @@
 {{define "valueImport"}}import { {{join ", " .Names}} } from {{printf "%q" .File}};
 {{end}}
 {{define "apiError"}}
-// ApiError is any non-2xx response. body is the response text, unparsed: a 404
-// or 405 comes from the router, not a handler, so parse it defensively.
+// ApiError is any non-2xx response. failure is body decoded as a Failure;
+// undefined when it is not one, as a router's 404 or 405 is not.
 export class ApiError extends Error {
+  readonly failure: Failure | undefined;
+
   constructor(
     readonly method: string,
     readonly url: string,
@@ -20,7 +22,20 @@ export class ApiError extends Error {
   ) {
     super(`${method} ${url}: HTTP ${status}`);
     this.name = "ApiError";
+    this.failure = decodeFailure(body);
   }
+}
+
+function decodeFailure(body: string): Failure | undefined {
+  try {
+    const v: unknown = JSON.parse(body);
+    if (typeof v === "object" && v !== null && "error" in v && "code" in v && typeof v.error === "string" && typeof v.code === "string") {
+      return { error: v.error, code: v.code };
+    }
+  } catch {
+    return undefined;
+  }
+  return undefined;
 }
 
 {{end}}
@@ -75,51 +90,92 @@ async function request<T>(
 }
 
 {{end}}
-{{define "recordType"}}export type {{.Name}} = Pick<{{.Envelope}}, {{if .HasId}}"id" | {{end}}"recorded"> & {{.Content}};
+{{define "recordType"}}export type {{.Name}} = Pick<{{.Envelope}}, {{range $i, $f := .Fields}}{{if $i}} | {{end}}"{{$f}}"{{end}}{{if .HasRemoval}} | "removal"{{end}}> & {{.Content}};
 {{end}}
 {{define "flatten"}}function {{.Flatten}}(r: {{.Envelope}}): {{.Name}} {
-  return { {{if .HasId}}id: r.id, {{end}}recorded: r.recorded, ...(r.content as {{.Content}}) };
+  return { {{range .Fields}}{{.}}: r.{{.}}, {{end}}{{if .HasRemoval}}...(r.removal && { removal: r.removal }), {{end}}...(r.content as {{.Content}}) };
 }
 
 {{end}}
-{{define "classOpen"}}export interface {{.Options}} {
+{{define "transport"}}export interface UnsignedClientOptions {
   readonly baseUrl: string;
   readonly fetch?: typeof globalThis.fetch;
-{{if .HasSigner}}  readonly signer?: Signer;
-{{end}}{{if .HasToken}}  readonly token?: string;
-{{end}}  readonly prefix?: string;
-{{if .HasToken}}  // Passed to every fetch. Set "include" in a browser so the `HttpOnly` refresh
+  readonly prefix?: string;
+  // The bearer token to start from, to resume a session.
+  readonly token?: string;
+  // Passed to every fetch. Set "include" in a browser so the `HttpOnly` refresh
   // cookie rides the `refresh()` and `logout()` calls; omit it server-side.
   readonly credentials?: RequestCredentials;
-{{end}}}
+}
 
-// {{.Class}} calls {{.Summary}}.
-export class {{.Class}} {
+// The session the clients share: where calls go, and the token as login,
+// refresh and logout change it. A Client hands its Transport to its
+// UnsignedClient, so one login authenticates both. Not exported from the package.
+export class Transport {
+  token: string | undefined;
   readonly #baseUrl: string;
   readonly #fetch: typeof globalThis.fetch;
   readonly #prefix: string;
-{{if .HasSigner}}  readonly #signer?: Signer;
-{{end}}{{if .HasToken}}  readonly #credentials?: RequestCredentials;
-  #token?: string;
-{{end}}
-  constructor(options: {{.Options}}) {
+  readonly #credentials?: RequestCredentials;
+
+  constructor(options: UnsignedClientOptions) {
     this.#baseUrl = options.baseUrl;
     this.#fetch = options.fetch ?? globalThis.fetch.bind(globalThis);
     this.#prefix = options.prefix ?? {{.TSConst}};
-{{if .HasSigner}}    this.#signer = options.signer;
-{{end}}{{if .HasToken}}    this.#credentials = options.credentials;
-    this.#token = options.token;
-{{end}}  }
-{{if .HasToken}}
+    this.#credentials = options.credentials;
+    this.token = options.token;
+  }
+
+  // The URL a path is served at, for a route whose bytes the caller fetches.
+  url(path: string): string {
+    return this.#baseUrl + this.#prefix + path;
+  }
+
+  call<T>(method: string, path: string, body?: string): Promise<T> {
+    return request<T>(this.#fetch, this.#baseUrl + this.#prefix + path, method, body, this.token, this.#credentials);
+  }
+}
+
+{{end}}
+{{define "classOpen"}}{{if .Unsigned}}// {{.Class}} reads and writes {{.Summary}}'s unsigned records. It takes no
+// signer and never signs. Construct it on its own, or use the one a {{.Signed}}
+// holds as `client.unsigned`, which shares that client's session.
+export class {{.Class}} {
+  readonly #transport: Transport;
+
+  constructor(options: {{.Options}} | Transport) {
+    this.#transport = options instanceof Transport ? options : new Transport(options);
+  }
+
+  #request<T>(method: string, path: string, body?: string): Promise<T> {
+    return this.#transport.call<T>(method, path, body);
+  }
+{{else}}export interface {{.Options}} extends UnsignedClientOptions {
+  readonly signer?: Signer;
+}
+
+// {{.Class}} calls {{.Summary}}.
+export class {{.Class}} {
+  readonly #transport: Transport;
+  readonly #signer?: Signer;
+  // The unsigned records, over this client's session.
+  readonly unsigned: {{.UnsignedClass}};
+
+  constructor(options: {{.Options}}) {
+    this.#transport = new Transport(options);
+    this.#signer = options.signer;
+    this.unsigned = new {{.UnsignedClass}}(this.#transport);
+  }
+
   // The session token from the last login/signUp, for persisting a session.
   get token(): string | undefined {
-    return this.#token;
+    return this.#transport.token;
   }
-{{end}}
+
   #request<T>(method: string, path: string, body?: string): Promise<T> {
-    return request<T>(this.#fetch, this.#baseUrl + this.#prefix + path, method, body, {{if .HasToken}}this.#token, this.#credentials{{else}}undefined{{end}});
+    return this.#transport.call<T>(method, path, body);
   }
-{{if .HasSigner}}
+
   #sign(content: unknown, contentType: string): Promise<SignResult> {
     if (this.#signer === undefined) {
       throw new Error("{{.Class}}: a write needs a signer; construct new {{.Class}}({ ..., signer })");
@@ -131,6 +187,13 @@ export class {{.Class}} {
   // {{.Service}}.{{.RPC}}: {{.HTTP}} {{.Path}}
   {{.Name}}(req: {{.Req}}): Promise<{{.Return}}> {
     return this.#request<{{.Return}}>({{printf "%q" .HTTP}}, {{.PathExpr}}, {{.BodyArg}});
+  }
+{{end}}
+{{define "m_url"}}
+  // {{.Service}}.{{.RPC}}: {{.HTTP}} {{.Path}}
+  // The URL its bytes are served at; fetch it with this client's token.
+  {{.Name}}(req: {{.Req}}): {{.Return}} {
+    return this.#transport.url({{.PathExpr}});
   }
 {{end}}
 {{define "m_list"}}
@@ -161,7 +224,7 @@ export class {{.Class}} {
   // {{.Service}}.{{.RPC}}: {{.HTTP}} {{.Path}}
   async {{.Name}}(req: {{.Req}}): Promise<{{.Return}}> {
     const session = await this.#request<{{.Return}}>({{printf "%q" .HTTP}}, {{.PathExpr}}, JSON.stringify(req));
-    this.#token = session.token;
+    this.#transport.token = session.token;
     return session;
   }
 {{end}}
@@ -169,7 +232,7 @@ export class {{.Class}} {
   // {{.Service}}.{{.RPC}}: {{.HTTP}} {{.Path}}
   async {{.Name}}(req: {{.Req}}): Promise<{{.Return}}> {
     const res = await this.#request<{{.Return}}>({{printf "%q" .HTTP}}, {{.PathExpr}}, JSON.stringify(req));
-    this.#token = undefined;
+    this.#transport.token = undefined;
     return res;
   }
 {{end}}
@@ -178,9 +241,9 @@ export class {{.Class}} {
   async {{.Name}}(req: {{.Req}}): Promise<{{.Return}}> {
 {{if .Params}}    const { {{join ", " .Params}}, ...rest } = req;
     const { interpretation, signature } = await this.#sign(rest.content, {{printf "%q" .CType}});
-    return {{.Flatten}}(await this.#request<{{.Envelope}}>({{printf "%q" .HTTP}}, {{.PathExpr}}, JSON.stringify({ ...rest, interpretation, userSignature: signature })));
+    return {{.Flatten}}(await this.#request<{{.Envelope}}>({{printf "%q" .HTTP}}, {{.PathExpr}}, JSON.stringify({ ...rest, {{if .Upload}}{{.Upload}}: encodeBase64(rest.{{.Upload}}), {{end}}interpretation, userSignature: signature })));
 {{else}}    const { interpretation, signature } = await this.#sign(req.content, {{printf "%q" .CType}});
-    return {{.Flatten}}(await this.#request<{{.Envelope}}>({{printf "%q" .HTTP}}, {{.PathExpr}}, JSON.stringify({ ...req, interpretation, userSignature: signature })));
+    return {{.Flatten}}(await this.#request<{{.Envelope}}>({{printf "%q" .HTTP}}, {{.PathExpr}}, JSON.stringify({ ...req, {{if .Upload}}{{.Upload}}: encodeBase64(req.{{.Upload}}), {{end}}interpretation, userSignature: signature })));
 {{end}}  }
 {{end}}
 {{define "m_signup"}}
@@ -188,7 +251,7 @@ export class {{.Class}} {
   async {{.Name}}(req: {{.Req}}): Promise<{{.Return}}> {
     const { interpretation, signature, publicKey } = await this.#sign(req.content, {{printf "%q" .CType}});
     const session = await this.#request<{{.Return}}>({{printf "%q" .HTTP}}, {{.PathExpr}}, JSON.stringify({ ...req, interpretation, publicKey, userSignature: signature }));
-    this.#token = session.token;
+    this.#transport.token = session.token;
     return session;
   }
 {{end}}

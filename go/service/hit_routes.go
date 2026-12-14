@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
+	"github.com/metacensus/library-api/go/store"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -13,8 +14,9 @@ import (
 // are the backend's, as for Resolver. An error means the provider could not be
 // reached.
 type Searcher interface {
-	// Search returns the ids ("pmid:<pmid>", "doi:<doi>") of at most max works
-	// matching term, best match first; no match is an empty slice.
+	// Search returns the ids, as idKey writes them ("pmid:<pmid>"), of at
+	// most max works matching term, best match first; no match is an empty
+	// slice.
 	Search(ctx context.Context, term string, max int) ([]string, error)
 
 	// Fetch returns the records of the works ids name, each as Resolve would
@@ -29,6 +31,10 @@ const maxHits = 100
 // maxTermBytes caps a search term, so a query fits a provider's GET URL.
 const maxTermBytes = 2000
 
+// ListHits answers a search from what Answers holds while fresh, else the
+// provider, and marks each hit with what the topic already holds of it: the
+// stored publication sharing an identifier with the hit, and the topic's paper
+// for it. Nothing is recorded on the topic.
 func (h *Handlers) ListHits(ctx context.Context, req *v1.HitListRequest) (*v1.HitList, error) {
 	// Collapsed, not folded: PubMed's AND, OR and NOT are case-sensitive.
 	term := strings.Join(strings.Fields(req.GetTerm()), " ")
@@ -44,6 +50,10 @@ func (h *Handlers) ListHits(ctx context.Context, req *v1.HitListRequest) (*v1.Hi
 	if h.searcher == nil {
 		return nil, unavailable("no bibliographic provider is configured", nil)
 	}
+	u, uerr := h.unsignedStore()
+	if uerr != nil {
+		return nil, uerr
+	}
 	answer, err := h.freshTerm(ctx, term)
 	if err != nil {
 		return nil, err
@@ -57,7 +67,7 @@ func (h *Handlers) ListHits(ctx context.Context, req *v1.HitListRequest) (*v1.Hi
 		answer = &TermAnswer{IDs: ids, Searched: h.now()}
 	}
 
-	answered, pubs, err := h.hitPublications(ctx, answer.IDs)
+	answered, pubs, err := h.hitPublications(ctx, u, answer.IDs)
 	if err != nil {
 		return nil, err
 	}
@@ -76,6 +86,9 @@ func (h *Handlers) ListHits(ctx context.Context, req *v1.HitListRequest) (*v1.Hi
 	}
 	paperOf := make(map[string]string, len(papers))
 	for _, p := range papers {
+		if p.GetRemoval() != nil {
+			continue
+		}
 		paperOf[p.GetContent().GetPublicationId()] = p.GetId()
 	}
 	hits := make([]*v1.Hit, 0, len(pubs))
@@ -104,11 +117,11 @@ func (h *Handlers) freshTerm(ctx context.Context, term string) (*TermAnswer, err
 // fetched or held record is answered as the stored publication holding its
 // other id, if one does. An id with no record is left out of both answered
 // and pubs.
-func (h *Handlers) hitPublications(ctx context.Context, ids []string) (answered []string, pubs []*v1.Publication, _ error) {
+func (h *Handlers) hitPublications(ctx context.Context, u store.Unsigned, ids []string) (answered []string, pubs []*v1.Publication, _ error) {
 	byID := make(map[string]*v1.Publication, len(ids))
 	var unstored []string
 	for _, id := range ids {
-		pub, err := h.storedUnder(ctx, id)
+		pub, err := h.storedUnder(ctx, u, id)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -148,7 +161,7 @@ func (h *Handlers) hitPublications(ctx context.Context, ids []string) (answered 
 		if rec == nil {
 			continue
 		}
-		stored, err := h.findPublication(ctx, rec.GetDoi(), rec.GetPmid())
+		stored, err := h.findPublication(ctx, u, rec.GetIdentifiers()...)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -167,14 +180,12 @@ func (h *Handlers) hitPublications(ctx context.Context, ids []string) (answered 
 }
 
 // storedUnder is the stored publication holding id ("doi:…", "pmid:…"), or nil.
-func (h *Handlers) storedUnder(ctx context.Context, id string) (*v1.Publication, error) {
-	if doi, ok := strings.CutPrefix(id, "doi:"); ok {
-		return h.findPublication(ctx, doi, "")
+func (h *Handlers) storedUnder(ctx context.Context, u store.Unsigned, id string) (*v1.Publication, error) {
+	ident := keyID(id)
+	if ident == nil {
+		return nil, nil
 	}
-	if pmid, ok := strings.CutPrefix(id, "pmid:"); ok {
-		return h.findPublication(ctx, "", pmid)
-	}
-	return nil, nil
+	return h.findPublication(ctx, u, ident)
 }
 
 func (h *Handlers) freshRecords(ctx context.Context, ids []string) (map[string]*v1.Publication, error) {

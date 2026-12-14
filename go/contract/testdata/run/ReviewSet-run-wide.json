@@ -1,0 +1,102 @@
+{
+  "id": "review-set:019b1baa-81d3-7c40-a6e2-0d9b4f7c3e18",
+  "recorded": "2026-12-14T17:04:41.207733Z",
+  "topicId": "topc:019a9b70-1c2d-7e44-9a3b-5f0e1d2c3b4a",
+  "runId": "run:019b1b90-4c2e-7e01-a3f5-9d0c2b7e4a16",
+  "paperId": "",
+  "reviewItems": [
+    {
+      "key": "[\"rule\",\"workshop-v1\",\"derive-yield\",\"v1\"]",
+      "kind": "rule",
+      "selected": true,
+      "contentSha256": "",
+      "mandatory": false,
+      "tier": "",
+      "seconds": 15,
+      "summary": "rule derive-yield v1 of workshop-v1",
+      "evidenceKeys": [],
+      "covers": [
+        {
+          "rowKey": "synthetic-workshop/batch/b3da6f9b1269",
+          "field": "yield_fraction"
+        }
+      ]
+    },
+    {
+      "key": "[\"rule\",\"workshop-v1\",\"reported-yield\",\"v1\"]",
+      "kind": "rule",
+      "selected": false,
+      "contentSha256": "",
+      "mandatory": false,
+      "tier": "",
+      "seconds": 15,
+      "summary": "rule reported-yield v1 of workshop-v1",
+      "evidenceKeys": [],
+      "covers": [
+        {
+          "rowKey": "synthetic-workshop/batch/b3da6f9b1269",
+          "field": "yield_fraction"
+        }
+      ]
+    },
+    {
+      "key": "[\"rule\",\"workshop-v1\",\"net\",\"v1\"]",
+      "kind": "rule",
+      "selected": true,
+      "contentSha256": "",
+      "mandatory": false,
+      "tier": "",
+      "seconds": 15,
+      "summary": "rule net v1 of workshop-v1",
+      "evidenceKeys": [],
+      "covers": [
+        {
+          "rowKey": "synthetic-workshop/batch/b3da6f9b1269",
+          "field": "net_count"
+        }
+      ]
+    },
+    {
+      "key": "[\"rule\",\"workshop-v1\",\"partition\",\"v1\"]",
+      "kind": "rule",
+      "selected": true,
+      "contentSha256": "",
+      "mandatory": false,
+      "tier": "",
+      "seconds": 15,
+      "summary": "rule partition v1 of workshop-v1",
+      "evidenceKeys": [],
+      "covers": [
+        {
+          "rowKey": "synthetic-workshop/batch/b3da6f9b1269",
+          "field": "verified_partition"
+        },
+        {
+          "rowKey": "synthetic-workshop/batch/b3da6f9b1269",
+          "field": "net_count"
+        }
+      ]
+    },
+    {
+      "key": "[\"vocabEntry\",\"material\",\"foil\",\"v001\"]",
+      "kind": "vocabEntry",
+      "selected": true,
+      "contentSha256": "",
+      "mandatory": false,
+      "tier": "",
+      "seconds": 15,
+      "summary": "\"AL-10\" is material foil at v001",
+      "evidenceKeys": [],
+      "covers": [
+        {
+          "rowKey": "synthetic-workshop/batch/b3da6f9b1269",
+          "field": "material"
+        },
+        {
+          "rowKey": "synthetic-workshop/batch/b3da6f9b1269",
+          "field": "family"
+        }
+      ]
+    }
+  ]
+}

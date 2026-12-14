@@ -1,0 +1,142 @@
+package contract_test
+
+import (
+	"maps"
+	"slices"
+	"strings"
+	"testing"
+
+	v1 "github.com/metacensus/library-api/go/metacensus/v1"
+	"github.com/metacensus/library-api/go/server/routes"
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/reflect/protoreflect"
+	"google.golang.org/protobuf/reflect/protoregistry"
+)
+
+// formlessRecords lists the records a route answers with that declare no form,
+// each with its reason; TestEveryRecordNamesAForm fails if either side drifts.
+var formlessRecords = map[protoreflect.FullName]string{
+	"metacensus.v1.Member":        "derived from its topic's record; never written",
+	"metacensus.v1.ResultSummary": "derived from its Result; never written",
+}
+
+const removalType = "metacensus.v1.Removal"
+
+func formOf(md protoreflect.MessageDescriptor) v1.Form_Kind {
+	return proto.GetExtension(md.Options(), v1.E_Form).(v1.Form_Kind)
+}
+
+// recordOf is the record a route answers with: its response, or a List
+// response's items. False for a route in unrecordedRoutes, and for one that
+// serves bytes.
+func recordOf(t *testing.T, r routes.Route) (protoreflect.MessageDescriptor, bool) {
+	t.Helper()
+	if _, ok := unrecordedRoutes[r.Method+" "+fullPath(r)]; ok || r.Response == httpBody {
+		return nil, false
+	}
+	md := message(t, "metacensus.v1."+protoreflect.FullName(r.Response))
+	if items := md.Fields().ByName("items"); items != nil && items.IsList() && items.Message() != nil {
+		md = items.Message()
+	}
+	return md, true
+}
+
+func message(t *testing.T, name protoreflect.FullName) protoreflect.MessageDescriptor {
+	t.Helper()
+	d, err := protoregistry.GlobalFiles.FindDescriptorByName(name)
+	md, ok := d.(protoreflect.MessageDescriptor)
+	if err != nil || !ok {
+		t.Fatalf("%s is not a registered message: %v", name, err)
+	}
+	return md
+}
+
+// Every record a route answers with declares its form, unless listed in
+// formlessRecords; and only a record does, so the option never drifts onto
+// content or a request.
+func TestEveryRecordNamesAForm(t *testing.T) {
+	records := map[protoreflect.FullName]bool{}
+	for _, r := range routes.Routes {
+		if md, ok := recordOf(t, r); ok {
+			records[md.FullName()] = true
+		}
+	}
+
+	for _, name := range slices.Sorted(maps.Keys(records)) {
+		_, formless := formlessRecords[name]
+		switch form := formOf(message(t, name)); {
+		case form == v1.Form_Unspecified && !formless:
+			t.Errorf("%s is a record and declares no form. Give it `option (form) = …;` "+
+				"(common.proto's Form.Kind), or add it to formlessRecords with the reason "+
+				"it has none.", name)
+		case form != v1.Form_Unspecified && formless:
+			t.Errorf("%s is listed in formlessRecords and declares %s now; strike it off.", name, form)
+		}
+	}
+	for _, name := range slices.Sorted(maps.Keys(formlessRecords)) {
+		if !records[name] {
+			t.Errorf("%s is listed in formlessRecords and no route answers with it; strike it off.", name)
+		}
+	}
+	forEachContractMessage(t, func(md protoreflect.MessageDescriptor) {
+		if formOf(md) != v1.Form_Unspecified && !records[md.FullName()] {
+			t.Errorf("%s declares a form and no route answers with it. A form is a "+
+				"record's: declare it on the message a route returns.", md.FullName())
+		}
+	})
+}
+
+// A record's shape follows its form: nobody signs an unsigned record; a signed
+// or anchored one is {Resource}Signed, carrying the user signature; and only an
+// anchored one can have its content removed, so only it carries `removal`.
+func TestRecordsKeepTheirForm(t *testing.T) {
+	forEachContractMessage(t, func(md protoreflect.MessageDescriptor) {
+		form := formOf(md)
+		if form == v1.Form_Unspecified {
+			return
+		}
+		fields := md.Fields()
+		removal := fields.ByName("removal")
+		if form == v1.Form_Anchored {
+			if removal == nil || removal.Message() == nil || removal.Message().FullName() != removalType {
+				t.Errorf("%s is anchored and carries no `removal` %s: a read of it could "+
+					"not say its content was removed.", md.FullName(), removalType)
+			}
+		} else if removal != nil {
+			t.Errorf("%s is %s and carries `removal`: only an anchored record's content "+
+				"is removed.", md.FullName(), form)
+		}
+
+		if form == v1.Form_Unsigned {
+			for i := 0; i < fields.Len(); i++ {
+				if fd := fields.Get(i); fd.Message() != nil && fd.Message().FullName() == signatureType {
+					t.Errorf("%s is unsigned and carries %s, a %s: nobody signs an "+
+						"unsigned record.", md.FullName(), fd.Name(), signatureType)
+				}
+			}
+			return
+		}
+		if !strings.HasSuffix(string(md.Name()), "Signed") {
+			t.Errorf("%s is %s; name it {Resource}Signed.", md.FullName(), form)
+		}
+		if fields.ByJSONName(signatureField) == nil {
+			t.Errorf("%s is %s and carries no %s.", md.FullName(), form, signatureField)
+		}
+	})
+}
+
+// The manifest carries each route's form as its record declares it, for a
+// reader that holds the route table and not the descriptors.
+func TestManifestCarriesEachRecordsForm(t *testing.T) {
+	for _, r := range routes.Routes {
+		want := ""
+		if md, ok := recordOf(t, r); ok {
+			if form := formOf(md); form != v1.Form_Unspecified {
+				want = form.String()
+			}
+		}
+		if r.Form != want {
+			t.Errorf("%s %s: manifest Form %q, want %q", r.Method, fullPath(r), r.Form, want)
+		}
+	}
+}

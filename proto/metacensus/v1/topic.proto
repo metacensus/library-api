@@ -10,14 +10,18 @@ import "metacensus/v1/common.proto";
 option go_package = "github.com/metacensus/library-api/go/metacensus/v1;metacensusv1";
 
 service TopicRoutes {
+  // Answers 401 `unauthenticated` and 503 `unavailable`.
   rpc ListTopics(TopicListRequest) returns (TopicList) {
     option (google.api.http) = {get: "/topic"};
   }
 
+  // Answers 401 `unauthenticated`, 404 `not_found` and 503 `unavailable`.
   rpc GetTopic(TopicGetRequest) returns (TopicSigned) {
     option (google.api.http) = {get: "/topic/{topic_id}"};
   }
 
+  // Answers 400 `signature_invalid`, 401 `unauthenticated`, 409 `already_exists`,
+  // 422 `invalid_content` and 503 `unavailable`.
   rpc CreateTopic(TopicCreateRequest) returns (TopicSigned) {
     option (google.api.http) = {
       post: "/topic"
@@ -25,10 +29,12 @@ service TopicRoutes {
     };
   }
 
+  // Answers 401 `unauthenticated`, 404 `not_found` and 503 `unavailable`.
   rpc ListMembers(MemberListRequest) returns (MemberList) {
     option (google.api.http) = {get: "/topic/{topic_id}/member"};
   }
 
+  // Answers 401 `unauthenticated`, 404 `not_found` and 503 `unavailable`.
   rpc GetMember(MemberGetRequest) returns (Member) {
     option (google.api.http) = {get: "/topic/{topic_id}/member/{user_id}"};
   }
@@ -36,6 +42,8 @@ service TopicRoutes {
 
 // A systematic review in progress, as a signed record.
 message TopicSigned {
+  option (form) = Anchored;
+
   // Minted by the server, outside every signature.
   string id = 1;
 
@@ -56,6 +64,9 @@ message TopicSigned {
   // Held for the next signature layer — see the reserve-the-next-field rule in
   // go/contract/signing_test.go.
   reserved 7;
+
+  // Set once the content is removed, which leaves `content` unset.
+  Removal removal = 8;
 }
 
 // What a topic's author signs; carries no id — the server mints the
@@ -65,7 +76,11 @@ message Topic {
   string description = 2;
 }
 
-message TopicListRequest {}
+// `member_id` travels in the query string: only the topics that user is a
+// member of; empty means every topic.
+message TopicListRequest {
+  string member_id = 1;
+}
 
 message TopicList {
   repeated TopicSigned items = 1;
@@ -81,7 +96,8 @@ message TopicCreateRequest {
   Signature user_signature = 3;
 }
 
-// A user's membership of a topic.
+// A user's membership of a topic. Derived, never written: see
+// `store.Store.ListMembers`.
 message Member {
   // The member's user id, not an id of the membership itself.
   string id = 1;

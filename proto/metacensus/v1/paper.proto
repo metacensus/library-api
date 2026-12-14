@@ -6,20 +6,26 @@ package metacensus.v1;
 import "google/api/annotations.proto";
 import "google/protobuf/timestamp.proto";
 import "metacensus/v1/common.proto";
+import "metacensus/v1/publication.proto";
 
 option go_package = "github.com/metacensus/library-api/go/metacensus/v1;metacensusv1";
 
 service PaperRoutes {
+  // Answers 401 `unauthenticated`, 404 `not_found` and 503 `unavailable`.
   rpc ListPapers(PaperListRequest) returns (PaperList) {
     option (google.api.http) = {get: "/topic/{topic_id}/paper"};
   }
 
+  // Answers 401 `unauthenticated`, 404 `not_found` and 503 `unavailable`.
   rpc GetPaper(PaperGetRequest) returns (PaperSigned) {
     option (google.api.http) = {get: "/topic/{topic_id}/paper/{paper_id}"};
   }
 
   // Answers with the topic's existing paper if it already includes the
   // publication.
+  //
+  // Answers 400 `signature_invalid`, 401 `unauthenticated`, 409 `already_exists`,
+  // 422 `invalid_content` and 503 `unavailable`.
   rpc CreatePaper(PaperCreateRequest) returns (PaperSigned) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/paper"
@@ -31,6 +37,8 @@ service PaperRoutes {
 // A publication taken up by one topic, as a signed record. A topic includes a
 // publication at most once.
 message PaperSigned {
+  option (form) = Anchored;
+
   // Minted by the server, outside every signature.
   string id = 1;
 
@@ -51,6 +59,15 @@ message PaperSigned {
   // Held for the next signature layer — see the reserve-the-next-field rule in
   // go/contract/signing_test.go.
   reserved 7;
+
+  // Set once the content is removed, which leaves `content` unset.
+  Removal removal = 8;
+
+  // The publication `content.publication_id` names, as `GetPublication`
+  // answers it. Filled by the server on every answer whose content names its
+  // publication, outside every signature, beside `id` and `recorded`; a
+  // removed paper names none.
+  Publication publication = 9;
 }
 
 // What the member signs: this topic takes up this publication. Never the

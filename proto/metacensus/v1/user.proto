@@ -10,14 +10,17 @@ import "metacensus/v1/common.proto";
 option go_package = "github.com/metacensus/library-api/go/metacensus/v1;metacensusv1";
 
 service UserRoutes {
+  // Answers 401 `unauthenticated` and 503 `unavailable`.
   rpc ListUsers(UserListRequest) returns (UserList) {
     option (google.api.http) = {get: "/user"};
   }
 
+  // Answers 401 `unauthenticated`, 404 `not_found` and 503 `unavailable`.
   rpc GetUser(UserGetRequest) returns (UserSigned) {
     option (google.api.http) = {get: "/user/{user_id}"};
   }
 
+  // Answers 401 `unauthenticated`, 404 `not_found` and 503 `unavailable`.
   rpc GetSelf(SelfGetRequest) returns (UserSigned) {
     option (google.api.http) = {get: "/self"};
   }
@@ -27,6 +30,8 @@ service UserRoutes {
 // the SignUpRequest that created them) is how a verifier resolves a `key_id` to
 // its trust anchor.
 message UserSigned {
+  option (form) = Anchored;
+
   // Minted by the server, outside every signature.
   string id = 1;
 
@@ -48,6 +53,9 @@ message UserSigned {
   // stops the number being reused; see the reserve-the-next-field rule in
   // go/contract/signing_test.go.
   reserved 7;
+
+  // Set once the content is removed, which leaves `content` unset.
+  Removal removal = 8;
 }
 
 message UserListRequest {}

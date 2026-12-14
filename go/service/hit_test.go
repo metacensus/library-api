@@ -11,6 +11,7 @@ import (
 	"time"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
+	"github.com/metacensus/library-api/internal/memstore"
 )
 
 // fakeSearcher answers every term with its works' PMIDs, fetches them by
@@ -27,7 +28,7 @@ func (f *fakeSearcher) Search(_ context.Context, term string, max int) ([]string
 	f.terms, f.max = append(f.terms, term), max
 	ids := make([]string, len(f.works))
 	for i, w := range f.works {
-		ids[i] = "pmid:" + w.GetPmid()
+		ids[i] = "pmid:" + pmidOf(w)
 	}
 	return ids, f.err
 }
@@ -36,7 +37,7 @@ func (f *fakeSearcher) Fetch(_ context.Context, ids []string) ([]*v1.Publication
 	f.fetched = append(f.fetched, ids)
 	var pubs []*v1.Publication
 	for _, w := range f.works {
-		if slices.Contains(ids, "pmid:"+w.GetPmid()) {
+		if slices.Contains(ids, "pmid:"+pmidOf(w)) {
 			pubs = append(pubs, w)
 		}
 	}
@@ -61,17 +62,17 @@ func (c *client) hits(topicID, term string) *v1.HitList {
 // includes, one another topic added (a publication, no paper here), and one
 // nobody has.
 func TestHitsMarkWhatTheTopicHolds(t *testing.T) {
-	other := &v1.Publication{Doi: "10.1000/new", Pmid: "22222222", Title: "New"}
+	other := work("10.1000/new", "22222222", "New")
 	// The provider's title has changed since dpyd was stored; a held work is
 	// answered as stored.
-	fresh := &v1.Publication{Doi: dpyd.GetDoi(), Pmid: dpyd.GetPmid(), Title: "DPYD genotyping, as PubMed has it now"}
+	fresh := work(doiOf(dpyd), pmidOf(dpyd), "DPYD genotyping, as PubMed has it now")
 	s := &fakeSearcher{works: []*v1.Publication{fresh, ugt, other}}
 	c := searching(t, &fakeResolver{works: []*v1.Publication{dpyd, ugt}}, s)
 
 	topicID := c.topic()
-	included := c.publication(dpyd.GetDoi(), "")
+	included := c.publication(doiID(doiOf(dpyd)))
 	paper := c.paper(topicID, included.GetId())
-	elsewhere := c.publication("", ugt.GetPmid())
+	elsewhere := c.publication(pmidID(pmidOf(ugt)))
 
 	got := c.hits(topicID, "  dpyd AND toxicity ")
 	if len(s.terms) != 1 || s.terms[0] != "dpyd AND toxicity" || s.max != maxHits {
@@ -87,10 +88,10 @@ func TestHitsMarkWhatTheTopicHolds(t *testing.T) {
 	if items[1].GetPublication().GetId() != elsewhere.GetId() || items[1].GetPaperId() != "" {
 		t.Errorf("hit held elsewhere = %v, want publication %s and no paper", items[1], elsewhere.GetId())
 	}
-	if p := items[2].GetPublication(); p.GetId() != "" || p.GetRecorded() != nil || p.GetPmid() != other.GetPmid() || items[2].GetPaperId() != "" {
+	if p := items[2].GetPublication(); p.GetId() != "" || p.GetRecorded() != nil || pmidOf(p) != pmidOf(other) || items[2].GetPaperId() != "" {
 		t.Errorf("new hit = %v, want the provider's record, unstored", items[2])
 	}
-	if want := [][]string{{"pmid:" + other.GetPmid()}}; !slices.EqualFunc(s.fetched, want, slices.Equal) {
+	if want := [][]string{{"pmid:" + pmidOf(other)}}; !slices.EqualFunc(s.fetched, want, slices.Equal) {
 		t.Errorf("fetched %v, want only the unstored work: %v", s.fetched, want)
 	}
 }
@@ -123,33 +124,33 @@ func TestRepeatedTermAsksTheProviderNothing(t *testing.T) {
 	if len(s.terms) != 1 || len(s.fetched) != 1 {
 		t.Errorf("searched %d and fetched %d times, want 1 and 1", len(s.terms), len(s.fetched))
 	}
-	if items := got.GetItems(); len(items) != 1 || items[0].GetPublication().GetPmid() != ugt.GetPmid() {
-		t.Errorf("repeated hits = %v, want %s", items, ugt.GetPmid())
+	if items := got.GetItems(); len(items) != 1 || pmidOf(items[0].GetPublication()) != pmidOf(ugt) {
+		t.Errorf("repeated hits = %v, want %s", items, pmidOf(ugt))
 	}
 }
 
 func TestNewTermOfStoredWorksOnlySearches(t *testing.T) {
 	ctx := context.Background()
 	a := NewMemoryAnswers()
-	a.PutRecords(ctx, map[string]*ProviderRecord{"pmid:" + ugt.GetPmid(): {Publication: ugt, Fetched: testNow}})
+	a.PutRecords(ctx, map[string]*ProviderRecord{"pmid:" + pmidOf(ugt): {Publication: ugt, Fetched: testNow}})
 	s := &fakeSearcher{works: []*v1.Publication{dpyd, ugt}}
 	c := answering(t, s, a)
 	topicID := c.topic()
-	stored := c.publication(dpyd.GetDoi(), "")
+	stored := c.publication(doiID(doiOf(dpyd)))
 
 	items := c.hits(topicID, "dpyd OR ugt").GetItems()
 	if len(s.terms) != 1 || len(s.fetched) != 0 {
 		t.Errorf("searched %d and fetched %v, want 1 search and no fetch", len(s.terms), s.fetched)
 	}
-	if len(items) != 2 || items[0].GetPublication().GetId() != stored.GetId() || items[1].GetPublication().GetPmid() != ugt.GetPmid() {
-		t.Errorf("hits = %v, want %s then %s", items, stored.GetId(), ugt.GetPmid())
+	if len(items) != 2 || items[0].GetPublication().GetId() != stored.GetId() || pmidOf(items[1].GetPublication()) != pmidOf(ugt) {
+		t.Errorf("hits = %v, want %s then %s", items, stored.GetId(), pmidOf(ugt))
 	}
 }
 
 func TestExpiredAnswersAreAskedAgain(t *testing.T) {
 	const term = "ugt"
-	id := "pmid:" + ugt.GetPmid()
-	revised := &v1.Publication{Doi: ugt.GetDoi(), Pmid: ugt.GetPmid(), Title: "UGT1A1, revised"}
+	id := "pmid:" + pmidOf(ugt)
+	revised := work(doiOf(ugt), pmidOf(ugt), "UGT1A1, revised")
 	fresh, termExpired, recordExpired := testNow.Add(-time.Hour), testNow.Add(-termTTL), testNow.Add(-recordTTL)
 	for _, tt := range []struct {
 		name                    string
@@ -194,8 +195,37 @@ func TestPublicationFromAHeldRecord(t *testing.T) {
 	res := &fakeResolver{}
 	c := signedUpWith(t, Config{Resolver: res, Searcher: &fakeSearcher{works: []*v1.Publication{ugt}}, Answers: NewMemoryAnswers()})
 	c.hits(c.topic(), "ugt")
-	if pub := c.publication("", ugt.GetPmid()); pub.GetTitle() != ugt.GetTitle() || res.asked != 0 {
+	if pub := c.publication(pmidID(pmidOf(ugt))); pub.GetTitle() != ugt.GetTitle() || res.asked != 0 {
 		t.Errorf("publication %v after %d resolves, want %q and none", pub, res.asked, ugt.GetTitle())
+	}
+}
+
+// A paper whose content was removed no longer marks its publication's hit.
+func TestHitsSkipRemovedPapers(t *testing.T) {
+	m := memstore.New(nil)
+	c := signedUpWith(t, Config{
+		Store:    m,
+		Resolver: &fakeResolver{works: []*v1.Publication{dpyd}},
+		Searcher: &fakeSearcher{works: []*v1.Publication{dpyd}},
+	})
+	topicID := c.topic()
+	pub := c.publication(doiID(doiOf(dpyd)))
+	paper := c.paper(topicID, pub.GetId())
+	if got := c.hits(topicID, "dpyd").GetItems()[0].GetPaperId(); got != paper.GetId() {
+		t.Fatalf("hit paper = %q before removal, want %q", got, paper.GetId())
+	}
+
+	removal := &v1.Removal{UserId: paper.GetUserSignature().GetKeyId()}
+	held, err := m.GetPaper(t.Context(), topicID, paper.GetId())
+	if err != nil {
+		t.Fatalf("GetPaper: %v", err)
+	}
+	if err := m.RemoveContent(t.Context(), held, removal); err != nil {
+		t.Fatalf("RemoveContent: %v", err)
+	}
+	hit := c.hits(topicID, "dpyd").GetItems()[0]
+	if hit.GetPublication().GetId() != pub.GetId() || hit.GetPaperId() != "" {
+		t.Errorf("hit = %v after removal, want publication %s and no paper", hit, pub.GetId())
 	}
 }
 

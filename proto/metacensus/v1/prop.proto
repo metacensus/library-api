@@ -10,14 +10,32 @@ import "metacensus/v1/common.proto";
 option go_package = "github.com/metacensus/library-api/go/metacensus/v1;metacensusv1";
 
 service PropRoutes {
+  // Answers 401 `unauthenticated` and 503 `unavailable`.
   rpc ListProps(PropListRequest) returns (PropList) {
     option (google.api.http) = {get: "/topic/{topic_id}/prop"};
   }
 
+  // Answers 401 `unauthenticated`, 404 `not_found` and 503 `unavailable`.
   rpc GetProp(PropGetRequest) returns (PropSigned) {
     option (google.api.http) = {get: "/topic/{topic_id}/prop/{prop_id}"};
   }
 
+  // A `GuidelineStatement` is refused 400 `guideline_invalid` without a
+  // `guideline`, and any other type with one; so is a guideline without `level`
+  // or `question_ids`, one naming a question twice, or one whose `reason` is
+  // empty where `published_level` is set and differs from `level`, or set
+  // otherwise. Past those, it is refused 503 `unavailable` where no reviews store
+  // is configured, 403 `not_member` from a caller who is not the topic's member,
+  // and 422 `invalid_content` for a question that is
+  // not the topic's, has no holder, or has a holder whose `submitted` is unset;
+  // for questions under different methodologies; for a `level` or
+  // `published_level` that is not a value of the methodology's grade scale, or
+  // is its `not_applicable` option; and for a `strength` that is not such a
+  // value of its strength scale, or is set where it has none.
+  //
+  // Answers 400 `guideline_invalid`, 400 `signature_invalid`, 401
+  // `unauthenticated`, 403 `not_member`, 404 `not_found`, 409 `already_exists`,
+  // 422 `invalid_content` and 503 `unavailable`.
   rpc CreateProp(PropCreateRequest) returns (PropSigned) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/prop"
@@ -25,10 +43,18 @@ service PropRoutes {
     };
   }
 
+  // Answers 401 `unauthenticated` and 503 `unavailable`.
   rpc ListVotes(VoteListRequest) returns (VoteList) {
     option (google.api.http) = {get: "/topic/{topic_id}/prop/{prop_id}/vote"};
   }
 
+  // Answers 401 `unauthenticated` and 503 `unavailable`.
+  rpc ListTopicVotes(TopicVoteListRequest) returns (VoteList) {
+    option (google.api.http) = {get: "/topic/{topic_id}/vote"};
+  }
+
+  // Answers 400 `signature_invalid`, 401 `unauthenticated`, 422 `invalid_content`
+  // and 503 `unavailable`.
   rpc SetVote(VoteSetRequest) returns (VoteSigned) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/prop/{prop_id}/vote"
@@ -37,10 +63,11 @@ service PropRoutes {
   }
 }
 
-// A motion a topic's members vote on, as a signed record. `author_id` and
-// `created` were removed: the author is `user_signature.key_id`'s resolved
-// owner, and the claimed time is `user_signature.time`.
+// A motion a topic's members vote on, as a signed record. The author is
+// `author_id`; the claimed time is `user_signature.time`.
 message PropSigned {
+  option (form) = Anchored;
+
   // Minted by the server, outside every signature.
   string id = 1;
 
@@ -62,6 +89,13 @@ message PropSigned {
   // Held for the next signature layer — see the reserve-the-next-field rule in
   // go/contract/signing_test.go.
   reserved 7;
+
+  // Set once the content is removed, which leaves `content` unset.
+  Removal removal = 8;
+
+  // Set by the server to the owner `user_signature.key_id` resolves to, outside
+  // every signature, beside `id` and `recorded`.
+  string author_id = 9;
 }
 
 // What a prop's author signs; carries `topic_id` but not the prop's own
@@ -77,6 +111,12 @@ message Prop {
     UserExpulse = 5;
     PaperExtractionComplete = 6;
     PaperIncludeMetaAnalysis = 7;
+    // The paper passes title-and-abstract screening.
+    PaperScreen = 8;
+    // The paper passes the full-text eligibility assessment.
+    PaperEligible = 9;
+    // A guideline statement with its evidence level and strength.
+    GuidelineStatement = 10;
   }
 
   string topic_id = 1;
@@ -85,11 +125,65 @@ message Prop {
 
   // The text `Vote.citations` indexes into.
   string description = 3;
+
+  // Whom a `UserAdmit` admits or a `UserExpulse` expels; unset for every
+  // other type. Signed, so the proposer vouches for it; unset, it adds nothing
+  // to the signed bytes.
+  PropTarget target = 4;
+
+  // The paper a paper type (`PaperScreen`, `PaperEligible`,
+  // `PaperExtractionComplete`, `PaperIncludeMetaAnalysis`) is about; unset for
+  // every other type. Signed, so the proposer vouches for it; unset, it adds
+  // nothing to the signed bytes.
+  PropSubject subject = 5;
+
+  // What a `GuidelineStatement` asserts beyond its text; unset on every other
+  // type. Signed, so the proposer vouches for it; unset, it adds nothing to the
+  // signed bytes.
+  PropGuideline guideline = 6;
+}
+
+// What a guideline statement asserts beyond its text.
+message PropGuideline {
+  // A `MethodologyOption.value` of the questions' methodology's grade scale,
+  // never its `not_applicable` option, such as CPIC's "High", "Moderate" or
+  // "Weak"; a string, so a methodology beyond CPIC brings its own.
+  string level = 1;
+
+  // As `level`, of the methodology's strength scale, such as CPIC's "Strong",
+  // "Moderate" or "Optional"; required where it has a strength scale, empty
+  // where it has none.
+  string strength = 2;
+
+  // The evidence questions whose members' grades it rests on, as
+  // `Question.id`, each once; every holder of each has submitted, and all are
+  // under one methodology.
+  repeated string question_ids = 3;
+
+  // Why `level` differs from `published_level`; set exactly when
+  // `published_level` is set and differs.
+  string reason = 4;
+
+  // As `level`: the level the published guideline gives the same statement;
+  // empty where none does.
+  string published_level = 5;
+}
+
+// The user a prop acts on.
+message PropTarget {
+  string user_id = 1;
+}
+
+// The paper a paper type is about.
+message PropSubject {
+  string paper_id = 1;
 }
 
 // One member's position on one prop, keyed by `(propId, userId)`; a second
 // vote from the same user replaces the first rather than adding to it.
 message VoteSigned {
+  option (form) = Anchored;
+
   // 1 is the id the other envelopes mint; a vote is keyed by (prop, user) and
   // mints none, so every *Signed record numbers its fields alike.
   reserved 1;
@@ -112,6 +206,9 @@ message VoteSigned {
   // Held for the next signature layer — see the reserve-the-next-field rule in
   // go/contract/signing_test.go.
   reserved 7;
+
+  // Set once the content is removed, which leaves `content` unset.
+  Removal removal = 8;
 }
 
 // What a voter signs. `user_id` duplicates the author `user_signature.key_id`
@@ -132,8 +229,8 @@ message Vote {
 
   string explanation = 5;
 
-  // Highlighted spans of the prop's `description`; meaningful only for
-  // `Against`, cleared otherwise.
+  // The spans of the prop's `description` the vote rests on, at every
+  // position: `For`, `Against` and `Abstain`.
   repeated PropCitation citations = 6;
 }
 
@@ -143,8 +240,12 @@ message PropCitation {
   uint32 end = 2;
 }
 
+// `type` and `paper_id` are query fields: the zero value of each, `Unspecified`
+// included, means no filter. `paper_id` matches the prop's `subject.paper_id`.
 message PropListRequest {
   string topic_id = 1;
+  Prop.Type type = 2;
+  string paper_id = 3;
 }
 
 message PropList {
@@ -156,7 +257,7 @@ message PropGetRequest {
   string prop_id = 2;
 }
 
-// No author field — the author is `user_signature.key_id`'s resolved owner.
+// No author field: the server sets `PropSigned.author_id`.
 // `topic_id` is bound by the path and re-signed inside `content`; the two must
 // agree. `interpretation` is the client's, re-stamped onto the stored record.
 message PropCreateRequest {
@@ -171,7 +272,15 @@ message VoteListRequest {
   string prop_id = 2;
 }
 
-// The only way to read a prop's votes.
+// `user_id` travels in the query string: only that user's votes, one per prop
+// they voted on; empty means every vote in the topic.
+message TopicVoteListRequest {
+  string topic_id = 1;
+  string user_id = 2;
+}
+
+// Votes: one prop's (`ListVotes`) or one topic's across its props
+// (`ListTopicVotes`).
 message VoteList {
   repeated VoteSigned items = 1;
 }

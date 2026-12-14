@@ -1,0 +1,191 @@
+{
+  "id": "review-set:019b1ba9-2c75-7e18-b4d0-6a3f1c8e5d27",
+  "recorded": "2026-12-14T17:04:30.551902Z",
+  "topicId": "topc:019a9b70-1c2d-7e44-9a3b-5f0e1d2c3b4a",
+  "runId": "run:019b1b90-4c2e-7e01-a3f5-9d0c2b7e4a16",
+  "paperId": "papr:019b1a02-7d3c-7f10-8e21-4c6b9a0d2e57",
+  "reviewItems": [
+    {
+      "key": "[\"atom\",\"counts\"]",
+      "kind": "atom",
+      "selected": true,
+      "contentSha256": "",
+      "mandatory": false,
+      "tier": "",
+      "seconds": 20,
+      "summary": "the passage \"Batch A recorded 1 successes out of 3; reported yield 33.3%. AL-10. Rack.\"",
+      "evidenceKeys": [
+        "counts"
+      ],
+      "covers": [
+        {
+          "rowKey": "synthetic-workshop/batch/b3da6f9b1269",
+          "field": "sampling_note"
+        },
+        {
+          "rowKey": "synthetic-workshop/batch/b3da6f9b1269",
+          "field": "yield_fraction"
+        },
+        {
+          "rowKey": "synthetic-workshop/batch/b3da6f9b1269",
+          "field": "verified_partition"
+        },
+        {
+          "rowKey": "synthetic-workshop/batch/b3da6f9b1269",
+          "field": "net_count"
+        }
+      ]
+    },
+    {
+      "key": "[\"atom\",\"label\"]",
+      "kind": "atom",
+      "selected": true,
+      "contentSha256": "",
+      "mandatory": false,
+      "tier": "",
+      "seconds": 30,
+      "summary": "table 1, row 1: \"AL-10\"",
+      "evidenceKeys": [
+        "label"
+      ],
+      "covers": [
+        {
+          "rowKey": "synthetic-workshop/batch/b3da6f9b1269",
+          "field": "material"
+        },
+        {
+          "rowKey": "synthetic-workshop/batch/b3da6f9b1269",
+          "field": "family"
+        }
+      ]
+    },
+    {
+      "key": "[\"reading\",\"disjoint\"]",
+      "kind": "reading",
+      "selected": true,
+      "contentSha256": "",
+      "mandatory": false,
+      "tier": "",
+      "seconds": 15,
+      "summary": "disjoint = \"disjoint\"",
+      "evidenceKeys": [
+        "counts"
+      ],
+      "covers": [
+        {
+          "rowKey": "synthetic-workshop/batch/b3da6f9b1269",
+          "field": "verified_partition"
+        },
+        {
+          "rowKey": "synthetic-workshop/batch/b3da6f9b1269",
+          "field": "net_count"
+        }
+      ]
+    },
+    {
+      "key": "[\"reading\",\"enrollment\"]",
+      "kind": "reading",
+      "selected": true,
+      "contentSha256": "",
+      "mandatory": false,
+      "tier": "",
+      "seconds": 15,
+      "summary": "enrollment = \"not_selected_on_outcome\"",
+      "evidenceKeys": [
+        "counts"
+      ],
+      "covers": [
+        {
+          "rowKey": "synthetic-workshop/batch/b3da6f9b1269",
+          "field": "verified_partition"
+        },
+        {
+          "rowKey": "synthetic-workshop/batch/b3da6f9b1269",
+          "field": "net_count"
+        }
+      ]
+    },
+    {
+      "key": "[\"reading\",\"yield\"]",
+      "kind": "reading",
+      "selected": false,
+      "contentSha256": "",
+      "mandatory": false,
+      "tier": "",
+      "seconds": 15,
+      "summary": "yield = {\"as_printed\": \"33.3%\", \"scale\": \"percent\", \"value\": {\"$decimal\": \"33.3\"}}",
+      "evidenceKeys": [
+        "counts"
+      ],
+      "covers": [
+        {
+          "rowKey": "synthetic-workshop/batch/b3da6f9b1269",
+          "field": "yield_fraction"
+        }
+      ]
+    },
+    {
+      "key": "[\"value\",\"synthetic-workshop/batch/b3da6f9b1269\",\"successes\",0]",
+      "kind": "value",
+      "selected": true,
+      "contentSha256": "",
+      "mandatory": false,
+      "tier": "",
+      "seconds": 25,
+      "summary": "successes as extracted",
+      "evidenceKeys": [],
+      "covers": [
+        {
+          "rowKey": "synthetic-workshop/batch/b3da6f9b1269",
+          "field": "yield_fraction"
+        },
+        {
+          "rowKey": "synthetic-workshop/batch/b3da6f9b1269",
+          "field": "net_count"
+        }
+      ]
+    },
+    {
+      "key": "[\"value\",\"synthetic-workshop/batch/b3da6f9b1269\",\"tested\",0]",
+      "kind": "value",
+      "selected": true,
+      "contentSha256": "",
+      "mandatory": false,
+      "tier": "",
+      "seconds": 25,
+      "summary": "tested as extracted",
+      "evidenceKeys": [],
+      "covers": [
+        {
+          "rowKey": "synthetic-workshop/batch/b3da6f9b1269",
+          "field": "yield_fraction"
+        },
+        {
+          "rowKey": "synthetic-workshop/batch/b3da6f9b1269",
+          "field": "verified_partition"
+        },
+        {
+          "rowKey": "synthetic-workshop/batch/b3da6f9b1269",
+          "field": "net_count"
+        }
+      ]
+    },
+    {
+      "key": "[\"value\",\"synthetic-workshop/batch/b3da6f9b1269\",\"yield_fraction\",0]",
+      "kind": "value",
+      "selected": false,
+      "contentSha256": "",
+      "mandatory": false,
+      "tier": "",
+      "seconds": 25,
+      "summary": "yield_fraction as extracted",
+      "evidenceKeys": [],
+      "covers": [
+        {
+          "rowKey": "synthetic-workshop/batch/b3da6f9b1269",
+          "field": "yield_fraction"
+        }
+      ]
+    }
+  ]
+}
