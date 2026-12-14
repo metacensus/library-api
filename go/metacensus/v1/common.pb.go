@@ -1060,6 +1060,8 @@ func (x *Anchor) GetActs() []*Provenance {
 //     finding an analysis cannot hold.
 //   - `invalid_content` (422): the request cannot be satisfied against
 //     stored state.
+//   - `unavailable` (503): a store or provider the route needs is not
+//     configured or cannot be reached.
 //   - `unimplemented` (501): no backend serves the route.
 type Failure struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
