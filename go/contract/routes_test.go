@@ -353,6 +353,8 @@ func messageNameProblem(rpc, request, response string) string {
 	if action == "List" {
 		if r, ok := strings.CutSuffix(resource, "ies"); ok {
 			resource = r + "y"
+		} else if r, ok := strings.CutSuffix(resource, "yses"); ok {
+			resource = r + "ysis"
 		} else {
 			resource = strings.TrimSuffix(resource, "s")
 		}
@@ -386,6 +388,8 @@ func TestMessageNameProblem(t *testing.T) {
 		{"ListProps", "PropListRequest", "PropList", true},
 		{"ListMethodologies", "MethodologyListRequest", "MethodologyList", true},
 		{"ListMethodologies", "MethodologieListRequest", "MethodologieList", false},
+		{"ListAnalyses", "AnalysisListRequest", "AnalysisList", true},
+		{"ListAnalyses", "AnalyseListRequest", "AnalyseList", false},
 		{"GetProp", "PropGetRequest", "PropSigned", true},
 		{"GetMember", "MemberGetRequest", "Member", true},
 		{"GetSelf", "SelfGetRequest", "UserSigned", true},
