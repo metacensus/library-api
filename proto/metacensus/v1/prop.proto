@@ -18,6 +18,13 @@ service PropRoutes {
     option (google.api.http) = {get: "/topic/{topic_id}/prop/{prop_id}"};
   }
 
+  // A `GuidelineStatement` is refused 400 without a `guideline`, any other type
+  // with one; for a guideline without `level` or `question_ids`; and for a
+  // `reason` set unless `published_level` is set and differs from `level`. It is
+  // refused 422 for a question that is not the topic's or is not `Submitted`,
+  // for questions under different methodologies, for a `level` or
+  // `published_level` off the methodology's grade scale, and for a `strength`
+  // off its strength scale, or set where it has none.
   rpc CreateProp(PropCreateRequest) returns (PropSigned) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/prop"
@@ -93,6 +100,8 @@ message Prop {
     PaperScreen = 8;
     // The paper passes the full-text eligibility assessment.
     PaperEligible = 9;
+    // A guideline statement with its evidence level and strength.
+    GuidelineStatement = 10;
   }
 
   string topic_id = 1;
@@ -112,6 +121,33 @@ message Prop {
   // every other type. Signed, so the proposer vouches for it; unset, it adds
   // nothing to the signed bytes.
   PropSubject subject = 5;
+
+  // What a `GuidelineStatement` asserts beyond its text; unset on every other
+  // type. Signed, so the proposer vouches for it; unset, it adds nothing to the
+  // signed bytes.
+  PropGuideline guideline = 6;
+}
+
+// What a guideline statement asserts beyond its text.
+message PropGuideline {
+  // A grade the questions' methodology defines, such as CPIC's "High",
+  // "Moderate" or "Weak"; a string, so a methodology beyond CPIC brings its own.
+  string level = 1;
+
+  // A strength the methodology defines, such as CPIC's "Strong", "Moderate" or
+  // "Optional"; empty where it grades no recommendation.
+  string strength = 2;
+
+  // The evidence questions whose members' grades it rests on, as
+  // `Question.id`; each `Submitted`, all under one methodology.
+  repeated string question_ids = 3;
+
+  // Why `level` differs from `published_level`; empty when they agree.
+  string reason = 4;
+
+  // As `level`: the level the published guideline gives the same statement;
+  // empty where none does.
+  string published_level = 5;
 }
 
 // The user a prop acts on.

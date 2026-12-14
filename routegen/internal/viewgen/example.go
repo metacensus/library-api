@@ -165,8 +165,10 @@ func (f filler) fill(m protoreflect.Message) {
 			typ = fields.ByName("type").Enum().Values().ByName("UserExpulse")
 		}
 		m.Set(fields.ByName("type"), protoreflect.ValueOfEnum(typ.Number()))
-		// Both types act on a user, so no paper is their subject.
+		// Both types act on a user, so no paper is their subject and they
+		// grade nothing.
 		m.Clear(fields.ByName("subject"))
+		m.Clear(fields.ByName("guideline"))
 	}
 
 	// A removed paper names no publication, so none is filled beside it.
