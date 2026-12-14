@@ -4,10 +4,10 @@
 // Every route answers 403 `not_member` when the caller is not the topic's
 // member, and 404 for an unknown topic or question; `SetAnswer` and `SetGrade`
 // answer 403 `not_holder` when the caller does not hold the question, and 409
-// `submitted` once the caller has submitted. A member with a review of a
-// question pending, one they hold or have answered and have not submitted
-// their grade for, reads only their own answers and grade on it; every other
-// member reads every member's.
+// `submitted` once the caller has submitted. A member with a review pending, a
+// question of the topic they hold, answered or graded and have not submitted,
+// reads only their own answers and grades on every question of the topic;
+// every other member reads every member's.
 syntax = "proto3";
 
 package metacensus.v1;
@@ -42,9 +42,10 @@ service QuestionRoutes {
     option (google.api.http) = {get: "/topic/{topic_id}/question/{question_id}/answer"};
   }
 
-  // Replaces the caller's answer to one criterion on one paper. 422 for a
-  // paper, criterion, value or anchor the question and its methodology do not
-  // hold; 400 `reason_omitted` for a reason the criterion omits.
+  // Replaces the caller's answer to one criterion on one paper. 422
+  // `invalid_content` for a paper, criterion, value or anchor the question and
+  // its methodology do not hold; 400 `reason_omitted` for a reason the
+  // criterion omits.
   rpc SetAnswer(AnswerSetRequest) returns (Answer) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/question/{question_id}/answer"
@@ -58,9 +59,10 @@ service QuestionRoutes {
   }
 
   // Replaces the caller's grade, and with `submit` submits their review of the
-  // question. 422 for a grade not on the methodology's grade scale; 400
-  // `reason_omitted` for a reason the grade omits; 400 `incomplete` for a
-  // submission missing the grade, a required answer or a required reason.
+  // question. 422 `invalid_content` for a grade not on the methodology's grade
+  // scale; 400 `reason_omitted` for a reason the grade omits; 400 `incomplete`
+  // for a submission missing the grade, a required answer or a required
+  // reason.
   rpc SetGrade(GradeSetRequest) returns (Grade) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/question/{question_id}/grade"

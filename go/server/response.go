@@ -54,8 +54,8 @@ func (rt *Runtime) respondBytes(w http.ResponseWriter, resp *httpbody.HttpBody, 
 
 // WriteError writes err as {"error": message, "code": code}. An error that is
 // not an *Error becomes a fixed-message 500 — its text stays server-side. The
-// envelope is a google.protobuf.Struct, encoded via the contract's
-// MarshalOptions, to keep encoding/json out of this module. Exported for a
+// envelope is a v1.Failure, encoded via the contract's MarshalOptions.
+// Exported for a
 // caller outside a generated handler — the auth middleware turns a failed
 // session into a 401 this way; inside a handler the error is returned, and
 // respond routes it here.

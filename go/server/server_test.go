@@ -13,7 +13,6 @@ import (
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/server"
 	"github.com/metacensus/library-api/go/server/routes"
-	"google.golang.org/protobuf/types/known/structpb"
 )
 
 // fakeTopics records what it was called with and answers with a canned Topic.
@@ -90,11 +89,11 @@ func do(t *testing.T, mux *http.ServeMux, method, path string, body string) *htt
 
 func errorBody(t *testing.T, rec *httptest.ResponseRecorder) (code, msg string) {
 	t.Helper()
-	s := new(structpb.Struct)
-	if err := contract.Unmarshal(rec.Body.Bytes(), s); err != nil {
-		t.Fatalf("error body is not the envelope: %v: %s", err, rec.Body.String())
+	f := new(v1.Failure)
+	if err := contract.Unmarshal(rec.Body.Bytes(), f); err != nil {
+		t.Fatalf("error body is not a Failure: %v: %s", err, rec.Body.String())
 	}
-	return s.Fields["code"].GetStringValue(), s.Fields["error"].GetStringValue()
+	return f.GetCode(), f.GetError()
 }
 
 func TestGetBindsPathParam(t *testing.T) {

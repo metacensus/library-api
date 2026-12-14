@@ -17,7 +17,7 @@ service ProtocolRoutes {
 
   // Mints every id. 400 for an element the protocol cannot hold; 403
   // `not_member` when the caller is not the topic's member; 404 for an unknown
-  // topic; 409 when the topic already has a protocol.
+  // topic; 409 `already_exists` when the topic already has a protocol.
   rpc CreateProtocol(ProtocolCreateRequest) returns (Protocol) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/protocol"

@@ -341,7 +341,7 @@ export interface Anchor_Quad {
  *   - `not_holder` (403): the caller does not hold the question.
  *   - `submitted` (409): the caller has submitted their review of the
  *     question.
- *   - `already_exists` (409): the record exists.
+ *   - `already_exists` (409): a create over an existing record.
  *   - `incomplete` (400): a submission lacks the grade, a required answer or
  *     a required reason.
  *   - `reason_omitted` (400): a reason where the methodology omits one.
