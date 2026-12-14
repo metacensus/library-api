@@ -300,7 +300,7 @@ func (s *Store) CreateProp(_ context.Context, callerID string, record *v1.PropSi
 	if !ok {
 		return store.InvalidContent
 	}
-	if !s.targetStands(topic, record.GetContent()) {
+	if !s.targetStands(topic, record.GetContent()) || !s.subjectStands(record.GetContent()) {
 		return store.InvalidContent
 	}
 	if s.props[topicID] == nil {
@@ -330,6 +330,18 @@ func (s *Store) targetStands(topic *v1.TopicSigned, prop *v1.Prop) bool {
 		return userID != "" && s.memberOf(topic, userID)
 	}
 	return target == nil
+}
+
+// subjectStands reports whether the prop's subject is what its type calls for:
+// a paper type names a paper of the prop's topic, and no other type names any.
+func (s *Store) subjectStands(prop *v1.Prop) bool {
+	subject := prop.GetSubject()
+	switch prop.GetType() {
+	case v1.Prop_PaperScreen, v1.Prop_PaperEligible, v1.Prop_PaperExtractionComplete, v1.Prop_PaperIncludeMetaAnalysis:
+		_, held := s.papers[prop.GetTopicId()][subject.GetPaperId()]
+		return held
+	}
+	return subject == nil
 }
 
 func (s *Store) GetProp(_ context.Context, topicID, propID string) (*v1.PropSigned, error) {

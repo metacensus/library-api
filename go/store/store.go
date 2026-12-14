@@ -125,7 +125,12 @@ type Store interface {
 	//     enrolled user, or names a current member of content.topic_id;
 	//   - a UserExpulse whose target is unset or has an empty user_id, or names
 	//     no current member of the topic;
-	//   - any other type with target set.
+	//   - any other type with target set;
+	//   - a PaperScreen, PaperEligible, PaperExtractionComplete or
+	//     PaperIncludeMetaAnalysis whose subject is unset or has an empty
+	//     paper_id, or names no paper of content.topic_id (a paper whose
+	//     content is removed is still one);
+	//   - any other type with subject set.
 	//
 	// AlreadyExists on id collision. SignatureInvalid if the signature does not
 	// stand.

@@ -129,6 +129,83 @@ var createPropCases = []storeCase{
 	},
 
 	{
+		name:    "a PaperScreen with no subject",
+		promise: "a PaperScreen, PaperEligible, PaperExtractionComplete or PaperIncludeMetaAnalysis whose subject is unset or has an empty paper_id",
+		given:   []step{adaEnrolled, adasTopicExists, adaDraftsPropAbout(v1.Prop_PaperScreen, noPaper)},
+		call:    adaSubmitsProp,
+		want:    store.InvalidContent,
+		then:    []step{propUnknown},
+	},
+	{
+		name:    "a PaperEligible with an empty paper_id",
+		promise: "a PaperScreen, PaperEligible, PaperExtractionComplete or PaperIncludeMetaAnalysis whose subject is unset or has an empty paper_id",
+		given:   []step{adaEnrolled, adasTopicExists, adaDraftsPropAbout(v1.Prop_PaperEligible, noPaperID)},
+		call:    adaSubmitsProp,
+		want:    store.InvalidContent,
+		then:    []step{propUnknown},
+	},
+	{
+		name:    "a PaperExtractionComplete naming no paper",
+		promise: "or names no paper of content.topic_id",
+		given:   []step{adaEnrolled, adasTopicExists, adaDraftsPropAbout(v1.Prop_PaperExtractionComplete, aStrangePaper)},
+		call:    adaSubmitsProp,
+		want:    store.InvalidContent,
+		then:    []step{propUnknown},
+	},
+	{
+		name:    "a PaperIncludeMetaAnalysis naming another topic's paper",
+		promise: "or names no paper of content.topic_id",
+		given:   []step{adaEnrolled, adasTopicExists, publicationExists, adasPaperElsewhereExists, adaDraftsPropAbout(v1.Prop_PaperIncludeMetaAnalysis, thePaperElsewhere)},
+		call:    adaSubmitsProp,
+		want:    store.InvalidContent,
+		then:    []step{propUnknown},
+	},
+	{
+		name:    "a PaperScreen naming a paper of its topic",
+		promise: "CreateProp persists a new prop under its content.topic_id",
+		given:   []step{adaEnrolled, adasTopicExists, publicationExists, adasPaperExists, adaDraftsPropAbout(v1.Prop_PaperScreen, herPaper)},
+		call:    adaSubmitsProp,
+		then:    []step{propReadsBack},
+	},
+	{
+		name:    "a PaperEligible naming a paper of its topic",
+		promise: "CreateProp persists a new prop under its content.topic_id",
+		given:   []step{adaEnrolled, adasTopicExists, publicationExists, adasPaperExists, adaDraftsPropAbout(v1.Prop_PaperEligible, herPaper)},
+		call:    adaSubmitsProp,
+		then:    []step{propReadsBack},
+	},
+	{
+		name:    "a PaperExtractionComplete naming a paper of its topic",
+		promise: "CreateProp persists a new prop under its content.topic_id",
+		given:   []step{adaEnrolled, adasTopicExists, publicationExists, adasPaperExists, adaDraftsPropAbout(v1.Prop_PaperExtractionComplete, herPaper)},
+		call:    adaSubmitsProp,
+		then:    []step{propReadsBack},
+	},
+	{
+		name:    "a PaperIncludeMetaAnalysis naming a paper of its topic",
+		promise: "CreateProp persists a new prop under its content.topic_id",
+		given:   []step{adaEnrolled, adasTopicExists, publicationExists, adasPaperExists, adaDraftsPropAbout(v1.Prop_PaperIncludeMetaAnalysis, herPaper)},
+		call:    adaSubmitsProp,
+		then:    []step{propReadsBack},
+	},
+	{
+		name:    "a PaperScreen naming a removed paper of its topic",
+		promise: "a paper whose content is removed is still one",
+		remover: true,
+		given:   []step{adaEnrolled, adasTopicExists, publicationExists, adasPaperExists, adasPaperRemoved, adaDraftsPropAbout(v1.Prop_PaperScreen, herPaper)},
+		call:    adaSubmitsProp,
+		then:    []step{propReadsBack},
+	},
+	{
+		name:    "a Statement with a subject",
+		promise: "any other type with subject set",
+		given:   []step{adaEnrolled, adasTopicExists, publicationExists, adasPaperExists, adaDraftsPropAbout(v1.Prop_Statement, herPaper)},
+		call:    adaSubmitsProp,
+		want:    store.InvalidContent,
+		then:    []step{propUnknown},
+	},
+
+	{
 		name:    "topic does not exist",
 		promise: "InvalidContent if topic_id is absent or names a topic that does not exist",
 		given:   []step{adaEnrolled, adaDraftsTopic, adaDraftsPropInUnstoredTopic},
@@ -316,3 +393,26 @@ func storedPropUnchanged(sc *scene) {
 		sc.t.Fatalf("a refused prop overwrote the stored one\n  got:  %v\n  want: %v\n  promise: %s", got, sc.storedProp, atomicity)
 	}
 }
+
+// adaDraftsPropAbout drafts Ada's prop of the type in the stored topic, its
+// subject the paper, or unset where paper is nil.
+func adaDraftsPropAbout(typ v1.Prop_Type, paper func(*scene) *v1.PropSubject) step {
+	return func(sc *scene) {
+		content := aPropIn(sc.storedTopic)
+		content.Type = typ
+		content.Subject = paper(sc)
+		sc.prop = sc.propBy(sc.ada, content)
+	}
+}
+
+func thePaper(id func(*scene) string) func(*scene) *v1.PropSubject {
+	return func(sc *scene) *v1.PropSubject { return &v1.PropSubject{PaperId: id(sc)} }
+}
+
+var (
+	noPaper           = func(*scene) *v1.PropSubject { return nil }
+	noPaperID         = thePaper(func(*scene) string { return "" })
+	aStrangePaper     = thePaper(func(*scene) string { return store.NewID(store.PaperID) })
+	herPaper          = thePaper(func(sc *scene) string { return sc.storedPaper.GetId() })
+	thePaperElsewhere = thePaper(func(sc *scene) string { return sc.paper.GetId() })
+)

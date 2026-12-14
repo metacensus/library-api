@@ -189,10 +189,11 @@ func adasSecondPaperExists(sc *scene) {
 	sc.must(sc.s.CreatePaper(sc.ctx, sc.ada.user.GetId(), sc.secondPaper), "create Ada's second paper")
 }
 
+// adasPaperElsewhereExists stores Ada's paper in her other topic, as sc.paper.
 func adasPaperElsewhereExists(sc *scene) {
 	adasOtherTopicExists(sc)
-	elsewhere := sc.paperBy(sc.ada, aPaper(sc.otherTopic, sc.storedPublication))
-	sc.must(sc.s.CreatePaper(sc.ctx, sc.ada.user.GetId(), elsewhere), "create a paper in Ada's other topic")
+	adaDraftsPaperInOtherTopic(sc)
+	sc.must(sc.s.CreatePaper(sc.ctx, sc.ada.user.GetId(), sc.paper), "create a paper in Ada's other topic")
 }
 
 // paperAltered points the signed paper at another publication that exists, so
