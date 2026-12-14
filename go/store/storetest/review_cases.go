@@ -685,7 +685,7 @@ var setAnswerCases = []storeCase{
 var listAnswersCases = []storeCase{
 	{
 		name:    "pending on another question of the topic, the caller reads only their own, even once submitted here",
-		promise: "A caller with a review of a topic pending, a question of it they hold, or have a stored answer or grade on, and have not submitted their grade for, reads only their own answers and grades on every question of the topic",
+		promise: "A caller with a review of a topic pending, a question of it they hold and have not submitted their grade for, reads only their own answers and grades on every question of the topic",
 		given:   []step{questionHeld, secondQuestionHeld, onSecondQuestion, holding(ben), answering(ben, 0, critDesign, "low", "r"), holding(ana), submitting(ana), onFirstQuestion, holding(ana), onSecondQuestion, listsAs(ana)},
 		call:    listAnswers,
 		then:    []step{listedUsersAre(ana, ana)},
@@ -699,7 +699,7 @@ var listAnswersCases = []storeCase{
 	},
 	{
 		name:    "a holder who has not submitted reads only their own",
-		promise: "A caller with a review of a topic pending, a question of it they hold, or have a stored answer or grade on, and have not submitted their grade for, reads only their own answers and grades on every question of the topic",
+		promise: "A caller with a review of a topic pending, a question of it they hold and have not submitted their grade for, reads only their own answers and grades on every question of the topic",
 		given:   []step{questionHeld, holding(ana), holding(ben), answering(ana, 0, critDesign, "high", "r"), answering(ben, 0, critDesign, "low", "r"), listsAs(ana)},
 		call:    listAnswers,
 		then:    []step{listedUsersAre(ana)},
@@ -726,18 +726,18 @@ var listAnswersCases = []storeCase{
 		then:    []step{listedUsersAre()},
 	},
 	{
-		name:    "a leaver with answers and no submission reads only their own",
-		promise: "A caller with a review of a topic pending, a question of it they hold, or have a stored answer or grade on, and have not submitted their grade for, reads only their own answers and grades on every question of the topic",
+		name:    "a leaver with answers and no submission reads every member's",
+		promise: "every other caller reads every stored answer and grade, those of members who left included.",
 		given:   []step{questionHeld, holding(ana), holding(ben), answering(ana, 0, critDesign, "high", "r"), answering(ben, 0, critDesign, "low", "r"), leaving(ana), listsAs(ana)},
 		call:    listAnswers,
-		then:    []step{listedUsersAre(ana)},
+		then:    []step{listedUsersAre(ana, ben)},
 	},
 	{
-		name:    "a leaver with no answers reads every member's",
-		promise: "every other caller reads every stored answer and grade, those of members who left included.",
-		given:   []step{questionHeld, holding(ana), holding(ben), answering(ben, 0, critDesign, "low", "r"), leaving(ana), listsAs(ana)},
+		name:    "a leaver holding another question of the topic reads only their own",
+		promise: "A caller with a review of a topic pending, a question of it they hold and have not submitted their grade for, reads only their own answers and grades on every question of the topic",
+		given:   []step{questionHeld, secondQuestionHeld, holding(ana), holding(ben), answering(ana, 0, critDesign, "high", "r"), answering(ben, 0, critDesign, "low", "r"), leaving(ana), onSecondQuestion, holding(ana), onFirstQuestion, listsAs(ana)},
 		call:    listAnswers,
-		then:    []step{listedUsersAre(ben)},
+		then:    []step{listedUsersAre(ana)},
 	},
 	{
 		name:    "a leaver's answers are read by a member who does not hold it",
@@ -1009,7 +1009,7 @@ var setGradeCases = []storeCase{
 var listGradesCases = []storeCase{
 	{
 		name:    "pending on another question of the topic, the caller reads only their own, even once submitted here",
-		promise: "A caller with a review of a topic pending, a question of it they hold, or have a stored answer or grade on, and have not submitted their grade for, reads only their own answers and grades on every question of the topic",
+		promise: "A caller with a review of a topic pending, a question of it they hold and have not submitted their grade for, reads only their own answers and grades on every question of the topic",
 		given:   []step{questionHeld, secondQuestionHeld, onSecondQuestion, holding(ben), grading(ben, "B", "r"), holding(ana), submitting(ana), onFirstQuestion, holding(ana), onSecondQuestion, listsAs(ana)},
 		call:    listGrades,
 		then:    []step{listedUsersAre(ana)},
@@ -1023,7 +1023,7 @@ var listGradesCases = []storeCase{
 	},
 	{
 		name:    "a holder who has not submitted reads only their own",
-		promise: "A caller with a review of a topic pending, a question of it they hold, or have a stored answer or grade on, and have not submitted their grade for, reads only their own answers and grades on every question of the topic",
+		promise: "A caller with a review of a topic pending, a question of it they hold and have not submitted their grade for, reads only their own answers and grades on every question of the topic",
 		given:   []step{questionHeld, holding(ana), holding(ben), grading(ana, "A", "r"), grading(ben, "B", "r"), listsAs(ana)},
 		call:    listGrades,
 		then:    []step{listedUsersAre(ana)},
@@ -1043,25 +1043,18 @@ var listGradesCases = []storeCase{
 		then:    []step{listedUsersAre(ana, ben)},
 	},
 	{
-		name:    "a leaver with answers and no submission reads only their own",
-		promise: "A caller with a review of a topic pending, a question of it they hold, or have a stored answer or grade on, and have not submitted their grade for, reads only their own answers and grades on every question of the topic",
-		given:   []step{questionHeld, holding(ana), holding(ben), answering(ana, 0, critDesign, "high", "r"), grading(ana, "A", "r"), grading(ben, "B", "r"), leaving(ana), listsAs(ana)},
-		call:    listGrades,
-		then:    []step{listedUsersAre(ana)},
-	},
-	{
-		name:    "a leaver with a stored grade and no submission reads only their own",
-		promise: "A caller with a review of a topic pending, a question of it they hold, or have a stored answer or grade on, and have not submitted their grade for, reads only their own answers and grades on every question of the topic",
+		name:    "a leaver with a grade and no submission reads every member's",
+		promise: "every other caller reads every stored answer and grade, those of members who left included.",
 		given:   []step{questionHeld, holding(ana), holding(ben), grading(ana, "A", "r"), grading(ben, "B", "r"), leaving(ana), listsAs(ana)},
 		call:    listGrades,
-		then:    []step{listedUsersAre(ana)},
+		then:    []step{listedUsersAre(ana, ben)},
 	},
 	{
-		name:    "a leaver with nothing stored reads every member's",
-		promise: "every other caller reads every stored answer and grade, those of members who left included.",
-		given:   []step{questionHeld, holding(ana), holding(ben), grading(ben, "B", "r"), leaving(ana), listsAs(ana)},
+		name:    "a leaver holding another question of the topic reads only their own",
+		promise: "A caller with a review of a topic pending, a question of it they hold and have not submitted their grade for, reads only their own answers and grades on every question of the topic",
+		given:   []step{questionHeld, secondQuestionHeld, holding(ana), holding(ben), grading(ana, "A", "r"), grading(ben, "B", "r"), leaving(ana), onSecondQuestion, holding(ana), onFirstQuestion, listsAs(ana)},
 		call:    listGrades,
-		then:    []step{listedUsersAre(ben)},
+		then:    []step{listedUsersAre(ana)},
 	},
 	{
 		name:    "a leaver's grade is read by a member who does not hold it",

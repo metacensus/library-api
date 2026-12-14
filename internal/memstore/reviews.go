@@ -321,20 +321,12 @@ func anchorIsWellFormed(a *v1.Anchor, userID string) bool {
 
 // readsOnlyOwn reports whether callerID has a review of the topic pending,
 // which limits them to their own records on every question of it: a question
-// they hold, or have a stored answer or grade on, and have not submitted their
-// grade for.
+// of the topic they hold and have not submitted their grade for.
 func (s *Store) readsOnlyOwn(topicID, callerID string) bool {
-	for _, q := range s.questions {
+	return slices.ContainsFunc(s.questions, func(q *v1.Question) bool {
 		rv := s.reviews[q.GetId()]
-		if q.GetTopicId() != topicID || rv.grade(callerID).GetSubmitted() != nil {
-			continue
-		}
-		if rv.hold(callerID).GetHeld() || rv.grade(callerID) != nil ||
-			slices.ContainsFunc(rv.answers, func(a *v1.Answer) bool { return a.GetUserId() == callerID }) {
-			return true
-		}
-	}
-	return false
+		return q.GetTopicId() == topicID && rv.hold(callerID).GetHeld() && rv.grade(callerID).GetSubmitted() == nil
+	})
 }
 
 func (s *Store) ListAnswers(_ context.Context, topicID, questionID, callerID, paperID, userID string) ([]*v1.Answer, error) {
