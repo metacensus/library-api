@@ -87,7 +87,7 @@ const pub = await resolveEnrolledKey(signed.userSignature.keyId); // your key di
 await verifyUser(pub, signed.content, signed.interpretation, signed.userSignature, participantPolicy(origin));
 ```
 
-`getXSigned` exists only where there's a signature to see; `Member` has none.
+`getXSigned` exists only where there's a signature to see; `Member` has none. A user read answers `email` empty, so only the caller's own record, through `/self`, verifies.
 
 ## Writes and the signer
 
