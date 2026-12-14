@@ -117,8 +117,18 @@ type Store interface {
 	// fully minted.
 	//
 	// InvalidContent if topic_id is absent or names a topic that does not
-	// exist, or if the id is not a prop id. Unauthenticated if callerID is not the author. AlreadyExists on id
-	// collision. SignatureInvalid if the signature does not stand.
+	// exist, or if the id is not a prop id. Unauthenticated if callerID is not
+	// the author; that is checked first. Checked after it, InvalidContent
+	// also for:
+	//   - an author_id that is not callerID;
+	//   - a UserAdmit whose target is unset or has an empty user_id, names no
+	//     enrolled user, or names a current member of content.topic_id;
+	//   - a UserExpulse whose target is unset or has an empty user_id, or names
+	//     no current member of the topic;
+	//   - any other type with target set.
+	//
+	// AlreadyExists on id collision. SignatureInvalid if the signature does not
+	// stand.
 	CreateProp(ctx context.Context, callerID string, record *v1.PropSigned) error
 
 	// GetProp returns one prop, addressed by the (topic, prop) tuple rather

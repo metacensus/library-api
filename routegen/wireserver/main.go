@@ -88,6 +88,22 @@ func (topics) ListTopics(context.Context, *v1.TopicListRequest) (*v1.TopicList, 
 	}}, nil
 }
 
+type props struct {
+	server.UnimplementedPropRoutes
+}
+
+// GetProp answers a UserAdmit naming a user, signed over its target.
+func (props) GetProp(_ context.Context, req *v1.PropGetRequest) (*v1.PropSigned, error) {
+	content := &v1.Prop{
+		TopicId:     req.TopicId,
+		Type:        v1.Prop_UserAdmit,
+		Description: "Admit Bob.",
+		Target:      &v1.PropTarget{UserId: "user:bob"},
+	}
+	interp, sig := sign(content)
+	return &v1.PropSigned{Id: req.PropId, Recorded: recorded, AuthorId: "user:ada", Content: content, Interpretation: interp, UserSignature: sig}, nil
+}
+
 func fail(err error) {
 	fmt.Fprintln(os.Stderr, "wireserver:", err)
 	os.Exit(1)
@@ -107,6 +123,7 @@ func main() {
 	std := server.StdMux{ServeMux: mux}
 	rt := &server.Runtime{Prefix: routes.Prefix}
 	server.RegisterTopicRoutes(std, rt, topics{})
+	server.RegisterPropRoutes(std, rt, props{})
 	// User routes stay unimplemented, for the 501 case.
 	server.RegisterUserRoutes(std, rt, server.UnimplementedUserRoutes{})
 

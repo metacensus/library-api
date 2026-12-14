@@ -156,6 +156,14 @@ func (f filler) fill(m protoreflect.Message) {
 		}
 	}
 
+	// A prop's target belongs to an admission alone.
+	if md.FullName() == "metacensus.v1.Prop" {
+		typ := m.Get(fields.ByName("type")).Enum()
+		if typ != fields.ByName("type").Enum().Values().ByName("UserAdmit").Number() {
+			m.Clear(fields.ByName("target"))
+		}
+	}
+
 	// A signed message's interpretation names the message its content holds.
 	if content, interp := fields.ByName("content"), fields.ByName("interpretation"); content != nil && interp != nil && content.Message() != nil {
 		im := m.Mutable(interp).Message()

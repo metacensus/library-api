@@ -39,7 +39,7 @@ No route.
 
 ## None
 
-Session and health routes carry no record; `Member` is derived from passed admission props and never written ([strategy#1044 § 2](https://github.com/metacensus/strategy/issues/1044#issuecomment-7682154398)).
+Session and health routes carry no record; `Member` is derived from its topic's record and never written ([strategy#1044 § 2](https://github.com/metacensus/strategy/issues/1044#issuecomment-7682154398)).
 
 | Method | Path | RPC | Signed | Request | Response |
 |---|---|---|---|---|---|
@@ -487,10 +487,7 @@ Session and health routes carry no record; `Member` is derived from passed admis
       "content": {
         "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
         "type": "Statement",
-        "description": "Include the 2021 cohort: it reports DPYD*2A carriers separately.",
-        "target": {
-          "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1"
-        }
+        "description": "Include the 2021 cohort: it reports DPYD*2A carriers separately."
       },
       "interpretation": {
         "spec": "metacensus.sig/2",
@@ -591,10 +588,7 @@ Session and health routes carry no record; `Member` is derived from passed admis
   "content": {
     "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
     "type": "Statement",
-    "description": "Include the 2021 cohort: it reports DPYD*2A carriers separately.",
-    "target": {
-      "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1"
-    }
+    "description": "Include the 2021 cohort: it reports DPYD*2A carriers separately."
   },
   "interpretation": {
     "spec": "metacensus.sig/2",
@@ -668,10 +662,7 @@ Session and health routes carry no record; `Member` is derived from passed admis
   "content": {
     "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
     "type": "Statement",
-    "description": "Include the 2021 cohort: it reports DPYD*2A carriers separately.",
-    "target": {
-      "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1"
-    }
+    "description": "Include the 2021 cohort: it reports DPYD*2A carriers separately."
   },
   "interpretation": {
     "spec": "metacensus.sig/2",
@@ -697,10 +688,7 @@ Session and health routes carry no record; `Member` is derived from passed admis
   "content": {
     "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
     "type": "TopicQuestion",
-    "description": "Include the 2021 cohort: it reports DPYD*2A carriers separately.",
-    "target": {
-      "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da"
-    }
+    "description": "Include the 2021 cohort: it reports DPYD*2A carriers separately."
   },
   "interpretation": {
     "spec": "metacensus.sig/2",

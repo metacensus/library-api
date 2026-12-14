@@ -272,11 +272,18 @@ func (s *Store) CreateProp(_ context.Context, callerID string, record *v1.PropSi
 	if err := s.authorize(callerID, record.GetContent(), record.GetInterpretation(), record.GetUserSignature()); err != nil {
 		return err
 	}
+	if record.GetAuthorId() != callerID {
+		return store.InvalidContent
+	}
 	if _, err := store.ParseID(store.PropID, record.GetId()); err != nil {
 		return err
 	}
 	topicID := record.GetContent().GetTopicId()
-	if _, ok := s.topics[topicID]; !ok {
+	topic, ok := s.topics[topicID]
+	if !ok {
+		return store.InvalidContent
+	}
+	if !s.targetStands(topic, record.GetContent()) {
 		return store.InvalidContent
 	}
 	if s.props[topicID] == nil {
@@ -290,6 +297,22 @@ func (s *Store) CreateProp(_ context.Context, callerID string, record *v1.PropSi
 	}
 	s.props[topicID][record.GetId()] = clone(record)
 	return nil
+}
+
+// targetStands reports whether the prop's target is what its type calls for: a
+// UserAdmit names an enrolled user who is not yet a member of the topic, a
+// UserExpulse names a current member, and no other type names anyone.
+func (s *Store) targetStands(topic *v1.TopicSigned, prop *v1.Prop) bool {
+	target := prop.GetTarget()
+	userID := target.GetUserId()
+	switch prop.GetType() {
+	case v1.Prop_UserAdmit:
+		_, enrolled := s.usersByID[userID]
+		return enrolled && !s.memberOf(topic, userID)
+	case v1.Prop_UserExpulse:
+		return userID != "" && s.memberOf(topic, userID)
+	}
+	return target == nil
 }
 
 func (s *Store) GetProp(_ context.Context, topicID, propID string) (*v1.PropSigned, error) {
