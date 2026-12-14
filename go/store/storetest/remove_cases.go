@@ -1,6 +1,7 @@
 package storetest
 
 import (
+	"slices"
 	"time"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
@@ -11,6 +12,8 @@ import (
 )
 
 var removedAt = time.Unix(1_700_000_100, 123_456_789).UTC()
+
+const removedOnce = "Removing a record already removed succeeds and changes nothing: its first removal is kept."
 
 const removedReadsBack = "a later read returns it with removal set and no content, its signatures as written."
 
@@ -109,6 +112,69 @@ func removesContentOf(name string, given []step, target func(*scene) proto.Messa
 		}},
 	}
 }
+
+// Each case runs only against a store.Remover.
+var removeAgainCases = slices.Concat(
+	removesAgain("a user", []step{adaEnrolled},
+		func(sc *scene) proto.Message { return sc.ada.user },
+		func(sc *scene) (proto.Message, error) { return sc.s.GetUser(sc.ctx, sc.ada.user.GetId()) }),
+	removesAgain("a topic", []step{adaEnrolled, adasTopicExists},
+		func(sc *scene) proto.Message { return sc.storedTopic },
+		func(sc *scene) (proto.Message, error) { return sc.s.GetTopic(sc.ctx, sc.storedTopic.GetId()) }),
+	removesAgain("a prop", []step{adaEnrolled, adasTopicAndPropExist},
+		func(sc *scene) proto.Message { return sc.storedProp },
+		func(sc *scene) (proto.Message, error) {
+			return sc.s.GetProp(sc.ctx, sc.storedTopic.GetId(), sc.storedProp.GetId())
+		}),
+	removesAgain("a vote", []step{adaEnrolled, adasTopicAndPropExist, adaVoted},
+		func(sc *scene) proto.Message { return sc.standingVote },
+		func(sc *scene) (proto.Message, error) {
+			votes, err := sc.s.ListVotes(sc.ctx, sc.storedTopic.GetId(), sc.storedProp.GetId())
+			if err != nil || len(votes) != 1 {
+				return nil, err
+			}
+			return votes[0], nil
+		}),
+	removesAgain("a paper", []step{adaEnrolled, adasTopicExists, publicationExists, adasPaperExists},
+		func(sc *scene) proto.Message { return sc.storedPaper },
+		func(sc *scene) (proto.Message, error) {
+			return sc.s.GetPaper(sc.ctx, sc.storedTopic.GetId(), sc.storedPaper.GetId())
+		}),
+)
+
+// removesAgain expands to two success cases for one anchored record already
+// removed: the second call passes the record as originally written, or as read
+// after removal. Either leaves the first removal in place.
+func removesAgain(name string, given []step, target func(*scene) proto.Message, read func(*scene) (proto.Message, error)) []storeCase {
+	again := func(shape string, pass step) storeCase {
+		return storeCase{
+			name:    "removes " + name + " again, as " + shape + ", keeping its first removal",
+			promise: removedOnce,
+			remover: true,
+			given:   append(slices.Clone(given), targets(target), removeFirst, pass),
+			call: func(sc *scene) error {
+				second := &v1.Removal{UserId: sc.ada.user.GetId(), Recorded: timestamppb.New(removedAt.Add(time.Hour))}
+				return sc.s.(store.Remover).RemoveContent(sc.ctx, sc.target, second)
+			},
+			then: []step{func(sc *scene) {
+				sc.t.Helper()
+				got, err := read(sc)
+				sc.must(err, "read the record back")
+				assertRecord(sc, got, removed(sc.target, sc.removal))
+			}},
+		}
+	}
+	return []storeCase{
+		again("originally written", func(*scene) {}),
+		again("read after removal", func(sc *scene) {
+			got, err := read(sc)
+			sc.must(err, "read the removed record")
+			sc.target = got
+		}),
+	}
+}
+
+func removeFirst(sc *scene) { sc.must(removeTarget(sc), "remove the record's content") }
 
 func adasPaperRemoved(sc *scene) {
 	sc.target = sc.storedPaper

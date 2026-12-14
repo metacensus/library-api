@@ -1,9 +1,13 @@
 package storetest
 
-import "google.golang.org/protobuf/proto"
+import (
+	"github.com/metacensus/library-api/go/store"
+	"google.golang.org/protobuf/proto"
+)
 
-// Each case runs only against a store whose Harness sets Tamper: it alters an
-// anchored record's stored content, and the read of it must fail.
+// Each case runs only against a store whose Harness sets Tamper, or Alter: it
+// clears, or changes, an anchored record's stored content, and the read of it
+// must fail; after Alter, with no Kind.
 var (
 	failsOnTamperedUser = failsOnTampered("a user", []step{adaEnrolled},
 		func(sc *scene) proto.Message { return sc.ada.user },
@@ -31,23 +35,31 @@ var (
 		})
 )
 
-// failsOnTampered is the case for one anchored record: target names it as
+// failsOnTampered is the cases for one anchored record: target names it as
 // stored, and read reads it back.
-func failsOnTampered(name string, given []step, target func(*scene) proto.Message, read func(*scene) error) storeCase {
-	return storeCase{
-		name:    "tampering with " + name + "'s stored content makes its read fail",
-		promise: "failing rather than return content that no longer yields it.",
-		tamper:  true,
-		given:   given,
-		call: func(sc *scene) error {
+func failsOnTampered(name string, given []step, target func(*scene) proto.Message, read func(*scene) error) []storeCase {
+	fails := func(how string, c storeCase) storeCase {
+		c.name = how + " " + name + "'s stored content makes its read fail"
+		c.promise = "failing rather than return content that no longer yields it."
+		c.given = given
+		c.call = func(sc *scene) error {
 			sc.t.Cleanup(sc.tamper(sc.t, sc.s, target(sc)))
 			return nil
-		},
-		then: []step{func(sc *scene) {
+		}
+		c.then = []step{func(sc *scene) {
 			sc.t.Helper()
-			if err := read(sc); err == nil {
+			err := read(sc)
+			if err == nil {
 				sc.t.Fatalf("a read returned content that no longer yields its signature's challenge\n  promise: %s", sc.c.promise)
 			}
-		}},
+			if kind := store.KindOf(err); sc.c.alter && kind != "" {
+				sc.t.Fatalf("a read of altered content failed with Kind %q, want none: %v", kind, err)
+			}
+		}}
+		return c
+	}
+	return []storeCase{
+		fails("clearing", storeCase{tamper: true}),
+		fails("altering", storeCase{alter: true}),
 	}
 }

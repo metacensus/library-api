@@ -64,6 +64,9 @@ func TestRun_Memstore(t *testing.T) {
 				h.Tamper = func(_ *testing.T, s store.Store, record proto.Message) func() {
 					return s.(*memstore.Store).Tamper(record)
 				}
+				h.Alter = func(_ *testing.T, s store.Store, record proto.Message) func() {
+					return s.(*memstore.Store).Alter(record)
+				}
 			}
 			if tt.noUnsigned {
 				h.Unsigned = func(*testing.T) store.Unsigned { return shared }

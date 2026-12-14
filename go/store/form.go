@@ -47,6 +47,10 @@ type Remover interface {
 	// minted. The record keeps both signatures: a later read returns it
 	// with removal set and no content, its signatures as written.
 	//
+	// Removing a record already removed succeeds and changes nothing: its
+	// first removal is kept. record may be as a read returned it after removal,
+	// or as originally written.
+	//
 	// A removed paper stays a record: FindPaper still returns a removed paper,
 	// with removal set. CreatePaper still refuses the (topic, publication) pair
 	// of a removed paper.

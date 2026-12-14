@@ -5,6 +5,7 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
+	"encoding/base64"
 	"encoding/json"
 	"strings"
 	"testing"
@@ -153,6 +154,38 @@ func TestVerifyRejectsAlteredContent(t *testing.T) {
 	content.Description = "e"
 	if err := VerifyUser(&priv.PublicKey, content, interp, sig, ParticipantPolicy(origin)); err == nil {
 		t.Error("an altered description verified")
+	}
+}
+
+func TestCarriesChallenge(t *testing.T) {
+	priv := key(t)
+	content := &v1.Topic{Name: "n", Description: "d"}
+	interp := Interpretation(content)
+	sig := signUser(t, priv, content, interp, origin)
+	challenge, err := UserChallenge(content, interp, sig.GetKeyId(), sig.GetTime())
+	if err != nil {
+		t.Fatal(err)
+	}
+	notBase64 := &v1.Signature_Assertion{ClientDataJson: "!"}
+	notJSON := &v1.Signature_Assertion{ClientDataJson: base64.RawURLEncoding.EncodeToString([]byte("x"))}
+
+	for _, tt := range []struct {
+		name      string
+		assertion *v1.Signature_Assertion
+		challenge []byte
+		wantErr   bool
+	}{
+		{name: "success - the challenge it was signed over", assertion: sig.GetAssertion(), challenge: challenge},
+		{name: "error - another challenge", assertion: sig.GetAssertion(), challenge: []byte("other"), wantErr: true},
+		{name: "error - no assertion", challenge: challenge, wantErr: true},
+		{name: "error - clientDataJSON not base64url", assertion: notBase64, challenge: challenge, wantErr: true},
+		{name: "error - clientDataJSON not JSON", assertion: notJSON, challenge: challenge, wantErr: true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			if err := CarriesChallenge(tt.assertion, tt.challenge); (err != nil) != tt.wantErr {
+				t.Errorf("CarriesChallenge = %v, wantErr %v", err, tt.wantErr)
+			}
+		})
 	}
 }
 

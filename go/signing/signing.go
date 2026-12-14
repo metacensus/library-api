@@ -273,6 +273,25 @@ func InstitutionPolicy() Policy {
 	return Policy{Type: TypeCountersign}
 }
 
+// CarriesChallenge checks that the assertion's clientDataJSON carries challenge,
+// and nothing else of it: VerifyAssertion checks the rest.
+func CarriesChallenge(a *v1.Signature_Assertion, challenge []byte) error {
+	cdj, err := b64.DecodeString(a.GetClientDataJson())
+	if err != nil {
+		return fmt.Errorf("signing: clientDataJSON is not base64url: %w", err)
+	}
+	var cd struct {
+		Challenge string `json:"challenge"`
+	}
+	if err := json.Unmarshal(cdj, &cd); err != nil {
+		return fmt.Errorf("signing: clientDataJSON is not JSON: %w", err)
+	}
+	if cd.Challenge != b64.EncodeToString(challenge) {
+		return errors.New("signing: clientDataJSON.challenge is not this record's digest")
+	}
+	return nil
+}
+
 // VerifyAssertion checks one assertion against a challenge under pub and policy:
 // the challenge binding first (the assertion commits to this record), then the
 // assertion's own metadata (the acceptance policy), then the signature over the
