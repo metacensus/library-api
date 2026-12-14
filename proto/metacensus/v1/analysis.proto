@@ -2,8 +2,8 @@
 // the topic alone. An `AnalysisSpec` says which rows, how they become one
 // comparable row per study, and the plan that combines them; a member confirms
 // a revision of it before any number exists, and an `Analysis` runs from that
-// confirmed revision in the sandbox its spec names. Nothing here is published
-// as the topic's result.
+// confirmed revision in the sandbox its spec revision names, or else the
+// request's. Nothing here is published as the topic's result.
 //
 // A spec also holds one conversation, shared by its members and the agent
 // working for them, in `AnalysisMessage`s.
@@ -12,7 +12,7 @@
 // bound to an Analysis reads `GetAnalysis` (its own), `GetAnalysisSpec` (its
 // `spec_revision`) and `ListResults` and `GetResult` (that revision's run),
 // and posts `UpdateAnalysis` once; its reads end when the Analysis leaves
-// `Running`. One bound to a spec's session reads `GetAnalysis` (that spec's
+// `Running`, and then answer 403 `not_member`. One bound to a spec's session reads `GetAnalysis` (that spec's
 // Analyses), `GetAnalysisSpec` (any revision), `ListResults` and `GetResult`
 // (any revision's run) and `ListAnalysisMessages`, and posts
 // `ReplyAnalysisMessage`.
@@ -173,8 +173,8 @@ service AnalysisRoutes {
   // `CreateAnalysisSpec` checks a spec, and what that route refuses as 400
   // `spec_invalid` answers 400 `message_invalid` here, its 422s as they are;
   // 409 `stale_revision` for a proposal whose `base_revision` is not the
-  // spec's latest; 409 `sandbox_changed` for a proposal whose `sandbox` is
-  // `Unspecified` or a named kind other than the session's.
+  // spec's latest, held or not; 409 `sandbox_changed` for a proposal whose
+  // `sandbox` is `Unspecified` or a named kind other than the session's.
   //
   // Answers 400 `message_invalid`, 401 `unauthenticated`, 403 `not_runner`,
   // 404 `not_found`, 409 `sandbox_changed`, 409 `stale_revision`, 422
