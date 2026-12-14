@@ -1,8 +1,7 @@
 // Analyses: a member's own exploration of a topic's extracted rows, keyed by
-// the topic alone. An `AnalysisSpec` says which rows, how they become one
-// comparable row, or under `counts` one pair of arm rows, per study, and the
-// plan that combines them; a member confirms a revision of it before any
-// number exists, and an `Analysis` runs from that confirmed revision in the
+// the topic alone. An `AnalysisSpec` says which rows, how they become
+// comparable studies, and the plan that combines them; a member confirms a
+// revision of it before any number exists, and an `Analysis` runs from that confirmed revision in the
 // sandbox its spec revision names, or else the request's. Nothing here is
 // published as the topic's result.
 //
@@ -765,9 +764,8 @@ func (AnalysisMessage_Role) EnumDescriptor() ([]byte, []int) {
 }
 
 // One revision of a member's statistical question over a topic: which rows,
-// how they become one comparable row, or under `counts` one pair of arm rows,
-// per study, and how the studies are combined. An analysis names the revision
-// it ran from.
+// how they become comparable studies, and how the studies are combined. An
+// analysis names the revision it ran from.
 type AnalysisSpec struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Minted by the server; the same across the spec's revisions.
@@ -783,8 +781,7 @@ type AnalysisSpec struct {
 	Question string `protobuf:"bytes,6,opt,name=question,proto3" json:"question,omitempty"`
 	// The candidate rows; always set.
 	Selection *AnalysisSelection `protobuf:"bytes,7,opt,name=selection,proto3" json:"selection,omitempty"`
-	// How the candidates become one comparable row, or under `counts` one pair
-	// of arm rows, per study.
+	// How the candidates become comparable studies.
 	Comparability *AnalysisComparability `protobuf:"bytes,8,opt,name=comparability,proto3" json:"comparability,omitempty"`
 	// The steps the runner executes, in order.
 	Plan []*AnalysisStep `protobuf:"bytes,9,rep,name=plan,proto3" json:"plan,omitempty"`
@@ -985,11 +982,11 @@ type AnalysisSelection struct {
 	// False keeps only values the papers report; true also keeps values the
 	// run derived from them.
 	IncludeDerived bool `protobuf:"varint,7,opt,name=include_derived,json=includeDerived,proto3" json:"include_derived,omitempty"`
-	// Any further filters; a field sits in at most one clause or filter.
+	// Any further filters; a field sits in at most one clause or filter, but
+	// the exposure and the comparator may share one under `counts`.
 	Filters []*AnalysisFilter `protobuf:"bytes,8,rep,name=filters,proto3" json:"filters,omitempty"`
 	// Set to pool from counts: the fields of each arm row that hold its events
-	// and its total; the exposure and the comparator may then read one field,
-	// with no value in both.
+	// and its total.
 	Counts        *AnalysisCounts `protobuf:"bytes,9,opt,name=counts,proto3" json:"counts,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -3721,7 +3718,7 @@ type AnalysisComparability_Study struct {
 	Why   string        `protobuf:"bytes,3,opt,name=why,proto3" json:"why,omitempty"`
 	Acts  []*Provenance `protobuf:"bytes,4,rep,name=acts,proto3" json:"acts,omitempty"`
 	// Set when the selection sets `counts`, in place of `row_id`: the study's
-	// two arm rows, as `ResultRow.key`, under one parent.
+	// two arm rows, as `ResultRow.key`.
 	ExposedRowId    string `protobuf:"bytes,5,opt,name=exposed_row_id,json=exposedRowId,proto3" json:"exposed_row_id,omitempty"`
 	ComparatorRowId string `protobuf:"bytes,6,opt,name=comparator_row_id,json=comparatorRowId,proto3" json:"comparator_row_id,omitempty"`
 	unknownFields   protoimpl.UnknownFields

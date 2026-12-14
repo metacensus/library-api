@@ -13,10 +13,9 @@ export const protobufFileName = "metacensus/v1/analysis.proto";
 
 /**
  * Analyses: a member's own exploration of a topic's extracted rows, keyed by
- * the topic alone. An `AnalysisSpec` says which rows, how they become one
- * comparable row, or under `counts` one pair of arm rows, per study, and the
- * plan that combines them; a member confirms a revision of it before any
- * number exists, and an `Analysis` runs from that confirmed revision in the
+ * the topic alone. An `AnalysisSpec` says which rows, how they become
+ * comparable studies, and the plan that combines them; a member confirms a
+ * revision of it before any number exists, and an `Analysis` runs from that confirmed revision in the
  * sandbox its spec revision names, or else the request's. Nothing here is
  * published as the topic's result.
  *
@@ -41,9 +40,8 @@ export const protobufFileName = "metacensus/v1/analysis.proto";
 
 /**
  * One revision of a member's statistical question over a topic: which rows,
- * how they become one comparable row, or under `counts` one pair of arm rows,
- * per study, and how the studies are combined. An analysis names the revision
- * it ran from.
+ * how they become comparable studies, and how the studies are combined. An
+ * analysis names the revision it ran from.
  */
 export interface AnalysisSpec {
   /** Minted by the server; the same across the spec's revisions. */
@@ -61,10 +59,7 @@ export interface AnalysisSpec {
   selection?:
     | AnalysisSelection
     | undefined;
-  /**
-   * How the candidates become one comparable row, or under `counts` one pair
-   * of arm rows, per study.
-   */
+  /** How the candidates become comparable studies. */
   comparability?:
     | AnalysisComparability
     | undefined;
@@ -174,12 +169,14 @@ export interface AnalysisSelection {
    * run derived from them.
    */
   includeDerived: boolean;
-  /** Any further filters; a field sits in at most one clause or filter. */
+  /**
+   * Any further filters; a field sits in at most one clause or filter, but
+   * the exposure and the comparator may share one under `counts`.
+   */
   filters: AnalysisFilter[];
   /**
    * Set to pool from counts: the fields of each arm row that hold its events
-   * and its total; the exposure and the comparator may then read one field,
-   * with no value in both.
+   * and its total.
    */
   counts?: AnalysisCounts | undefined;
 }
@@ -257,7 +254,7 @@ export interface AnalysisComparability_Study {
   acts: Provenance[];
   /**
    * Set when the selection sets `counts`, in place of `row_id`: the study's
-   * two arm rows, as `ResultRow.key`, under one parent.
+   * two arm rows, as `ResultRow.key`.
    */
   exposedRowId: string;
   comparatorRowId: string;
