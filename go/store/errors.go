@@ -75,7 +75,8 @@ const (
 	// NotRunner: the caller is not the worker running the analysis.
 	NotRunner Kind = "not_runner"
 
-	// Finished: the analysis is no longer running.
+	// Finished: the analysis is no longer running, or the run is complete and
+	// takes no more writes.
 	Finished Kind = "finished"
 )
 

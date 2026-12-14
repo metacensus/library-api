@@ -1,6 +1,6 @@
 // Package service is the middle of the MetaCensus API: it implements the
 // generated handler interfaces (go/server) in terms of the persistence ports
-// (go/store's Store, Unsigned, Protocols, Reviews, Analyses and Bytes) and the session port (go/auth). A backend
+// (go/store's Store, Unsigned, Protocols, Reviews, Analyses, Runs and Bytes) and the session port (go/auth). A backend
 // supplies only its own stores and sessions, and either serves the handlers
 // (Serve) or mounts them on its own mux (Register).
 //
@@ -70,6 +70,10 @@ type Config struct {
 	// Optional: without it, the analysis routes answer 501.
 	Analyses store.Analyses
 
+	// Runs holds topics' runs and their results, vocabularies, review sets
+	// and judgments. Optional: without it, the run routes answer 501.
+	Runs store.Runs
+
 	// Sessions resolves a token to a caller. Defaults to
 	// auth.NewMemorySessions — a development placeholder, not a security
 	// boundary (see go/auth).
@@ -124,7 +128,6 @@ type Handlers struct {
 	server.UnimplementedMethodologyRoutes
 	server.UnimplementedQuestionRoutes
 	server.UnimplementedAnalysisRoutes
-	server.UnimplementedRunRoutes
 
 	store        store.Store
 	unsigned     store.Unsigned  // nil if no backend holds unsigned records
@@ -132,6 +135,7 @@ type Handlers struct {
 	protocols    store.Protocols // nil if no backend holds protocols
 	reviews      store.Reviews   // nil if no backend holds reviews
 	analyses     store.Analyses  // nil if no backend holds analyses
+	runs         store.Runs      // nil if no backend holds runs
 	resolver     Resolver
 	searcher     Searcher
 	sessions     auth.Sessions
@@ -192,6 +196,7 @@ func New(cfg Config) *Handlers {
 		protocols:    cfg.Protocols,
 		reviews:      cfg.Reviews,
 		analyses:     cfg.Analyses,
+		runs:         cfg.Runs,
 		resolver:     cfg.Resolver,
 		searcher:     cfg.Searcher,
 		sessions:     sessions,
@@ -354,7 +359,7 @@ func mapErr(err error) *server.Error {
 	case store.NotRunner:
 		return &server.Error{Status: http.StatusForbidden, Code: "not_runner", Message: "the caller is not the worker running the analysis", Err: err}
 	case store.Finished:
-		return &server.Error{Status: http.StatusConflict, Code: "finished", Message: "the analysis is no longer running", Err: err}
+		return &server.Error{Status: http.StatusConflict, Code: "finished", Message: "the analysis is no longer running, or the run is complete", Err: err}
 	default:
 		return &server.Error{Status: http.StatusInternalServerError, Code: "internal", Message: "internal error", Err: err}
 	}
