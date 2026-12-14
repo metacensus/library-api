@@ -1,6 +1,6 @@
 // Package service is the middle of the MetaCensus API: it implements the
 // generated handler interfaces (go/server) in terms of the persistence ports
-// (go/store's Store and Unsigned) and the session port (go/auth). A backend
+// (go/store's Store, Unsigned and Bytes) and the session port (go/auth). A backend
 // supplies only its own stores and sessions, and either serves the handlers
 // (Serve) or mounts them on its own mux (Register).
 //
@@ -52,6 +52,10 @@ type Config struct {
 	// them if it is a store.Unsigned, and otherwise the publication routes,
 	// and a search's lookup of what is held, answer 503.
 	Unsigned store.Unsigned
+
+	// Bytes holds files' bytes. Optional: without it, uploading and reading a
+	// file answer 503.
+	Bytes store.Bytes
 
 	// Sessions resolves a token to a caller. Defaults to
 	// auth.NewMemorySessions — a development placeholder, not a security
@@ -106,6 +110,7 @@ type Handlers struct {
 
 	store        store.Store
 	unsigned     store.Unsigned // nil if no backend holds unsigned records
+	bytes        store.Bytes    // nil if no backend holds files' bytes
 	resolver     Resolver
 	searcher     Searcher
 	sessions     auth.Sessions
@@ -162,6 +167,7 @@ func New(cfg Config) *Handlers {
 	return &Handlers{
 		store:        cfg.Store,
 		unsigned:     unsigned,
+		bytes:        cfg.Bytes,
 		resolver:     cfg.Resolver,
 		searcher:     cfg.Searcher,
 		sessions:     sessions,
@@ -175,7 +181,9 @@ func New(cfg Config) *Handlers {
 }
 
 // Register mounts every service on mux under rt. Health, Login and SignUp
-// mount open; every other route is wrapped in the session middleware.
+// mount open; every other route is wrapped in the session middleware. Every
+// response carries X-Content-Type-Options: nosniff, so a browser renders a
+// served file only as its declared type.
 func (h *Handlers) Register(mux server.Mux, rt *server.Runtime) {
 	// Wrapping the mux (for the middleware, and for the auth split) hides a
 	// StdMux from the runtime's own path-value inference, which would then
@@ -183,6 +191,7 @@ func (h *Handlers) Register(mux server.Mux, rt *server.Runtime) {
 	// caller still needs no PathValue and a chi caller still gets the guiding
 	// panic if they forgot server.EscapedPathValue.
 	rt = resolvePathValue(mux, rt)
+	mux = middlewareMux{inner: mux, mw: noSniff}
 	authed := middlewareMux{inner: mux, mw: auth.Middleware(h.sessions)}
 	cookie := middlewareMux{inner: mux, mw: auth.CookieAdapter(h.cookieConfig(rt))}
 
@@ -229,6 +238,13 @@ type middlewareMux struct {
 
 func (m middlewareMux) Method(method, pattern string, handler http.Handler) {
 	m.inner.Method(method, pattern, m.mw(handler))
+}
+
+func noSniff(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		next.ServeHTTP(w, r)
+	})
 }
 
 // resolvePathValue returns rt unchanged if it already carries a PathValue, or a

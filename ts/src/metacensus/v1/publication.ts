@@ -212,7 +212,10 @@ export interface PublicationFileCreateRequest {
   userSignature?:
     | Signature
     | undefined;
-  /** The PDF, at most 32 MiB; base64 on the wire, as protojson writes bytes. */
+  /**
+   * The PDF, up to the server's file cap, 32 MiB by default; base64 on the
+   * wire, as protojson writes bytes.
+   */
   bytes: Uint8Array;
 }
 
