@@ -131,7 +131,7 @@ var createPropCases = []storeCase{
 	{
 		name:    "a PaperScreen with no subject",
 		promise: "a PaperScreen, PaperEligible, PaperExtractionComplete or PaperIncludeMetaAnalysis whose subject is unset or has an empty paper_id",
-		given:   []step{adaEnrolled, adasTopicExists, adaDraftsScreenWithoutSubject},
+		given:   []step{adaEnrolled, adasTopicExists, adaDraftsPropAbout(v1.Prop_PaperScreen, noPaper)},
 		call:    adaSubmitsProp,
 		want:    store.InvalidContent,
 		then:    []step{propUnknown},
@@ -139,7 +139,7 @@ var createPropCases = []storeCase{
 	{
 		name:    "a PaperEligible with an empty paper_id",
 		promise: "a PaperScreen, PaperEligible, PaperExtractionComplete or PaperIncludeMetaAnalysis whose subject is unset or has an empty paper_id",
-		given:   []step{adaEnrolled, adasTopicExists, adaDraftsEligibleOfNoPaper},
+		given:   []step{adaEnrolled, adasTopicExists, adaDraftsPropAbout(v1.Prop_PaperEligible, noPaperID)},
 		call:    adaSubmitsProp,
 		want:    store.InvalidContent,
 		then:    []step{propUnknown},
@@ -147,7 +147,7 @@ var createPropCases = []storeCase{
 	{
 		name:    "a PaperExtractionComplete naming no paper",
 		promise: "or names no paper of content.topic_id",
-		given:   []step{adaEnrolled, adasTopicExists, adaDraftsExtractionOfAStranger},
+		given:   []step{adaEnrolled, adasTopicExists, adaDraftsPropAbout(v1.Prop_PaperExtractionComplete, aStrangePaper)},
 		call:    adaSubmitsProp,
 		want:    store.InvalidContent,
 		then:    []step{propUnknown},
@@ -155,7 +155,7 @@ var createPropCases = []storeCase{
 	{
 		name:    "a PaperIncludeMetaAnalysis naming another topic's paper",
 		promise: "or names no paper of content.topic_id",
-		given:   []step{adaEnrolled, adasTopicExists, publicationExists, adasPaperElsewhereExists, adaDraftsIncludeOfThePaperElsewhere},
+		given:   []step{adaEnrolled, adasTopicExists, publicationExists, adasPaperElsewhereExists, adaDraftsPropAbout(v1.Prop_PaperIncludeMetaAnalysis, thePaperElsewhere)},
 		call:    adaSubmitsProp,
 		want:    store.InvalidContent,
 		then:    []step{propUnknown},
@@ -199,7 +199,7 @@ var createPropCases = []storeCase{
 	{
 		name:    "a Statement with a subject",
 		promise: "any other type with subject set",
-		given:   []step{adaEnrolled, adasTopicExists, publicationExists, adasPaperExists, adaDraftsStatementOfHerPaper},
+		given:   []step{adaEnrolled, adasTopicExists, publicationExists, adasPaperExists, adaDraftsPropAbout(v1.Prop_Statement, herPaper)},
 		call:    adaSubmitsProp,
 		want:    store.InvalidContent,
 		then:    []step{propUnknown},
@@ -415,11 +415,4 @@ var (
 	aStrangePaper     = thePaper(func(*scene) string { return store.NewID(store.PaperID) })
 	herPaper          = thePaper(func(sc *scene) string { return sc.storedPaper.GetId() })
 	thePaperElsewhere = thePaper(func(sc *scene) string { return sc.paper.GetId() })
-
-	adaDraftsScreenWithoutSubject       = adaDraftsPropAbout(v1.Prop_PaperScreen, noPaper)
-	adaDraftsEligibleOfNoPaper          = adaDraftsPropAbout(v1.Prop_PaperEligible, noPaperID)
-	adaDraftsExtractionOfAStranger      = adaDraftsPropAbout(v1.Prop_PaperExtractionComplete, aStrangePaper)
-	adaDraftsIncludeOfThePaperElsewhere = adaDraftsPropAbout(v1.Prop_PaperIncludeMetaAnalysis, thePaperElsewhere)
-	adaDraftsScreenOfHerPaper           = adaDraftsPropAbout(v1.Prop_PaperScreen, herPaper)
-	adaDraftsStatementOfHerPaper        = adaDraftsPropAbout(v1.Prop_Statement, herPaper)
 )
