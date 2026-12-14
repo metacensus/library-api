@@ -36,17 +36,28 @@ func checkSpec(spec *v1.AnalysisSpec) error {
 	if !known(sel.GetMeasure()) {
 		return errors.New("the selection has no measure")
 	}
-	fields := map[string]bool{}
+	counts := sel.GetCounts()
+	if counts != nil && (counts.GetEvents() == "" || counts.GetTotal() == "") {
+		return errors.New("the counts need an events field and a total field")
+	}
+	fields := map[string]*v1.AnalysisFilter{}
 	for _, f := range filters {
 		switch {
 		case !known(f.GetOperator()):
 			return fmt.Errorf("the filter on %q has no operator", f.GetField())
 		case len(f.GetValues()) == 0:
 			return fmt.Errorf("the filter on %q has no values", f.GetField())
-		case fields[f.GetField()]:
-			return fmt.Errorf("%q is in two clauses or filters", f.GetField())
 		}
-		fields[f.GetField()] = true
+		if held, ok := fields[f.GetField()]; ok {
+			// Under counts the exposure and the comparator may read one field.
+			if counts == nil || held != sel.GetExposure() || f != sel.GetComparator() {
+				return fmt.Errorf("%q is in two clauses or filters", f.GetField())
+			}
+			if v := shared(held.GetValues(), f.GetValues()); v != "" {
+				return fmt.Errorf("%q is in both the exposure and the comparator of %q", v, f.GetField())
+			}
+		}
+		fields[f.GetField()] = f
 	}
 	for _, v := range spec.GetComparability().GetVariants() {
 		if len(v.GetRaw()) == 0 {
@@ -59,6 +70,17 @@ func checkSpec(spec *v1.AnalysisSpec) error {
 			return fmt.Errorf("two studies of %s", s.GetPaperId())
 		}
 		papers[s.GetPaperId()] = true
+		exposed, comparator := s.GetExposedRowId(), s.GetComparatorRowId()
+		switch {
+		case counts == nil && (exposed != "" || comparator != ""):
+			return fmt.Errorf("the study of %s names an arm, and the selection has no counts", s.GetPaperId())
+		case counts != nil && s.GetRowId() != "":
+			return fmt.Errorf("the study of %s names a row, and the selection has counts", s.GetPaperId())
+		case counts != nil && (exposed == "" || comparator == ""):
+			return fmt.Errorf("the study of %s does not name both arms", s.GetPaperId())
+		case counts != nil && exposed == comparator:
+			return fmt.Errorf("the study of %s names one row as both arms", s.GetPaperId())
+		}
 	}
 	steps := map[string]bool{}
 	for _, s := range spec.GetPlan() {
@@ -71,6 +93,16 @@ func checkSpec(spec *v1.AnalysisSpec) error {
 		steps[s.GetStep()] = true
 	}
 	return nil
+}
+
+// shared is a value both lists hold, or "" when none.
+func shared(a, b []string) string {
+	for _, v := range a {
+		if slices.Contains(b, v) {
+			return v
+		}
+	}
+	return ""
 }
 
 // known reports whether e is a value of its enum other than Unspecified.
@@ -105,6 +137,7 @@ func changes(was, now *v1.AnalysisSpec) []*v1.AnalysisSpec_Change {
 	out = append(out, keyed(v1.AnalysisSpec_Exclusion, wc.GetExclusions(), nc.GetExclusions(), (*v1.AnalysisComparability_Exclusion).GetPaperId)...)
 	out = append(out, keyed(v1.AnalysisSpec_Step, was.GetPlan(), now.GetPlan(), (*v1.AnalysisStep).GetStep)...)
 	single(v1.AnalysisSpec_Sandbox, was.GetSandbox() == now.GetSandbox())
+	single(v1.AnalysisSpec_Counts, proto.Equal(ws.GetCounts(), ns.GetCounts()))
 	return out
 }
 
@@ -166,6 +199,11 @@ func checkResult(ctx context.Context, as store.Analyses, a *v1.Analysis) *server
 	if err != nil {
 		return mapErr(err)
 	}
+	studies := map[string]*v1.AnalysisComparability_Study{}
+	for _, s := range spec.GetComparability().GetStudies() {
+		studies[s.GetPaperId()] = s
+	}
+	counts := spec.GetSelection().GetCounts() != nil
 	values := map[string]bool{}
 	for _, v := range a.GetReceipt().GetValues() {
 		values[v.GetRef()] = true
@@ -176,6 +214,17 @@ func checkResult(ctx context.Context, as store.Analyses, a *v1.Analysis) *server
 		}
 		if p := f.GetPooledEstimate(); p != nil && p.GetMeasure() != spec.GetSelection().GetMeasure() {
 			return invalid("finding %d pools %s, not the selection's %s", i, p.GetMeasure(), spec.GetSelection().GetMeasure())
+		}
+		for _, e := range estimates(f) {
+			exposed, comparator := e.GetExposedRowId(), e.GetComparatorRowId()
+			switch {
+			case !counts && (exposed != "" || comparator != ""):
+				return invalid("finding %d names an arm, and the selection has no counts", i)
+			case counts && e.GetRowId() != "":
+				return invalid("finding %d names a row, and the selection has counts", i)
+			case counts && (studies[e.GetPaperId()] == nil || exposed != studies[e.GetPaperId()].GetExposedRowId() || comparator != studies[e.GetPaperId()].GetComparatorRowId()):
+				return invalid("finding %d names an arm pair that is not the study of %s's", i, e.GetPaperId())
+			}
 		}
 		for _, ref := range references(f) {
 			if ref != "" && !values[ref] {
@@ -223,6 +272,11 @@ func holdsItsKind(f *v1.AnalysisFinding) bool {
 		}
 	}
 	return set[f.GetKind()] && n == 1
+}
+
+// estimates is every study estimate a finding holds.
+func estimates(f *v1.AnalysisFinding) []*v1.AnalysisStudyEstimate {
+	return append(slices.Clone(f.GetPooledEstimate().GetRows()), f.GetNotPoolable().GetStudies()...)
 }
 
 // narrativeRef is a reference a narrative writes in braces.

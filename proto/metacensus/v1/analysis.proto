@@ -1,6 +1,7 @@
 // Analyses: a member's own exploration of a topic's extracted rows, keyed by
 // the topic alone. An `AnalysisSpec` says which rows, how they become one
-// comparable row per study, and the plan that combines them; a member confirms
+// comparable row, or under `counts` one pair of arm rows, per study, and the
+// plan that combines them; a member confirms
 // a revision of it before any number exists, and an `Analysis` runs from that
 // confirmed revision in the sandbox its spec revision names, or else the
 // request's. Nothing here is published as the topic's result.
@@ -51,12 +52,19 @@ service AnalysisRoutes {
 
   // Mints the id and revision 1. 400 `spec_invalid` for content the spec
   // cannot hold: a missing clause or measure, an `Unspecified` operator, a
-  // filter without values, a field in two clauses or filters, a variant
-  // without spellings, two studies of one paper, a step without a call or two
-  // steps of one key, or a sandbox the contract does not name. 422
-  // `invalid_content` for a run the topic does not hold, a schema version,
-  // field, value, paper or row that run does not hold, or a study's row the
-  // selection does not keep.
+  // filter without values, a field in two clauses or filters, except the
+  // exposure and the comparator sharing one under `counts` with no value in
+  // both, a variant without spellings, two studies of one paper, a step
+  // without a call or two steps of one key, or a sandbox the contract does not
+  // name; a `counts` with either field empty; with `counts`, a study naming
+  // `row_id`, only one arm, or one row as both arms; without `counts`, a study
+  // naming an arm. 422 `invalid_content` for a run the topic does not hold, a
+  // schema version, field, value, paper or row that run does not hold, a
+  // study's row, or each of its arm rows, the selection does not keep, a
+  // `counts` field the candidate rows' entity lacks or that is neither an
+  // integer nor a quantity, an exposed row the exposure does not keep, a
+  // comparator row the comparator does not keep, or two arm rows from
+  // different papers or different parents.
   //
   // Answers 400 `spec_invalid`, 401 `unauthenticated`, 403 `not_member`, 404
   // `not_found`, 422 `invalid_content`, 503 `unavailable` and 501 `unimplemented`.
@@ -135,7 +143,9 @@ service AnalysisRoutes {
   // `Complete` without a receipt or findings, a `Failed` with findings or
   // without an error, a finding without its kind's message or with another
   // kind's, a pooled measure not the selection's, a reference `receipt.values`
-  // does not hold, or a fit the rules on `AnalysisReceipt.Fit` refuse. 422
+  // does not hold, a fit the rules on `AnalysisReceipt.Fit` refuse, or an
+  // estimate naming `row_id` under `counts`, an arm without `counts`, or an arm
+  // pair that is not its study's. 422
   // `invalid_content` for a cell outside the revision's rows.
   //
   // Answers 400 `analysis_invalid`, 401 `unauthenticated`, 403 `not_runner`, 404
@@ -198,8 +208,8 @@ service AnalysisRoutes {
 }
 
 // One revision of a member's statistical question over a topic: which rows,
-// how they become one comparable row per study, and how the studies are
-// combined. An analysis names the revision it ran from.
+// how they become one comparable row, or under `counts` one pair of arm rows,
+// per study, and how the studies are combined. An analysis names the revision it ran from.
 message AnalysisSpec {
   option (form) = Unsigned;
 
@@ -223,7 +233,8 @@ message AnalysisSpec {
   // The candidate rows; always set.
   AnalysisSelection selection = 7;
 
-  // How the candidates become one comparable row per study.
+  // How the candidates become one comparable row, or under `counts` one pair
+  // of arm rows, per study.
   AnalysisComparability comparability = 8;
 
   // The steps the runner executes, in order.
@@ -261,6 +272,7 @@ message AnalysisSpec {
     Exclusion = 12;
     Step = 13;
     Sandbox = 14;
+    Counts = 15;
   }
 
   // One part of the content a revision added, removed or changed.
@@ -297,7 +309,8 @@ message AnalysisMeasure {
 
 // The rows a revision draws from: a run's rows under one version of its
 // schema, kept by its question's clauses and its filters. A row is a
-// candidate when every clause and every filter keeps it.
+// candidate when every clause and every filter keeps it; under `counts`, when
+// the outcome, every filter, and the exposure or the comparator keeps it.
 //
 // Only results of `schema_version` are read; a paper whose result is of
 // another version has no candidates. Revisit: a run amends its schema
@@ -325,8 +338,25 @@ message AnalysisSelection {
   // run derived from them.
   bool include_derived = 7;
 
-  // Any further filters; a field sits in at most one clause or filter.
+  // Any further filters; a field sits in at most one clause or filter, but
+  // the exposure and the comparator may share one under `counts`.
   repeated AnalysisFilter filters = 8;
+
+  // Set to pool from counts: the fields of each arm row that hold its events
+  // and its total. When set, a row is a candidate when the outcome and every
+  // filter keep it, and the exposure or the comparator keeps it; the exposure
+  // and the comparator may then read one field, with no value in both.
+  AnalysisCounts counts = 9;
+}
+
+// The fields of an arm row that hold its counts, as `RunFrame.Field.name`;
+// each an integer or a quantity.
+message AnalysisCounts {
+  // Always set.
+  string events = 1;
+
+  // Always set.
+  string total = 2;
 }
 
 // Keeps a row by one field of the schema.
@@ -361,7 +391,8 @@ message AnalysisComparability {
   // Raw variant spellings that are one variant.
   repeated Variant variants = 1;
 
-  // The row that stands for each study, one per paper.
+  // The row, or under `counts` the pair of arm rows, that stands for each
+  // study, one per paper.
   repeated Study studies = 2;
 
   // Papers that report the same patients.
@@ -393,6 +424,12 @@ message AnalysisComparability {
     string why = 3;
 
     repeated Provenance acts = 4;
+
+    // Set when the selection sets `counts`, in place of `row_id`: the study's
+    // two arm rows, as `ResultRow.key`, under one parent.
+    string exposed_row_id = 5;
+
+    string comparator_row_id = 6;
   }
 
   message Overlap {
@@ -449,10 +486,10 @@ message AnalysisInclusion {
   // The topic's papers the run holds rows for.
   uint32 papers = 1;
 
-  // Rows every filter keeps.
+  // Rows every filter keeps; each arm row counts under `counts`.
   uint32 candidates = 2;
 
-  // Studies that remain, one row each.
+  // Studies that remain, one row or one pair of arm rows each.
   uint32 studies = 3;
 
   // Each candidate row not used, with its reason.
@@ -468,7 +505,8 @@ message AnalysisDrop {
     // Its variant spelling is in no `Variant`.
     UnmappedVariant = 1;
 
-    // Another row stands for its study.
+    // Another row, or under `counts` another pair of arm rows, stands for its
+    // study.
     NotPicked = 2;
 
     // Its paper is an overlap's `dropped_paper_id`.
@@ -477,14 +515,19 @@ message AnalysisDrop {
     // Its paper is excluded.
     Excluded = 4;
 
-    // It holds no effect with its interval or its counts.
+    // It holds no effect with its interval or, under `counts`, no counts.
     NoEffect = 5;
 
     // Its ratio is not the spec's measure.
     OtherMeasure = 6;
 
-    // Its effect is derived, and the selection keeps only reported values.
+    // Its effect is derived, or under `counts` an arm's counts are, and the
+    // selection keeps only reported values. A paper whose only counts are
+    // derived has every arm row dropped `Derived`, and gives no study.
     Derived = 7;
+
+    // An arm row with no arm on the other side under its parent.
+    Unpaired = 8;
   }
 
   string paper_id = 1;
@@ -602,7 +645,8 @@ message AnalysisReceipt {
   }
 
   message Value {
-    // "<step>/<name>", or "<step>/<name>/<rowId>" for one row's.
+    // "<step>/<name>", or "<step>/<name>/<rowId>" for one row's, or
+    // "<step>/<name>/<paperId>" for one study's under `counts`.
     string ref = 1;
 
     // A decimal, as the runner prints it: "3.21".
@@ -694,6 +738,11 @@ message AnalysisStudyEstimate {
 
   // The result cells it rests on, whose evidence opens their passages.
   repeated AnalysisCell from = 7;
+
+  // As `AnalysisComparability.Study`'s; `row_id` is empty when these are set.
+  string exposed_row_id = 8;
+
+  string comparator_row_id = 9;
 }
 
 // One cell of a run's row.

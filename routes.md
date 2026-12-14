@@ -252,7 +252,11 @@ Session and health routes carry no record, and a route serving bytes answers wit
               }
             ]
           }
-        ]
+        ],
+        "counts": {
+          "events": "<events>",
+          "total": "<total>"
+        }
       },
       "comparability": {
         "variants": [
@@ -314,7 +318,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
                 "time": "2026-12-14T16:00:00Z",
                 "note": "<note>"
               }
-            ]
+            ],
+            "exposedRowId": "exposed_row:01a27548-4400-7d64-ad65-afe08e2c78cf",
+            "comparatorRowId": "comparator_row:01a27548-4400-7a9f-8663-791ff769f79e"
           }
         ],
         "overlaps": [
@@ -565,7 +571,11 @@ Session and health routes carry no record, and a route serving bytes answers wit
               }
             ]
           }
-        ]
+        ],
+        "counts": {
+          "events": "<events>",
+          "total": "<total>"
+        }
       },
       "comparability": {
         "variants": [
@@ -627,7 +637,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
                 "time": "2026-12-14T16:00:00Z",
                 "note": "<note>"
               }
-            ]
+            ],
+            "exposedRowId": "exposed_row:01a27548-4400-7784-9e56-d332152a565a",
+            "comparatorRowId": "comparator_row:01a27548-4400-7663-839b-c6d0e9513dcf"
           }
         ],
         "overlaps": [
@@ -900,7 +912,11 @@ Session and health routes carry no record, and a route serving bytes answers wit
           }
         ]
       }
-    ]
+    ],
+    "counts": {
+      "events": "<events>",
+      "total": "<total>"
+    }
   },
   "comparability": {
     "variants": [
@@ -962,7 +978,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
             "time": "2026-12-14T16:00:00Z",
             "note": "<note>"
           }
-        ]
+        ],
+        "exposedRowId": "exposed_row:01a27548-4400-7d64-ad65-afe08e2c78cf",
+        "comparatorRowId": "comparator_row:01a27548-4400-7a9f-8663-791ff769f79e"
       }
     ],
     "overlaps": [
@@ -1209,7 +1227,11 @@ Session and health routes carry no record, and a route serving bytes answers wit
           }
         ]
       }
-    ]
+    ],
+    "counts": {
+      "events": "<events>",
+      "total": "<total>"
+    }
   },
   "comparability": {
     "variants": [
@@ -1271,7 +1293,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
             "time": "2026-12-14T16:00:00Z",
             "note": "<note>"
           }
-        ]
+        ],
+        "exposedRowId": "exposed_row:01a27548-4400-7784-9e56-d332152a565a",
+        "comparatorRowId": "comparator_row:01a27548-4400-7663-839b-c6d0e9513dcf"
       }
     ],
     "overlaps": [
@@ -1516,7 +1540,11 @@ Session and health routes carry no record, and a route serving bytes answers wit
           }
         ]
       }
-    ]
+    ],
+    "counts": {
+      "events": "<events>",
+      "total": "<total>"
+    }
   },
   "comparability": {
     "variants": [
@@ -1578,7 +1606,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
             "time": "2026-12-14T16:00:00Z",
             "note": "<note>"
           }
-        ]
+        ],
+        "exposedRowId": "exposed_row:01a27548-4400-7d64-ad65-afe08e2c78cf",
+        "comparatorRowId": "comparator_row:01a27548-4400-7a9f-8663-791ff769f79e"
       }
     ],
     "overlaps": [
@@ -1790,7 +1820,11 @@ Session and health routes carry no record, and a route serving bytes answers wit
           }
         ]
       }
-    ]
+    ],
+    "counts": {
+      "events": "<events>",
+      "total": "<total>"
+    }
   },
   "comparability": {
     "variants": [
@@ -1852,7 +1886,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
             "time": "2026-12-14T16:00:00Z",
             "note": "<note>"
           }
-        ]
+        ],
+        "exposedRowId": "exposed_row:01a27548-4400-7784-9e56-d332152a565a",
+        "comparatorRowId": "comparator_row:01a27548-4400-7663-839b-c6d0e9513dcf"
       }
     ],
     "overlaps": [
@@ -2068,7 +2104,11 @@ Session and health routes carry no record, and a route serving bytes answers wit
           }
         ]
       }
-    ]
+    ],
+    "counts": {
+      "events": "<events>",
+      "total": "<total>"
+    }
   },
   "comparability": {
     "variants": [
@@ -2130,7 +2170,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
             "time": "2026-12-14T16:00:00Z",
             "note": "<note>"
           }
-        ]
+        ],
+        "exposedRowId": "exposed_row:01a27548-4400-7d64-ad65-afe08e2c78cf",
+        "comparatorRowId": "comparator_row:01a27548-4400-7a9f-8663-791ff769f79e"
       }
     ],
     "overlaps": [
@@ -2344,7 +2386,11 @@ Session and health routes carry no record, and a route serving bytes answers wit
           }
         ]
       }
-    ]
+    ],
+    "counts": {
+      "events": "<events>",
+      "total": "<total>"
+    }
   },
   "comparability": {
     "variants": [
@@ -2406,7 +2452,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
             "time": "2026-12-14T16:00:00Z",
             "note": "<note>"
           }
-        ]
+        ],
+        "exposedRowId": "exposed_row:01a27548-4400-7784-9e56-d332152a565a",
+        "comparatorRowId": "comparator_row:01a27548-4400-7663-839b-c6d0e9513dcf"
       }
     ],
     "overlaps": [
@@ -2611,7 +2659,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
                     "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
                     "field": "<field>"
                   }
-                ]
+                ],
+                "exposedRowId": "exposed_row:01a27548-4400-7d64-ad65-afe08e2c78cf",
+                "comparatorRowId": "comparator_row:01a27548-4400-7a9f-8663-791ff769f79e"
               }
             ]
           },
@@ -2674,7 +2724,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
                     "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
                     "field": "<field>"
                   }
-                ]
+                ],
+                "exposedRowId": "exposed_row:01a27548-4400-7d64-ad65-afe08e2c78cf",
+                "comparatorRowId": "comparator_row:01a27548-4400-7a9f-8663-791ff769f79e"
               }
             ],
             "unblock": "<unblock>"
@@ -2743,7 +2795,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
                     "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
                     "field": "<field>"
                   }
-                ]
+                ],
+                "exposedRowId": "exposed_row:01a27548-4400-7784-9e56-d332152a565a",
+                "comparatorRowId": "comparator_row:01a27548-4400-7663-839b-c6d0e9513dcf"
               }
             ]
           },
@@ -2806,7 +2860,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
                     "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
                     "field": "<field>"
                   }
-                ]
+                ],
+                "exposedRowId": "exposed_row:01a27548-4400-7784-9e56-d332152a565a",
+                "comparatorRowId": "comparator_row:01a27548-4400-7663-839b-c6d0e9513dcf"
               }
             ],
             "unblock": "<unblock>"
@@ -2895,7 +2951,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
                 "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
                 "field": "<field>"
               }
-            ]
+            ],
+            "exposedRowId": "exposed_row:01a27548-4400-7d64-ad65-afe08e2c78cf",
+            "comparatorRowId": "comparator_row:01a27548-4400-7a9f-8663-791ff769f79e"
           }
         ]
       },
@@ -2958,7 +3016,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
                 "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
                 "field": "<field>"
               }
-            ]
+            ],
+            "exposedRowId": "exposed_row:01a27548-4400-7d64-ad65-afe08e2c78cf",
+            "comparatorRowId": "comparator_row:01a27548-4400-7a9f-8663-791ff769f79e"
           }
         ],
         "unblock": "<unblock>"
@@ -3023,7 +3083,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
                 "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
                 "field": "<field>"
               }
-            ]
+            ],
+            "exposedRowId": "exposed_row:01a27548-4400-7784-9e56-d332152a565a",
+            "comparatorRowId": "comparator_row:01a27548-4400-7663-839b-c6d0e9513dcf"
           }
         ]
       },
@@ -3086,7 +3148,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
                 "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
                 "field": "<field>"
               }
-            ]
+            ],
+            "exposedRowId": "exposed_row:01a27548-4400-7784-9e56-d332152a565a",
+            "comparatorRowId": "comparator_row:01a27548-4400-7663-839b-c6d0e9513dcf"
           }
         ],
         "unblock": "<unblock>"
@@ -3172,7 +3236,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
                 "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
                 "field": "<field>"
               }
-            ]
+            ],
+            "exposedRowId": "exposed_row:01a27548-4400-7d64-ad65-afe08e2c78cf",
+            "comparatorRowId": "comparator_row:01a27548-4400-7a9f-8663-791ff769f79e"
           }
         ]
       },
@@ -3235,7 +3301,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
                 "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
                 "field": "<field>"
               }
-            ]
+            ],
+            "exposedRowId": "exposed_row:01a27548-4400-7d64-ad65-afe08e2c78cf",
+            "comparatorRowId": "comparator_row:01a27548-4400-7a9f-8663-791ff769f79e"
           }
         ],
         "unblock": "<unblock>"
@@ -3295,7 +3363,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
                 "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
                 "field": "<field>"
               }
-            ]
+            ],
+            "exposedRowId": "exposed_row:01a27548-4400-7784-9e56-d332152a565a",
+            "comparatorRowId": "comparator_row:01a27548-4400-7663-839b-c6d0e9513dcf"
           }
         ]
       },
@@ -3358,7 +3428,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
                 "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
                 "field": "<field>"
               }
-            ]
+            ],
+            "exposedRowId": "exposed_row:01a27548-4400-7784-9e56-d332152a565a",
+            "comparatorRowId": "comparator_row:01a27548-4400-7663-839b-c6d0e9513dcf"
           }
         ],
         "unblock": "<unblock>"
@@ -3562,7 +3634,11 @@ Session and health routes carry no record, and a route serving bytes answers wit
             }
           ]
         }
-      ]
+      ],
+      "counts": {
+        "events": "<events>",
+        "total": "<total>"
+      }
     },
     "comparability": {
       "variants": [
@@ -3624,7 +3700,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
               "time": "2026-12-14T16:00:00Z",
               "note": "<note>"
             }
-          ]
+          ],
+          "exposedRowId": "exposed_row:01a27548-4400-7d64-ad65-afe08e2c78cf",
+          "comparatorRowId": "comparator_row:01a27548-4400-7a9f-8663-791ff769f79e"
         }
       ],
       "overlaps": [
@@ -3855,7 +3933,11 @@ Session and health routes carry no record, and a route serving bytes answers wit
             }
           ]
         }
-      ]
+      ],
+      "counts": {
+        "events": "<events>",
+        "total": "<total>"
+      }
     },
     "comparability": {
       "variants": [
@@ -3917,7 +3999,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
               "time": "2026-12-14T16:00:00Z",
               "note": "<note>"
             }
-          ]
+          ],
+          "exposedRowId": "exposed_row:01a27548-4400-7784-9e56-d332152a565a",
+          "comparatorRowId": "comparator_row:01a27548-4400-7663-839b-c6d0e9513dcf"
         }
       ],
       "overlaps": [
@@ -4146,7 +4230,11 @@ Session and health routes carry no record, and a route serving bytes answers wit
             }
           ]
         }
-      ]
+      ],
+      "counts": {
+        "events": "<events>",
+        "total": "<total>"
+      }
     },
     "comparability": {
       "variants": [
@@ -4208,7 +4296,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
               "time": "2026-12-14T16:00:00Z",
               "note": "<note>"
             }
-          ]
+          ],
+          "exposedRowId": "exposed_row:01a27548-4400-7d64-ad65-afe08e2c78cf",
+          "comparatorRowId": "comparator_row:01a27548-4400-7a9f-8663-791ff769f79e"
         }
       ],
       "overlaps": [
@@ -4435,7 +4525,11 @@ Session and health routes carry no record, and a route serving bytes answers wit
             }
           ]
         }
-      ]
+      ],
+      "counts": {
+        "events": "<events>",
+        "total": "<total>"
+      }
     },
     "comparability": {
       "variants": [
@@ -4497,7 +4591,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
               "time": "2026-12-14T16:00:00Z",
               "note": "<note>"
             }
-          ]
+          ],
+          "exposedRowId": "exposed_row:01a27548-4400-7784-9e56-d332152a565a",
+          "comparatorRowId": "comparator_row:01a27548-4400-7663-839b-c6d0e9513dcf"
         }
       ],
       "overlaps": [
@@ -4754,7 +4850,11 @@ Session and health routes carry no record, and a route serving bytes answers wit
                 }
               ]
             }
-          ]
+          ],
+          "counts": {
+            "events": "<events>",
+            "total": "<total>"
+          }
         },
         "comparability": {
           "variants": [
@@ -4816,7 +4916,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
                   "time": "2026-12-14T16:00:00Z",
                   "note": "<note>"
                 }
-              ]
+              ],
+              "exposedRowId": "exposed_row:01a27548-4400-7d64-ad65-afe08e2c78cf",
+              "comparatorRowId": "comparator_row:01a27548-4400-7a9f-8663-791ff769f79e"
             }
           ],
           "overlaps": [
@@ -5051,7 +5153,11 @@ Session and health routes carry no record, and a route serving bytes answers wit
                 }
               ]
             }
-          ]
+          ],
+          "counts": {
+            "events": "<events>",
+            "total": "<total>"
+          }
         },
         "comparability": {
           "variants": [
@@ -5113,7 +5219,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
                   "time": "2026-12-14T16:00:00Z",
                   "note": "<note>"
                 }
-              ]
+              ],
+              "exposedRowId": "exposed_row:01a27548-4400-7784-9e56-d332152a565a",
+              "comparatorRowId": "comparator_row:01a27548-4400-7663-839b-c6d0e9513dcf"
             }
           ],
           "overlaps": [
