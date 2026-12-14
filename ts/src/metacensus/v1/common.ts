@@ -166,3 +166,168 @@ export interface Removal {
   /** Server's observation. */
   recorded?: string | undefined;
 }
+
+/**
+ * One act on a datum. A datum, such as an extracted value or a run's result,
+ * carries the acts on its value as `repeated Provenance acts`; every list of
+ * acts is oldest first.
+ *
+ * A write adds only acts whose `producer.user_id` is its caller, as it adds
+ * only a `Vote` whose `user_id` is its signer, and carries every stored act
+ * unchanged. A run's acts are written only with the run's results (#232).
+ */
+export interface Provenance {
+  /** Always set. */
+  producer?:
+    | Producer
+    | undefined;
+  /** Never `Unspecified`. */
+  act: Provenance_Act;
+  /**
+   * How the producer acted, in the vocabulary it enforces: "select", "locate",
+   * "draw" or "quote" for placing an anchor; "verbatim", "derived" or
+   * "inferred" for an extracted value.
+   */
+  method: string;
+  /**
+   * Unset when the producer asserts the act, as a person does. Unset, it adds
+   * nothing to the signed bytes, as `Prop.subject` does.
+   */
+  confidence?:
+    | Confidence
+    | undefined;
+  /** The producer's claim, never the order; always set. */
+  time?:
+    | string
+    | undefined;
+  /** The producer's reason, in its own words. */
+  note: string;
+}
+
+/** What an act did to the datum. */
+export enum Provenance_Act {
+  Unspecified = "Unspecified",
+  /** Produced - Gave the datum its value, or placed one of its anchors. */
+  Produced = "Produced",
+  /** Confirmed - Checked the value and kept it. */
+  Confirmed = "Confirmed",
+  /** Corrected - Replaced the value. */
+  Corrected = "Corrected",
+  /** Rejected - Found the value unsupported; the datum holds none. */
+  Rejected = "Rejected",
+}
+
+/**
+ * Who or what acted, in one of four combinations; a store refuses any other:
+ *
+ *   - `user_id` alone: a person.
+ *   - `user_id` and `model`: a model acting for that person.
+ *   - `user_id` and `tool`: software acting for that person.
+ *   - `run_id` and `role`: one agent of a run.
+ */
+export interface Producer {
+  /** The person who acted, or for whom a model or tool acted. */
+  userId: string;
+  /**
+   * The run that acted, as its record's id (#232), which names the model and
+   * code behind each role.
+   */
+  runId: string;
+  /** The run's role that acted, as the run names it ("extractor"). */
+  role: string;
+  /** Unset, it adds nothing to the signed bytes, as `Prop.subject` does. */
+  model?:
+    | Model
+    | undefined;
+  /** The software that acted, with its version ("library-ui locate 0.14.2"). */
+  tool: string;
+}
+
+/**
+ * A model, as its provider serves it. A store refuses one without `provider`
+ * and `name`.
+ */
+export interface Model {
+  /** Who serves it ("anthropic"). */
+  provider: string;
+  /** The provider's id for it ("claude-sonnet-5-5"). */
+  name: string;
+  /** The reasoning effort it ran at ("medium"); empty where the model has none. */
+  effort: string;
+}
+
+/**
+ * How sure a producer is of its act, on its own scale: comparable only between
+ * one producer's acts by one method. With `grade` empty, `score` is the
+ * confidence, 0 included; beside a grade, `score` is 0.
+ */
+export interface Confidence {
+  /**
+   * The producer's grade, from the set it enforces: "clean" or "ambiguous" for
+   * an extracted value, "high", "medium" or "low" for a table read.
+   */
+  grade: string;
+  /** Ten-thousandths, 0 to 10000. */
+  score: number;
+}
+
+/**
+ * Where a datum lies in one version of a publication. The contract assumes
+ * every file of one version pages identically, so `page` and each quad's page
+ * hold on all of them. A quad's coordinates hold only on the file they were
+ * measured on; on another file of the version, the quote finds the passage
+ * again.
+ *
+ * A store refuses an anchor that sets none of `page`, `quads` and `exact`,
+ * that sets both `page` and `quads`, or that carries no act.
+ */
+export interface Anchor {
+  /**
+   * The version it lies in, as `PublicationVersion.id`: a version of the
+   * publication of the paper the datum belongs to.
+   */
+  publicationVersionId: string;
+  /**
+   * The file its quads were measured on, as `PublicationFileSigned.id`: a
+   * file of `publication_version_id`, set exactly when `quads` is.
+   */
+  publicationFileId: string;
+  /** 1-based. */
+  page: number;
+  /** Its outline, in reading order. */
+  quads: Anchor_Quad[];
+  /**
+   * The words it quotes, as the file's text gives them; empty for a region
+   * with no text.
+   */
+  exact: string;
+  /**
+   * At most 32 UTF-16 code units of the text just before `exact`, which tell
+   * apart a quote printed more than once.
+   */
+  prefix: string;
+  /** At most 32 UTF-16 code units of the text just after `exact`. */
+  suffix: string;
+  /**
+   * What it shows, in words, where `exact` alone does not say: "Table 2, row
+   * 4, N", "Figure 1, panel B".
+   */
+  describes: string;
+  /**
+   * The acts that placed it, each `Produced`; the acts on the datum's value
+   * sit on the value.
+   */
+  acts: Provenance[];
+}
+
+/** One quadrilateral on one page, around one line or run of glyphs. */
+export interface Anchor_Quad {
+  /** 1-based. */
+  page: number;
+  /**
+   * Eight integers, x then y of each corner in hundredths of a unit of the
+   * page's PDF default user space: start-bottom, end-bottom, end-top,
+   * start-top.
+   */
+  centipoints: number[];
+}
