@@ -218,9 +218,9 @@ var suite = map[string][]storeCase{
 // unsignedSuite is every case of RunUnsigned, keyed by the store.Unsigned
 // method it covers.
 var unsignedSuite = map[string][]storeCase{
-	"CreatePublication": createPublicationCases,
-	"GetPublication":    getPublicationCases,
-	"FindPublication":   findPublicationCases,
+	"CreatePublication":            createPublicationCases,
+	"GetPublication":               getPublicationCases,
+	"FindPublicationByIdentifiers": findPublicationCases,
 
 	"CreatePublicationVersion": createPublicationVersionCases,
 	"GetPublicationVersion":    getPublicationVersionCases,

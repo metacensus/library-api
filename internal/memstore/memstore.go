@@ -33,8 +33,6 @@ type Store struct {
 	votes     map[string]map[string]map[string]*v1.VoteSigned // topicID -> propID -> userID -> vote
 
 	publications map[string]*v1.Publication
-	pubByDOI     map[string]string                     // doi -> publicationID
-	pubByPMID    map[string]string                     // pmid -> publicationID
 	papers       map[string]map[string]*v1.PaperSigned // topicID -> paperID -> paper
 	paperByPub   map[string]map[string]string          // topicID -> publicationID -> paperID
 
@@ -63,8 +61,6 @@ func New(verify *signing.Policy) *Store {
 		votes:     map[string]map[string]map[string]*v1.VoteSigned{},
 
 		publications: map[string]*v1.Publication{},
-		pubByDOI:     map[string]string{},
-		pubByPMID:    map[string]string{},
 		papers:       map[string]map[string]*v1.PaperSigned{},
 		paperByPub:   map[string]map[string]string{},
 
@@ -395,23 +391,21 @@ func (s *Store) CreatePublication(_ context.Context, record *v1.Publication) err
 	if _, err := store.ParseID(store.PublicationID, record.GetId()); err != nil {
 		return err
 	}
-	doi, pmid := record.GetDoi(), record.GetPmid()
-	if doi == "" && pmid == "" {
+	if len(record.GetIdentifiers()) == 0 {
 		return store.InvalidContent
+	}
+	for _, id := range record.GetIdentifiers() {
+		if id.GetScheme() == v1.Identifier_Unspecified || id.GetValue() == "" {
+			return store.InvalidContent
+		}
 	}
 	if _, taken := s.publications[record.GetId()]; taken {
 		return store.AlreadyExists
 	}
-	if s.holdsAny(publicationIdentifiers(record)) {
+	if s.holdsAny(record.GetIdentifiers()) {
 		return store.AlreadyExists
 	}
 	s.publications[record.GetId()] = clone(record)
-	if doi != "" {
-		s.pubByDOI[doi] = record.GetId()
-	}
-	if pmid != "" {
-		s.pubByPMID[pmid] = record.GetId()
-	}
 	return nil
 }
 
@@ -423,12 +417,13 @@ func (s *Store) GetPublication(_ context.Context, id string) (*v1.Publication, e
 	return clone(p), nil
 }
 
-func (s *Store) FindPublication(ctx context.Context, doi, pmid string) (*v1.Publication, error) {
-	if id, ok := s.pubByDOI[doi]; doi != "" && ok {
-		return s.GetPublication(ctx, id)
-	}
-	if id, ok := s.pubByPMID[pmid]; pmid != "" && ok {
-		return s.GetPublication(ctx, id)
+func (s *Store) FindPublicationByIdentifiers(ctx context.Context, ids []*v1.Identifier) (*v1.Publication, error) {
+	for _, id := range ids {
+		for _, p := range s.publications {
+			if sharesIdentifier(p.GetIdentifiers(), []*v1.Identifier{id}) {
+				return clone(p), nil
+			}
+		}
 	}
 	return nil, store.NotFound
 }
@@ -515,30 +510,32 @@ func (s *Store) CreatePublicationVersion(_ context.Context, record *v1.Publicati
 	return nil
 }
 
-// publicationIdentifiers is every identifier p holds: its DOI, its PMID and
-// each entry of identifiers.
-func publicationIdentifiers(p *v1.Publication) []*v1.Identifier {
-	return append([]*v1.Identifier{
-		{Scheme: v1.Identifier_Doi, Value: p.GetDoi()},
-		{Scheme: v1.Identifier_Pmid, Value: p.GetPmid()},
-	}, p.GetIdentifiers()...)
-}
-
-// holdsAny reports whether any publication or version holds one of ids, an
-// empty value matching nothing.
-func (s *Store) holdsAny(ids []*v1.Identifier) bool {
-	var held []*v1.Identifier
-	for _, p := range s.publications {
-		held = append(held, publicationIdentifiers(p)...)
-	}
-	for _, v := range s.versions {
-		held = append(held, v.GetIdentifiers()...)
-	}
-	for _, h := range held {
-		for _, id := range ids {
-			if h.GetValue() != "" && h.GetScheme() == id.GetScheme() && h.GetValue() == id.GetValue() {
+// sharesIdentifier reports whether a and b hold an identifier in common, one
+// with no scheme or no value matching nothing.
+func sharesIdentifier(a, b []*v1.Identifier) bool {
+	for _, x := range a {
+		if x.GetScheme() == v1.Identifier_Unspecified || x.GetValue() == "" {
+			continue
+		}
+		for _, y := range b {
+			if x.GetScheme() == y.GetScheme() && x.GetValue() == y.GetValue() {
 				return true
 			}
+		}
+	}
+	return false
+}
+
+// holdsAny reports whether any publication or version holds one of ids.
+func (s *Store) holdsAny(ids []*v1.Identifier) bool {
+	for _, p := range s.publications {
+		if sharesIdentifier(p.GetIdentifiers(), ids) {
+			return true
+		}
+	}
+	for _, v := range s.versions {
+		if sharesIdentifier(v.GetIdentifiers(), ids) {
+			return true
 		}
 	}
 	return false

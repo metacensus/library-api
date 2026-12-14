@@ -319,12 +319,13 @@ test("a query field travels in the query string, and is left out at its zero val
 });
 
 test("an unsigned write sends the request as given and never signs", async () => {
-  const pub = { id: "publication:1", pmid: "1", doi: "" };
+  const identifier = { scheme: "Pmid", value: "1" };
+  const pub = { id: "publication:1", identifiers: [identifier] };
   const { calls, fetch } = fetcher(json(pub));
-  const got = await new UnsignedClient({ baseUrl: BASE, fetch }).createPublication({ pmid: "1", doi: "" });
+  const got = await new UnsignedClient({ baseUrl: BASE, fetch }).createPublication({ identifier });
   assert.deepEqual(got, pub);
   assert.equal(calls[0].url, `${BASE}/metacensus/api/v1/publication`);
-  assert.deepEqual(JSON.parse(calls[0].body), { pmid: "1", doi: "" });
+  assert.deepEqual(JSON.parse(calls[0].body), { identifier });
   assert.equal(calls[0].headers["Authorization"], undefined);
 });
 

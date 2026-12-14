@@ -51,7 +51,9 @@ A record has a form (`Anchored` or `Unsigned`; see the repository README), and t
 `client.unsigned` is an `UnsignedClient` over the same session as `client`, so a `login` or `logout` on `client` is already in effect for it. `new UnsignedClient({ baseUrl, fetch?, prefix?, token?, credentials? })` also stands alone, for a caller that writes only unsigned records.
 
 ```ts
-const publication = await client.unsigned.createPublication({ pmid, doi: "" });
+import { Identifier_Scheme } from "@metacensus/library-api";
+
+const publication = await client.unsigned.createPublication({ identifier: { scheme: Identifier_Scheme.Pmid, value: pmid } });
 const hits = await client.unsigned.listHits({ topicId, term });
 ```
 

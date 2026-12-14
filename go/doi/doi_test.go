@@ -33,7 +33,6 @@ const crossref = `{
 }`
 
 var want = &v1.Publication{
-	Doi:       "10.1200/jco.2018.79.5780",
 	Title:     "DPYD genotyping and fluoropyrimidine toxicity",
 	Journal:   "Journal of Clinical Oncology",
 	Published: "2018 Nov 4",
@@ -96,7 +95,7 @@ func TestResolveKeepsAnAskedAlias(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if pub.GetDoi() != "10.1000/new" || len(pub.GetIdentifiers()) != 2 {
+	if len(pub.GetIdentifiers()) != 2 || pub.GetIdentifiers()[0].GetValue() != "10.1000/new" {
 		t.Errorf("Resolve = %v, want the registered DOI with the asked one beside it", pub)
 	}
 }

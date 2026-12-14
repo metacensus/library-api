@@ -18,22 +18,23 @@ type Unsigned interface {
 	// minted, its ids already normalized and resolved through the provider
 	// above this seam. It is unsigned, so it takes no callerID: nobody authors
 	// a publication, and a member signs the Paper that takes one up. Its
-	// identifiers are its DOI, its PMID and each entry of identifiers;
-	// identifiers are compared byte-exact, by scheme and value, and one is
-	// held by at most one publication or version.
+	// identifiers are each entry of identifiers; identifiers are compared
+	// byte-exact, by scheme and value, and one is held by at most one
+	// publication or version.
 	//
 	// InvalidContent if the id is not a publication id, or if the record has
-	// neither a DOI nor a PMID. AlreadyExists on id collision, or if any
-	// publication or version already holds one of its identifiers.
+	// no identifier, or if an identifier has an Unspecified scheme or an empty
+	// value. AlreadyExists on id collision, or if any publication or version
+	// already holds one of its identifiers.
 	CreatePublication(ctx context.Context, record *v1.Publication) error
 
 	// GetPublication returns one publication by id. NotFound if absent.
 	GetPublication(ctx context.Context, id string) (*v1.Publication, error)
 
-	// FindPublication returns the publication holding doi or, failing that,
-	// the one holding pmid; an empty argument matches nothing. NotFound if
-	// neither is held.
-	FindPublication(ctx context.Context, doi, pmid string) (*v1.Publication, error)
+	// FindPublicationByIdentifiers returns the publication holding any of ids: the holder
+	// of the first of ids that any publication holds. An identifier with no
+	// scheme or no value matches nothing. NotFound if none is held.
+	FindPublicationByIdentifiers(ctx context.Context, ids []*v1.Identifier) (*v1.Publication, error)
 
 	// CreatePublicationVersion persists a new version of a publication; the
 	// record is fully minted, its identifiers already normalized above this

@@ -14,17 +14,22 @@ import (
 	"github.com/metacensus/library-api/internal/memstore"
 )
 
-// fakeResolver knows works by either id, and counts how often it was asked.
+// fakeResolver knows works by any identifier, and counts how often it was
+// asked. A set answer is returned for every identifier.
 type fakeResolver struct {
-	works []*v1.Publication
-	err   error
-	asked int
+	works  []*v1.Publication
+	answer *v1.Publication
+	err    error
+	asked  int
 }
 
 func (f *fakeResolver) Resolve(_ context.Context, id *v1.Identifier) (*v1.Publication, error) {
 	f.asked++
 	if f.err != nil {
 		return nil, f.err
+	}
+	if f.answer != nil {
+		return f.answer, nil
 	}
 	for _, w := range f.works {
 		if holds(w, id) {
@@ -35,9 +40,30 @@ func (f *fakeResolver) Resolve(_ context.Context, id *v1.Identifier) (*v1.Public
 }
 
 var (
-	dpyd = &v1.Publication{Doi: "10.1200/jco.2018.79.5780", Pmid: "30348537", Title: "DPYD genotyping", Authors: []*v1.Author{{Family: "Henricks", Given: "LM"}}}
-	ugt  = &v1.Publication{Doi: "10.1000/ugt1a1", Pmid: "11111111", Title: "UGT1A1"}
+	dpyd = work("10.1200/jco.2018.79.5780", "30348537", "DPYD genotyping", &v1.Author{Family: "Henricks", Given: "LM"})
+	ugt  = work("10.1000/ugt1a1", "11111111", "UGT1A1")
 )
+
+func doiID(v string) *v1.Identifier  { return &v1.Identifier{Scheme: v1.Identifier_Doi, Value: v} }
+func pmidID(v string) *v1.Identifier { return &v1.Identifier{Scheme: v1.Identifier_Pmid, Value: v} }
+
+// work is a publication known by its DOI and PMID.
+func work(doi, pmid, title string, authors ...*v1.Author) *v1.Publication {
+	return &v1.Publication{Title: title, Authors: authors, Identifiers: []*v1.Identifier{doiID(doi), pmidID(pmid)}}
+}
+
+// valueOf is the value of pub's identifier of scheme, "" if it holds none.
+func valueOf(pub *v1.Publication, scheme v1.Identifier_Scheme) string {
+	for _, id := range pub.GetIdentifiers() {
+		if id.GetScheme() == scheme {
+			return id.GetValue()
+		}
+	}
+	return ""
+}
+
+func doiOf(pub *v1.Publication) string  { return valueOf(pub, v1.Identifier_Doi) }
+func pmidOf(pub *v1.Publication) string { return valueOf(pub, v1.Identifier_Pmid) }
 
 // signedUp mounts a service over res and returns a client signed up on it.
 func signedUp(t *testing.T, res Resolver) *client {
@@ -66,10 +92,10 @@ func signedUpWith(t *testing.T, cfg Config) *client {
 	return c
 }
 
-func (c *client) publication(doi, pmid string) *v1.Publication {
+func (c *client) publication(id *v1.Identifier) *v1.Publication {
 	c.t.Helper()
 	var pub v1.Publication
-	decode(c.t, c.do("POST", "/publication", &v1.PublicationCreateRequest{Doi: doi, Pmid: pmid}), &pub)
+	decode(c.t, c.do("POST", "/publication", &v1.PublicationCreateRequest{Identifier: id}), &pub)
 	return &pub
 }
 
@@ -99,15 +125,15 @@ func TestPaperJourney(t *testing.T) {
 	res := &fakeResolver{works: []*v1.Publication{dpyd, ugt}}
 	c := signedUp(t, res)
 
-	pub := c.publication("", dpyd.GetPmid())
+	pub := c.publication(pmidID(pmidOf(dpyd)))
 	if _, err := store.ParseID(store.PublicationID, pub.GetId()); err != nil {
 		t.Fatalf("minted publication id: %v", err)
 	}
-	if pub.GetDoi() != dpyd.GetDoi() || pub.GetTitle() != dpyd.GetTitle() || pub.GetRecorded() == nil {
+	if doiOf(pub) != doiOf(dpyd) || pub.GetTitle() != dpyd.GetTitle() || pub.GetRecorded() == nil {
 		t.Fatalf("publication not filled in from the provider: %+v", pub)
 	}
 
-	byDOI := c.publication("https://doi.org/10.1200/JCO.2018.79.5780", "")
+	byDOI := c.publication(doiID("https://doi.org/10.1200/JCO.2018.79.5780"))
 	if byDOI.GetId() != pub.GetId() {
 		t.Fatalf("the DOI of a work added by its PMID made a second publication: %s, want %s", byDOI.GetId(), pub.GetId())
 	}
@@ -174,7 +200,7 @@ func TestUnsignedStoreResolves(t *testing.T) {
 			c := signedUpWith(t, cfg)
 			topicID := c.topic()
 
-			created := c.do("POST", "/publication", &v1.PublicationCreateRequest{Pmid: dpyd.GetPmid()})
+			created := c.do("POST", "/publication", &v1.PublicationCreateRequest{Identifier: pmidID(pmidOf(dpyd))})
 			pub := &v1.Publication{Id: store.NewID(store.PublicationID)}
 			if created.Code == http.StatusOK {
 				decode(t, created, pub)
@@ -196,26 +222,25 @@ func TestCreatePublicationRefuses(t *testing.T) {
 	for _, tt := range []struct {
 		name       string
 		res        Resolver
-		doi, pmid  string
 		identifier *v1.Identifier
 		wantStatus int
 		wantCode   string
 	}{
-		{name: "neither id", res: &fakeResolver{}, wantStatus: http.StatusBadRequest, wantCode: "external_id_missing"},
-		{name: "not a DOI", res: &fakeResolver{}, doi: "jco.2018", wantStatus: http.StatusBadRequest, wantCode: "doi_invalid"},
-		{name: "not a PMID", res: &fakeResolver{}, pmid: "PMC123", wantStatus: http.StatusBadRequest, wantCode: "pmid_invalid"},
-		{name: "unknown to the provider", res: &fakeResolver{}, pmid: "42", wantStatus: http.StatusNotFound, wantCode: "not_found"},
+		{name: "no identifier", res: &fakeResolver{}, wantStatus: http.StatusBadRequest, wantCode: "identifier_missing"},
+		{name: "not a DOI", res: &fakeResolver{}, identifier: doiID("jco.2018"), wantStatus: http.StatusBadRequest, wantCode: "doi_invalid"},
+		{name: "not a PMID", res: &fakeResolver{}, identifier: pmidID("PMC123"), wantStatus: http.StatusBadRequest, wantCode: "pmid_invalid"},
+		{name: "unknown to the provider", res: &fakeResolver{}, identifier: pmidID("42"), wantStatus: http.StatusNotFound, wantCode: "not_found"},
 		{name: "a scheme no provider resolves", res: &fakeResolver{}, identifier: &v1.Identifier{Scheme: v1.Identifier_Arxiv, Value: "2101.00001"}, wantStatus: http.StatusNotFound, wantCode: "not_found"},
 		{name: "no scheme", res: &fakeResolver{}, identifier: &v1.Identifier{Value: "42"}, wantStatus: http.StatusBadRequest, wantCode: "identifier_invalid"},
 		{name: "an empty value", res: &fakeResolver{}, identifier: &v1.Identifier{Scheme: v1.Identifier_Handle, Value: " "}, wantStatus: http.StatusBadRequest, wantCode: "identifier_invalid"},
 		{name: "not a PMCID", res: &fakeResolver{}, identifier: &v1.Identifier{Scheme: v1.Identifier_Pmcid, Value: "PMCx"}, wantStatus: http.StatusBadRequest, wantCode: "pmcid_invalid"},
-		{name: "DOI and PMID of different works", res: &fakeResolver{works: []*v1.Publication{dpyd, ugt}}, doi: dpyd.GetDoi(), pmid: ugt.GetPmid(), wantStatus: http.StatusUnprocessableEntity, wantCode: "invalid_content"},
-		{name: "provider unreachable", res: &fakeResolver{err: errors.New("dial tcp: timeout")}, pmid: "42", wantStatus: http.StatusServiceUnavailable, wantCode: "unavailable"},
-		{name: "no provider configured", pmid: "42", wantStatus: http.StatusServiceUnavailable, wantCode: "unavailable"},
+		{name: "a work that does not hold the identifier", res: &fakeResolver{works: []*v1.Publication{dpyd}, answer: ugt}, identifier: pmidID(pmidOf(dpyd)), wantStatus: http.StatusUnprocessableEntity, wantCode: "invalid_content"},
+		{name: "provider unreachable", res: &fakeResolver{err: errors.New("dial tcp: timeout")}, identifier: pmidID("42"), wantStatus: http.StatusServiceUnavailable, wantCode: "unavailable"},
+		{name: "no provider configured", identifier: pmidID("42"), wantStatus: http.StatusServiceUnavailable, wantCode: "unavailable"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			c := signedUp(t, tt.res)
-			rec := c.do("POST", "/publication", &v1.PublicationCreateRequest{Doi: tt.doi, Pmid: tt.pmid, Identifier: tt.identifier})
+			rec := c.do("POST", "/publication", &v1.PublicationCreateRequest{Identifier: tt.identifier})
 			if rec.Code != tt.wantStatus {
 				t.Fatalf("status %d, want %d; body %s", rec.Code, tt.wantStatus, rec.Body.String())
 			}
@@ -228,14 +253,14 @@ func TestCreatePublicationRefuses(t *testing.T) {
 
 // TestCreatePublicationFromAnIdentifier holds that a posted identifier is
 // normalized, resolved by its scheme and stored under every identifier the
-// provider knows, and that posted ids must name one work.
+// provider knows.
 func TestCreatePublicationFromAnIdentifier(t *testing.T) {
-	withPMC := &v1.Publication{Doi: "10.1000/pmc", Pmid: "22222222", Title: "PMC", Identifiers: []*v1.Identifier{
+	withPMC := &v1.Publication{Title: "PMC", Identifiers: []*v1.Identifier{
 		{Scheme: v1.Identifier_Doi, Value: "10.1000/pmc"},
 		{Scheme: v1.Identifier_Pmid, Value: "22222222"},
 		{Scheme: v1.Identifier_Pmcid, Value: "PMC123"},
 	}}
-	preprint := &v1.Publication{Doi: "10.48550/arxiv.2101.00001", Title: "A preprint", Identifiers: []*v1.Identifier{{Scheme: v1.Identifier_Doi, Value: "10.48550/arxiv.2101.00001"}, {Scheme: v1.Identifier_Arxiv, Value: "2101.00001"}}}
+	preprint := &v1.Publication{Title: "A preprint", Identifiers: []*v1.Identifier{{Scheme: v1.Identifier_Doi, Value: "10.48550/arxiv.2101.00001"}, {Scheme: v1.Identifier_Arxiv, Value: "2101.00001"}}}
 	res := &fakeResolver{works: []*v1.Publication{dpyd, ugt, withPMC, preprint}}
 	c := signedUp(t, res)
 	create := func(req *v1.PublicationCreateRequest) *httptest.ResponseRecorder {
@@ -261,21 +286,16 @@ func TestCreatePublicationFromAnIdentifier(t *testing.T) {
 		t.Errorf("by arXiv id: %v, want the stored preprint", &arxiv)
 	}
 
-	decode(t, create(&v1.PublicationCreateRequest{Pmid: dpyd.GetPmid(), Identifier: &v1.Identifier{Scheme: v1.Identifier_Doi, Value: dpyd.GetDoi()}}), &got)
+	decode(t, create(&v1.PublicationCreateRequest{Identifier: doiID(doiOf(dpyd))}), &got)
 	if got.GetTitle() != dpyd.GetTitle() {
-		t.Errorf("a PMID and its DOI: %v, want DPYD", &got)
-	}
-
-	rec := create(&v1.PublicationCreateRequest{Pmid: ugt.GetPmid(), Identifier: &v1.Identifier{Scheme: v1.Identifier_Pmcid, Value: "PMC123"}})
-	if rec.Code != http.StatusUnprocessableEntity {
-		t.Errorf("a PMID and another work's PMCID: status %d, want 422", rec.Code)
+		t.Errorf("by DOI: %v, want DPYD", &got)
 	}
 }
 
 // TestResolversOrder holds that Resolvers asks in order, moves on only past
 // ErrUnresolved, and never skips a provider that cannot be reached.
 func TestResolversOrder(t *testing.T) {
-	id := &v1.Identifier{Scheme: v1.Identifier_Doi, Value: dpyd.GetDoi()}
+	id := doiID(doiOf(dpyd))
 	down := errors.New("dial tcp: timeout")
 	for _, tt := range []struct {
 		name      string
@@ -323,7 +343,7 @@ func TestCreatePublicationOutageIsNotSkipped(t *testing.T) {
 	down := &fakeResolver{err: errors.New("dial tcp: timeout")}
 	later := &fakeResolver{works: []*v1.Publication{dpyd}}
 	c := signedUp(t, Resolvers{down, later})
-	rec := c.do("POST", "/publication", &v1.PublicationCreateRequest{Doi: dpyd.GetDoi()})
+	rec := c.do("POST", "/publication", &v1.PublicationCreateRequest{Identifier: doiID(doiOf(dpyd))})
 	if rec.Code != http.StatusServiceUnavailable || later.asked != 0 {
 		t.Errorf("status %d, later asked %d times; want 503 and 0", rec.Code, later.asked)
 	}
@@ -351,7 +371,7 @@ func TestUnsignedConfigOverridesAStoreThatIsOne(t *testing.T) {
 		Resolver: &fakeResolver{works: []*v1.Publication{dpyd}},
 	})
 
-	pub := c.publication(dpyd.GetDoi(), "")
+	pub := c.publication(doiID(doiOf(dpyd)))
 
 	if _, err := unsigned.GetPublication(t.Context(), pub.GetId()); err != nil {
 		t.Errorf("Config.Unsigned.GetPublication = %v, want the publication", err)

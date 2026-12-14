@@ -44,17 +44,17 @@ func (c *client) hits(topicID, term string) *v1.HitList {
 // includes, one another topic added (a publication, no paper here), and one
 // nobody has.
 func TestHitsMarkWhatTheTopicHolds(t *testing.T) {
-	other := &v1.Publication{Doi: "10.1000/new", Pmid: "22222222", Title: "New"}
+	other := work("10.1000/new", "22222222", "New")
 	// The provider's title has changed since dpyd was stored; a held work is
 	// answered as stored.
-	fresh := &v1.Publication{Doi: dpyd.GetDoi(), Pmid: dpyd.GetPmid(), Title: "DPYD genotyping, as PubMed has it now"}
+	fresh := work(doiOf(dpyd), pmidOf(dpyd), "DPYD genotyping, as PubMed has it now")
 	s := &fakeSearcher{works: []*v1.Publication{fresh, ugt, other}}
 	c := searching(t, &fakeResolver{works: []*v1.Publication{dpyd, ugt}}, s)
 
 	topicID := c.topic()
-	included := c.publication(dpyd.GetDoi(), "")
+	included := c.publication(doiID(doiOf(dpyd)))
 	paper := c.paper(topicID, included.GetId())
-	elsewhere := c.publication("", ugt.GetPmid())
+	elsewhere := c.publication(pmidID(pmidOf(ugt)))
 
 	got := c.hits(topicID, "  dpyd AND toxicity ")
 	if len(s.terms) != 1 || s.terms[0] != "dpyd AND toxicity" || s.max != maxHits {
@@ -70,7 +70,7 @@ func TestHitsMarkWhatTheTopicHolds(t *testing.T) {
 	if items[1].GetPublication().GetId() != elsewhere.GetId() || items[1].GetPaperId() != "" {
 		t.Errorf("hit held elsewhere = %v, want publication %s and no paper", items[1], elsewhere.GetId())
 	}
-	if p := items[2].GetPublication(); p.GetId() != "" || p.GetRecorded() != nil || p.GetPmid() != other.GetPmid() || items[2].GetPaperId() != "" {
+	if p := items[2].GetPublication(); p.GetId() != "" || p.GetRecorded() != nil || pmidOf(p) != pmidOf(other) || items[2].GetPaperId() != "" {
 		t.Errorf("new hit = %v, want the provider's record, unstored", items[2])
 	}
 }
@@ -84,7 +84,7 @@ func TestHitsSkipRemovedPapers(t *testing.T) {
 		Searcher: &fakeSearcher{works: []*v1.Publication{dpyd}},
 	})
 	topicID := c.topic()
-	pub := c.publication(dpyd.GetDoi(), "")
+	pub := c.publication(doiID(doiOf(dpyd)))
 	paper := c.paper(topicID, pub.GetId())
 	if got := c.hits(topicID, "dpyd").GetItems()[0].GetPaperId(); got != paper.GetId() {
 		t.Fatalf("hit paper = %q before removal, want %q", got, paper.GetId())

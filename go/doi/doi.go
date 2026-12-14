@@ -141,7 +141,6 @@ func (r record) publication(asked string) *v1.Publication {
 		doi = asked
 	}
 	pub := &v1.Publication{
-		Doi:         doi,
 		Title:       text(r.Title),
 		Journal:     r.journal(),
 		Published:   r.published(),
