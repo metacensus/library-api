@@ -1050,6 +1050,7 @@ func (x *Anchor) GetActs() []*Provenance {
 //   - `not_member` (403): the caller is not the topic's member.
 //   - `not_holder` (403): the caller does not hold the question.
 //   - `not_runner` (403): the caller is not the worker running the analysis.
+//   - `not_recorder` (403): the caller did not record the run.
 //   - `not_found` (404): no record has the id, or no provider knows the
 //     identifier.
 //   - `submitted` (409): the caller has submitted their review of the
@@ -1076,13 +1077,15 @@ func (x *Anchor) GetActs() []*Provenance {
 //   - `spec_invalid` (400): content an analysis spec cannot hold.
 //   - `analysis_invalid` (400): a sandbox, revision, status, receipt or
 //     finding an analysis cannot hold.
+//   - `run_invalid` (400): content a run, result, vocabulary, review set or
+//     judgment cannot hold.
 //   - `invalid_content` (422): the request cannot be satisfied against
 //     stored state.
 //   - `unavailable` (503): a store or provider the route needs is not
 //     configured or cannot be reached; the same request may succeed later.
 //     Every route but `Login`, which answers a store's failure as 401, can
 //     answer it.
-//   - `unimplemented` (501): no backend serves the route; none serves the analysis routes yet.
+//   - `unimplemented` (501): no backend serves the route; none serves the analysis or run routes yet.
 //   - `internal`, `encode_failed` (500): any other failure, or a response that
 //     cannot be encoded; every route can answer them.
 //

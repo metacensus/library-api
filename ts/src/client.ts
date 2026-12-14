@@ -12,6 +12,7 @@ import type { Prop, PropCreateRequest, PropGetRequest, PropList, PropListRequest
 import type { Protocol, ProtocolCreateRequest, ProtocolGetRequest, ProtocolUpdateRequest } from "./metacensus/v1/protocol.js";
 import type { Hit, HitList, HitListRequest, Publication, PublicationCreateRequest, PublicationFile, PublicationFileCreateRequest, PublicationFileGetRequest, PublicationFileList, PublicationFileListRequest, PublicationFileSigned, PublicationGetRequest, PublicationVersion, PublicationVersionCreateRequest, PublicationVersionList, PublicationVersionListRequest } from "./metacensus/v1/publication.js";
 import type { Answer, AnswerList, AnswerListRequest, AnswerSetRequest, Grade, GradeList, GradeListRequest, GradeSetRequest, Hold, HoldSetRequest, Question, QuestionGetRequest, QuestionList, QuestionListRequest } from "./metacensus/v1/question.js";
+import type { Judgment, JudgmentCreateRequest, JudgmentList, JudgmentListRequest, Result, ResultCreateRequest, ResultGetRequest, ResultList, ResultListRequest, ReviewSet, ReviewSetCreateRequest, ReviewSetList, ReviewSetListRequest, Run, RunCreateRequest, RunGetRequest, RunList, RunListRequest, Vocabulary, VocabularyCreateRequest, VocabularyList, VocabularyListRequest } from "./metacensus/v1/run.js";
 import type { Member, MemberGetRequest, MemberList, MemberListRequest, Topic, TopicCreateRequest, TopicGetRequest, TopicList, TopicListRequest, TopicSigned } from "./metacensus/v1/topic.js";
 import type { SelfGetRequest, UserGetRequest, UserList, UserListRequest, UserSigned } from "./metacensus/v1/user.js";
 import { apiPrefix } from "./route-manifest.js";
@@ -307,6 +308,66 @@ export class UnsignedClient {
   // QuestionRoutes.SetGrade: POST /topic/{topicId}/question/{questionId}/grade
   setGrade(req: GradeSetRequest): Promise<Grade> {
     return this.#request<Grade>("POST", `/topic/${param(req.topicId)}/question/${param(req.questionId)}/grade`, JSON.stringify(req));
+  }
+
+  // RunRoutes.ListRuns: GET /topic/{topicId}/run
+  listRuns(req: RunListRequest): Promise<Run[]> {
+    return this.#request<RunList>("GET", `/topic/${param(req.topicId)}/run`, undefined).then((r) => r.items);
+  }
+
+  // RunRoutes.GetRun: GET /topic/{topicId}/run/{runId}
+  getRun(req: RunGetRequest): Promise<Run> {
+    return this.#request<Run>("GET", `/topic/${param(req.topicId)}/run/${param(req.runId)}`, undefined);
+  }
+
+  // RunRoutes.CreateRun: POST /topic/{topicId}/run
+  createRun(req: RunCreateRequest): Promise<Run> {
+    return this.#request<Run>("POST", `/topic/${param(req.topicId)}/run`, JSON.stringify(req));
+  }
+
+  // RunRoutes.ListResults: GET /topic/{topicId}/run/{runId}/result
+  listResults(req: Omit<ResultListRequest, "paperId"> & Partial<Pick<ResultListRequest, "paperId">>): Promise<Result[]> {
+    return this.#request<ResultList>("GET", `/topic/${param(req.topicId)}/run/${param(req.runId)}/result` + query({ paperId: req.paperId }), undefined).then((r) => r.items);
+  }
+
+  // RunRoutes.GetResult: GET /topic/{topicId}/run/{runId}/result/{resultId}
+  getResult(req: ResultGetRequest): Promise<Result> {
+    return this.#request<Result>("GET", `/topic/${param(req.topicId)}/run/${param(req.runId)}/result/${param(req.resultId)}`, undefined);
+  }
+
+  // RunRoutes.CreateResult: POST /topic/{topicId}/run/{runId}/result
+  createResult(req: ResultCreateRequest): Promise<Result> {
+    return this.#request<Result>("POST", `/topic/${param(req.topicId)}/run/${param(req.runId)}/result`, JSON.stringify(req));
+  }
+
+  // RunRoutes.ListVocabularies: GET /topic/{topicId}/run/{runId}/vocabulary
+  listVocabularies(req: Omit<VocabularyListRequest, "name"> & Partial<Pick<VocabularyListRequest, "name">>): Promise<Vocabulary[]> {
+    return this.#request<VocabularyList>("GET", `/topic/${param(req.topicId)}/run/${param(req.runId)}/vocabulary` + query({ name: req.name }), undefined).then((r) => r.items);
+  }
+
+  // RunRoutes.CreateVocabulary: POST /topic/{topicId}/run/{runId}/vocabulary
+  createVocabulary(req: VocabularyCreateRequest): Promise<Vocabulary> {
+    return this.#request<Vocabulary>("POST", `/topic/${param(req.topicId)}/run/${param(req.runId)}/vocabulary`, JSON.stringify(req));
+  }
+
+  // RunRoutes.ListReviewSets: GET /topic/{topicId}/run/{runId}/review-set
+  listReviewSets(req: ReviewSetListRequest): Promise<ReviewSet[]> {
+    return this.#request<ReviewSetList>("GET", `/topic/${param(req.topicId)}/run/${param(req.runId)}/review-set`, undefined).then((r) => r.items);
+  }
+
+  // RunRoutes.CreateReviewSet: POST /topic/{topicId}/run/{runId}/review-set
+  createReviewSet(req: ReviewSetCreateRequest): Promise<ReviewSet> {
+    return this.#request<ReviewSet>("POST", `/topic/${param(req.topicId)}/run/${param(req.runId)}/review-set`, JSON.stringify(req));
+  }
+
+  // RunRoutes.ListJudgments: GET /topic/{topicId}/run/{runId}/judgment
+  listJudgments(req: Omit<JudgmentListRequest, "userId" | "itemKey"> & Partial<Pick<JudgmentListRequest, "userId" | "itemKey">>): Promise<Judgment[]> {
+    return this.#request<JudgmentList>("GET", `/topic/${param(req.topicId)}/run/${param(req.runId)}/judgment` + query({ userId: req.userId, itemKey: req.itemKey }), undefined).then((r) => r.items);
+  }
+
+  // RunRoutes.CreateJudgment: POST /topic/{topicId}/run/{runId}/judgment
+  createJudgment(req: JudgmentCreateRequest): Promise<Judgment> {
+    return this.#request<Judgment>("POST", `/topic/${param(req.topicId)}/run/${param(req.runId)}/judgment`, JSON.stringify(req));
   }
 }
 

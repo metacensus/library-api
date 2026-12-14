@@ -1309,6 +1309,348 @@ func RegisterQuestionRoutes(mux Mux, rt *Runtime, impl QuestionRoutes) {
 	}))
 }
 
+// RunRoutes is what an implementation of the RunRoutes service provides.
+// One method per route; the request carries path, query and body fields
+// already bound. Its routes hang off routes.Prefix.
+type RunRoutes interface {
+	// GET /topic/{topicId}/run
+	ListRuns(context.Context, *v1.RunListRequest) (*v1.RunList, error)
+	// GET /topic/{topicId}/run/{runId}
+	GetRun(context.Context, *v1.RunGetRequest) (*v1.Run, error)
+	// POST /topic/{topicId}/run
+	CreateRun(context.Context, *v1.RunCreateRequest) (*v1.Run, error)
+	// GET /topic/{topicId}/run/{runId}/result
+	ListResults(context.Context, *v1.ResultListRequest) (*v1.ResultList, error)
+	// GET /topic/{topicId}/run/{runId}/result/{resultId}
+	GetResult(context.Context, *v1.ResultGetRequest) (*v1.Result, error)
+	// POST /topic/{topicId}/run/{runId}/result
+	CreateResult(context.Context, *v1.ResultCreateRequest) (*v1.Result, error)
+	// GET /topic/{topicId}/run/{runId}/vocabulary
+	ListVocabularies(context.Context, *v1.VocabularyListRequest) (*v1.VocabularyList, error)
+	// POST /topic/{topicId}/run/{runId}/vocabulary
+	CreateVocabulary(context.Context, *v1.VocabularyCreateRequest) (*v1.Vocabulary, error)
+	// GET /topic/{topicId}/run/{runId}/review-set
+	ListReviewSets(context.Context, *v1.ReviewSetListRequest) (*v1.ReviewSetList, error)
+	// POST /topic/{topicId}/run/{runId}/review-set
+	CreateReviewSet(context.Context, *v1.ReviewSetCreateRequest) (*v1.ReviewSet, error)
+	// GET /topic/{topicId}/run/{runId}/judgment
+	ListJudgments(context.Context, *v1.JudgmentListRequest) (*v1.JudgmentList, error)
+	// POST /topic/{topicId}/run/{runId}/judgment
+	CreateJudgment(context.Context, *v1.JudgmentCreateRequest) (*v1.Judgment, error)
+}
+
+// UnimplementedRunRoutes answers every RunRoutes route with 501. Embed it to
+// implement a service one route at a time.
+type UnimplementedRunRoutes struct{}
+
+func (UnimplementedRunRoutes) ListRuns(context.Context, *v1.RunListRequest) (*v1.RunList, error) {
+	return nil, errNotImplemented("RunRoutes.ListRuns")
+}
+
+func (UnimplementedRunRoutes) GetRun(context.Context, *v1.RunGetRequest) (*v1.Run, error) {
+	return nil, errNotImplemented("RunRoutes.GetRun")
+}
+
+func (UnimplementedRunRoutes) CreateRun(context.Context, *v1.RunCreateRequest) (*v1.Run, error) {
+	return nil, errNotImplemented("RunRoutes.CreateRun")
+}
+
+func (UnimplementedRunRoutes) ListResults(context.Context, *v1.ResultListRequest) (*v1.ResultList, error) {
+	return nil, errNotImplemented("RunRoutes.ListResults")
+}
+
+func (UnimplementedRunRoutes) GetResult(context.Context, *v1.ResultGetRequest) (*v1.Result, error) {
+	return nil, errNotImplemented("RunRoutes.GetResult")
+}
+
+func (UnimplementedRunRoutes) CreateResult(context.Context, *v1.ResultCreateRequest) (*v1.Result, error) {
+	return nil, errNotImplemented("RunRoutes.CreateResult")
+}
+
+func (UnimplementedRunRoutes) ListVocabularies(context.Context, *v1.VocabularyListRequest) (*v1.VocabularyList, error) {
+	return nil, errNotImplemented("RunRoutes.ListVocabularies")
+}
+
+func (UnimplementedRunRoutes) CreateVocabulary(context.Context, *v1.VocabularyCreateRequest) (*v1.Vocabulary, error) {
+	return nil, errNotImplemented("RunRoutes.CreateVocabulary")
+}
+
+func (UnimplementedRunRoutes) ListReviewSets(context.Context, *v1.ReviewSetListRequest) (*v1.ReviewSetList, error) {
+	return nil, errNotImplemented("RunRoutes.ListReviewSets")
+}
+
+func (UnimplementedRunRoutes) CreateReviewSet(context.Context, *v1.ReviewSetCreateRequest) (*v1.ReviewSet, error) {
+	return nil, errNotImplemented("RunRoutes.CreateReviewSet")
+}
+
+func (UnimplementedRunRoutes) ListJudgments(context.Context, *v1.JudgmentListRequest) (*v1.JudgmentList, error) {
+	return nil, errNotImplemented("RunRoutes.ListJudgments")
+}
+
+func (UnimplementedRunRoutes) CreateJudgment(context.Context, *v1.JudgmentCreateRequest) (*v1.Judgment, error) {
+	return nil, errNotImplemented("RunRoutes.CreateJudgment")
+}
+
+// RegisterRunRoutes registers every RunRoutes route on mux, under rt.Prefix,
+// which for this service is routes.Prefix.
+//
+// How to mount: see [Mux], [Runtime.Prefix] and [Runtime.PathValue].
+func RegisterRunRoutes(mux Mux, rt *Runtime, impl RunRoutes) {
+	rt.checkPathValue(mux)
+	mux.Method("GET", rt.Prefix+"/topic/{topicId}/run", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req := new(v1.RunListRequest)
+		var err error
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		resp, err := impl.ListRuns(r.Context(), req)
+		rt.respond(w, resp, err)
+	}))
+	mux.Method("GET", rt.Prefix+"/topic/{topicId}/run/{runId}", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req := new(v1.RunGetRequest)
+		var err error
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.RunId, err = rt.pathParam(r, "runId", req.RunId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		resp, err := impl.GetRun(r.Context(), req)
+		rt.respond(w, resp, err)
+	}))
+	mux.Method("POST", rt.Prefix+"/topic/{topicId}/run", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req := new(v1.RunCreateRequest)
+		raw, err := rt.readBody(w, r, rt.maxBody())
+		if err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.decodeBody(raw, req); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		resp, err := impl.CreateRun(r.Context(), req)
+		rt.respond(w, resp, err)
+	}))
+	mux.Method("GET", rt.Prefix+"/topic/{topicId}/run/{runId}/result", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req := new(v1.ResultListRequest)
+		var err error
+		if err := rt.bindQuery(r, req, []string{"paperId"}); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.RunId, err = rt.pathParam(r, "runId", req.RunId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		resp, err := impl.ListResults(r.Context(), req)
+		rt.respond(w, resp, err)
+	}))
+	mux.Method("GET", rt.Prefix+"/topic/{topicId}/run/{runId}/result/{resultId}", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req := new(v1.ResultGetRequest)
+		var err error
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.RunId, err = rt.pathParam(r, "runId", req.RunId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.ResultId, err = rt.pathParam(r, "resultId", req.ResultId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		resp, err := impl.GetResult(r.Context(), req)
+		rt.respond(w, resp, err)
+	}))
+	mux.Method("POST", rt.Prefix+"/topic/{topicId}/run/{runId}/result", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req := new(v1.ResultCreateRequest)
+		raw, err := rt.readBody(w, r, rt.maxBody())
+		if err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.decodeBody(raw, req); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.RunId, err = rt.pathParam(r, "runId", req.RunId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		resp, err := impl.CreateResult(r.Context(), req)
+		rt.respond(w, resp, err)
+	}))
+	mux.Method("GET", rt.Prefix+"/topic/{topicId}/run/{runId}/vocabulary", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req := new(v1.VocabularyListRequest)
+		var err error
+		if err := rt.bindQuery(r, req, []string{"name"}); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.RunId, err = rt.pathParam(r, "runId", req.RunId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		resp, err := impl.ListVocabularies(r.Context(), req)
+		rt.respond(w, resp, err)
+	}))
+	mux.Method("POST", rt.Prefix+"/topic/{topicId}/run/{runId}/vocabulary", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req := new(v1.VocabularyCreateRequest)
+		raw, err := rt.readBody(w, r, rt.maxBody())
+		if err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.decodeBody(raw, req); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.RunId, err = rt.pathParam(r, "runId", req.RunId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		resp, err := impl.CreateVocabulary(r.Context(), req)
+		rt.respond(w, resp, err)
+	}))
+	mux.Method("GET", rt.Prefix+"/topic/{topicId}/run/{runId}/review-set", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req := new(v1.ReviewSetListRequest)
+		var err error
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.RunId, err = rt.pathParam(r, "runId", req.RunId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		resp, err := impl.ListReviewSets(r.Context(), req)
+		rt.respond(w, resp, err)
+	}))
+	mux.Method("POST", rt.Prefix+"/topic/{topicId}/run/{runId}/review-set", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req := new(v1.ReviewSetCreateRequest)
+		raw, err := rt.readBody(w, r, rt.maxBody())
+		if err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.decodeBody(raw, req); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.RunId, err = rt.pathParam(r, "runId", req.RunId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		resp, err := impl.CreateReviewSet(r.Context(), req)
+		rt.respond(w, resp, err)
+	}))
+	mux.Method("GET", rt.Prefix+"/topic/{topicId}/run/{runId}/judgment", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req := new(v1.JudgmentListRequest)
+		var err error
+		if err := rt.bindQuery(r, req, []string{"userId", "itemKey"}); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.RunId, err = rt.pathParam(r, "runId", req.RunId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		resp, err := impl.ListJudgments(r.Context(), req)
+		rt.respond(w, resp, err)
+	}))
+	mux.Method("POST", rt.Prefix+"/topic/{topicId}/run/{runId}/judgment", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req := new(v1.JudgmentCreateRequest)
+		raw, err := rt.readBody(w, r, rt.maxBody())
+		if err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.decodeBody(raw, req); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.RunId, err = rt.pathParam(r, "runId", req.RunId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		resp, err := impl.CreateJudgment(r.Context(), req)
+		rt.respond(w, resp, err)
+	}))
+}
+
 // TopicRoutes is what an implementation of the TopicRoutes service provides.
 // One method per route; the request carries path, query and body fields
 // already bound. Its routes hang off routes.Prefix.
