@@ -365,16 +365,17 @@ func (x *Prop) GetGuideline() *PropGuideline {
 // What a guideline statement asserts beyond its text.
 type PropGuideline struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// A grade the questions' methodology defines, such as CPIC's "High",
-	// "Moderate" or "Weak"; a string, so a methodology beyond CPIC brings its own.
+	// A `MethodologyOption.value` of the questions' methodology's grade scale,
+	// never its `not_applicable` option, such as CPIC's "High", "Moderate" or
+	// "Weak"; a string, so a methodology beyond CPIC brings its own.
 	Level string `protobuf:"bytes,1,opt,name=level,proto3" json:"level,omitempty"`
-	// A strength the methodology defines, such as CPIC's "Strong", "Moderate" or
-	// "Optional"; required where it has a strength scale, empty where it has
-	// none.
+	// As `level`, of the methodology's strength scale, such as CPIC's "Strong",
+	// "Moderate" or "Optional"; required where it has a strength scale, empty
+	// where it has none.
 	Strength string `protobuf:"bytes,2,opt,name=strength,proto3" json:"strength,omitempty"`
 	// The evidence questions whose members' grades it rests on, as
-	// `Question.id`; every holder of each has submitted, and all are under one
-	// methodology.
+	// `Question.id`, each once; every holder of each has submitted, and all are
+	// under one methodology.
 	QuestionIds []string `protobuf:"bytes,3,rep,name=question_ids,json=questionIds,proto3" json:"question_ids,omitempty"`
 	// Why `level` differs from `published_level`; set exactly when
 	// `published_level` is set and differs.
