@@ -334,29 +334,24 @@ export interface Anchor_Quad {
 }
 
 /**
- * Why a route refused, where its status alone does not say. A route that
- * answers with one names its codes in its comment; every other refusal's body
- * is free text.
+ * The body of every refusal, as the server sends it. The HTTP status is the
+ * signal; `code` tells apart refusals that share one. Among them:
+ *
+ *   - `not_member` (403): the caller is not the topic's member.
+ *   - `not_holder` (403): the caller does not hold the question.
+ *   - `submitted` (409): the caller has submitted their review of the
+ *     question.
+ *   - `incomplete` (400): a submission lacks the grade, a required answer or
+ *     a required reason.
+ *   - `reason_omitted` (400): a reason where the methodology omits one.
+ *   - `invalid_content` (422): the request cannot be satisfied against
+ *     stored state.
+ *   - `not_found` (404), `already_exists` (409), `unauthenticated` (401),
+ *     `unavailable` (503), `internal` (500).
  */
 export interface Failure {
-  /** Never Unspecified. */
-  code: Failure_Code;
   /** For a person; free text. */
-  detail: string;
-}
-
-/** Holds the codes, so their values sit in a message of their own. */
-export enum Failure_Code {
-  Unspecified = "Unspecified",
-  /** NotMember - 403: the caller is not the topic's member. */
-  NotMember = "NotMember",
-  /** NotHolder - 403: the caller is the topic's member but does not hold the question. */
-  NotHolder = "NotHolder",
-  /** Submitted - 409: the caller has submitted their review of the question. */
-  Submitted = "Submitted",
-  /**
-   * Incomplete - 400: a submission lacks the grade, a required answer or a required
-   * reason.
-   */
-  Incomplete = "Incomplete",
+  error: string;
+  /** Stable, snake_case. */
+  code: string;
 }

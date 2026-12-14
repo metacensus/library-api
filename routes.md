@@ -142,8 +142,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "reason": "Omitted",
         "guidance": "<guidance>"
       },
-      "strengthScaleId": "strength_scale:01a27548-4400-7702-b680-4d64404ac0d4",
-      "minReviewers": 1
+      "strengthScaleId": "strength_scale:01a27548-4400-7702-b680-4d64404ac0d4"
     }
   ]
 }
@@ -209,8 +208,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "reason": "Optional",
         "guidance": "<guidance>"
       },
-      "strengthScaleId": "strength_scale:01a27548-4400-780e-ba7c-54a86c5f9028",
-      "minReviewers": 1
+      "strengthScaleId": "strength_scale:01a27548-4400-780e-ba7c-54a86c5f9028"
     }
   ]
 }
@@ -294,8 +292,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
     "reason": "Omitted",
     "guidance": "<guidance>"
   },
-  "strengthScaleId": "strength_scale:01a27548-4400-7702-b680-4d64404ac0d4",
-  "minReviewers": 1
+  "strengthScaleId": "strength_scale:01a27548-4400-7702-b680-4d64404ac0d4"
 }
 ```
 
@@ -357,8 +354,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
     "reason": "Optional",
     "guidance": "<guidance>"
   },
-  "strengthScaleId": "strength_scale:01a27548-4400-780e-ba7c-54a86c5f9028",
-  "minReviewers": 1
+  "strengthScaleId": "strength_scale:01a27548-4400-780e-ba7c-54a86c5f9028"
 }
 ```
 
@@ -940,8 +936,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
           "held": true,
           "submitted": "2026-12-14T16:00:00Z"
         }
-      ],
-      "state": "Unclaimed"
+      ]
     }
   ]
 }
@@ -971,8 +966,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
           "held": true,
           "submitted": "2026-12-14T16:00:00Z"
         }
-      ],
-      "state": "Held"
+      ]
     }
   ]
 }
@@ -1022,8 +1016,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "held": true,
       "submitted": "2026-12-14T16:00:00Z"
     }
-  ],
-  "state": "Unclaimed"
+  ]
 }
 ```
 
@@ -1049,8 +1042,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "held": true,
       "submitted": "2026-12-14T16:00:00Z"
     }
-  ],
-  "state": "Held"
+  ]
 }
 ```
 

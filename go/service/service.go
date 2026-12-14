@@ -317,8 +317,8 @@ func badRequest(code, msg string) *server.Error {
 	return &server.Error{Status: http.StatusBadRequest, Code: code, Message: msg}
 }
 
-func forbidden(msg string) *server.Error {
-	return &server.Error{Status: http.StatusForbidden, Code: "forbidden", Message: msg}
+func notMember(msg string) *server.Error {
+	return &server.Error{Status: http.StatusForbidden, Code: "not_member", Message: msg}
 }
 
 func invalidContent(msg string) *server.Error {

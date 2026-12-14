@@ -67,10 +67,6 @@ message Methodology {
   // `MethodologyScale.scale_id`; empty where the methodology grades no
   // recommendation.
   string strength_scale_id = 10;
-
-  // How many holders of a question must submit before its answers unlock; at
-  // least 1.
-  uint32 min_reviewers = 11;
 }
 
 // A set of options a criterion is answered with.

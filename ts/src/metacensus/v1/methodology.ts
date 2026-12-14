@@ -60,11 +60,6 @@ export interface Methodology {
    * recommendation.
    */
   strengthScaleId: string;
-  /**
-   * How many holders of a question must submit before its answers unlock; at
-   * least 1.
-   */
-  minReviewers: number;
 }
 
 /** A set of options a criterion is answered with. */

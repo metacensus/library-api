@@ -1,14 +1,10 @@
 // Evidence questions: a topic's members hold a question, answer its
 // methodology's criteria paper by paper, and grade it across its papers.
 //
-// Every route answers 403 with `Failure.NotMember` when the caller is not the
-// topic's member, and 404 for an unknown topic or question. Until a question
-// is `Submitted`, each caller reads only their own answers and grade; once it
-// is, every member of the topic reads every holder's. A member who joins a
-// `Submitted` question returns it to `Held` until they submit, since every
-// holder's answers stay hidden until everyone holding it has submitted. A
-// member who leaves keeps their answers, which nobody else reads and which
-// count for nothing; rejoining finds them.
+// Every route answers 403 `not_member` when the caller is not the topic's
+// member, and 404 for an unknown topic or question. A member who holds a
+// question and has not submitted their grade for it reads only their own
+// answers and grade on it; every other member reads every member's.
 syntax = "proto3";
 
 package metacensus.v1;
@@ -29,8 +25,8 @@ service QuestionRoutes {
     option (google.api.http) = {get: "/topic/{topic_id}/question/{question_id}"};
   }
 
-  // Claims or joins the question, or leaves it. 409 with
-  // `Failure.Submitted` for a holder leaving after submitting.
+  // Claims or joins the question, or leaves it. 409 `submitted` for a holder
+  // leaving after submitting.
   rpc SetHold(HoldSetRequest) returns (Hold) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/question/{question_id}/hold"
@@ -43,13 +39,14 @@ service QuestionRoutes {
     option (google.api.http) = {get: "/topic/{topic_id}/question/{question_id}/answer"};
   }
 
-  // Replaces the caller's answer to one criterion on one paper. 422 for a paper
-  // the question does not rest on, a criterion its methodology does not hold, a
-  // paper set on a `Question` criterion or missing on a `Paper` one, a value not
-  // on the criterion's scale, a reason where the criterion's reason is
-  // `Omitted`, or an anchor outside the question's papers; 403 with
-  // `Failure.NotHolder` when the caller does not hold the question; 409 with
-  // `Failure.Submitted` once the caller has submitted.
+  // Replaces the caller's answer to one criterion on one paper. 422 for a
+  // paper the question does not rest on, a criterion its methodology does not
+  // hold, a paper set on a `Question` criterion or missing on a `Paper` one, a
+  // value not on the criterion's scale, or an anchor outside the answer's
+  // paper, or outside the question's papers for a `Question` criterion; 400
+  // `reason_omitted` for a reason where the criterion's reason is `Omitted`;
+  // 403 `not_holder` when the caller does not hold the question; 409
+  // `submitted` once the caller has submitted.
   rpc SetAnswer(AnswerSetRequest) returns (Answer) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/question/{question_id}/answer"
@@ -63,13 +60,12 @@ service QuestionRoutes {
   }
 
   // Replaces the caller's grade, and with `submit` submits their review of the
-  // question. 422 for a grade not on the methodology's grade scale, or a reason
-  // where the methodology's `grade.reason` is `Omitted`; 400 with
-  // `Failure.Incomplete` for a submission missing the grade or a required
-  // answer, or a reason marked `Required` where its answer has a value or its
-  // criterion is required; 403 with `Failure.NotHolder` when the caller does not
-  // hold the question; 409 with `Failure.Submitted` once the caller has
-  // submitted.
+  // question. 422 for a grade not on the methodology's grade scale; 400
+  // `reason_omitted` for a reason where the methodology's `grade.reason` is
+  // `Omitted`; 400 `incomplete` for a submission missing the grade or a
+  // required answer, or a reason marked `Required` where its answer has a
+  // value or its criterion is required; 403 `not_holder` when the caller does
+  // not hold the question; 409 `submitted` once the caller has submitted.
   rpc SetGrade(GradeSetRequest) returns (Grade) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/question/{question_id}/grade"
@@ -82,22 +78,6 @@ service QuestionRoutes {
 // under one methodology version. Its text, methodology and papers stay as
 // they are once it is held; a new wording is a new question.
 message Question {
-  // Where its review stands, derived from its holds and grades.
-  enum State {
-    Unspecified = 0;
-
-    // Nobody holds it.
-    Unclaimed = 1;
-
-    // Held, and some holder has not submitted, or fewer than
-    // `min_reviewers` hold it.
-    Held = 2;
-
-    // At least the methodology's `min_reviewers` hold it and every holder
-    // has submitted: their answers and grades unlock.
-    Submitted = 3;
-  }
-
   option (form) = Unsigned;
 
   // Minted by the server.
@@ -124,9 +104,6 @@ message Question {
 
   // Its holds whose `held` is true, oldest first; filled by the server.
   repeated Hold holders = 8;
-
-  // Filled by the server; never Unspecified.
-  State state = 9;
 }
 
 // One member's hold on one question, keyed by `(questionId, userId)`; a second

@@ -168,11 +168,8 @@ type Methodology struct {
 	// `MethodologyScale.scale_id`; empty where the methodology grades no
 	// recommendation.
 	StrengthScaleId string `protobuf:"bytes,10,opt,name=strength_scale_id,json=strengthScaleId,proto3" json:"strength_scale_id,omitempty"`
-	// How many holders of a question must submit before its answers unlock; at
-	// least 1.
-	MinReviewers  uint32 `protobuf:"varint,11,opt,name=min_reviewers,json=minReviewers,proto3" json:"min_reviewers,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *Methodology) Reset() {
@@ -273,13 +270,6 @@ func (x *Methodology) GetStrengthScaleId() string {
 		return x.StrengthScaleId
 	}
 	return ""
-}
-
-func (x *Methodology) GetMinReviewers() uint32 {
-	if x != nil {
-		return x.MinReviewers
-	}
-	return 0
 }
 
 // A set of options a criterion is answered with.
@@ -762,7 +752,7 @@ var File_metacensus_v1_methodology_proto protoreflect.FileDescriptor
 
 const file_metacensus_v1_methodology_proto_rawDesc = "" +
 	"\n" +
-	"\x1fmetacensus/v1/methodology.proto\x12\rmetacensus.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1ametacensus/v1/common.proto\"\xba\x03\n" +
+	"\x1fmetacensus/v1/methodology.proto\x12\rmetacensus.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1ametacensus/v1/common.proto\"\x95\x03\n" +
 	"\vMethodology\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x126\n" +
 	"\brecorded\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\brecorded\x12\x12\n" +
@@ -775,8 +765,7 @@ const file_metacensus_v1_methodology_proto_rawDesc = "" +
 	"\x06groups\x18\b \x03(\v2\x1f.metacensus.v1.MethodologyGroupR\x06groups\x129\n" +
 	"\x05grade\x18\t \x01(\v2#.metacensus.v1.MethodologyCriterionR\x05grade\x12*\n" +
 	"\x11strength_scale_id\x18\n" +
-	" \x01(\tR\x0fstrengthScaleId\x12#\n" +
-	"\rmin_reviewers\x18\v \x01(\rR\fminReviewers:\x04\x80\xb5\x18\x01\"}\n" +
+	" \x01(\tR\x0fstrengthScaleId:\x04\x80\xb5\x18\x01\"}\n" +
 	"\x10MethodologyScale\x12\x19\n" +
 	"\bscale_id\x18\x01 \x01(\tR\ascaleId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12:\n" +

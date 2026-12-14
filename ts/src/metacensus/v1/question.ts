@@ -13,14 +13,10 @@ export const protobufPackage = "metacensus.v1";
  * Evidence questions: a topic's members hold a question, answer its
  * methodology's criteria paper by paper, and grade it across its papers.
  *
- * Every route answers 403 with `Failure.NotMember` when the caller is not the
- * topic's member, and 404 for an unknown topic or question. Until a question
- * is `Submitted`, each caller reads only their own answers and grade; once it
- * is, every member of the topic reads every holder's. A member who joins a
- * `Submitted` question returns it to `Held` until they submit, since every
- * holder's answers stay hidden until everyone holding it has submitted. A
- * member who leaves keeps their answers, which nobody else reads and which
- * count for nothing; rejoining finds them.
+ * Every route answers 403 `not_member` when the caller is not the topic's
+ * member, and 404 for an unknown topic or question. A member who holds a
+ * question and has not submitted their grade for it reads only their own
+ * answers and grade on it; every other member reads every member's.
  */
 
 /**
@@ -50,25 +46,6 @@ export interface Question {
   paperIds: string[];
   /** Its holds whose `held` is true, oldest first; filled by the server. */
   holders: Hold[];
-  /** Filled by the server; never Unspecified. */
-  state: Question_State;
-}
-
-/** Where its review stands, derived from its holds and grades. */
-export enum Question_State {
-  Unspecified = "Unspecified",
-  /** Unclaimed - Nobody holds it. */
-  Unclaimed = "Unclaimed",
-  /**
-   * Held - Held, and some holder has not submitted, or fewer than
-   * `min_reviewers` hold it.
-   */
-  Held = "Held",
-  /**
-   * Submitted - At least the methodology's `min_reviewers` hold it and every holder
-   * has submitted: their answers and grades unlock.
-   */
-  Submitted = "Submitted",
 }
 
 /**
