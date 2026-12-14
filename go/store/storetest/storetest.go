@@ -30,6 +30,7 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"slices"
 	"sync/atomic"
 	"testing"
 
@@ -91,6 +92,12 @@ type Harness struct {
 	// be non-nil: it undoes the tamper when the case ends, so a shared store is
 	// left as found.
 	Tamper func(t *testing.T, s store.Store, record proto.Message) (restore func())
+
+	// Alter is Tamper's counterpart that keeps the content: it changes the
+	// stored content of record, an anchored record s holds, without clearing
+	// it. Optional, and held to the same read failure, which must carry no
+	// Kind: a backend answers 500 for it.
+	Alter func(t *testing.T, s store.Store, record proto.Message) (restore func())
 }
 
 // unsigned is the unsigned store a case beside s reaches publications
@@ -157,21 +164,21 @@ func RunUnsigned(t *testing.T, h UnsignedHarness) {
 var suite = map[string][]storeCase{
 	"EnrollUser":    enrollUserCases,
 	"Credential":    credentialCases,
-	"GetUser":       append(getUserCases, failsOnTamperedUser),
+	"GetUser":       append(getUserCases, failsOnTamperedUser...),
 	"ListUsers":     listUsersCases,
 	"CreateTopic":   createTopicCases,
-	"GetTopic":      append(getTopicCases, failsOnTamperedTopic),
+	"GetTopic":      append(getTopicCases, failsOnTamperedTopic...),
 	"ListTopics":    listTopicsCases,
 	"CreateProp":    createPropCases,
-	"GetProp":       append(getPropCases, failsOnTamperedProp),
+	"GetProp":       append(getPropCases, failsOnTamperedProp...),
 	"ListProps":     listPropsCases,
 	"SetVote":       setVoteCases,
-	"ListVotes":     append(listVotesCases, failsOnTamperedVote),
+	"ListVotes":     append(listVotesCases, failsOnTamperedVote...),
 	"CreatePaper":   createPaperCases,
-	"GetPaper":      append(getPaperCases, failsOnTamperedPaper),
+	"GetPaper":      append(getPaperCases, failsOnTamperedPaper...),
 	"ListPapers":    listPapersCases,
 	"FindPaper":     findPaperCases,
-	"RemoveContent": removeContentCases,
+	"RemoveContent": slices.Concat(removeContentCases, removeAgainCases),
 }
 
 // unsignedSuite is every case of RunUnsigned, keyed by the store.Unsigned

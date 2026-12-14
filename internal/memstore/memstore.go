@@ -9,8 +9,6 @@ package memstore
 import (
 	"context"
 	"crypto/ecdsa"
-	"encoding/base64"
-	"encoding/json"
 	"fmt"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
@@ -114,15 +112,8 @@ func yieldsChallenge(m proto.Message) error {
 		return fmt.Errorf("memstore: %s no longer yields its signature's challenge", name)
 	}
 	sig := r.Get(r.Descriptor().Fields().ByName("user_signature")).Message().Interface().(*v1.Signature)
-	cdj, err := base64.RawURLEncoding.DecodeString(sig.GetAssertion().GetClientDataJson())
-	if err != nil {
-		return fmt.Errorf("memstore: %s: clientDataJSON is not base64url: %w", name, err)
-	}
-	var cd struct {
-		Challenge string `json:"challenge"`
-	}
-	if err := json.Unmarshal(cdj, &cd); err != nil || cd.Challenge != base64.RawURLEncoding.EncodeToString(d) {
-		return fmt.Errorf("memstore: %s no longer yields its signature's challenge", name)
+	if err := signing.CarriesChallenge(sig.GetAssertion(), d); err != nil {
+		return fmt.Errorf("memstore: %s no longer yields its signature's challenge: %w", name, err)
 	}
 	return nil
 }
@@ -400,17 +391,39 @@ func (s *Store) RemoveContent(_ context.Context, record proto.Message, removal *
 		return store.InvalidContent
 	}
 	stored := s.held(record)
-	if stored == nil || !proto.Equal(stored, record) {
+	if stored == nil {
+		return store.NotFound
+	}
+	m := stored.ProtoReflect()
+	fields := m.Descriptor().Fields()
+	if m.Has(fields.ByName("removal")) {
+		if !sameRemoved(stored, record) {
+			return store.NotFound
+		}
+		return nil
+	}
+	if !proto.Equal(stored, record) {
 		return store.NotFound
 	}
 	if u, ok := stored.(*v1.UserSigned); ok {
 		delete(s.idByEmail, u.GetContent().GetEmail())
 	}
-	m := stored.ProtoReflect()
-	fields := m.Descriptor().Fields()
 	m.Clear(fields.ByName("content"))
 	m.Set(fields.ByName("removal"), protoreflect.ValueOfMessage(clone(removal).ProtoReflect()))
 	return nil
+}
+
+// sameRemoved reports whether record is the removed record stored, as a read
+// returned it or as originally written: they differ in content and removal alone.
+func sameRemoved(stored, record proto.Message) bool {
+	bare := func(m proto.Message) proto.Message {
+		out := clone(m)
+		r := out.ProtoReflect()
+		r.Clear(r.Descriptor().Fields().ByName("content"))
+		r.Clear(r.Descriptor().Fields().ByName("removal"))
+		return out
+	}
+	return proto.Equal(bare(stored), bare(record))
 }
 
 // Tamper clears the stored content of record, an anchored record the store
@@ -418,6 +431,30 @@ func (s *Store) RemoveContent(_ context.Context, record proto.Message, removal *
 // returns the function that puts it back. It is storetest.Harness.Tamper's
 // hook for this store.
 func (s *Store) Tamper(record proto.Message) (restore func()) {
+	return s.change(record, func(proto.Message) protoreflect.Value { return protoreflect.Value{} })
+}
+
+// Alter changes the stored content of record, an anchored record the store
+// holds, without clearing it, and returns the function that puts it back. It
+// is storetest.Harness.Alter's hook for this store.
+func (s *Store) Alter(record proto.Message) (restore func()) {
+	return s.change(record, func(content proto.Message) protoreflect.Value {
+		altered := clone(content)
+		m := altered.ProtoReflect()
+		fields := m.Descriptor().Fields()
+		for i := range fields.Len() {
+			if f := fields.Get(i); f.Kind() == protoreflect.StringKind && !f.IsList() {
+				m.Set(f, protoreflect.ValueOfString(m.Get(f).String()+" (altered)"))
+				break
+			}
+		}
+		return protoreflect.ValueOfMessage(m)
+	})
+}
+
+// change replaces the stored content of record with what to makes of it, the
+// zero Value clearing it.
+func (s *Store) change(record proto.Message, to func(content proto.Message) protoreflect.Value) (restore func()) {
 	stored := s.held(record)
 	if stored == nil {
 		return func() {}
@@ -425,29 +462,49 @@ func (s *Store) Tamper(record proto.Message) (restore func()) {
 	m := stored.ProtoReflect()
 	content := m.Descriptor().Fields().ByName("content")
 	was := m.Get(content)
-	m.Clear(content)
+	if v := to(was.Message().Interface()); v.IsValid() {
+		m.Set(content, v)
+	} else {
+		m.Clear(content)
+	}
 	return func() { m.Set(content, was) }
 }
 
-// held is the stored anchored record that record names, or nil.
+// held is the stored anchored record that record names, or nil. A record
+// holding its content is found by the key its content holds; a removed one by
+// its id, or for a vote, which has none, by its user signature.
 func (s *Store) held(record proto.Message) proto.Message {
-	var held proto.Message
-	var ok bool
 	switch r := record.(type) {
 	case *v1.UserSigned:
-		held, ok = s.usersByID[r.GetId()]
+		if held, ok := s.usersByID[r.GetId()]; ok {
+			return held
+		}
 	case *v1.TopicSigned:
-		held, ok = s.topics[r.GetId()]
+		if held, ok := s.topics[r.GetId()]; ok {
+			return held
+		}
 	case *v1.PropSigned:
-		held, ok = s.props[r.GetContent().GetTopicId()][r.GetId()]
+		for _, props := range s.props {
+			if held, ok := props[r.GetId()]; ok {
+				return held
+			}
+		}
 	case *v1.PaperSigned:
-		held, ok = s.papers[r.GetContent().GetTopicId()][r.GetId()]
+		for _, papers := range s.papers {
+			if held, ok := papers[r.GetId()]; ok {
+				return held
+			}
+		}
 	case *v1.VoteSigned:
-		c := r.GetContent()
-		held, ok = s.votes[c.GetTopicId()][c.GetPropId()][c.GetUserId()]
+		for _, props := range s.votes {
+			for _, voters := range props {
+				for _, held := range voters {
+					if proto.Equal(held.GetUserSignature(), r.GetUserSignature()) {
+						return held
+					}
+				}
+			}
+		}
 	}
-	if !ok {
-		return nil
-	}
-	return held
+	return nil
 }

@@ -22,6 +22,7 @@ type storeCase struct {
 	hard    bool   // runs only against a Hard store
 	remover bool   // runs only against a store.Remover
 	tamper  bool   // runs only against a store whose Harness sets Tamper
+	alter   bool   // runs only against a store whose Harness sets Alter
 
 	given []step             // state built through the interface; each must succeed
 	call  func(*scene) error // the one call under test
@@ -30,7 +31,7 @@ type storeCase struct {
 }
 
 func (c storeCase) title() string {
-	if c.tamper {
+	if c.tamper || c.alter {
 		return c.name
 	}
 	if c.want == "" {
@@ -82,6 +83,12 @@ func (c *storeCase) run(t *testing.T, h Harness, emails *emails) {
 		t.Skip("runs only against a store whose Harness sets Tamper; this one sets none")
 	}
 	sc.tamper = h.Tamper
+	if c.alter {
+		if h.Alter == nil {
+			t.Skip("runs only against a store whose Harness sets Alter; this one sets none")
+		}
+		sc.tamper = h.Alter
+	}
 	sc.u = h.unsigned(t, sc.s)
 	c.play(sc)
 }
