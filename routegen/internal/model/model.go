@@ -417,7 +417,7 @@ func uploadField(md protoreflect.MessageDescriptor, req goType, body string) (st
 // clients upload a file only with a signed write.
 func refuseUnsignedUpload(bytesField string, signed bool) error {
 	if bytesField != "" && !signed {
-		return errors.New("carries a bytes field on an unsigned route; a file travels only with a signed write")
+		return fmt.Errorf("carries a bytes field on an unsigned route; a file travels only with a signed write")
 	}
 	return nil
 }
