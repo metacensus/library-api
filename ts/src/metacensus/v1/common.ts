@@ -377,14 +377,14 @@ export interface Anchor_Quad {
  *     stored state.
  *   - `unavailable` (503): a store or provider the route needs is not
  *     configured or cannot be reached; the same request may succeed later.
- *     Every route that reads or writes a store, or searches a provider, can
+ *     Every route but `Login`, which answers a store's failure as 401, can
  *     answer it.
- *   - `unimplemented` (501): no backend serves the route.
+ *   - `unimplemented` (501): no backend serves the route; none serves the analysis routes yet.
  *   - `internal`, `encode_failed` (500): any other failure, or a response that
  *     cannot be encoded; every route can answer them.
  *
- * Every route that takes a body, a path parameter or a query can also answer
- * the request's own faults, each 400 but the two 413: `body_unreadable`,
+ * Every route can also answer the request's own faults, each 400 but the two
+ * 413: `body_unreadable`,
  * `body_invalid`, `body_too_large` (413), `file_too_large` (413),
  * `path_param_missing`, `path_param_invalid`, `path_body_conflict`,
  * `path_content_conflict`, `field_missing`, `query_unknown`, `query_repeated`

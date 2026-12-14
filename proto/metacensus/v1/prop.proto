@@ -10,7 +10,7 @@ import "metacensus/v1/common.proto";
 option go_package = "github.com/metacensus/library-api/go/metacensus/v1;metacensusv1";
 
 service PropRoutes {
-  // Answers 401 `unauthenticated`, 404 `not_found` and 503 `unavailable`.
+  // Answers 401 `unauthenticated` and 503 `unavailable`.
   rpc ListProps(PropListRequest) returns (PropList) {
     option (google.api.http) = {get: "/topic/{topic_id}/prop"};
   }
@@ -43,12 +43,12 @@ service PropRoutes {
     };
   }
 
-  // Answers 401 `unauthenticated`, 404 `not_found` and 503 `unavailable`.
+  // Answers 401 `unauthenticated` and 503 `unavailable`.
   rpc ListVotes(VoteListRequest) returns (VoteList) {
     option (google.api.http) = {get: "/topic/{topic_id}/prop/{prop_id}/vote"};
   }
 
-  // Answers 401 `unauthenticated`, 404 `not_found` and 503 `unavailable`.
+  // Answers 401 `unauthenticated` and 503 `unavailable`.
   rpc ListTopicVotes(TopicVoteListRequest) returns (VoteList) {
     option (google.api.http) = {get: "/topic/{topic_id}/vote"};
   }

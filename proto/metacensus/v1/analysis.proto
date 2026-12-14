@@ -21,16 +21,16 @@ option go_package = "github.com/metacensus/library-api/go/metacensus/v1;metacens
 service AnalysisRoutes {
   // Each of the topic's specs at its latest revision, oldest first.
   //
-  // Answers 401 `unauthenticated`, 403 `not_member`, 404 `not_found` and 503
-  // `unavailable`.
+  // Answers 401 `unauthenticated`, 403 `not_member`, 404 `not_found`, 503
+  // `unavailable` and 501 `unimplemented`.
   rpc ListAnalysisSpecs(AnalysisSpecListRequest) returns (AnalysisSpecList) {
     option (google.api.http) = {get: "/topic/{topic_id}/analysis-spec"};
   }
 
   // The spec at `revision`, or at its latest when `revision` is 0.
   //
-  // Answers 401 `unauthenticated`, 403 `not_member`, 404 `not_found` and 503
-  // `unavailable`.
+  // Answers 401 `unauthenticated`, 403 `not_member`, 404 `not_found`, 503
+  // `unavailable` and 501 `unimplemented`.
   rpc GetAnalysisSpec(AnalysisSpecGetRequest) returns (AnalysisSpec) {
     option (google.api.http) = {get: "/topic/{topic_id}/analysis-spec/{analysis_spec_id}"};
   }
@@ -44,7 +44,7 @@ service AnalysisRoutes {
   // selection does not keep.
   //
   // Answers 400 `spec_invalid`, 401 `unauthenticated`, 403 `not_member`, 404
-  // `not_found`, 422 `invalid_content` and 503 `unavailable`.
+  // `not_found`, 422 `invalid_content`, 503 `unavailable` and 501 `unimplemented`.
   rpc CreateAnalysisSpec(AnalysisSpecCreateRequest) returns (AnalysisSpec) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/analysis-spec"
@@ -57,8 +57,8 @@ service AnalysisRoutes {
   // 422 `invalid_content` as `CreateAnalysisSpec`.
   //
   // Answers 400 `spec_invalid`, 401 `unauthenticated`, 403 `not_member`, 404
-  // `not_found`, 409 `stale_revision`, 422 `invalid_content` and 503
-  // `unavailable`.
+  // `not_found`, 409 `stale_revision`, 422 `invalid_content`, 503 `unavailable`
+  // and 501 `unimplemented`.
   rpc UpdateAnalysisSpec(AnalysisSpecUpdateRequest) returns (AnalysisSpec) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/analysis-spec/{analysis_spec_id}"
@@ -71,7 +71,7 @@ service AnalysisRoutes {
   // `revision` is not the spec's latest.
   //
   // Answers 401 `unauthenticated`, 403 `not_member`, 404 `not_found`, 409
-  // `stale_revision` and 503 `unavailable`.
+  // `stale_revision`, 503 `unavailable` and 501 `unimplemented`.
   rpc SetAnalysisConfirmation(AnalysisConfirmationSetRequest) returns (AnalysisConfirmation) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/analysis-spec/{analysis_spec_id}/confirmation"
@@ -81,14 +81,14 @@ service AnalysisRoutes {
 
   // The topic's analyses, oldest first.
   //
-  // Answers 401 `unauthenticated`, 403 `not_member`, 404 `not_found` and 503
-  // `unavailable`.
+  // Answers 401 `unauthenticated`, 403 `not_member`, 404 `not_found`, 503
+  // `unavailable` and 501 `unimplemented`.
   rpc ListAnalyses(AnalysisListRequest) returns (AnalysisList) {
     option (google.api.http) = {get: "/topic/{topic_id}/analysis"};
   }
 
-  // Answers 401 `unauthenticated`, 403 `not_member`, 404 `not_found` and 503
-  // `unavailable`.
+  // Answers 401 `unauthenticated`, 403 `not_member`, 404 `not_found`, 503
+  // `unavailable` and 501 `unimplemented`.
   rpc GetAnalysis(AnalysisGetRequest) returns (Analysis) {
     option (google.api.http) = {get: "/topic/{topic_id}/analysis/{analysis_id}"};
   }
@@ -98,7 +98,7 @@ service AnalysisRoutes {
   // `unconfirmed` for a revision no member has confirmed.
   //
   // Answers 400 `analysis_invalid`, 401 `unauthenticated`, 403 `not_member`, 404
-  // `not_found`, 409 `unconfirmed` and 503 `unavailable`.
+  // `not_found`, 409 `unconfirmed`, 503 `unavailable` and 501 `unimplemented`.
   rpc CreateAnalysis(AnalysisCreateRequest) returns (Analysis) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/analysis"
@@ -118,7 +118,8 @@ service AnalysisRoutes {
   // `invalid_content` for a cell outside the revision's rows.
   //
   // Answers 400 `analysis_invalid`, 401 `unauthenticated`, 403 `not_runner`, 404
-  // `not_found`, 409 `finished`, 422 `invalid_content` and 503 `unavailable`.
+  // `not_found`, 409 `finished`, 422 `invalid_content`, 503 `unavailable` and 501
+  // `unimplemented`.
   rpc UpdateAnalysis(AnalysisUpdateRequest) returns (Analysis) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/analysis/{analysis_id}"

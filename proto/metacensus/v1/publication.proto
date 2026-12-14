@@ -25,7 +25,8 @@ service PublicationRoutes {
   //
   // Answers 400 `identifier_missing`, 400 `identifier_invalid`, 400 `doi_invalid`,
   // 400 `pmid_invalid`, 400 `pmcid_invalid`, 401 `unauthenticated`, 404
-  // `not_found`, 422 `invalid_content` and 503 `unavailable`.
+  // `not_found`, 409 `already_exists`, 422 `invalid_content` and 503
+  // `unavailable`.
   rpc CreatePublication(PublicationCreateRequest) returns (Publication) {
     option (google.api.http) = {
       post: "/publication"
@@ -83,8 +84,8 @@ service PublicationRoutes {
   // server holds no files' bytes.
   //
   // Answers 400 `sha256_mismatch`, 400 `not_pdf`, 400 `signature_invalid`, 401
-  // `unauthenticated`, 404 `not_found`, 409 `already_exists`, 413
-  // `file_too_large`, 422 `invalid_content` and 503 `unavailable`.
+  // `unauthenticated`, 404 `not_found`, 409 `already_exists`, 422
+  // `invalid_content` and 503 `unavailable`.
   rpc CreatePublicationFile(PublicationFileCreateRequest) returns (PublicationFileSigned) {
     option (google.api.http) = {
       post: "/publication-version/{publication_version_id}/file"
