@@ -31,12 +31,12 @@ export const protobufFileName = "metacensus/v1/analysis.proto";
  * (any revision's run) and `ListAnalysisMessages`, and posts
  * `ReplyAnalysisMessage`.
  *
- * Every route but `UpdateAnalysis` and `ReplyAnalysisMessage` answers 403
- * `not_member` to a caller who is neither the topic's member nor a worker
- * bound to what it reads, on a route its binding allows; those two answer 403
- * `not_runner` to any caller but the worker bound for them. Every route
- * answers 404 for an unknown topic, spec, revision or analysis. A member reads
- * every member's specs and analyses.
+ * `UpdateAnalysis` and `ReplyAnalysisMessage` answer 403 `not_runner` to any
+ * caller but their bound worker. Every other route answers 403 `not_member` to
+ * a caller who is neither the topic's member nor a worker bound to what it
+ * reads, on a route its binding allows, or after its Analysis leaves
+ * `Running`. Every route answers 404 for an unknown topic, spec, revision or
+ * analysis. A member reads every member's specs and analyses.
  */
 
 /**

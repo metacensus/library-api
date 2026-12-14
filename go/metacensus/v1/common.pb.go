@@ -1412,9 +1412,8 @@ func (x *Anchor) GetActs() []*Provenance {
 //   - `unauthenticated` (401): no session, a token that does not resolve, a
 //     wrong email or password, a write whose signer is not the session's
 //     caller, a worker's token that does not verify, or a worker on a route
-//     that takes a session outside the analysis and run routes. Every route
-//     but `Healthcheck`, `Login`, `SignUp`, `Refresh` and `Logout` requires a
-//     session.
+//     outside the analysis and run routes. Every route but `Healthcheck`,
+//     `Login`, `SignUp`, `Refresh` and `Logout` requires a session.
 //   - `signature_invalid` (400): the user's signature on a signed write does
 //     not stand.
 //   - `not_member` (403): the caller is neither the topic's member nor a
@@ -1429,8 +1428,8 @@ func (x *Anchor) GetActs() []*Provenance {
 //   - `stale_revision` (409): a write's revision is not the record's latest.
 //   - `unconfirmed` (409): no member has confirmed the spec revision.
 //   - `sandbox_required` (409): no sandbox is named where one is needed.
-//   - `sandbox_changed` (409): the spec has a session and a write names
-//     another sandbox the contract names, `Unspecified` counting as another.
+//   - `sandbox_changed` (409): a write names a sandbox other than its spec's
+//     session's.
 //   - `finished` (409): the analysis is no longer running, or the run is
 //     complete.
 //   - `already_exists` (409): a create over an existing record.
@@ -1452,7 +1451,7 @@ func (x *Anchor) GetActs() []*Provenance {
 //   - `guideline_invalid` (400): a guideline the prop's type or its own fields
 //     refuse.
 //   - `spec_invalid` (400): content an analysis spec cannot hold.
-//   - `analysis_invalid` (400): a revision, sandbox, status, receipt or
+//   - `analysis_invalid` (400): a sandbox, revision, status, receipt or
 //     finding an analysis cannot hold.
 //   - `message_invalid` (400): a message an analysis conversation cannot hold.
 //   - `run_invalid` (400): content a run, result, vocabulary, review set or

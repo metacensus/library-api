@@ -17,12 +17,12 @@
 // (any revision's run) and `ListAnalysisMessages`, and posts
 // `ReplyAnalysisMessage`.
 //
-// Every route but `UpdateAnalysis` and `ReplyAnalysisMessage` answers 403
-// `not_member` to a caller who is neither the topic's member nor a worker
-// bound to what it reads, on a route its binding allows; those two answer 403
-// `not_runner` to any caller but the worker bound for them. Every route
-// answers 404 for an unknown topic, spec, revision or analysis. A member reads
-// every member's specs and analyses.
+// `UpdateAnalysis` and `ReplyAnalysisMessage` answer 403 `not_runner` to any
+// caller but their bound worker. Every other route answers 403 `not_member` to
+// a caller who is neither the topic's member nor a worker bound to what it
+// reads, on a route its binding allows, or after its Analysis leaves
+// `Running`. Every route answers 404 for an unknown topic, spec, revision or
+// analysis. A member reads every member's specs and analyses.
 syntax = "proto3";
 
 package metacensus.v1;
@@ -54,7 +54,7 @@ service AnalysisRoutes {
   // cannot hold: a missing clause or measure, an `Unspecified` operator, a
   // filter without values, a field in two clauses or filters, a variant
   // without spellings, two studies of one paper, a step without a call or two
-  // steps of one key, a sandbox the contract does not name. 422
+  // steps of one key, or a sandbox the contract does not name. 422
   // `invalid_content` for a run the topic does not hold, a schema version,
   // field, value, paper or row that run does not hold, or a study's row the
   // selection does not keep.
@@ -70,8 +70,8 @@ service AnalysisRoutes {
 
   // Replaces the spec's content whole, as a new revision. 409 `stale_revision`
   // when `expected_revision` is not the spec's latest; 409 `sandbox_changed`
-  // once the spec has a session and the revision names another sandbox the
-  // contract names, `Unspecified` counting as another; 400 `spec_invalid` and
+  // once the spec has a session and the revision's `sandbox` is `Unspecified`
+  // or a named kind other than the session's; 400 `spec_invalid` and
   // 422 `invalid_content` as `CreateAnalysisSpec`.
   //
   // Answers 400 `spec_invalid`, 401 `unauthenticated`, 403 `not_member`, 404
@@ -115,8 +115,8 @@ service AnalysisRoutes {
   // `analysis_invalid` for a revision of 0 or a sandbox the contract does not
   // name; 409 `unconfirmed` for a revision no member has confirmed. The
   // request's `sandbox` is used when the revision names none; 422
-  // `invalid_content` when both name one and it is a different sandbox the
-  // contract names; 409 `sandbox_required` when neither names one.
+  // `invalid_content` when both name one and the request's is a named kind
+  // other than the revision's; 409 `sandbox_required` when neither names one.
   //
   // Answers 400 `analysis_invalid`, 401 `unauthenticated`, 403 `not_member`, 404
   // `not_found`, 409 `unconfirmed`, 409 `sandbox_required`, 422
@@ -173,8 +173,8 @@ service AnalysisRoutes {
   // `SendAnalysisMessage`, and as `CreateAnalysisSpec` for a proposal's
   // content, whose 400 is `message_invalid`; 409 `stale_revision` for a
   // proposal whose `base_revision` is not the spec's latest; 409
-  // `sandbox_changed` for a proposal that names a sandbox the contract names
-  // other than the session's, `Unspecified` counting as another.
+  // `sandbox_changed` for a proposal whose `sandbox` is `Unspecified` or a
+  // named kind other than the session's.
   //
   // Answers 400 `message_invalid`, 401 `unauthenticated`, 403 `not_runner`,
   // 404 `not_found`, 409 `sandbox_changed`, 409 `stale_revision`, 422
