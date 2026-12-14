@@ -306,6 +306,8 @@ func mapErr(err error) *server.Error {
 		return &server.Error{Status: http.StatusConflict, Code: "submitted", Message: "the caller has submitted their review of the question", Err: err}
 	case store.Incomplete:
 		return &server.Error{Status: http.StatusBadRequest, Code: "incomplete", Message: "the submission lacks the grade, a required answer or a required reason", Err: err}
+	case store.ReasonOmitted:
+		return &server.Error{Status: http.StatusBadRequest, Code: "reason_omitted", Message: "a reason is set where the criterion asks none", Err: err}
 	default:
 		return &server.Error{Status: http.StatusInternalServerError, Code: "internal", Message: "internal error", Err: err}
 	}

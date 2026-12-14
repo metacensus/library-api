@@ -52,17 +52,21 @@ const (
 	Unavailable Kind = "unavailable"
 
 	// NotHolder: the user does not hold the question they write to. Answers
-	// 403 with Failure.NotHolder.
+	// 403 with code not_holder.
 	NotHolder Kind = "not_holder"
 
 	// Submitted: the user has submitted their review of the question, so their
 	// answers, grade and hold no longer change. Answers 409 with
-	// Failure.Submitted.
+	// code submitted.
 	Submitted Kind = "submitted"
 
 	// Incomplete: a submission lacks the grade, a required answer or a
-	// required reason. Answers 400 with Failure.Incomplete.
+	// required reason. Answers 400 with code incomplete.
 	Incomplete Kind = "incomplete"
+
+	// ReasonOmitted: a reason is set where its criterion's reason is Omitted.
+	// Answers 400 with code reason_omitted.
+	ReasonOmitted Kind = "reason_omitted"
 )
 
 func (k Kind) Error() string { return string(k) }

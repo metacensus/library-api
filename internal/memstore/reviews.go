@@ -56,7 +56,7 @@ func (s *Store) CreateMethodology(_ context.Context, record *v1.Methodology) err
 	if _, err := store.ParseID(store.MethodologyID, record.GetId()); err != nil {
 		return err
 	}
-	if record.GetGrade() == nil || record.GetMinReviewers() == 0 {
+	if record.GetGrade() == nil {
 		return store.InvalidContent
 	}
 	known := func(scaleID string) bool {
@@ -166,13 +166,13 @@ func (s *Store) CreateQuestion(_ context.Context, record *v1.Question) error {
 		return store.AlreadyExists
 	}
 	q := clone(record)
-	q.Holders, q.State = nil, v1.Question_Unspecified
+	q.Holders = nil
 	s.questions = append(s.questions, q)
 	s.reviews[q.GetId()] = &review{}
 	return nil
 }
 
-// question is the stored question of a topic, without its holders and state.
+// question is the stored question of a topic, without its holders.
 func (s *Store) question(topicID, questionID string) *v1.Question {
 	i := slices.IndexFunc(s.questions, func(q *v1.Question) bool { return q.GetId() == questionID && q.GetTopicId() == topicID })
 	if i < 0 {
@@ -196,22 +196,10 @@ func (s *Store) holders(q *v1.Question) []*v1.Hold {
 	return out
 }
 
-func (s *Store) state(q *v1.Question, holders []*v1.Hold) v1.Question_State {
-	if len(holders) == 0 {
-		return v1.Question_Unclaimed
-	}
-	if len(holders) >= int(s.methodology(q.GetMethodologyId()).GetMinReviewers()) &&
-		!slices.ContainsFunc(holders, func(h *v1.Hold) bool { return h.GetSubmitted() == nil }) {
-		return v1.Question_Submitted
-	}
-	return v1.Question_Held
-}
-
-// filled returns q as a read answers it: a copy with holders and state.
+// filled returns q as a read answers it: a copy with holders.
 func (s *Store) filled(q *v1.Question) *v1.Question {
 	q = clone(q)
 	q.Holders = s.holders(q)
-	q.State = s.state(q, q.Holders)
 	return q
 }
 
@@ -297,15 +285,15 @@ func (s *Store) SetAnswer(_ context.Context, record *v1.Answer) error {
 	case c == nil,
 		scope == v1.MethodologyGroup_Paper && !slices.Contains(q.GetPaperIds(), record.GetPaperId()),
 		scope == v1.MethodologyGroup_Question && record.GetPaperId() != "",
-		record.GetValue() != "" && !onScale(m, c.GetScaleId(), record.GetValue()),
-		record.GetReason() != "" && c.GetReason() == v1.MethodologyCriterion_Omitted:
+		record.GetValue() != "" && !onScale(m, c.GetScaleId(), record.GetValue()):
 		return store.InvalidContent
 	}
+	if record.GetReason() != "" && c.GetReason() == v1.MethodologyCriterion_Omitted {
+		return store.ReasonOmitted
+	}
 	for _, a := range record.GetAnchors() {
-		for _, act := range a.GetActs() {
-			if act.GetProducer().GetUserId() != record.GetUserId() {
-				return store.InvalidContent
-			}
+		if !anchorIsWellFormed(a, record.GetUserId()) {
+			return store.InvalidContent
 		}
 	}
 	rv.answers = put(rv.answers, clone(record), func(a *v1.Answer) bool {
@@ -314,18 +302,29 @@ func (s *Store) SetAnswer(_ context.Context, record *v1.Answer) error {
 	return nil
 }
 
-// readers are the users whose records callerID may read of q: the caller
-// alone until q is Submitted, then every holder and the caller.
-func (s *Store) readers(q *v1.Question, callerID string) []string {
-	holders := s.holders(q)
-	if s.state(q, holders) != v1.Question_Submitted {
-		return []string{callerID}
+// anchorIsWellFormed reports whether a locates its passage one way, names a
+// file exactly when it has quads, and carries only Produced acts of userID.
+func anchorIsWellFormed(a *v1.Anchor, userID string) bool {
+	if a.GetPage() == 0 && len(a.GetQuads()) == 0 && a.GetExact() == "" ||
+		a.GetPage() != 0 && len(a.GetQuads()) != 0 ||
+		(len(a.GetQuads()) != 0) != (a.GetPublicationFileId() != "") ||
+		len(a.GetActs()) == 0 {
+		return false
 	}
-	out := []string{callerID}
-	for _, h := range holders {
-		out = append(out, h.GetUserId())
+	for _, act := range a.GetActs() {
+		if act.GetAct() != v1.Provenance_Produced || act.GetProducer().GetUserId() != userID {
+			return false
+		}
 	}
-	return out
+	return true
+}
+
+// readsOnlyOwn reports whether callerID holds q and has not submitted their
+// grade, which limits them to their own records.
+func (s *Store) readsOnlyOwn(q *v1.Question, callerID string) bool {
+	rv := s.reviews[q.GetId()]
+	h := rv.hold(callerID)
+	return h.GetHeld() && rv.grade(callerID).GetSubmitted() == nil
 }
 
 func (s *Store) ListAnswers(_ context.Context, topicID, questionID, callerID, paperID, userID string) ([]*v1.Answer, error) {
@@ -333,10 +332,10 @@ func (s *Store) ListAnswers(_ context.Context, topicID, questionID, callerID, pa
 	if q == nil {
 		return nil, store.NotFound
 	}
-	readers := s.readers(q, callerID)
+	own := s.readsOnlyOwn(q, callerID)
 	var out []*v1.Answer
 	for _, a := range s.reviews[q.GetId()].answers {
-		if slices.Contains(readers, a.GetUserId()) && (paperID == "" || a.GetPaperId() == paperID) && (userID == "" || a.GetUserId() == userID) {
+		if (!own || a.GetUserId() == callerID) && (paperID == "" || a.GetPaperId() == paperID) && (userID == "" || a.GetUserId() == userID) {
 			out = append(out, clone(a))
 		}
 	}
@@ -349,9 +348,11 @@ func (s *Store) SetGrade(_ context.Context, record *v1.Grade) error {
 		return err
 	}
 	m := s.methodology(q.GetMethodologyId())
-	if record.GetGrade() != "" && !onScale(m, m.GetGrade().GetScaleId(), record.GetGrade()) ||
-		record.GetReason() != "" && m.GetGrade().GetReason() == v1.MethodologyCriterion_Omitted {
+	if record.GetGrade() != "" && !onScale(m, m.GetGrade().GetScaleId(), record.GetGrade()) {
 		return store.InvalidContent
+	}
+	if record.GetReason() != "" && m.GetGrade().GetReason() == v1.MethodologyCriterion_Omitted {
+		return store.ReasonOmitted
 	}
 	if record.GetSubmitted() != nil && !complete(m, q, rv, record) {
 		return store.Incomplete
@@ -392,10 +393,10 @@ func (s *Store) ListGrades(_ context.Context, topicID, questionID, callerID, use
 	if q == nil {
 		return nil, store.NotFound
 	}
-	readers := s.readers(q, callerID)
+	own := s.readsOnlyOwn(q, callerID)
 	var out []*v1.Grade
 	for _, g := range s.reviews[q.GetId()].grades {
-		if slices.Contains(readers, g.GetUserId()) && (userID == "" || g.GetUserId() == userID) {
+		if (!own || g.GetUserId() == callerID) && (userID == "" || g.GetUserId() == userID) {
 			out = append(out, clone(g))
 		}
 	}

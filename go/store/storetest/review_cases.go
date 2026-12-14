@@ -152,13 +152,6 @@ var createMethodologyCases = []storeCase{
 		want:    store.InvalidContent,
 	},
 	{
-		name:    "min_reviewers is 0",
-		promise: "if min_reviewers is 0",
-		given:   []step{reviewDrafted, noMinReviewers},
-		call:    createMethodology,
-		want:    store.InvalidContent,
-	},
-	{
 		name:    "strength_scale_id names no scale",
 		promise: "if strength_scale_id is set and names no scale",
 		given:   []step{reviewDrafted, strengthOnUnknownScale},
@@ -295,9 +288,9 @@ var createQuestionCases = []storeCase{
 		then:    []step{questionReadsBackUnclaimed},
 	},
 	{
-		name:    "holders and state are never stored",
-		promise: "holders and state are never stored.",
-		given:   []step{reviewDrafted, methodologyHeld, questionWithHoldersAndState},
+		name:    "holders are never stored",
+		promise: "holders are never stored.",
+		given:   []step{reviewDrafted, methodologyHeld, questionWithHolders},
 		call:    createQuestion,
 		then:    []step{questionReadsBackUnclaimed},
 	},
@@ -328,7 +321,7 @@ var createQuestionCases = []storeCase{
 var getQuestionCases = []storeCase{
 	{
 		name:    "returns the question as written, unclaimed",
-		promise: "GetQuestion returns one question of a topic, with its holders and state filled.",
+		promise: "GetQuestion returns one question of a topic, with its holders filled.",
 		given:   []step{questionHeld},
 		call:    getHeldQuestion,
 		then:    []step{gotHeldQuestionUnclaimed},
@@ -348,11 +341,11 @@ var getQuestionCases = []storeCase{
 		want:    store.NotFound,
 	},
 	{
-		name:    "one holder makes it Held",
-		promise: "Held otherwise.",
+		name:    "one hold makes one holder",
+		promise: "the holds whose held is true",
 		given:   []step{questionHeld, holding(ana)},
 		call:    getHeldQuestion,
-		then:    []step{stateIs(v1.Question_Held), holdersAre(ana)},
+		then:    []step{holdersAre(ana)},
 	},
 	{
 		name:    "holders are oldest first by first hold, and rejoining keeps the place",
@@ -370,59 +363,17 @@ var getQuestionCases = []storeCase{
 	},
 	{
 		name:    "a member who left is no holder",
-		promise: "holders are the holds whose held is true",
+		promise: "the holds whose held is true",
 		given:   []step{questionHeld, holding(ana), holding(ben), leaving(ben)},
 		call:    getHeldQuestion,
 		then:    []step{holdersAre(ana)},
 	},
 	{
-		name:    "with every hold gone it is Unclaimed",
-		promise: "state is Unclaimed with no holder",
+		name:    "with every hold gone there is no holder",
+		promise: "the holds whose held is true",
 		given:   []step{questionHeld, holding(ana), leaving(ana)},
 		call:    getHeldQuestion,
-		then:    []step{stateIs(v1.Question_Unclaimed), holdersAre()},
-	},
-	{
-		name:    "one holder who has submitted, short of min_reviewers, is Held",
-		promise: "Submitted once at least its methodology's min_reviewers hold it and every holder has submitted",
-		given:   []step{questionHeld, holding(ana), submitting(ana)},
-		call:    getHeldQuestion,
-		then:    []step{stateIs(v1.Question_Held)},
-	},
-	{
-		name:    "two holders with one submitted is Held",
-		promise: "Submitted once at least its methodology's min_reviewers hold it and every holder has submitted",
-		given:   []step{questionHeld, holding(ana), holding(ben), submitting(ana)},
-		call:    getHeldQuestion,
-		then:    []step{stateIs(v1.Question_Held)},
-	},
-	{
-		name:    "min_reviewers holders who have all submitted is Submitted",
-		promise: "Submitted once at least its methodology's min_reviewers hold it and every holder has submitted",
-		given:   []step{questionHeld, holding(ana), holding(ben), submitting(ana), submitting(ben)},
-		call:    getHeldQuestion,
-		then:    []step{stateIs(v1.Question_Submitted)},
-	},
-	{
-		name:    "a late joiner returns it to Held",
-		promise: "Submitted once at least its methodology's min_reviewers hold it and every holder has submitted",
-		given:   []step{questionHeld, holding(ana), holding(ben), submitting(ana), submitting(ben), holding(cai)},
-		call:    getHeldQuestion,
-		then:    []step{stateIs(v1.Question_Held)},
-	},
-	{
-		name:    "a leaver who had not submitted does not count toward min_reviewers",
-		promise: "Submitted once at least its methodology's min_reviewers hold it and every holder has submitted",
-		given:   []step{questionHeld, holding(ana), holding(ben), submitting(ana), leaving(ben)},
-		call:    getHeldQuestion,
-		then:    []step{stateIs(v1.Question_Held)},
-	},
-	{
-		name:    "a leaver who had not submitted no longer holds it back",
-		promise: "Submitted once at least its methodology's min_reviewers hold it and every holder has submitted",
-		given:   []step{questionHeld, holding(ana), holding(ben), holding(cai), submitting(ana), submitting(ben), leaving(cai)},
-		call:    getHeldQuestion,
-		then:    []step{stateIs(v1.Question_Submitted)},
+		then:    []step{holdersAre()},
 	},
 }
 
@@ -541,7 +492,7 @@ var setAnswerCases = []storeCase{
 	},
 	{
 		name:    "an anchor whose act names the user",
-		promise: "or if an anchor carries an act whose producer.user_id is not the user.",
+		promise: "or carries an act that is not Produced or whose producer.user_id is not the user.",
 		given:   []step{questionHeld, holding(ana), answerDrafted(ana, 0, critDesign, "high", "because"), anchoredBy(ana)},
 		call:    setAnswer,
 		then:    []step{answerReadsBack},
@@ -641,15 +592,77 @@ var setAnswerCases = []storeCase{
 	},
 	{
 		name:    "a reason where the criterion asks none",
-		promise: "if reason is set where the criterion's reason is Omitted",
+		promise: "ReasonOmitted if reason is set where the criterion's reason is Omitted.",
 		given:   []step{questionHeld, holding(ana), answerDrafted(ana, noPaper, critOverall, "low", "because")},
+		call:    setAnswer,
+		want:    store.ReasonOmitted,
+		then:    []step{ownAnswersAre(ana, 0)},
+	},
+	{
+		name:    "an anchor locating nothing",
+		promise: "sets none of page, quads and exact",
+		given:   []step{questionHeld, holding(ana), answerDrafted(ana, 0, critDesign, "high", "because"), anchoredBy(ana), anchorShaped(func(a *v1.Anchor) { a.Page, a.Exact = 0, "" })},
 		call:    setAnswer,
 		want:    store.InvalidContent,
 		then:    []step{ownAnswersAre(ana, 0)},
 	},
 	{
+		name:    "an anchor with both a page and quads",
+		promise: "sets both page and quads",
+		given: []step{questionHeld, holding(ana), answerDrafted(ana, 0, critDesign, "high", "because"), anchoredBy(ana), anchorShaped(func(a *v1.Anchor) {
+			a.Quads = []*v1.Anchor_Quad{{Page: 1}}
+			a.PublicationFileId = store.NewID(store.PublicationFileID)
+		})},
+		call: setAnswer,
+		want: store.InvalidContent,
+		then: []step{ownAnswersAre(ana, 0)},
+	},
+	{
+		name:    "an anchor with quads and no file",
+		promise: "has quads with no publication_file_id or the file with no quads",
+		given:   []step{questionHeld, holding(ana), answerDrafted(ana, 0, critDesign, "high", "because"), anchoredBy(ana), anchorShaped(func(a *v1.Anchor) { a.Page, a.Quads = 0, []*v1.Anchor_Quad{{Page: 1}} })},
+		call:    setAnswer,
+		want:    store.InvalidContent,
+		then:    []step{ownAnswersAre(ana, 0)},
+	},
+	{
+		name:    "an anchor with a file and no quads",
+		promise: "has quads with no publication_file_id or the file with no quads",
+		given:   []step{questionHeld, holding(ana), answerDrafted(ana, 0, critDesign, "high", "because"), anchoredBy(ana), anchorShaped(func(a *v1.Anchor) { a.PublicationFileId = store.NewID(store.PublicationFileID) })},
+		call:    setAnswer,
+		want:    store.InvalidContent,
+		then:    []step{ownAnswersAre(ana, 0)},
+	},
+	{
+		name:    "an anchor with no act",
+		promise: "carries no act",
+		given:   []step{questionHeld, holding(ana), answerDrafted(ana, 0, critDesign, "high", "because"), anchoredBy(ana), anchorShaped(func(a *v1.Anchor) { a.Acts = nil })},
+		call:    setAnswer,
+		want:    store.InvalidContent,
+		then:    []step{ownAnswersAre(ana, 0)},
+	},
+	{
+		name:    "an anchor whose act is not Produced",
+		promise: "or carries an act that is not Produced or whose producer.user_id is not the user.",
+		given:   []step{questionHeld, holding(ana), answerDrafted(ana, 0, critDesign, "high", "because"), anchoredBy(ana), anchorShaped(func(a *v1.Anchor) { a.Acts[0].Act = v1.Provenance_Confirmed })},
+		call:    setAnswer,
+		want:    store.InvalidContent,
+		then:    []step{ownAnswersAre(ana, 0)},
+	},
+	{
+		name:    "an anchor with quads on a file, and no page",
+		promise: "has quads with no publication_file_id or the file with no quads",
+		given: []step{questionHeld, holding(ana), answerDrafted(ana, 0, critDesign, "high", "because"), anchoredBy(ana), anchorShaped(func(a *v1.Anchor) {
+			a.Page, a.Exact = 0, ""
+			a.Quads = []*v1.Anchor_Quad{{Page: 1}}
+			a.PublicationFileId = store.NewID(store.PublicationFileID)
+		})},
+		call: setAnswer,
+		then: []step{answerReadsBack},
+	},
+	{
 		name:    "an anchor whose act names another user",
-		promise: "or if an anchor carries an act whose producer.user_id is not the user.",
+		promise: "or carries an act that is not Produced or whose producer.user_id is not the user.",
 		given:   []step{questionHeld, holding(ana), answerDrafted(ana, 0, critDesign, "high", "because"), anchoredBy(ben)},
 		call:    setAnswer,
 		want:    store.InvalidContent,
@@ -659,60 +672,46 @@ var setAnswerCases = []storeCase{
 
 var listAnswersCases = []storeCase{
 	{
-		name:    "before it is Submitted, the caller reads only their own",
-		promise: "Until it is Submitted a caller reads only their own",
+		name:    "a holder who has not submitted reads only their own",
+		promise: "A caller who holds a question and has not submitted their grade reads only their own answers and grade of it",
 		given:   []step{questionHeld, holding(ana), holding(ben), answering(ana, 0, critDesign, "high", "r"), answering(ben, 0, critDesign, "low", "r"), listsAs(ana)},
 		call:    listAnswers,
 		then:    []step{listedUsersAre(ana)},
 	},
 	{
-		name:    "one holder who has submitted still hides, short of min_reviewers",
-		promise: "Until it is Submitted a caller reads only their own",
-		given:   []step{questionHeld, holding(ana), submitting(ana), listsAs(ben)},
+		name:    "a holder who has submitted reads every member's",
+		promise: "every other caller reads every stored answer and grade of it, those of members who left included.",
+		given:   []step{questionHeld, holding(ana), holding(ben), answering(ben, 0, critDesign, "low", "r"), submitting(ana), listsAs(ana)},
+		call:    listAnswers,
+		then:    []step{listedUsersAre(ben, ana, ana)},
+	},
+	{
+		name:    "a member who does not hold it reads every member's",
+		promise: "every other caller reads every stored answer and grade of it, those of members who left included.",
+		given:   []step{questionHeld, holding(ana), holding(ben), answering(ana, 0, critDesign, "high", "r"), answering(ben, 0, critDesign, "low", "r"), listsAs(cai)},
+		call:    listAnswers,
+		then:    []step{listedUsersAre(ana, ben)},
+	},
+	{
+		name:    "a member who never held it reads every member's",
+		promise: "every other caller reads every stored answer and grade of it, those of members who left included.",
+		given:   []step{questionHeld, listsAs(cai)},
 		call:    listAnswers,
 		then:    []step{listedUsersAre()},
 	},
 	{
-		name:    "two holders, one submitted, still hides",
-		promise: "Until it is Submitted a caller reads only their own",
-		given:   []step{questionHeld, holding(ana), holding(ben), submitting(ana), answering(ben, 0, critDesign, "low", "r"), listsAs(ben)},
+		name:    "a leaver who never submitted reads every member's once they have left",
+		promise: "every other caller reads every stored answer and grade of it, those of members who left included.",
+		given:   []step{questionHeld, holding(ana), holding(ben), answering(ana, 0, critDesign, "high", "r"), answering(ben, 0, critDesign, "low", "r"), leaving(ana), listsAs(ana)},
 		call:    listAnswers,
-		then:    []step{listedUsersAre(ben)},
+		then:    []step{listedUsersAre(ana, ben)},
 	},
 	{
-		name:    "once it is Submitted, every holder's",
-		promise: "once it is, every holder's",
-		given:   []step{questionHeld, holding(ana), holding(ben), submitting(ana), submitting(ben), listsAs(ana)},
+		name:    "a leaver's answers are read by a member who does not hold it",
+		promise: "every other caller reads every stored answer and grade of it, those of members who left included.",
+		given:   []step{questionHeld, holding(cai), answering(cai, 0, critDesign, "low", "r"), leaving(cai), listsAs(ben)},
 		call:    listAnswers,
-		then:    []step{listedUsersAre(ana, ana, ben, ben)},
-	},
-	{
-		name:    "a member who does not hold it reads every holder's once it is Submitted",
-		promise: "once it is, every holder's",
-		given:   []step{questionHeld, holding(ana), holding(ben), submitting(ana), submitting(ben), listsAs(cai)},
-		call:    listAnswers,
-		then:    []step{listedUsersAre(ana, ana, ben, ben)},
-	},
-	{
-		name:    "a late joiner hides them again",
-		promise: "Until it is Submitted a caller reads only their own",
-		given:   []step{questionHeld, holding(ana), holding(ben), submitting(ana), submitting(ben), holding(cai), listsAs(ana)},
-		call:    listAnswers,
-		then:    []step{listedUsersAre(ana, ana)},
-	},
-	{
-		name:    "a leaver's answers are read by nobody else",
-		promise: "a member who left is no holder, so theirs are read by nobody else.",
-		given:   []step{questionHeld, holding(ana), holding(ben), holding(cai), answering(cai, 0, critDesign, "low", "r"), leaving(cai), submitting(ana), submitting(ben), listsAs(ana)},
-		call:    listAnswers,
-		then:    []step{listedUsersAre(ana, ana, ben, ben)},
-	},
-	{
-		name:    "a leaver's answers stay filterable by no one once it is Submitted",
-		promise: "a member who left is no holder, so theirs are read by nobody else.",
-		given:   []step{questionHeld, holding(ana), holding(ben), holding(cai), answering(cai, 0, critDesign, "low", "r"), leaving(cai), submitting(ana), submitting(ben), listsAs(ana), filteredByUser(cai)},
-		call:    listAnswers,
-		then:    []step{listedUsersAre()},
+		then:    []step{listedUsersAre(cai)},
 	},
 	{
 		name:    "narrowed by paper",
@@ -722,11 +721,11 @@ var listAnswersCases = []storeCase{
 		then:    []step{listedPapersAre(1)},
 	},
 	{
-		name:    "narrowed by user once it is Submitted",
+		name:    "narrowed by user",
 		promise: "paperID and userID narrow them; empty means no filter.",
-		given:   []step{questionHeld, holding(ana), holding(ben), submitting(ana), submitting(ben), listsAs(ana), filteredByUser(ben)},
+		given:   []step{questionHeld, holding(ana), holding(ben), answering(ana, 0, critDesign, "high", "r"), answering(ben, 0, critDesign, "low", "r"), listsAs(cai), filteredByUser(ben)},
 		call:    listAnswers,
-		then:    []step{listedUsersAre(ben, ben)},
+		then:    []step{listedUsersAre(ben)},
 	},
 	{
 		name:    "in the order each was first set, a replacement keeping its place",
@@ -741,20 +740,6 @@ var listAnswersCases = []storeCase{
 		given:   []step{questionHeld, holding(ana), answerDrafted(ana, 0, critDesign, "high", "because"), anchoredBy(ana), answerSet, listsAs(ana)},
 		call:    listAnswers,
 		then:    []step{listedAnswerIsWritten},
-	},
-	{
-		name:    "a leaver reads their own before it is Submitted",
-		promise: "Until it is Submitted a caller reads only their own",
-		given:   []step{questionHeld, holding(ana), answering(ana, 0, critDesign, "high", "r"), leaving(ana), listsAs(ana)},
-		call:    listAnswers,
-		then:    []step{listedUsersAre(ana)},
-	},
-	{
-		name:    "a leaver reads their own once it is Submitted",
-		promise: "once it is, every holder's and their own",
-		given:   []step{questionHeld, holding(ana), holding(ben), holding(cai), answering(cai, 0, critDesign, "low", "r"), leaving(cai), submitting(ana), submitting(ben), listsAs(cai)},
-		call:    listAnswers,
-		then:    []step{listedUsersAre(cai, ana, ana, ben, ben)},
 	},
 	{
 		name:    "an unknown question",
@@ -884,15 +869,15 @@ var setGradeCases = []storeCase{
 	},
 	{
 		name:    "a reason where the grade criterion asks none",
-		promise: "or if reason is set where the grade criterion's reason is Omitted.",
+		promise: "ReasonOmitted if reason is set where the grade criterion's reason is Omitted.",
 		given:   []step{reviewDrafted, gradeReasonOmitted, questionCreated, holding(ana), gradeDrafted(ana, "A", "because", false)},
 		call:    setGrade,
-		want:    store.InvalidContent,
+		want:    store.ReasonOmitted,
 		then:    []step{ownGradesAre(ana, 0)},
 	},
 	{
 		name:    "a submission with no reason where the grade criterion asks none",
-		promise: "or if reason is set where the grade criterion's reason is Omitted.",
+		promise: "ReasonOmitted if reason is set where the grade criterion's reason is Omitted.",
 		given:   []step{reviewDrafted, gradeReasonOmitted, questionCreated, holding(ana), answeredRequired(ana), gradeDrafted(ana, "A", "", true)},
 		call:    setGrade,
 		then:    []step{holderSubmittedAsGraded(ana)},
@@ -990,44 +975,44 @@ var setGradeCases = []storeCase{
 
 var listGradesCases = []storeCase{
 	{
-		name:    "before it is Submitted, the caller reads only their own",
-		promise: "Until it is Submitted a caller reads only their own",
+		name:    "a holder who has not submitted reads only their own",
+		promise: "A caller who holds a question and has not submitted their grade reads only their own answers and grade of it",
 		given:   []step{questionHeld, holding(ana), holding(ben), grading(ana, "A", "r"), grading(ben, "B", "r"), listsAs(ana)},
 		call:    listGrades,
 		then:    []step{listedUsersAre(ana)},
 	},
 	{
-		name:    "two holders, one submitted, still hides",
-		promise: "Until it is Submitted a caller reads only their own",
-		given:   []step{questionHeld, holding(ana), holding(ben), submitting(ana), grading(ben, "B", "r"), listsAs(ben)},
+		name:    "a holder who has submitted reads every member's",
+		promise: "every other caller reads every stored answer and grade of it, those of members who left included.",
+		given:   []step{questionHeld, holding(ana), holding(ben), grading(ben, "B", "r"), submitting(ana), listsAs(ana)},
 		call:    listGrades,
-		then:    []step{listedUsersAre(ben)},
+		then:    []step{listedUsersAre(ben, ana)},
 	},
 	{
-		name:    "once it is Submitted, every holder's",
-		promise: "once it is, every holder's",
-		given:   []step{questionHeld, holding(ana), holding(ben), submitting(ana), submitting(ben), listsAs(cai)},
-		call:    listGrades,
-		then:    []step{listedUsersAre(ana, ben)},
-	},
-	{
-		name:    "a late joiner hides them again",
-		promise: "Until it is Submitted a caller reads only their own",
-		given:   []step{questionHeld, holding(ana), holding(ben), submitting(ana), submitting(ben), holding(cai), listsAs(ana)},
-		call:    listGrades,
-		then:    []step{listedUsersAre(ana)},
-	},
-	{
-		name:    "a leaver's grade is read by nobody else",
-		promise: "a member who left is no holder, so theirs are read by nobody else.",
-		given:   []step{questionHeld, holding(ana), holding(ben), holding(cai), grading(cai, "C", "r"), leaving(cai), submitting(ana), submitting(ben), listsAs(ana)},
+		name:    "a member who does not hold it reads every member's",
+		promise: "every other caller reads every stored answer and grade of it, those of members who left included.",
+		given:   []step{questionHeld, holding(ana), holding(ben), grading(ana, "A", "r"), grading(ben, "B", "r"), listsAs(cai)},
 		call:    listGrades,
 		then:    []step{listedUsersAre(ana, ben)},
 	},
 	{
-		name:    "narrowed by user once it is Submitted",
+		name:    "a leaver who never submitted reads every member's once they have left",
+		promise: "every other caller reads every stored answer and grade of it, those of members who left included.",
+		given:   []step{questionHeld, holding(ana), holding(ben), grading(ana, "A", "r"), grading(ben, "B", "r"), leaving(ana), listsAs(ana)},
+		call:    listGrades,
+		then:    []step{listedUsersAre(ana, ben)},
+	},
+	{
+		name:    "a leaver's grade is read by a member who does not hold it",
+		promise: "every other caller reads every stored answer and grade of it, those of members who left included.",
+		given:   []step{questionHeld, holding(cai), grading(cai, "C", "r"), leaving(cai), listsAs(ben)},
+		call:    listGrades,
+		then:    []step{listedUsersAre(cai)},
+	},
+	{
+		name:    "narrowed by user",
 		promise: "userID narrows them; empty means no filter.",
-		given:   []step{questionHeld, holding(ana), holding(ben), submitting(ana), submitting(ben), listsAs(ana), filteredByUser(ben)},
+		given:   []step{questionHeld, holding(ana), holding(ben), grading(ana, "A", "r"), grading(ben, "B", "r"), listsAs(cai), filteredByUser(ben)},
 		call:    listGrades,
 		then:    []step{listedUsersAre(ben)},
 	},
@@ -1037,20 +1022,6 @@ var listGradesCases = []storeCase{
 		given:   []step{questionHeld, holding(ana), grading(ana, "A", "because"), listsAs(ana)},
 		call:    listGrades,
 		then:    []step{listedGradeIsWritten},
-	},
-	{
-		name:    "a leaver reads their own before it is Submitted",
-		promise: "Until it is Submitted a caller reads only their own",
-		given:   []step{questionHeld, holding(ana), grading(ana, "A", "r"), leaving(ana), listsAs(ana)},
-		call:    listGrades,
-		then:    []step{listedUsersAre(ana)},
-	},
-	{
-		name:    "a leaver reads their own once it is Submitted",
-		promise: "once it is, every holder's and their own",
-		given:   []step{questionHeld, holding(ana), holding(ben), holding(cai), grading(cai, "C", "r"), leaving(cai), submitting(ana), submitting(ben), listsAs(cai)},
-		call:    listGrades,
-		then:    []step{listedUsersAre(cai, ana, ben)},
 	},
 	{
 		name:    "an unknown question",
@@ -1071,7 +1042,7 @@ var listGradesCases = []storeCase{
 // reviewDrafted drafts a CPIC-shaped methodology and a question under it: a
 // Paper group of two criteria, design required and notes not, a Question group
 // of one criterion, overall, a grade criterion whose reason is Required, and
-// min_reviewers 2; the question rests on two papers of a topic of its own.
+// the question rests on two papers of a topic of its own.
 func reviewDrafted(sc *scene) {
 	rv := &sc.rv
 	*rv = reviewScene{topic: store.NewID(store.TopicID)}
@@ -1113,8 +1084,7 @@ func reviewDrafted(sc *scene) {
 				{CriterionId: rv.crits[critOverall], Name: "overall", Label: "Overall", Prompt: "Do the studies agree?", ScaleId: rv.scales.judgement, Reason: v1.MethodologyCriterion_Omitted},
 			}},
 		},
-		Grade:        &v1.MethodologyCriterion{CriterionId: store.NewID(store.MethodologyCriterionID), Name: "grade", Label: "Grade", Prompt: "How strong is the evidence?", ScaleId: rv.scales.grade, Required: true, Reason: v1.MethodologyCriterion_Required},
-		MinReviewers: 2,
+		Grade: &v1.MethodologyCriterion{CriterionId: store.NewID(store.MethodologyCriterionID), Name: "grade", Label: "Grade", Prompt: "How strong is the evidence?", ScaleId: rv.scales.grade, Required: true, Reason: v1.MethodologyCriterion_Required},
 	}
 	rv.question = &v1.Question{
 		Id:            store.NewID(store.QuestionID),
@@ -1168,7 +1138,6 @@ func questionOfAnotherTopicHeld(sc *scene) {
 func methodologyOfAnotherIDKind(sc *scene) { sc.rv.methodology.Id = store.NewID(store.TopicID) }
 func methodologyWithoutGrade(sc *scene)    { sc.rv.methodology.Grade = nil }
 func methodologyRenamed(sc *scene)         { sc.rv.methodology.Name = "Another" }
-func noMinReviewers(sc *scene)             { sc.rv.methodology.MinReviewers = 0 }
 func strengthOnUnknownScale(sc *scene) {
 	sc.rv.methodology.StrengthScaleId = store.NewID(store.MethodologyScaleID)
 }
@@ -1258,9 +1227,8 @@ func notesReasonRequired(sc *scene) {
 
 // The drafted question's faults.
 
-func questionWithHoldersAndState(sc *scene) {
+func questionWithHolders(sc *scene) {
 	sc.rv.question.Holders = []*v1.Hold{{Recorded: timestamppb.New(recordedAt), TopicId: sc.rv.topic, QuestionId: sc.rv.question.GetId(), UserId: sc.rv.users[ana], Held: true}}
-	sc.rv.question.State = v1.Question_Submitted
 }
 
 func questionOfAnotherIDKind(sc *scene) { sc.rv.question.Id = store.NewID(store.TopicID) }
@@ -1411,6 +1379,11 @@ func answering(w who, paper int, c crit, value, reason string) step {
 	}
 }
 
+// anchorShaped changes the drafted answer's one anchor.
+func anchorShaped(change func(*v1.Anchor)) step {
+	return func(sc *scene) { change(sc.rv.answer.Anchors[0]) }
+}
+
 // anchoredBy anchors the drafted answer with an act of w's.
 func anchoredBy(w who) step {
 	return func(sc *scene) {
@@ -1527,7 +1500,7 @@ func listedMethodologiesAreHeldInOrder(sc *scene) {
 // unclaimed is q as a read answers it before anyone holds it.
 func unclaimed(q *v1.Question) *v1.Question {
 	q = proto.Clone(q).(*v1.Question)
-	q.Holders, q.State = nil, v1.Question_Unclaimed
+	q.Holders = nil
 	return q
 }
 
@@ -1551,7 +1524,6 @@ func heldQuestionReadsBackUnclaimed(sc *scene) {
 func listedQuestionsAreHeldInOrder(sc *scene) {
 	sc.t.Helper()
 	first := proto.Clone(sc.rv.heldQuestion).(*v1.Question)
-	first.State = v1.Question_Held
 	first.Holders = []*v1.Hold{sc.rv.hold}
 	assertInOrder(sc, sc.gotList, first, unclaimed(sc.rv.second.(*v1.Question)))
 }
@@ -1559,16 +1531,6 @@ func listedQuestionsAreHeldInOrder(sc *scene) {
 func listedNothing(sc *scene) {
 	sc.t.Helper()
 	assertInOrder(sc, sc.gotList)
-}
-
-func stateIs(want v1.Question_State) step {
-	return func(sc *scene) {
-		sc.t.Helper()
-		sc.must(getHeldQuestion(sc), "read the question")
-		if got := sc.got.(*v1.Question).GetState(); got != want {
-			sc.t.Fatalf("state is %v, want %v\n  promise: %s", got, want, sc.c.promise)
-		}
-	}
 }
 
 func holdersAre(want ...who) step {
