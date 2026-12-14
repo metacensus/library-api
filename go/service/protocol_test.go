@@ -2,6 +2,7 @@ package service
 
 import (
 	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
@@ -132,6 +133,11 @@ func TestProtocolRefuses(t *testing.T) {
 				TopicId: topicID, ProtocolId: held.GetId(), Sections: []*v1.ProtocolSection{s, s},
 			}).Code
 		}},
+		{name: "error - update on a topic with no protocol", want: http.StatusNotFound, do: func(c *client, _ string, _ *v1.Protocol) int {
+			topicID := c.topic()
+			id := store.NewID(store.ProtocolID)
+			return c.do("POST", "/topic/"+topicID+"/protocol/"+id, &v1.ProtocolUpdateRequest{TopicId: topicID, ProtocolId: id}).Code
+		}},
 		{name: "error - update names another protocol", want: http.StatusNotFound, do: func(c *client, topicID string, _ *v1.Protocol) int {
 			id := store.NewID(store.ProtocolID)
 			return c.do("POST", "/topic/"+topicID+"/protocol/"+id, &v1.ProtocolUpdateRequest{TopicId: topicID, ProtocolId: id}).Code
@@ -183,13 +189,26 @@ func TestProtocolWritesNeedAMember(t *testing.T) {
 	}); rec.Code != http.StatusForbidden {
 		t.Errorf("a non-member's edit = %d, want 403", rec.Code)
 	}
+
+	ownTopic := other.topic()
+	if rec := other.do("POST", "/topic/"+topicID+"/protocol", &v1.ProtocolCreateRequest{TopicId: topicID}); rec.Code != http.StatusForbidden {
+		t.Errorf("a non-member's create = %d, want 403", rec.Code)
+	}
+	other.protocol(ownTopic, study())
 }
 
-// With no protocols store, the protocol routes answer 503.
+// With no protocols store, every protocol route answers 503.
 func TestProtocolRoutesWithoutAStore(t *testing.T) {
 	c := signedUp(t, nil)
 	topicID := c.topic()
-	if rec := c.do("GET", "/topic/"+topicID+"/protocol", nil); rec.Code != http.StatusServiceUnavailable {
-		t.Errorf("GET with no protocols store = %d, want 503", rec.Code)
+	protocolID := store.NewID(store.ProtocolID)
+	for _, rec := range []*httptest.ResponseRecorder{
+		c.do("GET", "/topic/"+topicID+"/protocol", nil),
+		c.do("POST", "/topic/"+topicID+"/protocol", &v1.ProtocolCreateRequest{TopicId: topicID}),
+		c.do("POST", "/topic/"+topicID+"/protocol/"+protocolID, &v1.ProtocolUpdateRequest{TopicId: topicID, ProtocolId: protocolID}),
+	} {
+		if rec.Code != http.StatusServiceUnavailable {
+			t.Errorf("with no protocols store = %d, want 503", rec.Code)
+		}
 	}
 }

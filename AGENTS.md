@@ -35,6 +35,7 @@ Every route in `metacensus.v1` is measured against this table. It stands with th
 | A read's filter is a scalar query field whose zero value means no filter (`GET /topic?memberId=`, `GET /topic/{topicId}/vote?userId=`). | review |
 | A read of one record across a parent names that scope (`ListTopicVotes`, `TopicVoteListRequest`) and answers the record's list (`VoteList`). | `TestRecordMessageNames` |
 | Fields the server owns (`id`, `recorded`, `authorId`) never go in the object the client posts. | `TestContentHasNoServerOwnedFields` |
+| An unsigned record edited part by part (`Protocol`) names each part by a server-minted `<kind>Id`; an edit echoes the ids of the parts it keeps and posts new parts with an empty id. | `go/service`'s protocol tests |
 | Handlers resolve the caller through `go/auth.Sessions`, never inline. | review |
 | Record messages are `{Resource}`, `{Resource}Signed`, `{Resource}{Action}Request` and `{Resource}List`; the session and health routes are the exceptions. | `TestRecordMessageNames` |
 | Every record a route answers with declares its form, `option (form) = …;` (common.proto's `Form`), and only a record does; `Member`, derived, is the exception. The manifest carries each route's. | `TestEveryRecordNamesAForm`, `TestManifestCarriesEachRecordsForm` |

@@ -10,8 +10,9 @@ import (
 // topic's member writes one, and nothing beneath it verifies a signature. A
 // topic holds one protocol at most. The record is fully minted above this
 // seam, its own id and every section's and element's id among them, and it
-// is checked there against the topic and the protocol it replaces; a backend
-// keys it by topic_id.
+// is checked there against the topic and the protocol it replaces, so two
+// overlapping edits are last write wins. A backend keys it by topic_id and
+// holds it for any topic_id it is given.
 //
 // A backend may implement it on its Store, its Unsigned or apart from both;
 // service.Config.Protocols takes whichever.
