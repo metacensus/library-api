@@ -11,6 +11,7 @@ import type { Hit, HitList, HitListRequest, Publication, PublicationCreateReques
 import type { Member, MemberGetRequest, MemberList, MemberListRequest, Topic, TopicCreateRequest, TopicGetRequest, TopicList, TopicListRequest, TopicSigned } from "./metacensus/v1/topic.js";
 import type { SelfGetRequest, UserGetRequest, UserList, UserListRequest, UserSigned } from "./metacensus/v1/user.js";
 import { apiPrefix } from "./route-manifest.js";
+import { encodeBase64 } from "./base64.js";
 
 // ApiError is any non-2xx response. body is the response text, unparsed: a 404
 // or 405 comes from the router, not a handler, so parse it defensively.
@@ -347,7 +348,7 @@ export class Client {
   async createPublicationFile(req: Omit<PublicationFileCreateRequest, "userSignature" | "interpretation" | "publicKey">): Promise<PublicationFileRecord> {
     const { publicationVersionId, ...rest } = req;
     const { interpretation, signature } = await this.#sign(rest.content, "metacensus.v1.PublicationFile");
-    return flattenPublicationFile(await this.#request<PublicationFileSigned>("POST", `/publication-version/${param(publicationVersionId)}/file`, JSON.stringify({ ...rest, bytes: rest.bytes.toBase64(), interpretation, userSignature: signature })));
+    return flattenPublicationFile(await this.#request<PublicationFileSigned>("POST", `/publication-version/${param(publicationVersionId)}/file`, JSON.stringify({ ...rest, bytes: encodeBase64(rest.bytes), interpretation, userSignature: signature })));
   }
 
   // PublicationRoutes.GetPublicationFile: GET /publication/{publicationId}/file/{publicationFileId}
