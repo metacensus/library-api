@@ -59,13 +59,20 @@ export interface Prop {
   /** The text `Vote.citations` indexes into. */
   description: string;
   /**
-   * Whom a `UserAdmit` admits or a `UserExpulse` expels, or the paper a paper
-   * type (`PaperScreen`, `PaperEligible`, `PaperExtractionComplete`,
-   * `PaperIncludeMetaAnalysis`) is about; unset for every other type. Signed,
-   * so the proposer vouches for it; unset, it adds nothing to the signed
-   * bytes.
+   * Whom a `UserAdmit` admits or a `UserExpulse` expels; unset for every
+   * other type. Signed, so the proposer vouches for it; unset, it adds nothing
+   * to the signed bytes.
    */
-  target?: PropTarget | undefined;
+  target?:
+    | PropTarget
+    | undefined;
+  /**
+   * The paper a paper type (`PaperScreen`, `PaperEligible`,
+   * `PaperExtractionComplete`, `PaperIncludeMetaAnalysis`) is about; unset for
+   * every other type. Signed, so the proposer vouches for it; unset, it adds
+   * nothing to the signed bytes.
+   */
+  subject?: PropSubject | undefined;
 }
 
 /** What the proposition would do if it passed. */
@@ -84,14 +91,17 @@ export enum Prop_Type {
   PaperEligible = "PaperEligible",
 }
 
-/** What a prop acts on. */
+/** The user a prop acts on. */
 export interface PropTarget {
-  /** The user a `UserAdmit` or `UserExpulse` acts on. */
   userId: string;
-  /**
-   * The paper a paper type (`PaperScreen`, `PaperEligible`,
-   * `PaperExtractionComplete`, `PaperIncludeMetaAnalysis`) is about.
-   */
+}
+
+/**
+ * The paper a paper type is about: `PaperScreen`, `PaperEligible`,
+ * `PaperExtractionComplete` and `PaperIncludeMetaAnalysis`. Unset on every
+ * other type.
+ */
+export interface PropSubject {
   paperId: string;
 }
 
@@ -156,7 +166,7 @@ export interface PropCitation {
 
 /**
  * `type` and `paper_id` are query fields: the zero value of each, `Unspecified`
- * included, means no filter.
+ * included, means no filter. `paper_id` matches the prop's `subject.paper_id`.
  */
 export interface PropListRequest {
   topicId: string;

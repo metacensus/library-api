@@ -757,8 +757,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "type": "UserAdmit",
         "description": "Include the 2021 cohort: it reports DPYD*2A carriers separately.",
         "target": {
-          "userId": "user:01a27548-4400-7cd4-a8c5-feb8fc7391de",
-          "paperId": ""
+          "userId": "user:01a27548-4400-7cd4-a8c5-feb8fc7391de"
         }
       },
       "interpretation": {
@@ -862,8 +861,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
     "type": "UserAdmit",
     "description": "Include the 2021 cohort: it reports DPYD*2A carriers separately.",
     "target": {
-      "userId": "user:01a27548-4400-7cd4-a8c5-feb8fc7391de",
-      "paperId": ""
+      "userId": "user:01a27548-4400-7cd4-a8c5-feb8fc7391de"
     }
   },
   "interpretation": {
@@ -940,8 +938,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
     "type": "UserAdmit",
     "description": "Include the 2021 cohort: it reports DPYD*2A carriers separately.",
     "target": {
-      "userId": "user:01a27548-4400-7cd4-a8c5-feb8fc7391de",
-      "paperId": ""
+      "userId": "user:01a27548-4400-7cd4-a8c5-feb8fc7391de"
     }
   },
   "interpretation": {
@@ -970,8 +967,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
     "type": "UserExpulse",
     "description": "Include the 2021 cohort: it reports DPYD*2A carriers separately.",
     "target": {
-      "userId": "user:01a27548-4400-75cd-813a-9ba3b00c75de",
-      "paperId": ""
+      "userId": "user:01a27548-4400-75cd-813a-9ba3b00c75de"
     }
   },
   "interpretation": {

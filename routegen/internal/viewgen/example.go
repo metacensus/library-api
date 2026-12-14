@@ -165,9 +165,8 @@ func (f filler) fill(m protoreflect.Message) {
 			typ = fields.ByName("type").Enum().Values().ByName("UserExpulse")
 		}
 		m.Set(fields.ByName("type"), protoreflect.ValueOfEnum(typ.Number()))
-		// Both types act on a user, so no paper is named.
-		target := m.Mutable(fields.ByName("target")).Message()
-		target.Clear(target.Descriptor().Fields().ByName("paper_id"))
+		// Both types act on a user, so no paper is their subject.
+		m.Clear(fields.ByName("subject"))
 	}
 
 	// A vote's first instance is For and its second Abstain, so citations show

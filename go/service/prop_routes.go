@@ -21,7 +21,7 @@ func (h *Handlers) ListProps(ctx context.Context, req *v1.PropListRequest) (*v1.
 		if t := req.GetType(); t != v1.Prop_Unspecified && c.GetType() != t {
 			continue
 		}
-		if id := req.GetPaperId(); id != "" && c.GetTarget().GetPaperId() != id {
+		if id := req.GetPaperId(); id != "" && c.GetSubject().GetPaperId() != id {
 			continue
 		}
 		items = append(items, p)

@@ -102,22 +102,28 @@ message Prop {
   // The text `Vote.citations` indexes into.
   string description = 3;
 
-  // Whom a `UserAdmit` admits or a `UserExpulse` expels, or the paper a paper
-  // type (`PaperScreen`, `PaperEligible`, `PaperExtractionComplete`,
-  // `PaperIncludeMetaAnalysis`) is about; unset for every other type. Signed,
-  // so the proposer vouches for it; unset, it adds nothing to the signed
-  // bytes.
+  // Whom a `UserAdmit` admits or a `UserExpulse` expels; unset for every
+  // other type. Signed, so the proposer vouches for it; unset, it adds nothing
+  // to the signed bytes.
   PropTarget target = 4;
-}
-
-// What a prop acts on.
-message PropTarget {
-  // The user a `UserAdmit` or `UserExpulse` acts on.
-  string user_id = 1;
 
   // The paper a paper type (`PaperScreen`, `PaperEligible`,
-  // `PaperExtractionComplete`, `PaperIncludeMetaAnalysis`) is about.
-  string paper_id = 2;
+  // `PaperExtractionComplete`, `PaperIncludeMetaAnalysis`) is about; unset for
+  // every other type. Signed, so the proposer vouches for it; unset, it adds
+  // nothing to the signed bytes.
+  PropSubject subject = 5;
+}
+
+// The user a prop acts on.
+message PropTarget {
+  string user_id = 1;
+}
+
+// The paper a paper type is about: `PaperScreen`, `PaperEligible`,
+// `PaperExtractionComplete` and `PaperIncludeMetaAnalysis`. Unset on every
+// other type.
+message PropSubject {
+  string paper_id = 1;
 }
 
 // One member's position on one prop, keyed by `(propId, userId)`; a second
@@ -182,7 +188,7 @@ message PropCitation {
 }
 
 // `type` and `paper_id` are query fields: the zero value of each, `Unspecified`
-// included, means no filter.
+// included, means no filter. `paper_id` matches the prop's `subject.paper_id`.
 message PropListRequest {
   string topic_id = 1;
   Prop.Type type = 2;

@@ -481,7 +481,7 @@ func TestListPropsFilters(t *testing.T) {
 	prop := func(id string, typ v1.Prop_Type, paperID string) *v1.PropSigned {
 		p := &v1.Prop{TopicId: "topc:t", Type: typ}
 		if paperID != "" {
-			p.Target = &v1.PropTarget{PaperId: paperID}
+			p.Subject = &v1.PropSubject{PaperId: paperID}
 		}
 		return &v1.PropSigned{Id: id, Content: p}
 	}
