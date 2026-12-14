@@ -1908,10 +1908,9 @@ func (x *ReviewItem) GetCovers() []*ReviewItem_Claim {
 // a member's own extraction (#198) waits for that to be decided, and would
 // hold the same `Value`.
 //
-// Revisit: unsigned, recording the actor through `act.producer`, which says
-// when a model or tool acted for the member. It is the first record to sign:
-// a `JudgmentSigned` whose passkey's user-verified flag is the proof that a
-// person judged.
+// Revisit: unsigned. It records its actor through `act.producer`, which says
+// when a model or tool acted for the member. It is not expected ever to be
+// signed directly, though that may prove wrong.
 type Judgment struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Minted by the server.
