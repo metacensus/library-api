@@ -16,8 +16,9 @@ func TestImportGraph(t *testing.T) {
 		manifestgenPkg = "github.com/metacensus/library-api/routegen/internal/manifestgen"
 		servergenPkg   = "github.com/metacensus/library-api/routegen/internal/servergen"
 		clientgenPkg   = "github.com/metacensus/library-api/routegen/internal/clientgen"
+		viewgenPkg     = "github.com/metacensus/library-api/routegen/internal/viewgen"
 	)
-	renderers := []string{manifestgenPkg, servergenPkg, clientgenPkg}
+	renderers := []string{manifestgenPkg, servergenPkg, clientgenPkg, viewgenPkg}
 
 	modelDeps := deps(t, modelPkg)
 	for _, r := range renderers {
