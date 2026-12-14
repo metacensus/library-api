@@ -10,14 +10,17 @@ import "metacensus/v1/common.proto";
 option go_package = "github.com/metacensus/library-api/go/metacensus/v1;metacensusv1";
 
 service UserRoutes {
+  // Answers 401 `unauthenticated` and 503 `unavailable`.
   rpc ListUsers(UserListRequest) returns (UserList) {
     option (google.api.http) = {get: "/user"};
   }
 
+  // Answers 401 `unauthenticated`, 404 `not_found` and 503 `unavailable`.
   rpc GetUser(UserGetRequest) returns (UserSigned) {
     option (google.api.http) = {get: "/user/{user_id}"};
   }
 
+  // Answers 401 `unauthenticated`, 404 `not_found` and 503 `unavailable`.
   rpc GetSelf(SelfGetRequest) returns (UserSigned) {
     option (google.api.http) = {get: "/self"};
   }

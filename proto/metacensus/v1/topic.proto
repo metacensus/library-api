@@ -10,14 +10,18 @@ import "metacensus/v1/common.proto";
 option go_package = "github.com/metacensus/library-api/go/metacensus/v1;metacensusv1";
 
 service TopicRoutes {
+  // Answers 401 `unauthenticated` and 503 `unavailable`.
   rpc ListTopics(TopicListRequest) returns (TopicList) {
     option (google.api.http) = {get: "/topic"};
   }
 
+  // Answers 401 `unauthenticated`, 404 `not_found` and 503 `unavailable`.
   rpc GetTopic(TopicGetRequest) returns (TopicSigned) {
     option (google.api.http) = {get: "/topic/{topic_id}"};
   }
 
+  // Answers 400 `signature_invalid`, 401 `unauthenticated`, 409 `already_exists`,
+  // 422 `invalid_content` and 503 `unavailable`.
   rpc CreateTopic(TopicCreateRequest) returns (TopicSigned) {
     option (google.api.http) = {
       post: "/topic"
@@ -25,10 +29,12 @@ service TopicRoutes {
     };
   }
 
+  // Answers 401 `unauthenticated`, 404 `not_found` and 503 `unavailable`.
   rpc ListMembers(MemberListRequest) returns (MemberList) {
     option (google.api.http) = {get: "/topic/{topic_id}/member"};
   }
 
+  // Answers 401 `unauthenticated`, 404 `not_found` and 503 `unavailable`.
   rpc GetMember(MemberGetRequest) returns (Member) {
     option (google.api.http) = {get: "/topic/{topic_id}/member/{user_id}"};
   }

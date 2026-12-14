@@ -12,6 +12,7 @@ import "metacensus/v1/common.proto";
 option go_package = "github.com/metacensus/library-api/go/metacensus/v1;metacensusv1";
 
 service PublicationRoutes {
+  // Answers 401 `unauthenticated`, 404 `not_found` and 503 `unavailable`.
   rpc GetPublication(PublicationGetRequest) returns (Publication) {
     option (google.api.http) = {get: "/publication/{publication_id}"};
   }
@@ -21,6 +22,11 @@ service PublicationRoutes {
   // if none does. 400 for a malformed or missing identifier; 404 when no
   // provider knows it; 503 when a provider cannot be reached, and nothing is
   // created.
+  //
+  // Answers 400 `identifier_missing`, 400 `identifier_invalid`, 400 `doi_invalid`,
+  // 400 `pmid_invalid`, 400 `pmcid_invalid`, 401 `unauthenticated`, 404
+  // `not_found`, 409 `already_exists`, 422 `invalid_content` and 503
+  // `unavailable`.
   rpc CreatePublication(PublicationCreateRequest) returns (Publication) {
     option (google.api.http) = {
       post: "/publication"
@@ -32,11 +38,16 @@ service PublicationRoutes {
   // most 100, best match first; nothing is recorded. Not paginated: a search
   // past the cap is refined, not paged. 400 without a term; 404 for an unknown
   // topic; 503 when the provider cannot be reached.
+  //
+  // Answers 400 `term_missing`, 400 `term_too_long`, 401 `unauthenticated`, 404
+  // `not_found` and 503 `unavailable`.
   rpc ListHits(HitListRequest) returns (HitList) {
     option (google.api.http) = {get: "/topic/{topic_id}/hit"};
   }
 
   // Every version of the publication. 404 for an unknown publication.
+  //
+  // Answers 401 `unauthenticated`, 404 `not_found` and 503 `unavailable`.
   rpc ListPublicationVersions(PublicationVersionListRequest) returns (PublicationVersionList) {
     option (google.api.http) = {get: "/publication/{publication_id}/version"};
   }
@@ -47,6 +58,10 @@ service PublicationRoutes {
   // for an Unspecified stage or a malformed identifier; 404 for an unknown
   // publication; 409 when another publication or version holds a posted
   // identifier.
+  //
+  // Answers 400 `stage_missing`, 400 `identifier_invalid`, 400 `doi_invalid`, 400
+  // `pmid_invalid`, 400 `pmcid_invalid`, 401 `unauthenticated`, 404 `not_found`,
+  // 409 `already_exists` and 503 `unavailable`.
   rpc CreatePublicationVersion(PublicationVersionCreateRequest) returns (PublicationVersion) {
     option (google.api.http) = {
       post: "/publication/{publication_id}/version"
@@ -56,6 +71,8 @@ service PublicationRoutes {
 
   // Every file of every version of the publication. 404 for an unknown
   // publication.
+  //
+  // Answers 401 `unauthenticated`, 404 `not_found` and 503 `unavailable`.
   rpc ListPublicationFiles(PublicationFileListRequest) returns (PublicationFileList) {
     option (google.api.http) = {get: "/publication/{publication_id}/file"};
   }
@@ -65,6 +82,10 @@ service PublicationRoutes {
   // differs from `content.sha256` or they are not a PDF; 404 for an unknown
   // version; 413 past the server's file cap, 32 MiB by default; 503 when the
   // server holds no files' bytes.
+  //
+  // Answers 400 `sha256_mismatch`, 400 `not_pdf`, 400 `signature_invalid`, 401
+  // `unauthenticated`, 404 `not_found`, 409 `already_exists`, 422
+  // `invalid_content` and 503 `unavailable`.
   rpc CreatePublicationFile(PublicationFileCreateRequest) returns (PublicationFileSigned) {
     option (google.api.http) = {
       post: "/publication-version/{publication_version_id}/file"
@@ -75,6 +96,8 @@ service PublicationRoutes {
   // The file's bytes, as `application/pdf`. 404 for an unknown publication,
   // a file of none of its versions, or a file whose content was removed; 503
   // when the server holds no files' bytes.
+  //
+  // Answers 401 `unauthenticated`, 404 `not_found` and 503 `unavailable`.
   rpc GetPublicationFile(PublicationFileGetRequest) returns (google.api.HttpBody) {
     option (google.api.http) = {get: "/publication/{publication_id}/file/{publication_file_id}"};
   }

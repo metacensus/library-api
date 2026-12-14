@@ -15,11 +15,15 @@ option go_package = "github.com/metacensus/library-api/go/metacensus/v1;metacens
 service MethodologyRoutes {
   // Every methodology version. Any signed-in user reads them: a methodology
   // belongs to no topic.
+  //
+  // Answers 401 `unauthenticated` and 503 `unavailable`.
   rpc ListMethodologies(MethodologyListRequest) returns (MethodologyList) {
     option (google.api.http) = {get: "/methodology"};
   }
 
   // 404 for an unknown id.
+  //
+  // Answers 401 `unauthenticated`, 404 `not_found` and 503 `unavailable`.
   rpc GetMethodology(MethodologyGetRequest) returns (Methodology) {
     option (google.api.http) = {get: "/methodology/{methodology_id}"};
   }
