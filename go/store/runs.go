@@ -41,6 +41,12 @@ type Runs interface {
 	// means no filter.
 	ListResults(ctx context.Context, topicID, runID, paperID string) ([]*v1.Result, error)
 
+	// ListResultSummaries returns what ListResults returns as summaries: each
+	// result's id, recorded, paper_id and schema_version, and rows the count of
+	// its rows, without reading them; paperID narrows them, and empty means no
+	// filter.
+	ListResultSummaries(ctx context.Context, topicID, runID, paperID string) ([]*v1.ResultSummary, error)
+
 	// CreateVocabulary persists one of a run's vocabularies. NotFound if the
 	// topic holds no such run. Finished if the run is complete. AlreadyExists
 	// if the run holds a vocabulary of the name, or on id collision.

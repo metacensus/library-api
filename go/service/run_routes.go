@@ -68,19 +68,9 @@ func (h *Handlers) ListResults(ctx context.Context, req *v1.ResultListRequest) (
 	if rerr != nil {
 		return nil, rerr
 	}
-	results, err := rs.ListResults(ctx, req.GetTopicId(), req.GetRunId(), req.GetPaperId())
+	items, err := rs.ListResultSummaries(ctx, req.GetTopicId(), req.GetRunId(), req.GetPaperId())
 	if err != nil {
 		return nil, mapErr(err)
-	}
-	items := make([]*v1.ResultSummary, len(results))
-	for i, r := range results {
-		items[i] = &v1.ResultSummary{
-			Id:            r.GetId(),
-			Recorded:      r.GetRecorded(),
-			PaperId:       r.GetPaperId(),
-			SchemaVersion: r.GetSchemaVersion(),
-			Rows:          uint32(len(r.GetRows())), //nolint:gosec // a result's rows fit a body far under 2^32
-		}
 	}
 	return &v1.ResultList{Items: items}, nil
 }

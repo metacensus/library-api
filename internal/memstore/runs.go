@@ -131,6 +131,29 @@ func (s *Store) ListResults(_ context.Context, topicID, runID, paperID string) (
 	return clones(r.results, func(m *v1.Result) bool { return paperID == "" || m.GetPaperId() == paperID }), nil
 }
 
+func (s *Store) ListResultSummaries(ctx context.Context, topicID, runID, paperID string) ([]*v1.ResultSummary, error) {
+	results, err := s.ListResults(ctx, topicID, runID, paperID)
+	if err != nil {
+		return nil, err
+	}
+	return summaries(results), nil
+}
+
+// summaries is each result as the summary of it; the rows are counted, not kept.
+func summaries(results []*v1.Result) []*v1.ResultSummary {
+	items := make([]*v1.ResultSummary, len(results))
+	for i, r := range results {
+		items[i] = &v1.ResultSummary{
+			Id:            r.GetId(),
+			Recorded:      r.GetRecorded(),
+			PaperId:       r.GetPaperId(),
+			SchemaVersion: r.GetSchemaVersion(),
+			Rows:          uint32(len(r.GetRows())), //nolint:gosec // a result's rows fit a body far under 2^32
+		}
+	}
+	return items
+}
+
 func (s *Store) CreateVocabulary(_ context.Context, record *v1.Vocabulary) error {
 	r, err := s.open(record.GetTopicId(), record.GetRunId(), record.GetId())
 	if err != nil {

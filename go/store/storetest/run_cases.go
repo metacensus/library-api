@@ -173,6 +173,25 @@ var listResultsCases = []storeCase{
 	},
 }
 
+var listResultSummariesCases = []storeCase{
+	{
+		name:    "a summary of every result of the run, in creation order",
+		promise: "ListResultSummaries returns what ListResults returns as summaries: each result's id, recorded, paper_id and schema_version, and rows the count of its rows, without reading them",
+		given:   []step{runHeld, resultHeld, secondResultHeld},
+		call:    listResultSummaries(""),
+		then: []step{listedInOrder(func(rn *runScene) []proto.Message {
+			return []proto.Message{summaryOf(rn.heldResult), summaryOf(rn.others[0].(*v1.Result))}
+		})},
+	},
+	{
+		name:    "one paper's",
+		promise: "paperID narrows them, and empty means no filter.",
+		given:   []step{runHeld, resultHeld, secondResultHeld},
+		call:    func(sc *scene) error { return listResultSummaries(sc.rn.heldResult.GetPaperId())(sc) },
+		then:    []step{listedInOrder(func(rn *runScene) []proto.Message { return []proto.Message{summaryOf(rn.heldResult)} })},
+	},
+}
+
 var createVocabularyCases = []storeCase{
 	{
 		name:    "persists one of the run's vocabularies",
@@ -559,6 +578,24 @@ func listResults(paperID string) func(*scene) error {
 		list, err := sc.runs.ListResults(sc.ctx, sc.rn.topicID, sc.rn.heldRun.GetId(), paperID)
 		sc.gotList = messages(list)
 		return err
+	}
+}
+
+func listResultSummaries(paperID string) func(*scene) error {
+	return func(sc *scene) error {
+		list, err := sc.runs.ListResultSummaries(sc.ctx, sc.rn.topicID, sc.rn.heldRun.GetId(), paperID)
+		sc.gotList = messages(list)
+		return err
+	}
+}
+
+func summaryOf(r *v1.Result) *v1.ResultSummary {
+	return &v1.ResultSummary{
+		Id:            r.GetId(),
+		Recorded:      r.GetRecorded(),
+		PaperId:       r.GetPaperId(),
+		SchemaVersion: r.GetSchemaVersion(),
+		Rows:          uint32(len(r.GetRows())), //nolint:gosec // a fixture's rows are few
 	}
 }
 
