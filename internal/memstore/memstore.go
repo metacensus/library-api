@@ -223,6 +223,51 @@ func (s *Store) ListTopics(_ context.Context) ([]*v1.TopicSigned, error) {
 	return readAll(s.topics)
 }
 
+// memberOf reports whether userID is a member of the topic: its author, until
+// passed admission props add and remove others.
+func (s *Store) memberOf(topic *v1.TopicSigned, userID string) bool {
+	return s.keys[topic.GetUserSignature().GetKeyId()].owner == userID
+}
+
+func (s *Store) ListMemberTopics(ctx context.Context, userID string) ([]*v1.TopicSigned, error) {
+	var out []*v1.TopicSigned
+	if userID == "" {
+		return out, nil
+	}
+	for _, t := range s.topics {
+		if !s.memberOf(t, userID) {
+			continue
+		}
+		r, err := read(t)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	return out, nil
+}
+
+func (s *Store) ListMembers(_ context.Context, topicID string) ([]*v1.Member, error) {
+	t, ok := s.topics[topicID]
+	if !ok {
+		return nil, store.NotFound
+	}
+	return []*v1.Member{{Id: s.keys[t.GetUserSignature().GetKeyId()].owner, Joined: clone(t.GetRecorded())}}, nil
+}
+
+func (s *Store) GetMember(ctx context.Context, topicID, userID string) (*v1.Member, error) {
+	members, err := s.ListMembers(ctx, topicID)
+	if err != nil {
+		return nil, err
+	}
+	for _, m := range members {
+		if m.GetId() == userID {
+			return m, nil
+		}
+	}
+	return nil, store.NotFound
+}
+
 func (s *Store) CreateProp(_ context.Context, callerID string, record *v1.PropSigned) error {
 	if err := s.authorize(callerID, record.GetContent(), record.GetInterpretation(), record.GetUserSignature()); err != nil {
 		return err
@@ -287,6 +332,26 @@ func (s *Store) SetVote(_ context.Context, callerID string, record *v1.VoteSigne
 
 func (s *Store) ListVotes(_ context.Context, topicID, propID string) ([]*v1.VoteSigned, error) {
 	return readAll(s.votes[topicID][propID])
+}
+
+func (s *Store) ListTopicVotes(_ context.Context, topicID, userID string) ([]*v1.VoteSigned, error) {
+	if _, ok := s.topics[topicID]; !ok {
+		return nil, store.NotFound
+	}
+	var out []*v1.VoteSigned
+	for _, byUser := range s.votes[topicID] {
+		for uid, v := range byUser {
+			if userID != "" && uid != userID {
+				continue
+			}
+			r, err := read(v)
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, r)
+		}
+	}
+	return out, nil
 }
 
 func (s *Store) CreatePublication(_ context.Context, record *v1.Publication) error {

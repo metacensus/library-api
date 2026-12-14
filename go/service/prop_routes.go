@@ -24,10 +24,11 @@ func (h *Handlers) GetProp(ctx context.Context, req *v1.PropGetRequest) (*v1.Pro
 	return prop, nil
 }
 
-// CreateProp mints the prop's id and recorded time, wraps the client's content
-// and signature, persists under content.topic_id, and echoes the record. The
-// topic-id agreement between path and signed content is already enforced by the
-// generated binding; the topic's existence is the store's to check.
+// CreateProp mints the prop's id and recorded time, sets its author to the
+// caller, wraps the client's content and signature, persists under
+// content.topic_id, and echoes the record. The topic-id agreement between path
+// and signed content is already enforced by the generated binding; the topic's
+// existence is the store's to check.
 func (h *Handlers) CreateProp(ctx context.Context, req *v1.PropCreateRequest) (*v1.PropSigned, error) {
 	id, cerr := h.caller(ctx)
 	if cerr != nil {
@@ -36,6 +37,7 @@ func (h *Handlers) CreateProp(ctx context.Context, req *v1.PropCreateRequest) (*
 	record := &v1.PropSigned{
 		Id:             store.NewID(store.PropID),
 		Recorded:       timestamppb.New(h.now()),
+		AuthorId:       id,
 		Content:        req.GetContent(),
 		Interpretation: req.GetInterpretation(),
 		UserSignature:  req.GetUserSignature(),
@@ -48,6 +50,14 @@ func (h *Handlers) CreateProp(ctx context.Context, req *v1.PropCreateRequest) (*
 
 func (h *Handlers) ListVotes(ctx context.Context, req *v1.VoteListRequest) (*v1.VoteList, error) {
 	votes, err := h.store.ListVotes(ctx, req.GetTopicId(), req.GetPropId())
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	return &v1.VoteList{Items: votes}, nil
+}
+
+func (h *Handlers) ListTopicVotes(ctx context.Context, req *v1.TopicVoteListRequest) (*v1.VoteList, error) {
+	votes, err := h.store.ListTopicVotes(ctx, req.GetTopicId(), req.GetUserId())
 	if err != nil {
 		return nil, mapErr(err)
 	}

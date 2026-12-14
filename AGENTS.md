@@ -32,7 +32,9 @@ Every route in `metacensus.v1` is measured against this table. It stands with th
 | Server-minted ids are `<kind>:<UUIDv7>` (`go/store`). | `TestJourney` |
 | A path-bound id repeated in `content` equals the one in the path. | `TestPathAndSignedContentMustAgree` |
 | A composite key, like `Vote`'s `(propId, userId)`, addresses one live value per parent and actor, written with `Set*`; any other writable record gets a minted id. | review |
-| Fields the server owns (`id`, `recorded`) never go in the object the client posts. | `TestContentHasNoServerOwnedFields` |
+| A read's filter is a scalar query field whose zero value means no filter (`GET /topic?memberId=`, `GET /topic/{topicId}/vote?userId=`). | review |
+| A read of one record across a parent names that scope (`ListTopicVotes`, `TopicVoteListRequest`) and answers the record's list (`VoteList`). | `TestRecordMessageNames` |
+| Fields the server owns (`id`, `recorded`, `authorId`) never go in the object the client posts. | `TestContentHasNoServerOwnedFields` |
 | Handlers resolve the caller through `go/auth.Sessions`, never inline. | review |
 | Record messages are `{Resource}`, `{Resource}Signed`, `{Resource}{Action}Request` and `{Resource}List`; the session and health routes are the exceptions. | `TestRecordMessageNames` |
 | Every record a route answers with declares its form, `option (form) = …;` (common.proto's `Form`), and only a record does; `Member`, derived, is the exception. The manifest carries each route's. | `TestEveryRecordNamesAForm`, `TestManifestCarriesEachRecordsForm` |

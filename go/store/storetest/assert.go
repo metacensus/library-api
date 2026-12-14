@@ -55,9 +55,10 @@ type scene struct {
 	ada, bob *participant
 
 	// The draft the call under test submits, and what earlier steps stored.
-	topic, storedTopic, otherTopic *v1.TopicSigned
-	prop, storedProp, secondProp   *v1.PropSigned
-	vote, standingVote, otherVote  *v1.VoteSigned
+	topic, storedTopic, otherTopic, secondTopic *v1.TopicSigned
+	prop, storedProp, secondProp                *v1.PropSigned
+	vote, standingVote, otherVote               *v1.VoteSigned
+	secondVote                                  *v1.VoteSigned
 
 	publication, storedPublication, otherPublication *v1.Publication
 	paper, storedPaper, secondPaper                  *v1.PaperSigned

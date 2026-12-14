@@ -178,8 +178,11 @@ func (x *Topic) GetDescription() string {
 	return ""
 }
 
+// `member_id` travels in the query string: only the topics that user is a
+// member of; empty means every topic.
 type TopicListRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
+	MemberId      string                 `protobuf:"bytes,1,opt,name=member_id,json=memberId,proto3" json:"member_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -212,6 +215,13 @@ func (x *TopicListRequest) ProtoReflect() protoreflect.Message {
 // Deprecated: Use TopicListRequest.ProtoReflect.Descriptor instead.
 func (*TopicListRequest) Descriptor() ([]byte, []int) {
 	return file_metacensus_v1_topic_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *TopicListRequest) GetMemberId() string {
+	if x != nil {
+		return x.MemberId
+	}
+	return ""
 }
 
 type TopicList struct {
@@ -362,7 +372,8 @@ func (x *TopicCreateRequest) GetUserSignature() *Signature {
 	return nil
 }
 
-// A user's membership of a topic.
+// A user's membership of a topic. Derived, never written: see
+// `store.Store.ListMembers`.
 type Member struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The member's user id, not an id of the membership itself.
@@ -571,8 +582,9 @@ const file_metacensus_v1_topic_proto_rawDesc = "" +
 	"\aremoval\x18\b \x01(\v2\x16.metacensus.v1.RemovalR\aremoval:\x04\x80\xb5\x18\x03J\x04\b\a\x10\b\"=\n" +
 	"\x05Topic\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12 \n" +
-	"\vdescription\x18\x02 \x01(\tR\vdescription\"\x12\n" +
-	"\x10TopicListRequest\"=\n" +
+	"\vdescription\x18\x02 \x01(\tR\vdescription\"/\n" +
+	"\x10TopicListRequest\x12\x1b\n" +
+	"\tmember_id\x18\x01 \x01(\tR\bmemberId\"=\n" +
 	"\tTopicList\x120\n" +
 	"\x05items\x18\x01 \x03(\v2\x1a.metacensus.v1.TopicSignedR\x05items\",\n" +
 	"\x0fTopicGetRequest\x12\x19\n" +

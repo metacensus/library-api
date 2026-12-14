@@ -28,6 +28,7 @@ No route.
 | GET | `/topic/{topicId}/prop/{propId}` | GetProp | · | [PropGetRequest](#propgetrequest) | [PropSigned](#propsigned) |
 | POST | `/topic/{topicId}/prop` | CreateProp | ✅ | [PropCreateRequest](#propcreaterequest) | [PropSigned](#propsigned) |
 | GET | `/topic/{topicId}/prop/{propId}/vote` | ListVotes | · | [VoteListRequest](#votelistrequest) | [VoteList](#votelist) |
+| GET | `/topic/{topicId}/vote` | ListTopicVotes | · | [TopicVoteListRequest](#topicvotelistrequest) | [VoteList](#votelist) |
 | POST | `/topic/{topicId}/prop/{propId}/vote` | SetVote | ✅ | [VoteSetRequest](#votesetrequest) | [VoteSigned](#votesigned) |
 | GET | `/topic` | ListTopics | · | [TopicListRequest](#topiclistrequest) | [TopicList](#topiclist) |
 | GET | `/topic/{topicId}` | GetTopic | · | [TopicGetRequest](#topicgetrequest) | [TopicSigned](#topicsigned) |
@@ -486,7 +487,10 @@ Session and health routes carry no record; `Member` is derived from passed admis
       "content": {
         "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
         "type": "Statement",
-        "description": "Include the 2021 cohort: it reports DPYD*2A carriers separately."
+        "description": "Include the 2021 cohort: it reports DPYD*2A carriers separately.",
+        "target": {
+          "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1"
+        }
       },
       "interpretation": {
         "spec": "metacensus.sig/2",
@@ -509,7 +513,8 @@ Session and health routes carry no record; `Member` is derived from passed admis
           "clientDataJson": "B4z9McKVZQfjpucIPD3xkQAWko223puCEJ3--ICR1N6U_3ia6EX3JMKmn1mAmq-221dxRU0uMMn1lWHjyp6zhHY7AGW7on4iBRPcKCK4l3noNbQulENccqG-b3Bj1n2BAc3UwYqfuR9jwx0Ax21X_JNxd_IoImZI",
           "signature": "d-BVp1re9iAK0x3hsif8ftIDuB12oTgha8ORu0j3vKCKuaPO57T8pVKIu-6N1Kds3lAuQHZ_xzGbtgC8LA7I04FV99Bl4-4"
         }
-      }
+      },
+      "authorId": "user:01a27548-4400-74f8-996d-a763b7a969b1"
     }
   ]
 }
@@ -548,7 +553,8 @@ Session and health routes carry no record; `Member` is derived from passed admis
       "removal": {
         "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
         "recorded": "2026-12-14T16:00:00Z"
-      }
+      },
+      "authorId": "user:01a27548-4400-7bec-9d99-53a597f0b0da"
     }
   ]
 }
@@ -585,7 +591,10 @@ Session and health routes carry no record; `Member` is derived from passed admis
   "content": {
     "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
     "type": "Statement",
-    "description": "Include the 2021 cohort: it reports DPYD*2A carriers separately."
+    "description": "Include the 2021 cohort: it reports DPYD*2A carriers separately.",
+    "target": {
+      "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1"
+    }
   },
   "interpretation": {
     "spec": "metacensus.sig/2",
@@ -608,7 +617,8 @@ Session and health routes carry no record; `Member` is derived from passed admis
       "clientDataJson": "B4z9McKVZQfjpucIPD3xkQAWko223puCEJ3--ICR1N6U_3ia6EX3JMKmn1mAmq-221dxRU0uMMn1lWHjyp6zhHY7AGW7on4iBRPcKCK4l3noNbQulENccqG-b3Bj1n2BAc3UwYqfuR9jwx0Ax21X_JNxd_IoImZI",
       "signature": "d-BVp1re9iAK0x3hsif8ftIDuB12oTgha8ORu0j3vKCKuaPO57T8pVKIu-6N1Kds3lAuQHZ_xzGbtgC8LA7I04FV99Bl4-4"
     }
-  }
+  },
+  "authorId": "user:01a27548-4400-74f8-996d-a763b7a969b1"
 }
 ```
 
@@ -643,7 +653,8 @@ Session and health routes carry no record; `Member` is derived from passed admis
   "removal": {
     "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
     "recorded": "2026-12-14T16:00:00Z"
-  }
+  },
+  "authorId": "user:01a27548-4400-7bec-9d99-53a597f0b0da"
 }
 ```
 
@@ -657,7 +668,10 @@ Session and health routes carry no record; `Member` is derived from passed admis
   "content": {
     "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
     "type": "Statement",
-    "description": "Include the 2021 cohort: it reports DPYD*2A carriers separately."
+    "description": "Include the 2021 cohort: it reports DPYD*2A carriers separately.",
+    "target": {
+      "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1"
+    }
   },
   "interpretation": {
     "spec": "metacensus.sig/2",
@@ -683,7 +697,10 @@ Session and health routes carry no record; `Member` is derived from passed admis
   "content": {
     "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
     "type": "TopicQuestion",
-    "description": "Include the 2021 cohort: it reports DPYD*2A carriers separately."
+    "description": "Include the 2021 cohort: it reports DPYD*2A carriers separately.",
+    "target": {
+      "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da"
+    }
   },
   "interpretation": {
     "spec": "metacensus.sig/2",
@@ -805,6 +822,26 @@ Session and health routes carry no record; `Member` is derived from passed admis
       }
     }
   ]
+}
+```
+
+### TopicVoteListRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+  "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da"
 }
 ```
 
@@ -964,10 +1001,18 @@ Session and health routes carry no record; `Member` is derived from passed admis
 **1 · a case**
 
 ```json
-{}
+{
+  "memberId": "user:01a27548-4400-74f8-996d-a763b7a969b1"
+}
 ```
 
-**2 ·** as 1: nothing in it varies.
+**2 · another case**
+
+```json
+{
+  "memberId": "user:01a27548-4400-7bec-9d99-53a597f0b0da"
+}
+```
 
 ### TopicList
 

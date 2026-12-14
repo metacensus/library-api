@@ -6,7 +6,7 @@
 import type { LoginRequest, LogoutRequest, LogoutResponse, RefreshRequest, Session, SignUpRequest } from "./metacensus/v1/auth.js";
 import type { HealthcheckRequest, HealthcheckResponse, Interpretation, Signature, User } from "./metacensus/v1/common.js";
 import type { Paper, PaperCreateRequest, PaperGetRequest, PaperList, PaperListRequest, PaperSigned } from "./metacensus/v1/paper.js";
-import type { Prop, PropCreateRequest, PropGetRequest, PropList, PropListRequest, PropSigned, Vote, VoteList, VoteListRequest, VoteSetRequest, VoteSigned } from "./metacensus/v1/prop.js";
+import type { Prop, PropCreateRequest, PropGetRequest, PropList, PropListRequest, PropSigned, TopicVoteListRequest, Vote, VoteList, VoteListRequest, VoteSetRequest, VoteSigned } from "./metacensus/v1/prop.js";
 import type { Hit, HitList, HitListRequest, Publication, PublicationCreateRequest, PublicationGetRequest } from "./metacensus/v1/publication.js";
 import type { Member, MemberGetRequest, MemberList, MemberListRequest, Topic, TopicCreateRequest, TopicGetRequest, TopicList, TopicListRequest, TopicSigned } from "./metacensus/v1/topic.js";
 import type { SelfGetRequest, UserGetRequest, UserList, UserListRequest, UserSigned } from "./metacensus/v1/user.js";
@@ -76,7 +76,7 @@ async function request<T>(
 }
 
 export type PaperRecord = Pick<PaperSigned, "id" | "recorded" | "removal"> & Paper;
-export type PropRecord = Pick<PropSigned, "id" | "recorded" | "removal"> & Prop;
+export type PropRecord = Pick<PropSigned, "id" | "recorded" | "authorId" | "removal"> & Prop;
 export type TopicRecord = Pick<TopicSigned, "id" | "recorded" | "removal"> & Topic;
 export type UserRecord = Pick<UserSigned, "id" | "recorded" | "removal"> & User;
 export type VoteRecord = Pick<VoteSigned, "recorded" | "removal"> & Vote;
@@ -86,7 +86,7 @@ function flattenPaper(r: PaperSigned): PaperRecord {
 }
 
 function flattenProp(r: PropSigned): PropRecord {
-  return { id: r.id, recorded: r.recorded, ...(r.removal && { removal: r.removal }), ...(r.content as Prop) };
+  return { id: r.id, recorded: r.recorded, authorId: r.authorId, ...(r.removal && { removal: r.removal }), ...(r.content as Prop) };
 }
 
 function flattenTopic(r: TopicSigned): TopicRecord {
@@ -160,7 +160,7 @@ export class UnsignedClient {
   }
 
   // PublicationRoutes.ListHits: GET /topic/{topicId}/hit
-  listHits(req: HitListRequest): Promise<Hit[]> {
+  listHits(req: Omit<HitListRequest, "term"> & Partial<Pick<HitListRequest, "term">>): Promise<Hit[]> {
     return this.#request<HitList>("GET", `/topic/${param(req.topicId)}/hit` + query({ term: req.term }), undefined).then((r) => r.items);
   }
 }
@@ -296,6 +296,16 @@ export class Client {
     return this.#request<VoteList>("GET", `/topic/${param(req.topicId)}/prop/${param(req.propId)}/vote`, undefined).then((r) => r.items);
   }
 
+  // PropRoutes.ListTopicVotes: GET /topic/{topicId}/vote
+  listTopicVotes(req: Omit<TopicVoteListRequest, "userId"> & Partial<Pick<TopicVoteListRequest, "userId">>): Promise<VoteRecord[]> {
+    return this.#request<VoteList>("GET", `/topic/${param(req.topicId)}/vote` + query({ userId: req.userId }), undefined).then((r) => r.items.map(flattenVote));
+  }
+
+  // PropRoutes.ListTopicVotes: GET /topic/{topicId}/vote
+  listTopicVotesSigned(req: Omit<TopicVoteListRequest, "userId"> & Partial<Pick<TopicVoteListRequest, "userId">>): Promise<VoteSigned[]> {
+    return this.#request<VoteList>("GET", `/topic/${param(req.topicId)}/vote` + query({ userId: req.userId }), undefined).then((r) => r.items);
+  }
+
   // PropRoutes.SetVote: POST /topic/{topicId}/prop/{propId}/vote
   async setVote(req: Omit<VoteSetRequest, "userSignature" | "interpretation" | "publicKey">): Promise<VoteRecord> {
     const { topicId, propId, ...rest } = req;
@@ -304,13 +314,13 @@ export class Client {
   }
 
   // TopicRoutes.ListTopics: GET /topic
-  listTopics(req: TopicListRequest): Promise<TopicRecord[]> {
-    return this.#request<TopicList>("GET", "/topic", undefined).then((r) => r.items.map(flattenTopic));
+  listTopics(req: Omit<TopicListRequest, "memberId"> & Partial<Pick<TopicListRequest, "memberId">>): Promise<TopicRecord[]> {
+    return this.#request<TopicList>("GET", "/topic" + query({ memberId: req.memberId }), undefined).then((r) => r.items.map(flattenTopic));
   }
 
   // TopicRoutes.ListTopics: GET /topic
-  listTopicsSigned(req: TopicListRequest): Promise<TopicSigned[]> {
-    return this.#request<TopicList>("GET", "/topic", undefined).then((r) => r.items);
+  listTopicsSigned(req: Omit<TopicListRequest, "memberId"> & Partial<Pick<TopicListRequest, "memberId">>): Promise<TopicSigned[]> {
+    return this.#request<TopicList>("GET", "/topic" + query({ memberId: req.memberId }), undefined).then((r) => r.items);
   }
 
   // TopicRoutes.GetTopic: GET /topic/{topicId}

@@ -26,6 +26,7 @@ var at = time.Date(2026, 12, 14, 16, 0, 0, 0, time.UTC)
 var idKinds = map[string]store.IDKind{
 	"user":        store.UserID,
 	"member":      store.UserID,
+	"author":      store.UserID,
 	"topic":       store.TopicID,
 	"prop":        store.PropID,
 	"publication": store.PublicationID,

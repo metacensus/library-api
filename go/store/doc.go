@@ -11,10 +11,6 @@
 //
 // # What this seam deliberately leaves out
 //
-// Members. topic.proto's Member routes carry no signature; adding
-// EnrollMember/ListMembers now would design a signed membership record before
-// its provenance is decided.
-//
 // Key storage and resolution. How a key_id resolves to a public key and its
 // owner, and how a key history lets an old signature resolve against the key in
 // force when it was made, is handled below this seam — each backend stores keys
@@ -25,10 +21,12 @@
 // attributes no new record while its old ones stand) is undesigned; see the
 // repository README's open questions.
 //
-// Pagination, sort and filter. No method takes page/limit/cursor or an order,
-// and TestNoPaginationFields guards the contract against it drifting back in.
-// Lists return everything; when a route genuinely needs to page, that is a
-// deliberate per-route decision, not a default this interface bakes in.
+// Pagination and sort. No method takes page/limit/cursor or an order, and
+// TestNoPaginationFields guards the contract against it. Lists return
+// everything; when a route genuinely needs to page, that is a deliberate
+// per-route decision, not a default this interface bakes in. A filter a route
+// declares as a query field reaches the store as an argument (ListTopicVotes's
+// userID) or a method of its own (ListMemberTopics).
 //
 // MVCC. This pass does not model versioning, so a conflict a backend detects at
 // commit is absorbed into Unavailable rather than given a Kind of its own.
