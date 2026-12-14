@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"slices"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/server"
@@ -78,6 +79,9 @@ func (h *Handlers) checkGuideline(ctx context.Context, c *v1.Prop) *server.Error
 	if g.GetLevel() == "" || len(g.GetQuestionIds()) == 0 {
 		return badRequest("guideline_invalid", "a guideline names its level and at least one question")
 	}
+	if ids := g.GetQuestionIds(); len(slices.Compact(slices.Sorted(slices.Values(ids)))) != len(ids) {
+		return badRequest("guideline_invalid", "a guideline names each question once")
+	}
 	differs := g.GetPublishedLevel() != "" && g.GetPublishedLevel() != g.GetLevel()
 	if differs != (g.GetReason() != "") {
 		return badRequest("guideline_invalid", "a guideline's reason is set exactly when its published level differs")
@@ -135,13 +139,14 @@ func submittedByAll(q *v1.Question) bool {
 	return true
 }
 
-// scaleValues is the set of option values of the methodology's scale scaleID.
+// scaleValues is the set of option values of the methodology's scale scaleID,
+// its not_applicable option aside.
 func scaleValues(m *v1.Methodology, scaleID string) map[string]bool {
 	values := map[string]bool{}
 	for _, s := range m.GetScales() {
 		if s.GetScaleId() == scaleID {
 			for _, o := range s.GetOptions() {
-				values[o.GetValue()] = true
+				values[o.GetValue()] = !o.GetNotApplicable()
 			}
 		}
 	}

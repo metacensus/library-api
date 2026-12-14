@@ -13,7 +13,8 @@ import (
 
 // guidelineRig is a topic of ada's and its questions, each reviewed by ada
 // alone: cpic and cpic2 submitted under a methodology grading High, Moderate or
-// Weak with a Strong or Optional strength; plain submitted under one grading
+// Weak with a Strong or Optional strength, each scale with a not applicable
+// option NA; plain submitted under one grading
 // no strength; held under the first, not submitted; unheld under the first,
 // held by nobody. other is another topic's.
 type guidelineRig struct {
@@ -74,12 +75,13 @@ func guidelining(t *testing.T) *guidelineRig {
 	return r
 }
 
+// options is a scale's options of values, then its not applicable option NA.
 func options(values ...string) []*v1.MethodologyOption {
-	opts := make([]*v1.MethodologyOption, len(values))
-	for i, v := range values {
-		opts[i] = &v1.MethodologyOption{Value: v, Label: v}
+	opts := make([]*v1.MethodologyOption, 0, len(values)+1)
+	for _, v := range values {
+		opts = append(opts, &v1.MethodologyOption{Value: v, Label: v})
 	}
-	return opts
+	return append(opts, &v1.MethodologyOption{Value: "NA", Label: "Not applicable", NotApplicable: true})
 }
 
 func TestCreatePropChecksAGuideline(t *testing.T) {
@@ -104,6 +106,7 @@ func TestCreatePropChecksAGuideline(t *testing.T) {
 		{"a Statement with a guideline", v1.Prop_Statement, func(g *v1.PropGuideline) *v1.PropGuideline { return g }, http.StatusBadRequest},
 		{"no level", v1.Prop_GuidelineStatement, func(g *v1.PropGuideline) *v1.PropGuideline { g.Level = ""; return g }, http.StatusBadRequest},
 		{"no question", v1.Prop_GuidelineStatement, func(g *v1.PropGuideline) *v1.PropGuideline { g.QuestionIds = nil; return g }, http.StatusBadRequest},
+		{"a question named twice", v1.Prop_GuidelineStatement, func(g *v1.PropGuideline) *v1.PropGuideline { g.QuestionIds = []string{r.cpic, r.cpic}; return g }, http.StatusBadRequest},
 		{"a differing level without a reason", v1.Prop_GuidelineStatement, func(g *v1.PropGuideline) *v1.PropGuideline { g.Reason = ""; return g }, http.StatusBadRequest},
 		{"an agreeing level with a reason", v1.Prop_GuidelineStatement, func(g *v1.PropGuideline) *v1.PropGuideline { g.Level = "High"; return g }, http.StatusBadRequest},
 		{"a reason without a published level", v1.Prop_GuidelineStatement, func(g *v1.PropGuideline) *v1.PropGuideline { g.PublishedLevel = ""; return g }, http.StatusBadRequest},
@@ -113,6 +116,8 @@ func TestCreatePropChecksAGuideline(t *testing.T) {
 		{"questions under different methodologies", v1.Prop_GuidelineStatement, func(g *v1.PropGuideline) *v1.PropGuideline { g.QuestionIds = []string{r.cpic, r.plain}; return g }, http.StatusUnprocessableEntity},
 		{"a level off the grade scale", v1.Prop_GuidelineStatement, func(g *v1.PropGuideline) *v1.PropGuideline { g.Level = "Low"; return g }, http.StatusUnprocessableEntity},
 		{"a published level off the grade scale", v1.Prop_GuidelineStatement, func(g *v1.PropGuideline) *v1.PropGuideline { g.PublishedLevel = "A"; return g }, http.StatusUnprocessableEntity},
+		{"a level that is the not applicable option", v1.Prop_GuidelineStatement, func(g *v1.PropGuideline) *v1.PropGuideline { g.Level = "NA"; return g }, http.StatusUnprocessableEntity},
+		{"a strength that is the not applicable option", v1.Prop_GuidelineStatement, func(g *v1.PropGuideline) *v1.PropGuideline { g.Strength = "NA"; return g }, http.StatusUnprocessableEntity},
 		{"a strength off the strength scale", v1.Prop_GuidelineStatement, func(g *v1.PropGuideline) *v1.PropGuideline { g.Strength = "Moderate"; return g }, http.StatusUnprocessableEntity},
 		{"no strength where the methodology grades one", v1.Prop_GuidelineStatement, func(g *v1.PropGuideline) *v1.PropGuideline { g.Strength = ""; return g }, http.StatusUnprocessableEntity},
 		{"a strength where the methodology grades none", v1.Prop_GuidelineStatement, func(g *v1.PropGuideline) *v1.PropGuideline { g.QuestionIds = []string{r.plain}; return g }, http.StatusUnprocessableEntity},

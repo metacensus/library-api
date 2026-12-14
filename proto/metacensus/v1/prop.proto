@@ -20,13 +20,15 @@ service PropRoutes {
 
   // A `GuidelineStatement` is refused 400 `guideline_invalid` without a
   // `guideline`, and any other type with one; so is a guideline without `level`
-  // or `question_ids`, or whose `reason` is empty where `published_level` is set
-  // and differs from `level`, or set otherwise. It is refused 422
+  // or `question_ids`, one naming a question twice, or one whose `reason` is
+  // empty where `published_level` is set and differs from `level`, or set
+  // otherwise. It is refused 422
   // `invalid_content` for a question that is not the topic's, has no holder, or
   // has a holder whose `submitted` is unset; for questions under different
-  // methodologies; for a `level` or `published_level` off the methodology's
-  // grade scale; and for a `strength` off its strength scale, or set where it
-  // has none.
+  // methodologies; for a `level` or `published_level` that is not a value of
+  // the methodology's grade scale, or is its `not_applicable` option; and for a
+  // `strength` that is not such a value of its strength scale, or is set where
+  // it has none.
   rpc CreateProp(PropCreateRequest) returns (PropSigned) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/prop"
@@ -132,18 +134,19 @@ message Prop {
 
 // What a guideline statement asserts beyond its text.
 message PropGuideline {
-  // A grade the questions' methodology defines, such as CPIC's "High",
-  // "Moderate" or "Weak"; a string, so a methodology beyond CPIC brings its own.
+  // A `MethodologyOption.value` of the questions' methodology's grade scale,
+  // never its `not_applicable` option, such as CPIC's "High", "Moderate" or
+  // "Weak"; a string, so a methodology beyond CPIC brings its own.
   string level = 1;
 
-  // A strength the methodology defines, such as CPIC's "Strong", "Moderate" or
-  // "Optional"; required where it has a strength scale, empty where it has
-  // none.
+  // As `level`, of the methodology's strength scale, such as CPIC's "Strong",
+  // "Moderate" or "Optional"; required where it has a strength scale, empty
+  // where it has none.
   string strength = 2;
 
   // The evidence questions whose members' grades it rests on, as
-  // `Question.id`; every holder of each has submitted, and all are under one
-  // methodology.
+  // `Question.id`, each once; every holder of each has submitted, and all are
+  // under one methodology.
   repeated string question_ids = 3;
 
   // Why `level` differs from `published_level`; set exactly when

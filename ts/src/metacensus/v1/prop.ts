@@ -104,20 +104,21 @@ export enum Prop_Type {
 /** What a guideline statement asserts beyond its text. */
 export interface PropGuideline {
   /**
-   * A grade the questions' methodology defines, such as CPIC's "High",
-   * "Moderate" or "Weak"; a string, so a methodology beyond CPIC brings its own.
+   * A `MethodologyOption.value` of the questions' methodology's grade scale,
+   * never its `not_applicable` option, such as CPIC's "High", "Moderate" or
+   * "Weak"; a string, so a methodology beyond CPIC brings its own.
    */
   level: string;
   /**
-   * A strength the methodology defines, such as CPIC's "Strong", "Moderate" or
-   * "Optional"; required where it has a strength scale, empty where it has
-   * none.
+   * As `level`, of the methodology's strength scale, such as CPIC's "Strong",
+   * "Moderate" or "Optional"; required where it has a strength scale, empty
+   * where it has none.
    */
   strength: string;
   /**
    * The evidence questions whose members' grades it rests on, as
-   * `Question.id`; every holder of each has submitted, and all are under one
-   * methodology.
+   * `Question.id`, each once; every holder of each has submitted, and all are
+   * under one methodology.
    */
   questionIds: string[];
   /**
