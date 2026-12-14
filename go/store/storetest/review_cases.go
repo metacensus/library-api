@@ -33,8 +33,8 @@ const (
 	critOverall
 )
 
-// noPaper addresses a Question criterion's answers.
-const noPaper = -1
+// onTheQuestion addresses a Question criterion's answers.
+const onTheQuestion = -1
 
 var submittedAt = recordedAt.Add(time.Minute)
 
@@ -93,7 +93,7 @@ func (rv *reviewScene) tick() *timestamppb.Timestamp {
 }
 
 func (rv *reviewScene) paper(i int) string {
-	if i == noPaper {
+	if i == onTheQuestion {
 		return ""
 	}
 	return rv.papers[i]
@@ -498,7 +498,7 @@ var setAnswerCases = []storeCase{
 	{
 		name:    "an answer to a Question criterion",
 		promise: "SetAnswer replaces the live answer for (question_id, paper_id, criterion_id, user_id), or sets the first.",
-		given:   []step{questionHeld, holding(ana), answerDrafted(ana, noPaper, critOverall, "low", "")},
+		given:   []step{questionHeld, holding(ana), answerDrafted(ana, onTheQuestion, critOverall, "low", "")},
 		call:    setAnswer,
 		then:    []step{answerReadsBack},
 	},
@@ -589,7 +589,7 @@ var setAnswerCases = []storeCase{
 	{
 		name:    "no paper on a Paper criterion",
 		promise: "if paper_id is set on a Question-scope criterion or empty on a Paper-scope one",
-		given:   []step{questionHeld, holding(ana), answerDrafted(ana, noPaper, critDesign, "high", "because")},
+		given:   []step{questionHeld, holding(ana), answerDrafted(ana, onTheQuestion, critDesign, "high", "because")},
 		call:    setAnswer,
 		want:    store.InvalidContent,
 		then:    []step{ownAnswersAre(ana, 0)},
@@ -605,7 +605,7 @@ var setAnswerCases = []storeCase{
 	{
 		name:    "a reason where the criterion asks none",
 		promise: "ReasonOmitted if reason is set where the criterion's reason is Omitted.",
-		given:   []step{questionHeld, holding(ana), answerDrafted(ana, noPaper, critOverall, "low", "because")},
+		given:   []step{questionHeld, holding(ana), answerDrafted(ana, onTheQuestion, critOverall, "low", "because")},
 		call:    setAnswer,
 		want:    store.ReasonOmitted,
 		then:    []step{ownAnswersAre(ana, 0)},
@@ -971,7 +971,7 @@ var setGradeCases = []storeCase{
 	{
 		name:    "a submission with a required Question criterion answered",
 		promise: "and once on a Question-scope one",
-		given:   []step{reviewDrafted, overallRequired, questionCreated, holding(ana), answeredRequired(ana), answering(ana, noPaper, critOverall, "low", ""), gradeDrafted(ana, "A", "because", true)},
+		given:   []step{reviewDrafted, overallRequired, questionCreated, holding(ana), answeredRequired(ana), answering(ana, onTheQuestion, critOverall, "low", ""), gradeDrafted(ana, "A", "because", true)},
 		call:    setGrade,
 		then:    []step{holderSubmittedAsGraded(ana)},
 	},
