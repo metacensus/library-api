@@ -1,8 +1,8 @@
 // Package memstore is an in-memory store.Store, store.Remover,
-// store.Unsigned, store.Bytes, store.Protocols, store.Reviews and
-// store.Analyses; it passes storetest's Run under both Soft and Hard, its
-// RunUnsigned, its RunBytes, its RunProtocols, its RunReviews and its
-// RunAnalyses.
+// store.Unsigned, store.Bytes, store.Protocols, store.Reviews,
+// store.Analyses and store.Runs; it passes storetest's Run under both Soft and
+// Hard, its RunUnsigned, its RunBytes, its RunProtocols, its RunReviews, its
+// RunAnalyses and its RunRuns.
 //
 // It is internal so that exporting a store from the published module is
 // decided when a consumer asks, not by an import.
@@ -23,8 +23,8 @@ import (
 )
 
 // Store is the in-memory store.Store, and its store.Unsigned, store.Bytes,
-// store.Protocols, store.Reviews and store.Analyses. It is not safe for
-// concurrent use.
+// store.Protocols, store.Reviews, store.Analyses and store.Runs. It is not
+// safe for concurrent use.
 type Store struct {
 	verify    *signing.Policy
 	usersByID map[string]*v1.UserSigned
@@ -52,6 +52,9 @@ type Store struct {
 
 	specs    []*spec
 	analyses []*analysis
+
+	runs     map[string]*run // runID -> the run and what it holds
+	runOrder []string        // runIDs, oldest first
 }
 
 type enrolledKey struct {
@@ -84,6 +87,8 @@ func New(verify *signing.Policy) *Store {
 		protocols: map[string]*v1.Protocol{},
 
 		reviews: map[string]*review{},
+
+		runs: map[string]*run{},
 	}
 }
 
@@ -96,6 +101,7 @@ var (
 	_ store.Protocols = (*Store)(nil)
 	_ store.Reviews   = (*Store)(nil)
 	_ store.Analyses  = (*Store)(nil)
+	_ store.Runs      = (*Store)(nil)
 )
 
 func (s *Store) authorize(callerID string, content proto.Message, interp *v1.Interpretation, sig *v1.Signature) error {

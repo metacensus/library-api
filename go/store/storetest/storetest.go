@@ -1,5 +1,5 @@
 // Package storetest is the conformance suite for store.Store, store.Unsigned,
-// store.Bytes, store.Protocols, store.Reviews and store.Analyses: every
+// store.Bytes, store.Protocols, store.Reviews, store.Analyses and store.Runs: every
 // implementation runs it to prove it honours go/store's doc comments.
 //
 //	func TestConformance(t *testing.T) {
@@ -22,6 +22,9 @@
 //		})
 //		storetest.RunAnalyses(t, storetest.AnalysesHarness{
 //			Open: func(t *testing.T) store.Analyses { return myAnalyses(t) },
+//		})
+//		storetest.RunRuns(t, storetest.RunsHarness{
+//			Open: func(t *testing.T) store.Runs { return myRuns(t) },
 //		})
 //	}
 //
@@ -259,6 +262,27 @@ func RunAnalyses(t *testing.T, h AnalysesHarness) {
 	}
 }
 
+type RunsHarness struct {
+	// Open returns the runs store one case runs against, as Harness.Open does.
+	Open func(t *testing.T) store.Runs
+}
+
+// RunRuns runs every conformance case of store.Runs against the runs store h
+// opens.
+func RunRuns(t *testing.T, h RunsHarness) {
+	t.Helper()
+	if h.Open == nil {
+		t.Fatal("storetest: RunsHarness.Open is nil")
+	}
+	for _, method := range runsMethods() {
+		t.Run(method, func(t *testing.T) {
+			for _, c := range runsSuite[method] {
+				t.Run(c.title(), func(t *testing.T) { c.runRuns(t, h) })
+			}
+		})
+	}
+}
+
 // suite is every case of Run, keyed by the store.Store or store.Remover
 // method it covers.
 var suite = map[string][]storeCase{
@@ -348,6 +372,23 @@ var analysesSuite = map[string][]storeCase{
 	"UpdateAnalysis":          updateAnalysisCases,
 }
 
+// runsSuite is every case of RunRuns, keyed by the store.Runs method it
+// covers.
+var runsSuite = map[string][]storeCase{
+	"CreateRun":        createRunCases,
+	"GetRun":           getRunCases,
+	"ListRuns":         listRunsCases,
+	"CreateResult":     createResultCases,
+	"GetResult":        getResultCases,
+	"ListResults":      listResultsCases,
+	"CreateVocabulary": createVocabularyCases,
+	"ListVocabularies": listVocabulariesCases,
+	"CreateReviewSet":  createReviewSetCases,
+	"ListReviewSets":   listReviewSetsCases,
+	"CreateJudgment":   createJudgmentCases,
+	"ListJudgments":    listJudgmentsCases,
+}
+
 // storeMethods is every method of store.Store, then of store.Remover.
 func storeMethods() []string {
 	return methodsOf(reflect.TypeFor[store.Store](), reflect.TypeFor[store.Remover]())
@@ -367,6 +408,9 @@ func reviewsMethods() []string { return methodsOf(reflect.TypeFor[store.Reviews]
 
 // analysesMethods is every method of store.Analyses.
 func analysesMethods() []string { return methodsOf(reflect.TypeFor[store.Analyses]()) }
+
+// runsMethods is every method of store.Runs.
+func runsMethods() []string { return methodsOf(reflect.TypeFor[store.Runs]()) }
 
 func methodsOf(ifaces ...reflect.Type) []string {
 	var out []string

@@ -37,6 +37,13 @@ const (
 	MethodologyScaleID     IDKind = "scal"
 	MethodologyGroupID     IDKind = "mgrp"
 	MethodologyCriterionID IDKind = "crit"
+
+	// A run, and what it holds.
+	RunID        IDKind = "run"
+	ResultID     IDKind = "result"
+	VocabularyID IDKind = "vocabulary"
+	ReviewSetID  IDKind = "review-set"
+	JudgmentID   IDKind = "judgment"
 )
 
 // NewID mints a fresh id of kind k.

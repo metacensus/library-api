@@ -88,6 +88,11 @@ type scene struct {
 	as store.Analyses
 	an analysisScene
 
+	// The runs store a RunRuns case runs against, and what it drafts and
+	// stores there.
+	runs store.Runs
+	rn   runScene
+
 	// The record the call under test removes the content of, and the removal.
 	target  proto.Message
 	removal *v1.Removal
@@ -137,6 +142,10 @@ func (c *storeCase) runReviews(t *testing.T, h ReviewsHarness) {
 
 func (c *storeCase) runAnalyses(t *testing.T, h AnalysesHarness) {
 	c.play(&scene{t: t, ctx: t.Context(), as: h.Open(t), c: c})
+}
+
+func (c *storeCase) runRuns(t *testing.T, h RunsHarness) {
+	c.play(&scene{t: t, ctx: t.Context(), runs: h.Open(t), c: c})
 }
 
 func (c *storeCase) play(sc *scene) {
