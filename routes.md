@@ -7606,7 +7606,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "content": {
         "publicationVersionId": "publication_version:01a27548-4400-7e03-9ac2-d79eb5dfc355",
         "sha256": "<sha256>",
-        "name": "<name>"
+        "name": "<value>"
       },
       "interpretation": {
         "spec": "metacensus.sig/2",
@@ -7686,7 +7686,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "content": {
     "publicationVersionId": "publication_version:01a27548-4400-7e03-9ac2-d79eb5dfc355",
     "sha256": "<sha256>",
-    "name": "<name>"
+    "name": "<value>"
   },
   "interpretation": {
     "spec": "metacensus.sig/2",
@@ -7713,7 +7713,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "content": {
     "publicationVersionId": "publication_version:01a27548-4400-7fb0-a2ee-46b6026c8977",
     "sha256": "<sha256>",
-    "name": "<name>"
+    "name": "<value>"
   },
   "interpretation": {
     "spec": "metacensus.sig/2",
@@ -7743,7 +7743,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "content": {
     "publicationVersionId": "publication_version:01a27548-4400-7e03-9ac2-d79eb5dfc355",
     "sha256": "<sha256>",
-    "name": "<name>"
+    "name": "<value>"
   },
   "interpretation": {
     "spec": "metacensus.sig/2",

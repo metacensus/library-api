@@ -196,7 +196,9 @@ type Store interface {
 	//
 	// InvalidContent if the id is not a file id, if publication_version_id
 	// names no version, or if sha256 is not 64 lowercase hex characters.
-	// Unauthenticated if callerID is not the author. AlreadyExists on id
+	// Unauthenticated if callerID is not the author; that is checked first.
+	// Checked after it, InvalidContent also for an author_id that is not
+	// callerID. AlreadyExists on id
 	// collision, or if the version already holds a file of that sha256.
 	// SignatureInvalid if the signature does not stand.
 	CreatePublicationFile(ctx context.Context, callerID string, record *v1.PublicationFileSigned) error

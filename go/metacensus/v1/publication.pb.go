@@ -15,6 +15,7 @@ import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
+	wrapperspb "google.golang.org/protobuf/types/known/wrapperspb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -550,7 +551,15 @@ type PublicationFile struct {
 	// "Smith 2021 accepted.pdf"; the server reads none from the request, so the
 	// uploader signs it. It names this upload: the existing file keeps the name
 	// of the first when the same bytes are uploaded again.
-	Name          string `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	//
+	// A message, so a file signed before the field existed keeps its signature:
+	// an absent name is left out of the signed form, an empty string is not.
+	//
+	// Revisit: the name is the uploader's, untrusted. Bound its length and
+	// characters (no path separators, no control or bidirectional characters)
+	// where it is accepted, and decide whether a display form differs from the
+	// stored one.
+	Name          *wrapperspb.StringValue `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -599,11 +608,11 @@ func (x *PublicationFile) GetSha256() string {
 	return ""
 }
 
-func (x *PublicationFile) GetName() string {
+func (x *PublicationFile) GetName() *wrapperspb.StringValue {
 	if x != nil {
 		return x.Name
 	}
-	return ""
+	return nil
 }
 
 // A name as its parts, after CSL-JSON's name model, the one citation tools use
@@ -1307,7 +1316,7 @@ var File_metacensus_v1_publication_proto protoreflect.FileDescriptor
 
 const file_metacensus_v1_publication_proto_rawDesc = "" +
 	"\n" +
-	"\x1fmetacensus/v1/publication.proto\x12\rmetacensus.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x19google/api/httpbody.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1ametacensus/v1/common.proto\"\xd0\x02\n" +
+	"\x1fmetacensus/v1/publication.proto\x12\rmetacensus.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x19google/api/httpbody.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1egoogle/protobuf/wrappers.proto\x1a\x1ametacensus/v1/common.proto\"\xd0\x02\n" +
 	"\vPublication\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x126\n" +
 	"\brecorded\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\brecorded\x12\x14\n" +
@@ -1355,11 +1364,11 @@ const file_metacensus_v1_publication_proto_rawDesc = "" +
 	"\x0euser_signature\x18\x05 \x01(\v2\x18.metacensus.v1.SignatureR\ruserSignature\x12Q\n" +
 	"\x17institutional_signature\x18\x06 \x01(\v2\x18.metacensus.v1.SignatureR\x16institutionalSignature\x120\n" +
 	"\aremoval\x18\b \x01(\v2\x16.metacensus.v1.RemovalR\aremoval\x12\x1b\n" +
-	"\tauthor_id\x18\t \x01(\tR\bauthorId:\x04\x80\xb5\x18\x03J\x04\b\a\x10\b\"s\n" +
+	"\tauthor_id\x18\t \x01(\tR\bauthorId:\x04\x80\xb5\x18\x03J\x04\b\a\x10\b\"\x91\x01\n" +
 	"\x0fPublicationFile\x124\n" +
 	"\x16publication_version_id\x18\x01 \x01(\tR\x14publicationVersionId\x12\x16\n" +
-	"\x06sha256\x18\x02 \x01(\tR\x06sha256\x12\x12\n" +
-	"\x04name\x18\x03 \x01(\tR\x04name\"f\n" +
+	"\x06sha256\x18\x02 \x01(\tR\x06sha256\x120\n" +
+	"\x04name\x18\x03 \x01(\v2\x1c.google.protobuf.StringValueR\x04name\"f\n" +
 	"\x06Author\x12\x16\n" +
 	"\x06family\x18\x01 \x01(\tR\x06family\x12\x14\n" +
 	"\x05given\x18\x02 \x01(\tR\x05given\x12\x18\n" +
@@ -1450,7 +1459,8 @@ var file_metacensus_v1_publication_proto_goTypes = []any{
 	(*Interpretation)(nil),                  // 21: metacensus.v1.Interpretation
 	(*Signature)(nil),                       // 22: metacensus.v1.Signature
 	(*Removal)(nil),                         // 23: metacensus.v1.Removal
-	(*httpbody.HttpBody)(nil),               // 24: google.api.HttpBody
+	(*wrapperspb.StringValue)(nil),          // 24: google.protobuf.StringValue
+	(*httpbody.HttpBody)(nil),               // 25: google.api.HttpBody
 }
 var file_metacensus_v1_publication_proto_depIdxs = []int32{
 	20, // 0: metacensus.v1.Publication.recorded:type_name -> google.protobuf.Timestamp
@@ -1466,37 +1476,38 @@ var file_metacensus_v1_publication_proto_depIdxs = []int32{
 	22, // 10: metacensus.v1.PublicationFileSigned.user_signature:type_name -> metacensus.v1.Signature
 	22, // 11: metacensus.v1.PublicationFileSigned.institutional_signature:type_name -> metacensus.v1.Signature
 	23, // 12: metacensus.v1.PublicationFileSigned.removal:type_name -> metacensus.v1.Removal
-	4,  // 13: metacensus.v1.PublicationVersionList.items:type_name -> metacensus.v1.PublicationVersion
-	1,  // 14: metacensus.v1.PublicationVersionCreateRequest.stage:type_name -> metacensus.v1.PublicationVersion.Stage
-	3,  // 15: metacensus.v1.PublicationVersionCreateRequest.identifiers:type_name -> metacensus.v1.Identifier
-	5,  // 16: metacensus.v1.PublicationFileList.items:type_name -> metacensus.v1.PublicationFileSigned
-	6,  // 17: metacensus.v1.PublicationFileCreateRequest.content:type_name -> metacensus.v1.PublicationFile
-	21, // 18: metacensus.v1.PublicationFileCreateRequest.interpretation:type_name -> metacensus.v1.Interpretation
-	22, // 19: metacensus.v1.PublicationFileCreateRequest.user_signature:type_name -> metacensus.v1.Signature
-	3,  // 20: metacensus.v1.PublicationCreateRequest.identifier:type_name -> metacensus.v1.Identifier
-	19, // 21: metacensus.v1.HitList.items:type_name -> metacensus.v1.Hit
-	2,  // 22: metacensus.v1.Hit.publication:type_name -> metacensus.v1.Publication
-	15, // 23: metacensus.v1.PublicationRoutes.GetPublication:input_type -> metacensus.v1.PublicationGetRequest
-	16, // 24: metacensus.v1.PublicationRoutes.CreatePublication:input_type -> metacensus.v1.PublicationCreateRequest
-	17, // 25: metacensus.v1.PublicationRoutes.ListHits:input_type -> metacensus.v1.HitListRequest
-	8,  // 26: metacensus.v1.PublicationRoutes.ListPublicationVersions:input_type -> metacensus.v1.PublicationVersionListRequest
-	10, // 27: metacensus.v1.PublicationRoutes.CreatePublicationVersion:input_type -> metacensus.v1.PublicationVersionCreateRequest
-	11, // 28: metacensus.v1.PublicationRoutes.ListPublicationFiles:input_type -> metacensus.v1.PublicationFileListRequest
-	13, // 29: metacensus.v1.PublicationRoutes.CreatePublicationFile:input_type -> metacensus.v1.PublicationFileCreateRequest
-	14, // 30: metacensus.v1.PublicationRoutes.GetPublicationFile:input_type -> metacensus.v1.PublicationFileGetRequest
-	2,  // 31: metacensus.v1.PublicationRoutes.GetPublication:output_type -> metacensus.v1.Publication
-	2,  // 32: metacensus.v1.PublicationRoutes.CreatePublication:output_type -> metacensus.v1.Publication
-	18, // 33: metacensus.v1.PublicationRoutes.ListHits:output_type -> metacensus.v1.HitList
-	9,  // 34: metacensus.v1.PublicationRoutes.ListPublicationVersions:output_type -> metacensus.v1.PublicationVersionList
-	4,  // 35: metacensus.v1.PublicationRoutes.CreatePublicationVersion:output_type -> metacensus.v1.PublicationVersion
-	12, // 36: metacensus.v1.PublicationRoutes.ListPublicationFiles:output_type -> metacensus.v1.PublicationFileList
-	5,  // 37: metacensus.v1.PublicationRoutes.CreatePublicationFile:output_type -> metacensus.v1.PublicationFileSigned
-	24, // 38: metacensus.v1.PublicationRoutes.GetPublicationFile:output_type -> google.api.HttpBody
-	31, // [31:39] is the sub-list for method output_type
-	23, // [23:31] is the sub-list for method input_type
-	23, // [23:23] is the sub-list for extension type_name
-	23, // [23:23] is the sub-list for extension extendee
-	0,  // [0:23] is the sub-list for field type_name
+	24, // 13: metacensus.v1.PublicationFile.name:type_name -> google.protobuf.StringValue
+	4,  // 14: metacensus.v1.PublicationVersionList.items:type_name -> metacensus.v1.PublicationVersion
+	1,  // 15: metacensus.v1.PublicationVersionCreateRequest.stage:type_name -> metacensus.v1.PublicationVersion.Stage
+	3,  // 16: metacensus.v1.PublicationVersionCreateRequest.identifiers:type_name -> metacensus.v1.Identifier
+	5,  // 17: metacensus.v1.PublicationFileList.items:type_name -> metacensus.v1.PublicationFileSigned
+	6,  // 18: metacensus.v1.PublicationFileCreateRequest.content:type_name -> metacensus.v1.PublicationFile
+	21, // 19: metacensus.v1.PublicationFileCreateRequest.interpretation:type_name -> metacensus.v1.Interpretation
+	22, // 20: metacensus.v1.PublicationFileCreateRequest.user_signature:type_name -> metacensus.v1.Signature
+	3,  // 21: metacensus.v1.PublicationCreateRequest.identifier:type_name -> metacensus.v1.Identifier
+	19, // 22: metacensus.v1.HitList.items:type_name -> metacensus.v1.Hit
+	2,  // 23: metacensus.v1.Hit.publication:type_name -> metacensus.v1.Publication
+	15, // 24: metacensus.v1.PublicationRoutes.GetPublication:input_type -> metacensus.v1.PublicationGetRequest
+	16, // 25: metacensus.v1.PublicationRoutes.CreatePublication:input_type -> metacensus.v1.PublicationCreateRequest
+	17, // 26: metacensus.v1.PublicationRoutes.ListHits:input_type -> metacensus.v1.HitListRequest
+	8,  // 27: metacensus.v1.PublicationRoutes.ListPublicationVersions:input_type -> metacensus.v1.PublicationVersionListRequest
+	10, // 28: metacensus.v1.PublicationRoutes.CreatePublicationVersion:input_type -> metacensus.v1.PublicationVersionCreateRequest
+	11, // 29: metacensus.v1.PublicationRoutes.ListPublicationFiles:input_type -> metacensus.v1.PublicationFileListRequest
+	13, // 30: metacensus.v1.PublicationRoutes.CreatePublicationFile:input_type -> metacensus.v1.PublicationFileCreateRequest
+	14, // 31: metacensus.v1.PublicationRoutes.GetPublicationFile:input_type -> metacensus.v1.PublicationFileGetRequest
+	2,  // 32: metacensus.v1.PublicationRoutes.GetPublication:output_type -> metacensus.v1.Publication
+	2,  // 33: metacensus.v1.PublicationRoutes.CreatePublication:output_type -> metacensus.v1.Publication
+	18, // 34: metacensus.v1.PublicationRoutes.ListHits:output_type -> metacensus.v1.HitList
+	9,  // 35: metacensus.v1.PublicationRoutes.ListPublicationVersions:output_type -> metacensus.v1.PublicationVersionList
+	4,  // 36: metacensus.v1.PublicationRoutes.CreatePublicationVersion:output_type -> metacensus.v1.PublicationVersion
+	12, // 37: metacensus.v1.PublicationRoutes.ListPublicationFiles:output_type -> metacensus.v1.PublicationFileList
+	5,  // 38: metacensus.v1.PublicationRoutes.CreatePublicationFile:output_type -> metacensus.v1.PublicationFileSigned
+	25, // 39: metacensus.v1.PublicationRoutes.GetPublicationFile:output_type -> google.api.HttpBody
+	32, // [32:40] is the sub-list for method output_type
+	24, // [24:32] is the sub-list for method input_type
+	24, // [24:24] is the sub-list for extension type_name
+	24, // [24:24] is the sub-list for extension extendee
+	0,  // [0:24] is the sub-list for field type_name
 }
 
 func init() { file_metacensus_v1_publication_proto_init() }

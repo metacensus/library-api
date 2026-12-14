@@ -609,6 +609,9 @@ func (s *Store) CreatePublicationFile(_ context.Context, callerID string, record
 	if err := s.authorize(callerID, record.GetContent(), record.GetInterpretation(), record.GetUserSignature()); err != nil {
 		return err
 	}
+	if record.GetAuthorId() != callerID {
+		return store.InvalidContent
+	}
 	if _, err := store.ParseID(store.PublicationFileID, record.GetId()); err != nil {
 		return err
 	}

@@ -167,8 +167,16 @@ export interface PublicationFile {
    * "Smith 2021 accepted.pdf"; the server reads none from the request, so the
    * uploader signs it. It names this upload: the existing file keeps the name
    * of the first when the same bytes are uploaded again.
+   *
+   * A message, so a file signed before the field existed keeps its signature:
+   * an absent name is left out of the signed form, an empty string is not.
+   *
+   * Revisit: the name is the uploader's, untrusted. Bound its length and
+   * characters (no path separators, no control or bidirectional characters)
+   * where it is accepted, and decide whether a display form differs from the
+   * stored one.
    */
-  name: string;
+  name?: string | undefined;
 }
 
 /**

@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
+	"google.golang.org/protobuf/types/known/wrapperspb"
 	"strings"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
@@ -40,6 +41,14 @@ var createPublicationFileCases = []storeCase{
 		given:   []step{adaEnrolled, bobEnrolled, publicationExists, versionExists, adaDraftsFile},
 		call:    bobSubmitsFile,
 		want:    store.Unauthenticated,
+		then:    []step{fileUnknown},
+	},
+	{
+		name:    "author_id is not the caller",
+		promise: "an author_id that is not callerID",
+		given:   []step{adaEnrolled, bobEnrolled, publicationExists, versionExists, adaDraftsFile, fileAuthoredByBob},
+		call:    adaSubmitsFile,
+		want:    store.InvalidContent,
 		then:    []step{fileUnknown},
 	},
 	{
@@ -177,12 +186,14 @@ func newSHA256() string {
 func (sc *scene) fileBy(p *participant, content *v1.PublicationFile) *v1.PublicationFileSigned {
 	sc.t.Helper()
 	interp, sig := sc.sign(p.key, p.keyID, content)
-	return &v1.PublicationFileSigned{Id: store.NewID(store.PublicationFileID), Recorded: timestamppb.New(recordedAt), Content: content, Interpretation: interp, UserSignature: sig}
+	return &v1.PublicationFileSigned{Id: store.NewID(store.PublicationFileID), Recorded: timestamppb.New(recordedAt), AuthorId: p.user.GetId(), Content: content, Interpretation: interp, UserSignature: sig}
 }
 
 func aFileOf(version *v1.PublicationVersion) *v1.PublicationFile {
-	return &v1.PublicationFile{PublicationVersionId: version.GetId(), Sha256: newSHA256()}
+	return &v1.PublicationFile{PublicationVersionId: version.GetId(), Sha256: newSHA256(), Name: wrapperspb.String("paper.pdf")}
 }
+
+func fileAuthoredByBob(sc *scene) { sc.file.AuthorId = sc.bob.user.GetId() }
 
 func adaDraftsFile(sc *scene) { sc.file = sc.fileBy(sc.ada, aFileOf(sc.version)) }
 
