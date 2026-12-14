@@ -87,6 +87,6 @@ func (h *Handlers) withPublication(ctx context.Context, paper *v1.PaperSigned) (
 		return nil, err
 	}
 	out := proto.Clone(paper).(*v1.PaperSigned)
-	out.Publication = withIdentifiers(pub)
+	out.Publication = pub
 	return out, nil
 }

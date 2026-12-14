@@ -185,7 +185,7 @@ func TestPaperJourney(t *testing.T) {
 func TestPaperPublicationIsOutsideTheStoredRecord(t *testing.T) {
 	m := memstore.New(nil)
 	c := signedUpWith(t, Config{Store: m, Resolver: &fakeResolver{works: []*v1.Publication{dpyd}}})
-	pub := c.publication(dpyd.GetDoi(), "")
+	pub := c.publication(doiID(doiOf(dpyd)))
 	topicID := c.topic()
 	paper := c.paper(topicID, pub.GetId())
 

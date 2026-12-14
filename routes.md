@@ -439,8 +439,6 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "publication": {
         "id": "publ:01a27548-4400-72f3-9ae6-447166567669",
         "recorded": "2026-12-14T16:00:00Z",
-        "doi": "10.1200/jco.21.01234",
-        "pmid": "34567890",
         "title": "DPYD genotype-guided dosing of fluoropyrimidines",
         "journal": "Journal of Clinical Oncology",
         "published": "2021 Mar 4",
@@ -502,8 +500,6 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "publication": {
         "id": "publ:01a27548-4400-7d24-9ba7-ebe7cbfcb59a",
         "recorded": "2026-12-14T16:00:00Z",
-        "doi": "10.1200/jco.21.01234",
-        "pmid": "34567890",
         "title": "DPYD genotype-guided dosing of fluoropyrimidines",
         "journal": "Journal of Clinical Oncology",
         "published": "2021 Mar 4",
@@ -585,8 +581,6 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "publication": {
     "id": "publ:01a27548-4400-72f3-9ae6-447166567669",
     "recorded": "2026-12-14T16:00:00Z",
-    "doi": "10.1200/jco.21.01234",
-    "pmid": "34567890",
     "title": "DPYD genotype-guided dosing of fluoropyrimidines",
     "journal": "Journal of Clinical Oncology",
     "published": "2021 Mar 4",
@@ -644,8 +638,6 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "publication": {
     "id": "publ:01a27548-4400-7d24-9ba7-ebe7cbfcb59a",
     "recorded": "2026-12-14T16:00:00Z",
-    "doi": "10.1200/jco.21.01234",
-    "pmid": "34567890",
     "title": "DPYD genotype-guided dosing of fluoropyrimidines",
     "journal": "Journal of Clinical Oncology",
     "published": "2021 Mar 4",
