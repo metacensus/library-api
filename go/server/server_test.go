@@ -289,6 +289,14 @@ func TestErrorModel(t *testing.T) {
 		t.Errorf("code %q msg %q", code, msg)
 	}
 
+	// Its Header rides the response.
+	topics.err = &server.Error{Status: http.StatusTooManyRequests, Code: "rate_limited", Message: "m",
+		Header: http.Header{"Retry-After": {"7"}}}
+	rec = do(t, mux, "GET", "/topic/x", "")
+	if rec.Code != 429 || rec.Header().Get("Retry-After") != "7" {
+		t.Errorf("status %d Retry-After %q", rec.Code, rec.Header().Get("Retry-After"))
+	}
+
 	// Anything else is a 500 that does not leak its text.
 	topics.err = errors.New("pq: connection refused")
 	rec = do(t, mux, "GET", "/topic/x", "")

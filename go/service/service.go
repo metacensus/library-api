@@ -126,6 +126,9 @@ type Handlers struct {
 	cookieSecure bool
 	refreshTTL   time.Duration
 
+	// Each limiter holds one of rate_limit.go's rates.
+	loginIP, loginEmail, signUpIP, signUpEmail *limiter
+
 	// dummyHash is compared against on a login for an unknown email, so a miss
 	// costs the same bcrypt work as a wrong password and cannot be timed apart.
 	dummyHash []byte
@@ -184,6 +187,10 @@ func New(cfg Config) *Handlers {
 		cookieSecure: !cfg.InsecureCookies,
 		refreshTTL:   refreshTTL,
 		dummyHash:    dummy,
+		loginIP:      newLimiter(loginPerIP, now),
+		loginEmail:   newLimiter(loginFailsPerEmail, now),
+		signUpIP:     newLimiter(signUpPerIP, now),
+		signUpEmail:  newLimiter(signUpPerEmail, now),
 	}
 }
 

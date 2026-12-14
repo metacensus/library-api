@@ -1,0 +1,183 @@
+package service
+
+import (
+	"fmt"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	contract "github.com/metacensus/library-api/go/contract"
+	v1 "github.com/metacensus/library-api/go/metacensus/v1"
+	"github.com/metacensus/library-api/go/server/routes"
+	"github.com/metacensus/library-api/internal/memstore"
+	"google.golang.org/protobuf/proto"
+)
+
+// limitedServer serves the whole handler, client-address middleware included,
+// on a clock the test moves.
+func limitedServer(t *testing.T) (http.Handler, *time.Time) {
+	t.Helper()
+	now := time.Unix(1_700_000_000, 0).UTC()
+	h := New(Config{Store: memstore.New(nil), Now: func() time.Time { return now }, BcryptCost: 4})
+	return h.handler(slog.New(slog.DiscardHandler)), &now
+}
+
+// from sends body to path as the edge would forward it from ip.
+func from(t *testing.T, mux http.Handler, ip, path string, body proto.Message) *httptest.ResponseRecorder {
+	t.Helper()
+	raw, err := contract.Marshal(body)
+	if err != nil {
+		t.Fatalf("marshal request: %v", err)
+	}
+	r := httptest.NewRequest("POST", routes.Prefix+path, strings.NewReader(string(raw)))
+	r.Header.Set("X-Forwarded-For", "203.0.113.9, "+ip)
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, r)
+	return rec
+}
+
+func wantRefused(t *testing.T, rec *httptest.ResponseRecorder, retryAfter string) {
+	t.Helper()
+	if rec.Code != http.StatusTooManyRequests || !strings.Contains(rec.Body.String(), `"rate_limited"`) {
+		t.Fatalf("status %d body %s, want 429 rate_limited", rec.Code, rec.Body.String())
+	}
+	if got := rec.Header().Get("Retry-After"); got != retryAfter {
+		t.Errorf("Retry-After = %q, want %q", got, retryAfter)
+	}
+}
+
+func login(email, password string) *v1.LoginRequest {
+	return &v1.LoginRequest{Email: email, Password: password}
+}
+
+// enroll signs up email with password "right" from an address of its own.
+func enroll(t *testing.T, mux http.Handler, email string) {
+	t.Helper()
+	c := newClient(t, mux)
+	user := &v1.User{Name: "Ada", Email: email}
+	interp, sig := c.sign(user)
+	var session v1.Session
+	decode(t, from(t, mux, "198.51.100.1", "/signup", &v1.SignUpRequest{
+		Content: user, Password: "right", Interpretation: interp, PublicKey: c.publicKey(), UserSignature: sig,
+	}), &session)
+}
+
+// TestLoginPerAddress: an address past its rate is refused, by the entry the
+// edge appended rather than one the client wrote, and another address is not.
+func TestLoginPerAddress(t *testing.T) {
+	mux, now := limitedServer(t)
+	for i := range loginPerIP.max {
+		if rec := from(t, mux, "10.0.0.1", "/login", login(fmt.Sprintf("u%d@example.com", i), "x")); rec.Code != http.StatusUnauthorized {
+			t.Fatalf("attempt %d: status %d, want 401", i, rec.Code)
+		}
+	}
+	wantRefused(t, from(t, mux, "10.0.0.1", "/login", login("v@example.com", "x")), "60")
+	if rec := from(t, mux, "10.0.0.2", "/login", login("v@example.com", "x")); rec.Code != http.StatusUnauthorized {
+		t.Errorf("another address: status %d, want 401", rec.Code)
+	}
+
+	*now = now.Add(loginPerIP.window)
+	if rec := from(t, mux, "10.0.0.1", "/login", login("w@example.com", "x")); rec.Code != http.StatusUnauthorized {
+		t.Errorf("after the window: status %d, want 401", rec.Code)
+	}
+}
+
+// TestLoginPerEmailCountsFailuresOnly: an email's failures exhaust it, its
+// refusal reads as an unknown email's does, a success never counts, and the
+// window's end lifts it.
+func TestLoginPerEmailCountsFailuresOnly(t *testing.T) {
+	mux, now := limitedServer(t)
+	enroll(t, mux, "ada@example.com")
+
+	// Successes from one address each, more than the failure rate, count for nothing.
+	for i := range loginFailsPerEmail.max + 1 {
+		if rec := from(t, mux, fmt.Sprintf("10.1.0.%d", i), "/login", login("ada@example.com", "right")); rec.Code != http.StatusOK {
+			t.Fatalf("success %d: status %d, want 200", i, rec.Code)
+		}
+	}
+	for i := range loginFailsPerEmail.max {
+		if rec := from(t, mux, fmt.Sprintf("10.2.0.%d", i), "/login", login("Ada@example.com", "wrong")); rec.Code != http.StatusUnauthorized {
+			t.Fatalf("failure %d: status %d, want 401", i, rec.Code)
+		}
+		if rec := from(t, mux, fmt.Sprintf("10.3.0.%d", i), "/login", login("nobody@example.com", "wrong")); rec.Code != http.StatusUnauthorized {
+			t.Fatalf("unknown %d: status %d, want 401", i, rec.Code)
+		}
+	}
+	enrolled := from(t, mux, "10.4.0.1", "/login", login("ada@example.com", "right"))
+	unknown := from(t, mux, "10.4.0.1", "/login", login("nobody@example.com", "right"))
+	wantRefused(t, enrolled, "900")
+	wantRefused(t, unknown, "900")
+	if enrolled.Body.String() != unknown.Body.String() {
+		t.Errorf("enrolled %s, unknown %s: the refusal reveals the email", enrolled.Body.String(), unknown.Body.String())
+	}
+	if rec := from(t, mux, "10.4.0.1", "/login", login("eve@example.com", "x")); rec.Code != http.StatusUnauthorized {
+		t.Errorf("another email: status %d, want 401", rec.Code)
+	}
+
+	*now = now.Add(loginFailsPerEmail.window)
+	if rec := from(t, mux, "10.4.0.1", "/login", login("ada@example.com", "right")); rec.Code != http.StatusOK {
+		t.Errorf("after the window: status %d, want 200", rec.Code)
+	}
+}
+
+// TestSignUpLimits: every attempt counts, per address and per email, and one
+// running out leaves the others alone.
+func TestSignUpLimits(t *testing.T) {
+	mux, now := limitedServer(t)
+	signUp := func(email string) *v1.SignUpRequest {
+		return &v1.SignUpRequest{Content: &v1.User{Email: email}, UserSignature: &v1.Signature{KeyId: "k"}}
+	}
+
+	for i := range signUpPerIP.max {
+		if rec := from(t, mux, "10.0.0.1", "/signup", signUp(fmt.Sprintf("u%d@example.com", i))); rec.Code != http.StatusBadRequest {
+			t.Fatalf("attempt %d: status %d, want 400", i, rec.Code)
+		}
+	}
+	wantRefused(t, from(t, mux, "10.0.0.1", "/signup", signUp("v@example.com")), "3600")
+
+	for i := range signUpPerEmail.max {
+		if rec := from(t, mux, fmt.Sprintf("10.1.0.%d", i), "/signup", signUp("ADA@example.com")); rec.Code != http.StatusBadRequest {
+			t.Fatalf("email attempt %d: status %d, want 400", i, rec.Code)
+		}
+	}
+	wantRefused(t, from(t, mux, "10.2.0.1", "/signup", signUp("ada@example.com")), "3600")
+	if rec := from(t, mux, "10.2.0.1", "/signup", signUp("eve@example.com")); rec.Code != http.StatusBadRequest {
+		t.Errorf("another email: status %d, want 400", rec.Code)
+	}
+
+	*now = now.Add(time.Hour)
+	if rec := from(t, mux, "10.0.0.1", "/signup", signUp("ada@example.com")); rec.Code != http.StatusBadRequest {
+		t.Errorf("after the window: status %d, want 400", rec.Code)
+	}
+}
+
+// TestClientIP: the rightmost X-Forwarded-For entry, else RemoteAddr's host.
+func TestClientIP(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		xff  []string
+		want string
+	}{
+		{"no header", nil, "192.0.2.1"},
+		{"one entry", []string{"10.0.0.1"}, "10.0.0.1"},
+		{"client-written entries first", []string{"6.6.6.6, 10.0.0.1"}, "10.0.0.1"},
+		{"several header lines", []string{"6.6.6.6", "7.7.7.7,10.0.0.1"}, "10.0.0.1"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var got string
+			r := httptest.NewRequest("GET", "/", nil)
+			for _, v := range tc.xff {
+				r.Header.Add("X-Forwarded-For", v)
+			}
+			withClientIP(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+				got, _ = r.Context().Value(clientIPKey{}).(string)
+			})).ServeHTTP(httptest.NewRecorder(), r)
+			if got != tc.want {
+				t.Errorf("client IP = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}

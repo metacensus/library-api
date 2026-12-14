@@ -58,7 +58,7 @@ func (rt *Runtime) respondBytes(w http.ResponseWriter, resp *httpbody.HttpBody, 
 // MarshalOptions, to keep encoding/json out of this module. Exported for a
 // caller outside a generated handler — the auth middleware turns a failed
 // session into a 401 this way; inside a handler the error is returned, and
-// respond routes it here.
+// respond routes it here. The error's Header is written with it.
 func WriteError(w http.ResponseWriter, err error) {
 	var e *Error
 	// A typed-nil *Error in a non-nil error interface reaches here as ok-and-nil.
@@ -75,6 +75,11 @@ func WriteError(w http.ResponseWriter, err error) {
 	if serr != nil {
 		http.Error(w, e.Message, status)
 		return
+	}
+	for k, vs := range e.Header {
+		for _, v := range vs {
+			w.Header().Add(k, v)
+		}
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
