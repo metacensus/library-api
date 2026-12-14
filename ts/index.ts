@@ -11,8 +11,8 @@ export * from "./src/metacensus/v1/topic.js";
 export * from "./src/metacensus/v1/user.js";
 export * from "./src/route-manifest.js";
 
-// `export *` can't pick one file's `protobufPackage` over another's.
-export { protobufPackage } from "./src/metacensus/v1/common.js";
+// `export *` can't pick one file's `protobufPackage` or `protobufFileName` over another's.
+export { protobufPackage, protobufFileName } from "./src/metacensus/v1/common.js";
 
 // `Client` is batteries-included; the `…Record` types are its flat reads and
 // `Signer` its write seam. See ts/README.md.
