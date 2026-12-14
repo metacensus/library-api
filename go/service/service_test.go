@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
@@ -460,5 +461,59 @@ func TestMapErr(t *testing.T) {
 	// An error carrying no Kind is an internal 500.
 	if got := mapErr(fmt.Errorf("raw backend boom")).Status; got != http.StatusInternalServerError {
 		t.Errorf("unkinded error mapped to %d, want 500", got)
+	}
+}
+
+// propsStore answers ListProps with a fixed set, which the filters of
+// ListProps then narrow.
+type propsStore struct {
+	store.Store
+	props []*v1.PropSigned
+}
+
+func (s propsStore) ListProps(context.Context, string) ([]*v1.PropSigned, error) {
+	return s.props, nil
+}
+
+// TestListPropsFilters: type and paper_id each narrow the topic's props, a zero
+// value filters nothing, and both together intersect.
+func TestListPropsFilters(t *testing.T) {
+	prop := func(id string, typ v1.Prop_Type, paperID string) *v1.PropSigned {
+		p := &v1.Prop{TopicId: "topc:t", Type: typ}
+		if paperID != "" {
+			p.Target = &v1.PropTarget{PaperId: paperID}
+		}
+		return &v1.PropSigned{Id: id, Content: p}
+	}
+	h := New(Config{Store: propsStore{props: []*v1.PropSigned{
+		prop("a", v1.Prop_PaperScreen, "paper:1"),
+		prop("b", v1.Prop_PaperEligible, "paper:1"),
+		prop("c", v1.Prop_PaperScreen, "paper:2"),
+		prop("d", v1.Prop_Statement, ""),
+	}}})
+	for _, tt := range []struct {
+		name string
+		req  *v1.PropListRequest
+		want string
+	}{
+		{"no filter", &v1.PropListRequest{TopicId: "topc:t"}, "abcd"},
+		{"type", &v1.PropListRequest{TopicId: "topc:t", Type: v1.Prop_PaperScreen}, "ac"},
+		{"paper", &v1.PropListRequest{TopicId: "topc:t", PaperId: "paper:1"}, "ab"},
+		{"both", &v1.PropListRequest{TopicId: "topc:t", Type: v1.Prop_PaperScreen, PaperId: "paper:1"}, "a"},
+		{"none match", &v1.PropListRequest{TopicId: "topc:t", Type: v1.Prop_Statement, PaperId: "paper:1"}, ""},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			list, err := h.ListProps(t.Context(), tt.req)
+			if err != nil {
+				t.Fatalf("ListProps: %v", err)
+			}
+			got := ""
+			for _, p := range list.GetItems() {
+				got += p.GetId()
+			}
+			if got != tt.want {
+				t.Errorf("ListProps = %q, want %q", got, tt.want)
+			}
+		})
 	}
 }

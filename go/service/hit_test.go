@@ -91,7 +91,11 @@ func TestHitsSkipRemovedPapers(t *testing.T) {
 	}
 
 	removal := &v1.Removal{UserId: paper.GetUserSignature().GetKeyId()}
-	if err := m.RemoveContent(t.Context(), paper, removal); err != nil {
+	held, err := m.GetPaper(t.Context(), topicID, paper.GetId())
+	if err != nil {
+		t.Fatalf("GetPaper: %v", err)
+	}
+	if err := m.RemoveContent(t.Context(), held, removal); err != nil {
 		t.Fatalf("RemoveContent: %v", err)
 	}
 	hit := c.hits(topicID, "dpyd").GetItems()[0]

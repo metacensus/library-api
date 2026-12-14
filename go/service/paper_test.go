@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"google.golang.org/protobuf/proto"
+
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/store"
 	"github.com/metacensus/library-api/internal/memstore"
@@ -152,7 +154,10 @@ func TestPaperJourney(t *testing.T) {
 	if _, err := store.ParseID(store.PaperID, paper.GetId()); err != nil {
 		t.Fatalf("minted paper id: %v", err)
 	}
-	if again := c.paper(topicID, pub.GetId()); again.GetId() != paper.GetId() {
+	if paper.GetPublication().GetId() != pub.GetId() {
+		t.Fatalf("created paper's publication = %v, want %s", paper.GetPublication(), pub.GetId())
+	}
+	if again := c.paper(topicID, pub.GetId()); again.GetId() != paper.GetId() || again.GetPublication().GetId() != pub.GetId() {
 		t.Fatalf("adding the paper twice made a second one: %s, want %s", again.GetId(), paper.GetId())
 	}
 
@@ -161,10 +166,47 @@ func TestPaperJourney(t *testing.T) {
 	if len(list.GetItems()) != 1 || list.GetItems()[0].GetId() != paper.GetId() {
 		t.Fatalf("GET /topic/%s/paper = %v, want only %s", topicID, list.GetItems(), paper.GetId())
 	}
+	if got := list.GetItems()[0].GetPublication(); got.GetId() != pub.GetId() || got.GetTitle() != dpyd.GetTitle() || len(got.GetIdentifiers()) == 0 {
+		t.Fatalf("listed paper's publication = %v, want GetPublication's answer for %s", got, pub.GetId())
+	}
 	var gotPaper v1.PaperSigned
 	decode(t, c.do("GET", "/topic/"+topicID+"/paper/"+paper.GetId(), nil), &gotPaper)
 	if gotPaper.GetId() != paper.GetId() {
 		t.Fatalf("GET /topic/%s/paper/%s = %s", topicID, paper.GetId(), gotPaper.GetId())
+	}
+	if !proto.Equal(gotPaper.GetPublication(), list.GetItems()[0].GetPublication()) {
+		t.Fatalf("GetPaper's publication = %v, want the list's %v", gotPaper.GetPublication(), list.GetItems()[0].GetPublication())
+	}
+}
+
+// TestPaperPublicationIsOutsideTheStoredRecord: the publication is filled on
+// the answer only, so the record the store holds stays as signed, and a
+// service with no unsigned store answers the paper without one.
+func TestPaperPublicationIsOutsideTheStoredRecord(t *testing.T) {
+	m := memstore.New(nil)
+	c := signedUpWith(t, Config{Store: m, Resolver: &fakeResolver{works: []*v1.Publication{dpyd}}})
+	pub := c.publication(dpyd.GetDoi(), "")
+	topicID := c.topic()
+	paper := c.paper(topicID, pub.GetId())
+
+	held, err := m.GetPaper(t.Context(), topicID, paper.GetId())
+	if err != nil {
+		t.Fatalf("store.GetPaper: %v", err)
+	}
+	if held.GetPublication() != nil {
+		t.Errorf("the stored paper carries a publication: %v", held.GetPublication())
+	}
+
+	bare := New(Config{Store: struct {
+		store.Store
+		store.Remover
+	}{m, m}})
+	got, err := bare.GetPaper(t.Context(), &v1.PaperGetRequest{TopicId: topicID, PaperId: paper.GetId()})
+	if err != nil {
+		t.Fatalf("GetPaper: %v", err)
+	}
+	if got.GetPublication() != nil {
+		t.Errorf("a service with no unsigned store answered a publication: %v", got.GetPublication())
 	}
 }
 

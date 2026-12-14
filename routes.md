@@ -435,6 +435,30 @@ Session and health routes carry no record, and a route serving bytes answers wit
           "clientDataJson": "B4z9McKVZQfjpucIPD3xkQAWko223puCEJ3--ICR1N6U_3ia6EX3JMKmn1mAmq-221dxRU0uMMn1lWHjyp6zhHY7AGW7on4iBRPcKCK4l3noNbQulENccqG-b3Bj1n2BAc3UwYqfuR9jwx0Ax21X_JNxd_IoImZI",
           "signature": "d-BVp1re9iAK0x3hsif8ftIDuB12oTgha8ORu0j3vKCKuaPO57T8pVKIu-6N1Kds3lAuQHZ_xzGbtgC8LA7I04FV99Bl4-4"
         }
+      },
+      "publication": {
+        "id": "publ:01a27548-4400-72f3-9ae6-447166567669",
+        "recorded": "2026-12-14T16:00:00Z",
+        "doi": "10.1200/jco.21.01234",
+        "pmid": "34567890",
+        "title": "DPYD genotype-guided dosing of fluoropyrimidines",
+        "journal": "Journal of Clinical Oncology",
+        "published": "2021 Mar 4",
+        "abstract": "A prospective study of genotype-guided fluoropyrimidine dosing.",
+        "authors": [
+          {
+            "family": "Henricks",
+            "given": "Linda M",
+            "literal": "",
+            "orcid": "0000-0002-1825-0097"
+          }
+        ],
+        "identifiers": [
+          {
+            "scheme": "Doi",
+            "value": "10.1200/jco.21.01234"
+          }
+        ]
       }
     }
   ]
@@ -474,6 +498,30 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "removal": {
         "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
         "recorded": "2026-12-14T16:00:00Z"
+      },
+      "publication": {
+        "id": "publ:01a27548-4400-7d24-9ba7-ebe7cbfcb59a",
+        "recorded": "2026-12-14T16:00:00Z",
+        "doi": "10.1200/jco.21.01234",
+        "pmid": "34567890",
+        "title": "DPYD genotype-guided dosing of fluoropyrimidines",
+        "journal": "Journal of Clinical Oncology",
+        "published": "2021 Mar 4",
+        "abstract": "A prospective study of genotype-guided fluoropyrimidine dosing.",
+        "authors": [
+          {
+            "family": "Henricks",
+            "given": "Linda M",
+            "literal": "",
+            "orcid": "0000-0002-1825-0097"
+          }
+        ],
+        "identifiers": [
+          {
+            "scheme": "Pmid",
+            "value": "34567890"
+          }
+        ]
       }
     }
   ]
@@ -533,6 +581,30 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "clientDataJson": "B4z9McKVZQfjpucIPD3xkQAWko223puCEJ3--ICR1N6U_3ia6EX3JMKmn1mAmq-221dxRU0uMMn1lWHjyp6zhHY7AGW7on4iBRPcKCK4l3noNbQulENccqG-b3Bj1n2BAc3UwYqfuR9jwx0Ax21X_JNxd_IoImZI",
       "signature": "d-BVp1re9iAK0x3hsif8ftIDuB12oTgha8ORu0j3vKCKuaPO57T8pVKIu-6N1Kds3lAuQHZ_xzGbtgC8LA7I04FV99Bl4-4"
     }
+  },
+  "publication": {
+    "id": "publ:01a27548-4400-72f3-9ae6-447166567669",
+    "recorded": "2026-12-14T16:00:00Z",
+    "doi": "10.1200/jco.21.01234",
+    "pmid": "34567890",
+    "title": "DPYD genotype-guided dosing of fluoropyrimidines",
+    "journal": "Journal of Clinical Oncology",
+    "published": "2021 Mar 4",
+    "abstract": "A prospective study of genotype-guided fluoropyrimidine dosing.",
+    "authors": [
+      {
+        "family": "Henricks",
+        "given": "Linda M",
+        "literal": "",
+        "orcid": "0000-0002-1825-0097"
+      }
+    ],
+    "identifiers": [
+      {
+        "scheme": "Doi",
+        "value": "10.1200/jco.21.01234"
+      }
+    ]
   }
 }
 ```
@@ -568,6 +640,30 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "removal": {
     "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
     "recorded": "2026-12-14T16:00:00Z"
+  },
+  "publication": {
+    "id": "publ:01a27548-4400-7d24-9ba7-ebe7cbfcb59a",
+    "recorded": "2026-12-14T16:00:00Z",
+    "doi": "10.1200/jco.21.01234",
+    "pmid": "34567890",
+    "title": "DPYD genotype-guided dosing of fluoropyrimidines",
+    "journal": "Journal of Clinical Oncology",
+    "published": "2021 Mar 4",
+    "abstract": "A prospective study of genotype-guided fluoropyrimidine dosing.",
+    "authors": [
+      {
+        "family": "Henricks",
+        "given": "Linda M",
+        "literal": "",
+        "orcid": "0000-0002-1825-0097"
+      }
+    ],
+    "identifiers": [
+      {
+        "scheme": "Pmid",
+        "value": "34567890"
+      }
+    ]
   }
 }
 ```
@@ -630,7 +726,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77"
+  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+  "type": "Statement",
+  "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc"
 }
 ```
 
@@ -638,7 +736,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab"
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "type": "TopicQuestion",
+  "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed"
 }
 ```
 
@@ -657,7 +757,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "type": "UserAdmit",
         "description": "Include the 2021 cohort: it reports DPYD*2A carriers separately.",
         "target": {
-          "userId": "user:01a27548-4400-7cd4-a8c5-feb8fc7391de"
+          "userId": "user:01a27548-4400-7cd4-a8c5-feb8fc7391de",
+          "paperId": ""
         }
       },
       "interpretation": {
@@ -761,7 +862,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
     "type": "UserAdmit",
     "description": "Include the 2021 cohort: it reports DPYD*2A carriers separately.",
     "target": {
-      "userId": "user:01a27548-4400-7cd4-a8c5-feb8fc7391de"
+      "userId": "user:01a27548-4400-7cd4-a8c5-feb8fc7391de",
+      "paperId": ""
     }
   },
   "interpretation": {
@@ -838,7 +940,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
     "type": "UserAdmit",
     "description": "Include the 2021 cohort: it reports DPYD*2A carriers separately.",
     "target": {
-      "userId": "user:01a27548-4400-7cd4-a8c5-feb8fc7391de"
+      "userId": "user:01a27548-4400-7cd4-a8c5-feb8fc7391de",
+      "paperId": ""
     }
   },
   "interpretation": {
@@ -867,7 +970,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
     "type": "UserExpulse",
     "description": "Include the 2021 cohort: it reports DPYD*2A carriers separately.",
     "target": {
-      "userId": "user:01a27548-4400-75cd-813a-9ba3b00c75de"
+      "userId": "user:01a27548-4400-75cd-813a-9ba3b00c75de",
+      "paperId": ""
     }
   },
   "interpretation": {
@@ -1060,7 +1164,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
     "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
     "propId": "prop:01a27548-4400-7e1b-82eb-f1c0c01e0bef",
     "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-    "position": "Against",
+    "position": "Abstain",
     "explanation": "Its effect sizes are reported per variant.",
     "citations": [
       {

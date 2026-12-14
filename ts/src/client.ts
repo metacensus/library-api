@@ -76,7 +76,7 @@ async function request<T>(
   return (text === "" ? {} : JSON.parse(text)) as T;
 }
 
-export type PaperRecord = Pick<PaperSigned, "id" | "recorded" | "removal"> & Paper;
+export type PaperRecord = Pick<PaperSigned, "id" | "recorded" | "publication" | "removal"> & Paper;
 export type PropRecord = Pick<PropSigned, "id" | "recorded" | "authorId" | "removal"> & Prop;
 export type PublicationFileRecord = Pick<PublicationFileSigned, "id" | "recorded" | "removal"> & PublicationFile;
 export type TopicRecord = Pick<TopicSigned, "id" | "recorded" | "removal"> & Topic;
@@ -84,7 +84,7 @@ export type UserRecord = Pick<UserSigned, "id" | "recorded" | "removal"> & User;
 export type VoteRecord = Pick<VoteSigned, "recorded" | "removal"> & Vote;
 
 function flattenPaper(r: PaperSigned): PaperRecord {
-  return { id: r.id, recorded: r.recorded, ...(r.removal && { removal: r.removal }), ...(r.content as Paper) };
+  return { id: r.id, recorded: r.recorded, publication: r.publication, ...(r.removal && { removal: r.removal }), ...(r.content as Paper) };
 }
 
 function flattenProp(r: PropSigned): PropRecord {
@@ -281,13 +281,13 @@ export class Client {
   }
 
   // PropRoutes.ListProps: GET /topic/{topicId}/prop
-  listProps(req: PropListRequest): Promise<PropRecord[]> {
-    return this.#request<PropList>("GET", `/topic/${param(req.topicId)}/prop`, undefined).then((r) => r.items.map(flattenProp));
+  listProps(req: Omit<PropListRequest, "type" | "paperId"> & Partial<Pick<PropListRequest, "type" | "paperId">>): Promise<PropRecord[]> {
+    return this.#request<PropList>("GET", `/topic/${param(req.topicId)}/prop` + query({ type: req.type, paperId: req.paperId }), undefined).then((r) => r.items.map(flattenProp));
   }
 
   // PropRoutes.ListProps: GET /topic/{topicId}/prop
-  listPropsSigned(req: PropListRequest): Promise<PropSigned[]> {
-    return this.#request<PropList>("GET", `/topic/${param(req.topicId)}/prop`, undefined).then((r) => r.items);
+  listPropsSigned(req: Omit<PropListRequest, "type" | "paperId"> & Partial<Pick<PropListRequest, "type" | "paperId">>): Promise<PropSigned[]> {
+    return this.#request<PropList>("GET", `/topic/${param(req.topicId)}/prop` + query({ type: req.type, paperId: req.paperId }), undefined).then((r) => r.items);
   }
 
   // PropRoutes.GetProp: GET /topic/{topicId}/prop/{propId}

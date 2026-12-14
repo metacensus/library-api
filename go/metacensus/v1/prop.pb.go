@@ -37,6 +37,10 @@ const (
 	Prop_UserExpulse              Prop_Type = 5
 	Prop_PaperExtractionComplete  Prop_Type = 6
 	Prop_PaperIncludeMetaAnalysis Prop_Type = 7
+	// The paper passes title-and-abstract screening.
+	Prop_PaperScreen Prop_Type = 8
+	// The paper passes the full-text eligibility assessment.
+	Prop_PaperEligible Prop_Type = 9
 )
 
 // Enum value maps for Prop_Type.
@@ -50,6 +54,8 @@ var (
 		5: "UserExpulse",
 		6: "PaperExtractionComplete",
 		7: "PaperIncludeMetaAnalysis",
+		8: "PaperScreen",
+		9: "PaperEligible",
 	}
 	Prop_Type_value = map[string]int32{
 		"Unspecified":              0,
@@ -60,6 +66,8 @@ var (
 		"UserExpulse":              5,
 		"PaperExtractionComplete":  6,
 		"PaperIncludeMetaAnalysis": 7,
+		"PaperScreen":              8,
+		"PaperEligible":            9,
 	}
 )
 
@@ -261,9 +269,11 @@ type Prop struct {
 	Type    Prop_Type              `protobuf:"varint,2,opt,name=type,proto3,enum=metacensus.v1.Prop_Type" json:"type,omitempty"`
 	// The text `Vote.citations` indexes into.
 	Description string `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
-	// Whom a `UserAdmit` admits or a `UserExpulse` expels; unset for every
-	// other type. Signed, so the proposer vouches for it; unset, it adds nothing
-	// to the signed bytes.
+	// Whom a `UserAdmit` admits or a `UserExpulse` expels, or the paper a paper
+	// type (`PaperScreen`, `PaperEligible`, `PaperExtractionComplete`,
+	// `PaperIncludeMetaAnalysis`) is about; unset for every other type. Signed,
+	// so the proposer vouches for it; unset, it adds nothing to the signed
+	// bytes.
 	Target        *PropTarget `protobuf:"bytes,4,opt,name=target,proto3" json:"target,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -327,10 +337,14 @@ func (x *Prop) GetTarget() *PropTarget {
 	return nil
 }
 
-// The user a prop acts on.
+// What a prop acts on.
 type PropTarget struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The user a `UserAdmit` or `UserExpulse` acts on.
+	UserId string `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	// The paper a paper type (`PaperScreen`, `PaperEligible`,
+	// `PaperExtractionComplete`, `PaperIncludeMetaAnalysis`) is about.
+	PaperId       string `protobuf:"bytes,2,opt,name=paper_id,json=paperId,proto3" json:"paper_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -368,6 +382,13 @@ func (*PropTarget) Descriptor() ([]byte, []int) {
 func (x *PropTarget) GetUserId() string {
 	if x != nil {
 		return x.UserId
+	}
+	return ""
+}
+
+func (x *PropTarget) GetPaperId() string {
+	if x != nil {
+		return x.PaperId
 	}
 	return ""
 }
@@ -473,8 +494,8 @@ type Vote struct {
 	UserId      string                 `protobuf:"bytes,3,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	Position    Vote_Position          `protobuf:"varint,4,opt,name=position,proto3,enum=metacensus.v1.Vote_Position" json:"position,omitempty"`
 	Explanation string                 `protobuf:"bytes,5,opt,name=explanation,proto3" json:"explanation,omitempty"`
-	// Highlighted spans of the prop's `description`; meaningful only for
-	// `Against`, cleared otherwise.
+	// The spans of the prop's `description` the vote rests on, at every
+	// position: `For`, `Against` and `Abstain`.
 	Citations     []*PropCitation `protobuf:"bytes,6,rep,name=citations,proto3" json:"citations,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -605,9 +626,13 @@ func (x *PropCitation) GetEnd() uint32 {
 	return 0
 }
 
+// `type` and `paper_id` are query fields: the zero value of each, `Unspecified`
+// included, means no filter.
 type PropListRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	TopicId       string                 `protobuf:"bytes,1,opt,name=topic_id,json=topicId,proto3" json:"topic_id,omitempty"`
+	Type          Prop_Type              `protobuf:"varint,2,opt,name=type,proto3,enum=metacensus.v1.Prop_Type" json:"type,omitempty"`
+	PaperId       string                 `protobuf:"bytes,3,opt,name=paper_id,json=paperId,proto3" json:"paper_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -645,6 +670,20 @@ func (*PropListRequest) Descriptor() ([]byte, []int) {
 func (x *PropListRequest) GetTopicId() string {
 	if x != nil {
 		return x.TopicId
+	}
+	return ""
+}
+
+func (x *PropListRequest) GetType() Prop_Type {
+	if x != nil {
+		return x.Type
+	}
+	return Prop_Unspecified
+}
+
+func (x *PropListRequest) GetPaperId() string {
+	if x != nil {
+		return x.PaperId
 	}
 	return ""
 }
@@ -1060,12 +1099,12 @@ const file_metacensus_v1_prop_proto_rawDesc = "" +
 	"\x0euser_signature\x18\x05 \x01(\v2\x18.metacensus.v1.SignatureR\ruserSignature\x12Q\n" +
 	"\x17institutional_signature\x18\x06 \x01(\v2\x18.metacensus.v1.SignatureR\x16institutionalSignature\x120\n" +
 	"\aremoval\x18\b \x01(\v2\x16.metacensus.v1.RemovalR\aremoval\x12\x1b\n" +
-	"\tauthor_id\x18\t \x01(\tR\bauthorId:\x04\x80\xb5\x18\x03J\x04\b\a\x10\b\"\xcc\x02\n" +
+	"\tauthor_id\x18\t \x01(\tR\bauthorId:\x04\x80\xb5\x18\x03J\x04\b\a\x10\b\"\xf0\x02\n" +
 	"\x04Prop\x12\x19\n" +
 	"\btopic_id\x18\x01 \x01(\tR\atopicId\x12,\n" +
 	"\x04type\x18\x02 \x01(\x0e2\x18.metacensus.v1.Prop.TypeR\x04type\x12 \n" +
 	"\vdescription\x18\x03 \x01(\tR\vdescription\x121\n" +
-	"\x06target\x18\x04 \x01(\v2\x19.metacensus.v1.PropTargetR\x06target\"\xa5\x01\n" +
+	"\x06target\x18\x04 \x01(\v2\x19.metacensus.v1.PropTargetR\x06target\"\xc9\x01\n" +
 	"\x04Type\x12\x0f\n" +
 	"\vUnspecified\x10\x00\x12\r\n" +
 	"\tStatement\x10\x01\x12\x11\n" +
@@ -1074,10 +1113,13 @@ const file_metacensus_v1_prop_proto_rawDesc = "" +
 	"\tUserAdmit\x10\x04\x12\x0f\n" +
 	"\vUserExpulse\x10\x05\x12\x1b\n" +
 	"\x17PaperExtractionComplete\x10\x06\x12\x1c\n" +
-	"\x18PaperIncludeMetaAnalysis\x10\a\"%\n" +
+	"\x18PaperIncludeMetaAnalysis\x10\a\x12\x0f\n" +
+	"\vPaperScreen\x10\b\x12\x11\n" +
+	"\rPaperEligible\x10\t\"@\n" +
 	"\n" +
 	"PropTarget\x12\x17\n" +
-	"\auser_id\x18\x01 \x01(\tR\x06userId\"\x92\x03\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x19\n" +
+	"\bpaper_id\x18\x02 \x01(\tR\apaperId\"\x92\x03\n" +
 	"\n" +
 	"VoteSigned\x126\n" +
 	"\brecorded\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\brecorded\x12-\n" +
@@ -1100,9 +1142,11 @@ const file_metacensus_v1_prop_proto_rawDesc = "" +
 	"\aAbstain\x10\x03\"6\n" +
 	"\fPropCitation\x12\x14\n" +
 	"\x05start\x18\x01 \x01(\rR\x05start\x12\x10\n" +
-	"\x03end\x18\x02 \x01(\rR\x03end\",\n" +
+	"\x03end\x18\x02 \x01(\rR\x03end\"u\n" +
 	"\x0fPropListRequest\x12\x19\n" +
-	"\btopic_id\x18\x01 \x01(\tR\atopicId\";\n" +
+	"\btopic_id\x18\x01 \x01(\tR\atopicId\x12,\n" +
+	"\x04type\x18\x02 \x01(\x0e2\x18.metacensus.v1.Prop.TypeR\x04type\x12\x19\n" +
+	"\bpaper_id\x18\x03 \x01(\tR\apaperId\";\n" +
 	"\bPropList\x12/\n" +
 	"\x05items\x18\x01 \x03(\v2\x19.metacensus.v1.PropSignedR\x05items\"D\n" +
 	"\x0ePropGetRequest\x12\x19\n" +
@@ -1190,31 +1234,32 @@ var file_metacensus_v1_prop_proto_depIdxs = []int32{
 	19, // 13: metacensus.v1.VoteSigned.removal:type_name -> metacensus.v1.Removal
 	1,  // 14: metacensus.v1.Vote.position:type_name -> metacensus.v1.Vote.Position
 	7,  // 15: metacensus.v1.Vote.citations:type_name -> metacensus.v1.PropCitation
-	2,  // 16: metacensus.v1.PropList.items:type_name -> metacensus.v1.PropSigned
-	3,  // 17: metacensus.v1.PropCreateRequest.content:type_name -> metacensus.v1.Prop
-	17, // 18: metacensus.v1.PropCreateRequest.interpretation:type_name -> metacensus.v1.Interpretation
-	18, // 19: metacensus.v1.PropCreateRequest.user_signature:type_name -> metacensus.v1.Signature
-	5,  // 20: metacensus.v1.VoteList.items:type_name -> metacensus.v1.VoteSigned
-	6,  // 21: metacensus.v1.VoteSetRequest.content:type_name -> metacensus.v1.Vote
-	17, // 22: metacensus.v1.VoteSetRequest.interpretation:type_name -> metacensus.v1.Interpretation
-	18, // 23: metacensus.v1.VoteSetRequest.user_signature:type_name -> metacensus.v1.Signature
-	8,  // 24: metacensus.v1.PropRoutes.ListProps:input_type -> metacensus.v1.PropListRequest
-	10, // 25: metacensus.v1.PropRoutes.GetProp:input_type -> metacensus.v1.PropGetRequest
-	11, // 26: metacensus.v1.PropRoutes.CreateProp:input_type -> metacensus.v1.PropCreateRequest
-	12, // 27: metacensus.v1.PropRoutes.ListVotes:input_type -> metacensus.v1.VoteListRequest
-	13, // 28: metacensus.v1.PropRoutes.ListTopicVotes:input_type -> metacensus.v1.TopicVoteListRequest
-	15, // 29: metacensus.v1.PropRoutes.SetVote:input_type -> metacensus.v1.VoteSetRequest
-	9,  // 30: metacensus.v1.PropRoutes.ListProps:output_type -> metacensus.v1.PropList
-	2,  // 31: metacensus.v1.PropRoutes.GetProp:output_type -> metacensus.v1.PropSigned
-	2,  // 32: metacensus.v1.PropRoutes.CreateProp:output_type -> metacensus.v1.PropSigned
-	14, // 33: metacensus.v1.PropRoutes.ListVotes:output_type -> metacensus.v1.VoteList
-	14, // 34: metacensus.v1.PropRoutes.ListTopicVotes:output_type -> metacensus.v1.VoteList
-	5,  // 35: metacensus.v1.PropRoutes.SetVote:output_type -> metacensus.v1.VoteSigned
-	30, // [30:36] is the sub-list for method output_type
-	24, // [24:30] is the sub-list for method input_type
-	24, // [24:24] is the sub-list for extension type_name
-	24, // [24:24] is the sub-list for extension extendee
-	0,  // [0:24] is the sub-list for field type_name
+	0,  // 16: metacensus.v1.PropListRequest.type:type_name -> metacensus.v1.Prop.Type
+	2,  // 17: metacensus.v1.PropList.items:type_name -> metacensus.v1.PropSigned
+	3,  // 18: metacensus.v1.PropCreateRequest.content:type_name -> metacensus.v1.Prop
+	17, // 19: metacensus.v1.PropCreateRequest.interpretation:type_name -> metacensus.v1.Interpretation
+	18, // 20: metacensus.v1.PropCreateRequest.user_signature:type_name -> metacensus.v1.Signature
+	5,  // 21: metacensus.v1.VoteList.items:type_name -> metacensus.v1.VoteSigned
+	6,  // 22: metacensus.v1.VoteSetRequest.content:type_name -> metacensus.v1.Vote
+	17, // 23: metacensus.v1.VoteSetRequest.interpretation:type_name -> metacensus.v1.Interpretation
+	18, // 24: metacensus.v1.VoteSetRequest.user_signature:type_name -> metacensus.v1.Signature
+	8,  // 25: metacensus.v1.PropRoutes.ListProps:input_type -> metacensus.v1.PropListRequest
+	10, // 26: metacensus.v1.PropRoutes.GetProp:input_type -> metacensus.v1.PropGetRequest
+	11, // 27: metacensus.v1.PropRoutes.CreateProp:input_type -> metacensus.v1.PropCreateRequest
+	12, // 28: metacensus.v1.PropRoutes.ListVotes:input_type -> metacensus.v1.VoteListRequest
+	13, // 29: metacensus.v1.PropRoutes.ListTopicVotes:input_type -> metacensus.v1.TopicVoteListRequest
+	15, // 30: metacensus.v1.PropRoutes.SetVote:input_type -> metacensus.v1.VoteSetRequest
+	9,  // 31: metacensus.v1.PropRoutes.ListProps:output_type -> metacensus.v1.PropList
+	2,  // 32: metacensus.v1.PropRoutes.GetProp:output_type -> metacensus.v1.PropSigned
+	2,  // 33: metacensus.v1.PropRoutes.CreateProp:output_type -> metacensus.v1.PropSigned
+	14, // 34: metacensus.v1.PropRoutes.ListVotes:output_type -> metacensus.v1.VoteList
+	14, // 35: metacensus.v1.PropRoutes.ListTopicVotes:output_type -> metacensus.v1.VoteList
+	5,  // 36: metacensus.v1.PropRoutes.SetVote:output_type -> metacensus.v1.VoteSigned
+	31, // [31:37] is the sub-list for method output_type
+	25, // [25:31] is the sub-list for method input_type
+	25, // [25:25] is the sub-list for extension type_name
+	25, // [25:25] is the sub-list for extension extendee
+	0,  // [0:25] is the sub-list for field type_name
 }
 
 func init() { file_metacensus_v1_prop_proto_init() }

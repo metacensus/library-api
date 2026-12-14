@@ -428,7 +428,7 @@ func TestUnsetPropTargetAddsNothingToTheSignedBytes(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Canonical: %v", err)
 	}
-	if want := `{"description":"","target":{"userId":"user:2"},"topicId":"topic:1","type":"UserAdmit"}`; string(got) != want {
+	if want := `{"description":"","target":{"paperId":"","userId":"user:2"},"topicId":"topic:1","type":"UserAdmit"}`; string(got) != want {
 		t.Fatalf("canonical = %s, want %s", got, want)
 	}
 }

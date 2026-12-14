@@ -6,6 +6,7 @@
 
 /* eslint-disable */
 import type { Interpretation, Removal, Signature } from "./common.js";
+import type { Publication } from "./publication.js";
 
 export const protobufPackage = "metacensus.v1";
 
@@ -36,7 +37,15 @@ export interface PaperSigned {
     | Signature
     | undefined;
   /** Set once the content is removed, which leaves `content` unset. */
-  removal?: Removal | undefined;
+  removal?:
+    | Removal
+    | undefined;
+  /**
+   * The publication `content.publication_id` names, as `GetPublication`
+   * answers it. Filled by the server on every answer, outside every
+   * signature, beside `id` and `recorded`.
+   */
+  publication?: Publication | undefined;
 }
 
 /**

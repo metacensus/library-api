@@ -89,6 +89,10 @@ message Prop {
     UserExpulse = 5;
     PaperExtractionComplete = 6;
     PaperIncludeMetaAnalysis = 7;
+    // The paper passes title-and-abstract screening.
+    PaperScreen = 8;
+    // The paper passes the full-text eligibility assessment.
+    PaperEligible = 9;
   }
 
   string topic_id = 1;
@@ -98,15 +102,22 @@ message Prop {
   // The text `Vote.citations` indexes into.
   string description = 3;
 
-  // Whom a `UserAdmit` admits or a `UserExpulse` expels; unset for every
-  // other type. Signed, so the proposer vouches for it; unset, it adds nothing
-  // to the signed bytes.
+  // Whom a `UserAdmit` admits or a `UserExpulse` expels, or the paper a paper
+  // type (`PaperScreen`, `PaperEligible`, `PaperExtractionComplete`,
+  // `PaperIncludeMetaAnalysis`) is about; unset for every other type. Signed,
+  // so the proposer vouches for it; unset, it adds nothing to the signed
+  // bytes.
   PropTarget target = 4;
 }
 
-// The user a prop acts on.
+// What a prop acts on.
 message PropTarget {
+  // The user a `UserAdmit` or `UserExpulse` acts on.
   string user_id = 1;
+
+  // The paper a paper type (`PaperScreen`, `PaperEligible`,
+  // `PaperExtractionComplete`, `PaperIncludeMetaAnalysis`) is about.
+  string paper_id = 2;
 }
 
 // One member's position on one prop, keyed by `(propId, userId)`; a second
@@ -159,8 +170,8 @@ message Vote {
 
   string explanation = 5;
 
-  // Highlighted spans of the prop's `description`; meaningful only for
-  // `Against`, cleared otherwise.
+  // The spans of the prop's `description` the vote rests on, at every
+  // position: `For`, `Against` and `Abstain`.
   repeated PropCitation citations = 6;
 }
 
@@ -170,8 +181,12 @@ message PropCitation {
   uint32 end = 2;
 }
 
+// `type` and `paper_id` are query fields: the zero value of each, `Unspecified`
+// included, means no filter.
 message PropListRequest {
   string topic_id = 1;
+  Prop.Type type = 2;
+  string paper_id = 3;
 }
 
 message PropList {

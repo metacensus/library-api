@@ -165,6 +165,16 @@ func (f filler) fill(m protoreflect.Message) {
 			typ = fields.ByName("type").Enum().Values().ByName("UserExpulse")
 		}
 		m.Set(fields.ByName("type"), protoreflect.ValueOfEnum(typ.Number()))
+		// Both types act on a user, so no paper is named.
+		target := m.Mutable(fields.ByName("target")).Message()
+		target.Clear(target.Descriptor().Fields().ByName("paper_id"))
+	}
+
+	// A vote's first instance is For and its second Abstain, so citations show
+	// at a position other than Against.
+	if md.FullName() == "metacensus.v1.Vote" && f.second {
+		pos := fields.ByName("position")
+		m.Set(pos, protoreflect.ValueOfEnum(pos.Enum().Values().ByName("Abstain").Number()))
 	}
 
 	// An identifier's value is its scheme's, as the fields named for it hold.
