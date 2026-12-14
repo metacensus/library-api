@@ -44,6 +44,24 @@ func newTestServer(t *testing.T) (*memstore.Store, http.Handler) {
 	return mem, mount(h)
 }
 
+// TestRegisterMountsEveryRoute: every route in the manifest resolves to a
+// handler Register mounted, so a route with no store behind it answers 501,
+// never 404.
+func TestRegisterMountsEveryRoute(t *testing.T) {
+	mux := http.NewServeMux()
+	New(Config{Store: memstore.New(nil)}).Register(server.StdMux{ServeMux: mux}, &server.Runtime{Prefix: routes.Prefix})
+	for _, r := range routes.Routes {
+		path := r.Path
+		for _, p := range r.Params {
+			path = strings.Replace(path, "{"+p+"}", "x", 1)
+		}
+		_, pattern := mux.Handler(httptest.NewRequest(r.Method, r.Prefix+path, nil))
+		if pattern != r.Method+" "+r.Prefix+r.Path {
+			t.Errorf("%s %s resolved to pattern %q", r.Method, path, pattern)
+		}
+	}
+}
+
 // TestRefreshTTLDrivesCookieMaxAge: Config.RefreshTTL sets the refresh cookie's
 // Max-Age, so it cannot fall back to a hardcoded default and drift from the
 // TTL the store actually enforces.

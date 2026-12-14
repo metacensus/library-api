@@ -101,7 +101,7 @@ func (h *Handlers) member(ctx context.Context, topicID string) *server.Error {
 	}
 	_, err := h.store.GetMember(ctx, topicID, caller)
 	if store.KindOf(err) == store.NotFound {
-		return forbidden("only a topic's member writes its protocol")
+		return notMember("only a topic's member writes its protocol")
 	}
 	if err != nil {
 		return mapErr(err)

@@ -264,7 +264,8 @@ export interface Model {
 export interface Confidence {
   /**
    * The producer's grade, from the set it enforces: "clean" or "ambiguous" for
-   * an extracted value, "high", "medium" or "low" for a table read.
+   * an extracted value; "high", "medium" or "low" for a table a paper_prep
+   * extractor reads.
    */
   grade: string;
   /** Ten-thousandths, 0 to 10000. */
@@ -330,4 +331,28 @@ export interface Anchor_Quad {
    * start-top.
    */
   centipoints: number[];
+}
+
+/**
+ * The body of a refusal a handler returns. The HTTP status is the signal;
+ * `code` is what a client branches on where refusals share a status:
+ *
+ *   - `not_member` (403): the caller is not the topic's member.
+ *   - `not_holder` (403): the caller does not hold the question.
+ *   - `submitted` (409): the caller has submitted their review of the
+ *     question.
+ *   - `already_exists` (409): a create over an existing record.
+ *   - `incomplete` (400): a submission lacks the grade, a required answer or
+ *     a required reason.
+ *   - `reason_omitted` (400): a reason where the methodology omits one.
+ *   - `protocol_invalid` (400): an element or id the protocol cannot hold.
+ *   - `invalid_content` (422): the request cannot be satisfied against
+ *     stored state.
+ *   - `unimplemented` (501): no backend serves the route.
+ */
+export interface Failure {
+  /** For a person; free text. */
+  error: string;
+  /** Stable, snake_case. */
+  code: string;
 }

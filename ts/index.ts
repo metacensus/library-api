@@ -4,10 +4,12 @@
 
 export * from "./src/metacensus/v1/auth.js";
 export * from "./src/metacensus/v1/common.js";
+export * from "./src/metacensus/v1/methodology.js";
 export * from "./src/metacensus/v1/paper.js";
 export * from "./src/metacensus/v1/prop.js";
 export * from "./src/metacensus/v1/protocol.js";
 export * from "./src/metacensus/v1/publication.js";
+export * from "./src/metacensus/v1/question.js";
 export * from "./src/metacensus/v1/topic.js";
 export * from "./src/metacensus/v1/user.js";
 export * from "./src/route-manifest.js";

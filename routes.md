@@ -9,6 +9,8 @@ Each message links to two examples of it on the wire: a case, and another with o
 
 | Method | Path | RPC | Signed | Request | Response |
 |---|---|---|---|---|---|
+| GET | `/methodology` | ListMethodologies | · | [MethodologyListRequest](#methodologylistrequest) | [MethodologyList](#methodologylist) |
+| GET | `/methodology/{methodologyId}` | GetMethodology | · | [MethodologyGetRequest](#methodologygetrequest) | [Methodology](#methodology) |
 | GET | `/topic/{topicId}/protocol` | GetProtocol | · | [ProtocolGetRequest](#protocolgetrequest) | [Protocol](#protocol) |
 | POST | `/topic/{topicId}/protocol` | CreateProtocol | · | [ProtocolCreateRequest](#protocolcreaterequest) | [Protocol](#protocol) |
 | POST | `/topic/{topicId}/protocol/{protocolId}` | UpdateProtocol | · | [ProtocolUpdateRequest](#protocolupdaterequest) | [Protocol](#protocol) |
@@ -17,6 +19,13 @@ Each message links to two examples of it on the wire: a case, and another with o
 | GET | `/topic/{topicId}/hit` | ListHits | · | [HitListRequest](#hitlistrequest) | [HitList](#hitlist) |
 | GET | `/publication/{publicationId}/version` | ListPublicationVersions | · | [PublicationVersionListRequest](#publicationversionlistrequest) | [PublicationVersionList](#publicationversionlist) |
 | POST | `/publication/{publicationId}/version` | CreatePublicationVersion | · | [PublicationVersionCreateRequest](#publicationversioncreaterequest) | [PublicationVersion](#publicationversion) |
+| GET | `/topic/{topicId}/question` | ListQuestions | · | [QuestionListRequest](#questionlistrequest) | [QuestionList](#questionlist) |
+| GET | `/topic/{topicId}/question/{questionId}` | GetQuestion | · | [QuestionGetRequest](#questiongetrequest) | [Question](#question) |
+| POST | `/topic/{topicId}/question/{questionId}/hold` | SetHold | · | [HoldSetRequest](#holdsetrequest) | [Hold](#hold) |
+| GET | `/topic/{topicId}/question/{questionId}/answer` | ListAnswers | · | [AnswerListRequest](#answerlistrequest) | [AnswerList](#answerlist) |
+| POST | `/topic/{topicId}/question/{questionId}/answer` | SetAnswer | · | [AnswerSetRequest](#answersetrequest) | [Answer](#answer) |
+| GET | `/topic/{topicId}/question/{questionId}/grade` | ListGrades | · | [GradeListRequest](#gradelistrequest) | [GradeList](#gradelist) |
+| POST | `/topic/{topicId}/question/{questionId}/grade` | SetGrade | · | [GradeSetRequest](#gradesetrequest) | [Grade](#grade) |
 
 ## Signed
 
@@ -60,6 +69,294 @@ Session and health routes carry no record, and a route serving bytes answers wit
 | GET | `/topic/{topicId}/member/{userId}` | GetMember | · | [MemberGetRequest](#membergetrequest) | [Member](#member) |
 
 ## Messages
+
+### MethodologyListRequest
+
+**1 · a case**
+
+```json
+{}
+```
+
+**2 ·** as 1: nothing in it varies.
+
+### MethodologyList
+
+**1 · a case**
+
+```json
+{
+  "items": [
+    {
+      "id": "methodology:01a27548-4400-79e5-bef6-95f2e045d0a6",
+      "recorded": "2026-12-14T16:00:00Z",
+      "name": "<name>",
+      "version": "<version>",
+      "sourceUrl": "<source_url>",
+      "unit": "<unit>",
+      "scales": [
+        {
+          "scaleId": "scale:01a27548-4400-7469-802a-31447f90d6a0",
+          "name": "<name>",
+          "options": [
+            {
+              "value": "<value>",
+              "label": "<label>",
+              "definition": "<definition>",
+              "notApplicable": true
+            }
+          ]
+        }
+      ],
+      "groups": [
+        {
+          "groupId": "group:01a27548-4400-7d93-afcb-ed631fa67e05",
+          "title": "<title>",
+          "scope": "Paper",
+          "source": "<source>",
+          "criteria": [
+            {
+              "criterionId": "criterion:01a27548-4400-7f43-9b82-e7e9e75e9819",
+              "name": "<name>",
+              "label": "<label>",
+              "prompt": "<prompt>",
+              "source": "<source>",
+              "subgroup": "<subgroup>",
+              "scaleId": "scale:01a27548-4400-7469-802a-31447f90d6a0",
+              "required": true,
+              "reason": "Omitted",
+              "guidance": "<guidance>"
+            }
+          ]
+        }
+      ],
+      "grade": {
+        "criterionId": "criterion:01a27548-4400-7f43-9b82-e7e9e75e9819",
+        "name": "<name>",
+        "label": "<label>",
+        "prompt": "<prompt>",
+        "source": "<source>",
+        "subgroup": "<subgroup>",
+        "scaleId": "scale:01a27548-4400-7469-802a-31447f90d6a0",
+        "required": true,
+        "reason": "Omitted",
+        "guidance": "<guidance>"
+      },
+      "strengthScaleId": "strength_scale:01a27548-4400-7702-b680-4d64404ac0d4"
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "items": [
+    {
+      "id": "methodology:01a27548-4400-79d2-baf6-75f53fab21e3",
+      "recorded": "2026-12-14T16:00:00Z",
+      "name": "<name>",
+      "version": "<version>",
+      "sourceUrl": "<source_url>",
+      "unit": "<unit>",
+      "scales": [
+        {
+          "scaleId": "scale:01a27548-4400-7536-9f66-2709080790c4",
+          "name": "<name>",
+          "options": [
+            {
+              "value": "<value>",
+              "label": "<label>",
+              "definition": "<definition>",
+              "notApplicable": true
+            }
+          ]
+        }
+      ],
+      "groups": [
+        {
+          "groupId": "group:01a27548-4400-7b5b-ade9-ffce680324dd",
+          "title": "<title>",
+          "scope": "Question",
+          "source": "<source>",
+          "criteria": [
+            {
+              "criterionId": "criterion:01a27548-4400-7756-b23d-8a1275bf14a6",
+              "name": "<name>",
+              "label": "<label>",
+              "prompt": "<prompt>",
+              "source": "<source>",
+              "subgroup": "<subgroup>",
+              "scaleId": "scale:01a27548-4400-7536-9f66-2709080790c4",
+              "required": true,
+              "reason": "Optional",
+              "guidance": "<guidance>"
+            }
+          ]
+        }
+      ],
+      "grade": {
+        "criterionId": "criterion:01a27548-4400-7756-b23d-8a1275bf14a6",
+        "name": "<name>",
+        "label": "<label>",
+        "prompt": "<prompt>",
+        "source": "<source>",
+        "subgroup": "<subgroup>",
+        "scaleId": "scale:01a27548-4400-7536-9f66-2709080790c4",
+        "required": true,
+        "reason": "Optional",
+        "guidance": "<guidance>"
+      },
+      "strengthScaleId": "strength_scale:01a27548-4400-780e-ba7c-54a86c5f9028"
+    }
+  ]
+}
+```
+
+### MethodologyGetRequest
+
+**1 · a case**
+
+```json
+{
+  "methodologyId": "methodology:01a27548-4400-79e5-bef6-95f2e045d0a6"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "methodologyId": "methodology:01a27548-4400-79d2-baf6-75f53fab21e3"
+}
+```
+
+### Methodology
+
+**1 · a case**
+
+```json
+{
+  "id": "methodology:01a27548-4400-79e5-bef6-95f2e045d0a6",
+  "recorded": "2026-12-14T16:00:00Z",
+  "name": "<name>",
+  "version": "<version>",
+  "sourceUrl": "<source_url>",
+  "unit": "<unit>",
+  "scales": [
+    {
+      "scaleId": "scale:01a27548-4400-7469-802a-31447f90d6a0",
+      "name": "<name>",
+      "options": [
+        {
+          "value": "<value>",
+          "label": "<label>",
+          "definition": "<definition>",
+          "notApplicable": true
+        }
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "groupId": "group:01a27548-4400-7d93-afcb-ed631fa67e05",
+      "title": "<title>",
+      "scope": "Paper",
+      "source": "<source>",
+      "criteria": [
+        {
+          "criterionId": "criterion:01a27548-4400-7f43-9b82-e7e9e75e9819",
+          "name": "<name>",
+          "label": "<label>",
+          "prompt": "<prompt>",
+          "source": "<source>",
+          "subgroup": "<subgroup>",
+          "scaleId": "scale:01a27548-4400-7469-802a-31447f90d6a0",
+          "required": true,
+          "reason": "Omitted",
+          "guidance": "<guidance>"
+        }
+      ]
+    }
+  ],
+  "grade": {
+    "criterionId": "criterion:01a27548-4400-7f43-9b82-e7e9e75e9819",
+    "name": "<name>",
+    "label": "<label>",
+    "prompt": "<prompt>",
+    "source": "<source>",
+    "subgroup": "<subgroup>",
+    "scaleId": "scale:01a27548-4400-7469-802a-31447f90d6a0",
+    "required": true,
+    "reason": "Omitted",
+    "guidance": "<guidance>"
+  },
+  "strengthScaleId": "strength_scale:01a27548-4400-7702-b680-4d64404ac0d4"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "id": "methodology:01a27548-4400-79d2-baf6-75f53fab21e3",
+  "recorded": "2026-12-14T16:00:00Z",
+  "name": "<name>",
+  "version": "<version>",
+  "sourceUrl": "<source_url>",
+  "unit": "<unit>",
+  "scales": [
+    {
+      "scaleId": "scale:01a27548-4400-7536-9f66-2709080790c4",
+      "name": "<name>",
+      "options": [
+        {
+          "value": "<value>",
+          "label": "<label>",
+          "definition": "<definition>",
+          "notApplicable": true
+        }
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "groupId": "group:01a27548-4400-7b5b-ade9-ffce680324dd",
+      "title": "<title>",
+      "scope": "Question",
+      "source": "<source>",
+      "criteria": [
+        {
+          "criterionId": "criterion:01a27548-4400-7756-b23d-8a1275bf14a6",
+          "name": "<name>",
+          "label": "<label>",
+          "prompt": "<prompt>",
+          "source": "<source>",
+          "subgroup": "<subgroup>",
+          "scaleId": "scale:01a27548-4400-7536-9f66-2709080790c4",
+          "required": true,
+          "reason": "Optional",
+          "guidance": "<guidance>"
+        }
+      ]
+    }
+  ],
+  "grade": {
+    "criterionId": "criterion:01a27548-4400-7756-b23d-8a1275bf14a6",
+    "name": "<name>",
+    "label": "<label>",
+    "prompt": "<prompt>",
+    "source": "<source>",
+    "subgroup": "<subgroup>",
+    "scaleId": "scale:01a27548-4400-7536-9f66-2709080790c4",
+    "required": true,
+    "reason": "Optional",
+    "guidance": "<guidance>"
+  },
+  "strengthScaleId": "strength_scale:01a27548-4400-780e-ba7c-54a86c5f9028"
+}
+```
 
 ### ProtocolGetRequest
 
@@ -592,6 +889,702 @@ Session and health routes carry no record, and a route serving bytes answers wit
     }
   ],
   "published": "2021 Mar 4"
+}
+```
+
+### QuestionListRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab"
+}
+```
+
+### QuestionList
+
+**1 · a case**
+
+```json
+{
+  "items": [
+    {
+      "id": "question:01a27548-4400-7f50-87db-919ced5c123c",
+      "recorded": "2026-12-14T16:00:00Z",
+      "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+      "methodologyId": "methodology:01a27548-4400-79e5-bef6-95f2e045d0a6",
+      "text": "<text>",
+      "category": "<category>",
+      "paperIds": [
+        "<paper_ids>"
+      ],
+      "holders": [
+        {
+          "recorded": "2026-12-14T16:00:00Z",
+          "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+          "questionId": "question:01a27548-4400-7f50-87db-919ced5c123c",
+          "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+          "held": true,
+          "submitted": "2026-12-14T16:00:00Z"
+        }
+      ]
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "items": [
+    {
+      "id": "question:01a27548-4400-72bb-8a9a-ad6446183a74",
+      "recorded": "2026-12-14T16:00:00Z",
+      "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+      "methodologyId": "methodology:01a27548-4400-79d2-baf6-75f53fab21e3",
+      "text": "<text>",
+      "category": "<category>",
+      "paperIds": [
+        "<paper_ids>"
+      ],
+      "holders": [
+        {
+          "recorded": "2026-12-14T16:00:00Z",
+          "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+          "questionId": "question:01a27548-4400-72bb-8a9a-ad6446183a74",
+          "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+          "held": true,
+          "submitted": "2026-12-14T16:00:00Z"
+        }
+      ]
+    }
+  ]
+}
+```
+
+### QuestionGetRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+  "questionId": "question:01a27548-4400-7f50-87db-919ced5c123c"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "questionId": "question:01a27548-4400-72bb-8a9a-ad6446183a74"
+}
+```
+
+### Question
+
+**1 · a case**
+
+```json
+{
+  "id": "question:01a27548-4400-7f50-87db-919ced5c123c",
+  "recorded": "2026-12-14T16:00:00Z",
+  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+  "methodologyId": "methodology:01a27548-4400-79e5-bef6-95f2e045d0a6",
+  "text": "<text>",
+  "category": "<category>",
+  "paperIds": [
+    "<paper_ids>"
+  ],
+  "holders": [
+    {
+      "recorded": "2026-12-14T16:00:00Z",
+      "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+      "questionId": "question:01a27548-4400-7f50-87db-919ced5c123c",
+      "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+      "held": true,
+      "submitted": "2026-12-14T16:00:00Z"
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "id": "question:01a27548-4400-72bb-8a9a-ad6446183a74",
+  "recorded": "2026-12-14T16:00:00Z",
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "methodologyId": "methodology:01a27548-4400-79d2-baf6-75f53fab21e3",
+  "text": "<text>",
+  "category": "<category>",
+  "paperIds": [
+    "<paper_ids>"
+  ],
+  "holders": [
+    {
+      "recorded": "2026-12-14T16:00:00Z",
+      "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+      "questionId": "question:01a27548-4400-72bb-8a9a-ad6446183a74",
+      "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+      "held": true,
+      "submitted": "2026-12-14T16:00:00Z"
+    }
+  ]
+}
+```
+
+### HoldSetRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+  "questionId": "question:01a27548-4400-7f50-87db-919ced5c123c",
+  "held": true
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "questionId": "question:01a27548-4400-72bb-8a9a-ad6446183a74",
+  "held": true
+}
+```
+
+### Hold
+
+**1 · a case**
+
+```json
+{
+  "recorded": "2026-12-14T16:00:00Z",
+  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+  "questionId": "question:01a27548-4400-7f50-87db-919ced5c123c",
+  "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+  "held": true,
+  "submitted": "2026-12-14T16:00:00Z"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "recorded": "2026-12-14T16:00:00Z",
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "questionId": "question:01a27548-4400-72bb-8a9a-ad6446183a74",
+  "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+  "held": true,
+  "submitted": "2026-12-14T16:00:00Z"
+}
+```
+
+### AnswerListRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+  "questionId": "question:01a27548-4400-7f50-87db-919ced5c123c",
+  "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
+  "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "questionId": "question:01a27548-4400-72bb-8a9a-ad6446183a74",
+  "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+  "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da"
+}
+```
+
+### AnswerList
+
+**1 · a case**
+
+```json
+{
+  "items": [
+    {
+      "recorded": "2026-12-14T16:00:00Z",
+      "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+      "questionId": "question:01a27548-4400-7f50-87db-919ced5c123c",
+      "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
+      "criterionId": "criterion:01a27548-4400-7f43-9b82-e7e9e75e9819",
+      "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+      "value": "<value>",
+      "reason": "<reason>",
+      "anchors": [
+        {
+          "publicationVersionId": "publication_version:01a27548-4400-7e03-9ac2-d79eb5dfc355",
+          "publicationFileId": "publication_file:01a27548-4400-7866-804b-caca6f379757",
+          "page": 1,
+          "quads": [
+            {
+              "page": 1,
+              "centipoints": [
+                1
+              ]
+            }
+          ],
+          "exact": "<exact>",
+          "prefix": "<prefix>",
+          "suffix": "<suffix>",
+          "describes": "<describes>",
+          "acts": [
+            {
+              "producer": {
+                "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+                "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+                "role": "<role>",
+                "model": {
+                  "provider": "<provider>",
+                  "name": "<name>",
+                  "effort": "<effort>"
+                },
+                "tool": "<tool>"
+              },
+              "act": "Produced",
+              "method": "<method>",
+              "confidence": {
+                "grade": "<grade>",
+                "score": 1
+              },
+              "time": "2026-12-14T16:00:00Z",
+              "note": "<note>"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "items": [
+    {
+      "recorded": "2026-12-14T16:00:00Z",
+      "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+      "questionId": "question:01a27548-4400-72bb-8a9a-ad6446183a74",
+      "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+      "criterionId": "criterion:01a27548-4400-7756-b23d-8a1275bf14a6",
+      "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+      "value": "<value>",
+      "reason": "<reason>",
+      "anchors": [
+        {
+          "publicationVersionId": "publication_version:01a27548-4400-7fb0-a2ee-46b6026c8977",
+          "publicationFileId": "publication_file:01a27548-4400-7d9a-8933-104f015eb59c",
+          "page": 1,
+          "quads": [
+            {
+              "page": 1,
+              "centipoints": [
+                1
+              ]
+            }
+          ],
+          "exact": "<exact>",
+          "prefix": "<prefix>",
+          "suffix": "<suffix>",
+          "describes": "<describes>",
+          "acts": [
+            {
+              "producer": {
+                "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+                "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+                "role": "<role>",
+                "model": {
+                  "provider": "<provider>",
+                  "name": "<name>",
+                  "effort": "<effort>"
+                },
+                "tool": "<tool>"
+              },
+              "act": "Confirmed",
+              "method": "<method>",
+              "confidence": {
+                "grade": "<grade>",
+                "score": 1
+              },
+              "time": "2026-12-14T16:00:00Z",
+              "note": "<note>"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+### AnswerSetRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+  "questionId": "question:01a27548-4400-7f50-87db-919ced5c123c",
+  "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
+  "criterionId": "criterion:01a27548-4400-7f43-9b82-e7e9e75e9819",
+  "value": "<value>",
+  "reason": "<reason>",
+  "anchors": [
+    {
+      "publicationVersionId": "publication_version:01a27548-4400-7e03-9ac2-d79eb5dfc355",
+      "publicationFileId": "publication_file:01a27548-4400-7866-804b-caca6f379757",
+      "page": 1,
+      "quads": [
+        {
+          "page": 1,
+          "centipoints": [
+            1
+          ]
+        }
+      ],
+      "exact": "<exact>",
+      "prefix": "<prefix>",
+      "suffix": "<suffix>",
+      "describes": "<describes>",
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+            "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Produced",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
+      ]
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "questionId": "question:01a27548-4400-72bb-8a9a-ad6446183a74",
+  "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+  "criterionId": "criterion:01a27548-4400-7756-b23d-8a1275bf14a6",
+  "value": "<value>",
+  "reason": "<reason>",
+  "anchors": [
+    {
+      "publicationVersionId": "publication_version:01a27548-4400-7fb0-a2ee-46b6026c8977",
+      "publicationFileId": "publication_file:01a27548-4400-7d9a-8933-104f015eb59c",
+      "page": 1,
+      "quads": [
+        {
+          "page": 1,
+          "centipoints": [
+            1
+          ]
+        }
+      ],
+      "exact": "<exact>",
+      "prefix": "<prefix>",
+      "suffix": "<suffix>",
+      "describes": "<describes>",
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+            "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Confirmed",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
+      ]
+    }
+  ]
+}
+```
+
+### Answer
+
+**1 · a case**
+
+```json
+{
+  "recorded": "2026-12-14T16:00:00Z",
+  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+  "questionId": "question:01a27548-4400-7f50-87db-919ced5c123c",
+  "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
+  "criterionId": "criterion:01a27548-4400-7f43-9b82-e7e9e75e9819",
+  "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+  "value": "<value>",
+  "reason": "<reason>",
+  "anchors": [
+    {
+      "publicationVersionId": "publication_version:01a27548-4400-7e03-9ac2-d79eb5dfc355",
+      "publicationFileId": "publication_file:01a27548-4400-7866-804b-caca6f379757",
+      "page": 1,
+      "quads": [
+        {
+          "page": 1,
+          "centipoints": [
+            1
+          ]
+        }
+      ],
+      "exact": "<exact>",
+      "prefix": "<prefix>",
+      "suffix": "<suffix>",
+      "describes": "<describes>",
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+            "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Produced",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
+      ]
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "recorded": "2026-12-14T16:00:00Z",
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "questionId": "question:01a27548-4400-72bb-8a9a-ad6446183a74",
+  "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+  "criterionId": "criterion:01a27548-4400-7756-b23d-8a1275bf14a6",
+  "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+  "value": "<value>",
+  "reason": "<reason>",
+  "anchors": [
+    {
+      "publicationVersionId": "publication_version:01a27548-4400-7fb0-a2ee-46b6026c8977",
+      "publicationFileId": "publication_file:01a27548-4400-7d9a-8933-104f015eb59c",
+      "page": 1,
+      "quads": [
+        {
+          "page": 1,
+          "centipoints": [
+            1
+          ]
+        }
+      ],
+      "exact": "<exact>",
+      "prefix": "<prefix>",
+      "suffix": "<suffix>",
+      "describes": "<describes>",
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+            "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Confirmed",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
+      ]
+    }
+  ]
+}
+```
+
+### GradeListRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+  "questionId": "question:01a27548-4400-7f50-87db-919ced5c123c",
+  "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "questionId": "question:01a27548-4400-72bb-8a9a-ad6446183a74",
+  "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da"
+}
+```
+
+### GradeList
+
+**1 · a case**
+
+```json
+{
+  "items": [
+    {
+      "recorded": "2026-12-14T16:00:00Z",
+      "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+      "questionId": "question:01a27548-4400-7f50-87db-919ced5c123c",
+      "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+      "grade": "<grade>",
+      "reason": "<reason>",
+      "submitted": "2026-12-14T16:00:00Z"
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "items": [
+    {
+      "recorded": "2026-12-14T16:00:00Z",
+      "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+      "questionId": "question:01a27548-4400-72bb-8a9a-ad6446183a74",
+      "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+      "grade": "<grade>",
+      "reason": "<reason>",
+      "submitted": "2026-12-14T16:00:00Z"
+    }
+  ]
+}
+```
+
+### GradeSetRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+  "questionId": "question:01a27548-4400-7f50-87db-919ced5c123c",
+  "grade": "<grade>",
+  "reason": "<reason>",
+  "submit": true
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "questionId": "question:01a27548-4400-72bb-8a9a-ad6446183a74",
+  "grade": "<grade>",
+  "reason": "<reason>",
+  "submit": true
+}
+```
+
+### Grade
+
+**1 · a case**
+
+```json
+{
+  "recorded": "2026-12-14T16:00:00Z",
+  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+  "questionId": "question:01a27548-4400-7f50-87db-919ced5c123c",
+  "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+  "grade": "<grade>",
+  "reason": "<reason>",
+  "submitted": "2026-12-14T16:00:00Z"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "recorded": "2026-12-14T16:00:00Z",
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "questionId": "question:01a27548-4400-72bb-8a9a-ad6446183a74",
+  "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+  "grade": "<grade>",
+  "reason": "<reason>",
+  "submitted": "2026-12-14T16:00:00Z"
 }
 ```
 
