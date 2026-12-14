@@ -23,7 +23,7 @@ func TestNoPaginationFields(t *testing.T) {
 		// A character range in a prop's description.
 		"metacensus.v1.PropCitation.start": true,
 		"metacensus.v1.PropCitation.end":   true,
-		// The page of a publication's file a datum lies on.
+		// The page of a publication version a datum lies on.
 		"metacensus.v1.Anchor.page":      true,
 		"metacensus.v1.Anchor.Quad.page": true,
 	}

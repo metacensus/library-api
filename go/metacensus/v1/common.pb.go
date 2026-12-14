@@ -86,19 +86,16 @@ func (Form_Kind) EnumDescriptor() ([]byte, []int) {
 	return file_metacensus_v1_common_proto_rawDescGZIP(), []int{6, 0}
 }
 
-// What an act did to the datum; the one part read the same across
-// producers.
+// What an act did to the datum.
 type Provenance_Act int32
 
 const (
 	Provenance_Unspecified Provenance_Act = 0
-	// Gave the datum its value, or placed one of its anchors: an extraction,
-	// a match, a selected, located or drawn passage. The only act an anchor
-	// carries.
+	// Gave the datum its value, or placed one of its anchors.
 	Provenance_Produced Provenance_Act = 1
 	// Checked the value and kept it.
 	Provenance_Confirmed Provenance_Act = 2
-	// Replaced the value; the datum holds the new one.
+	// Replaced the value.
 	Provenance_Corrected Provenance_Act = 3
 	// Found the value unsupported; the datum holds none.
 	Provenance_Rejected Provenance_Act = 4
@@ -597,33 +594,27 @@ func (x *Removal) GetRecorded() *timestamppb.Timestamp {
 	return nil
 }
 
-// One act in a datum's provenance: who or what acted, what the act did, how,
-// and how sure its producer was. A datum, such as an extracted value or a
-// run's result, carries the acts on its value beside its anchors, oldest
-// first, as `repeated Provenance acts`; an `Anchor` carries in its own `acts`
-// only those that placed it. Signed or not: a signature vouches for a whole
-// record and names only its signer.
+// One act on a datum. A datum, such as an extracted value or a run's result,
+// carries the acts on its value as `repeated Provenance acts`; every list of
+// acts is oldest first.
 //
-// A write adds only acts whose `producer.user_id` is its caller, and carries
-// every stored act unchanged. A run's acts are written only with the run's
-// results, which are stored apart from what people write (#232).
+// A write adds only acts whose `producer.user_id` is its caller, as it adds
+// only a `Vote` whose `user_id` is its signer, and carries every stored act
+// unchanged. A run's acts are written only with the run's results (#232).
 type Provenance struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Who or what acted; always set.
+	// Always set.
 	Producer *Producer `protobuf:"bytes,1,opt,name=producer,proto3" json:"producer,omitempty"`
 	// Never `Unspecified`.
 	Act Provenance_Act `protobuf:"varint,2,opt,name=act,proto3,enum=metacensus.v1.Provenance_Act" json:"act,omitempty"`
-	// How the producer acted, in the vocabulary the producer enforces:
-	// "select", "locate" or "draw" for placing an anchor, "quote" for a run's
-	// quote; "verbatim", "derived" or "inferred" for an extracted value. Read
-	// against `producer`.
+	// How the producer acted, in the vocabulary it enforces: "select", "locate",
+	// "draw" or "quote" for placing an anchor; "verbatim", "derived" or
+	// "inferred" for an extracted value.
 	Method string `protobuf:"bytes,3,opt,name=method,proto3" json:"method,omitempty"`
-	// How sure the producer was; unset when the producer asserts the act, as a
-	// person does. Unset, it adds nothing to the signed bytes, as
-	// `Prop.subject` does.
+	// Unset when the producer asserts the act, as a person does. Unset, it adds
+	// nothing to the signed bytes, as `Prop.subject` does.
 	Confidence *Confidence `protobuf:"bytes,4,opt,name=confidence,proto3" json:"confidence,omitempty"`
-	// The producer's claim; always set. Acts are ordered by their place in the
-	// list, never by this.
+	// The producer's claim, never the order; always set.
 	Time *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=time,proto3" json:"time,omitempty"`
 	// The producer's reason, in its own words.
 	Note          string `protobuf:"bytes,6,opt,name=note,proto3" json:"note,omitempty"`
@@ -706,27 +697,21 @@ func (x *Provenance) GetNote() string {
 // Who or what acted, in one of four combinations; a store refuses any other:
 //
 //   - `user_id` alone: a person.
-//   - `user_id` and `model`: a model acting for that person, outside a run.
-//   - `user_id` and `tool`: software acting for that person, outside a run.
+//   - `user_id` and `model`: a model acting for that person.
+//   - `user_id` and `tool`: software acting for that person.
 //   - `run_id` and `role`: one agent of a run.
 type Producer struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The person who acted, or for whom a model or tool acted. An act a
-	// person's write adds names its caller here; the store refuses any other, as
-	// it refuses a `Vote.user_id` unlike the signer.
+	// The person who acted, or for whom a model or tool acted.
 	UserId string `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	// The run that acted, as the id of the run's record, which #232 defines.
-	// That record names the model and code behind each role, so an act of a
-	// run names neither.
+	// The run that acted, as its record's id (#232), which names the model and
+	// code behind each role.
 	RunId string `protobuf:"bytes,2,opt,name=run_id,json=runId,proto3" json:"run_id,omitempty"`
-	// The run's role that acted, as the run names it ("extractor",
-	// "normalizer"): one agent of the run.
+	// The run's role that acted, as the run names it ("extractor").
 	Role string `protobuf:"bytes,3,opt,name=role,proto3" json:"role,omitempty"`
-	// The model that acted for `user_id`. Unset, it adds nothing to the signed
-	// bytes, as `Prop.subject` does.
+	// Unset, it adds nothing to the signed bytes, as `Prop.subject` does.
 	Model *Model `protobuf:"bytes,4,opt,name=model,proto3" json:"model,omitempty"`
-	// The software that acted for `user_id`, with its version ("library-ui
-	// locate 0.14.2").
+	// The software that acted, with its version ("library-ui locate 0.14.2").
 	Tool          string `protobuf:"bytes,5,opt,name=tool,proto3" json:"tool,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -862,17 +847,15 @@ func (x *Model) GetEffort() string {
 	return ""
 }
 
-// How sure a producer is of its act, on its own scale: comparable between one
-// producer's acts by one method, never across producers. A grade or a score,
-// never both: beside a grade, `score` is 0; with `grade` empty, `score` is the
-// confidence, 0 included.
+// How sure a producer is of its act, on its own scale: comparable only between
+// one producer's acts by one method. With `grade` empty, `score` is the
+// confidence, 0 included; beside a grade, `score` is 0.
 type Confidence struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The producer's grade, from the set it enforces: "clean" or "ambiguous"
-	// for an extracted value, "high", "medium" or "low" for a table read.
+	// The producer's grade, from the set it enforces: "clean" or "ambiguous" for
+	// an extracted value, "high", "medium" or "low" for a table read.
 	Grade string `protobuf:"bytes,1,opt,name=grade,proto3" json:"grade,omitempty"`
-	// Ten-thousandths, 0 to 10000, where the producer computes a number: a
-	// normalizer's match, a located passage's share of its matches.
+	// Ten-thousandths, 0 to 10000.
 	Score         uint32 `protobuf:"varint,2,opt,name=score,proto3" json:"score,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -922,9 +905,7 @@ func (x *Confidence) GetScore() uint32 {
 	return 0
 }
 
-// Where a datum lies in one version of a publication, as precisely as it is
-// known: the passage's quads, else its page, with the words it quotes and,
-// for a region its words do not name, what it shows. The contract assumes
+// Where a datum lies in one version of a publication. The contract assumes
 // every file of one version pages identically, so `page` and each quad's page
 // hold on all of them. A quad's coordinates hold only on the file they were
 // measured on; on another file of the version, the quote finds the passage
@@ -938,17 +919,14 @@ type Anchor struct {
 	// publication of the paper the datum belongs to.
 	PublicationVersionId string `protobuf:"bytes,1,opt,name=publication_version_id,json=publicationVersionId,proto3" json:"publication_version_id,omitempty"`
 	// The file its quads were measured on, as `PublicationFileSigned.id`: a
-	// file of `publication_version_id`. Empty until measured, and set whenever
-	// `quads` holds one.
+	// file of `publication_version_id`, set exactly when `quads` is.
 	PublicationFileId string `protobuf:"bytes,9,opt,name=publication_file_id,json=publicationFileId,proto3" json:"publication_file_id,omitempty"`
-	// 1-based: the page it lies on, when no quad is measured; 0 once `quads`
-	// name their own.
+	// 1-based.
 	Page uint32 `protobuf:"varint,2,opt,name=page,proto3" json:"page,omitempty"`
-	// Its outline in reading order, a quad per line or run of text it covers;
-	// empty until measured.
+	// Its outline, in reading order.
 	Quads []*Anchor_Quad `protobuf:"bytes,3,rep,name=quads,proto3" json:"quads,omitempty"`
 	// The words it quotes, as the file's text gives them; empty for a region
-	// with no text, such as a figure's panel.
+	// with no text.
 	Exact string `protobuf:"bytes,4,opt,name=exact,proto3" json:"exact,omitempty"`
 	// At most 32 UTF-16 code units of the text just before `exact`, which tell
 	// apart a quote printed more than once.
@@ -958,8 +936,8 @@ type Anchor struct {
 	// What it shows, in words, where `exact` alone does not say: "Table 2, row
 	// 4, N", "Figure 1, panel B".
 	Describes string `protobuf:"bytes,7,opt,name=describes,proto3" json:"describes,omitempty"`
-	// Who or what placed it, oldest first, each act `Produced`. The acts on the
-	// datum's value sit on the value.
+	// The acts that placed it, each `Produced`; the acts on the datum's value
+	// sit on the value.
 	Acts          []*Provenance `protobuf:"bytes,8,rep,name=acts,proto3" json:"acts,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1139,9 +1117,9 @@ type Anchor_Quad struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// 1-based.
 	Page uint32 `protobuf:"varint,1,opt,name=page,proto3" json:"page,omitempty"`
-	// Eight integers, x then y of each corner, in hundredths of a unit of the
-	// page's PDF default user space, counter-clockwise from the text's
-	// start-bottom: start-bottom, end-bottom, end-top, start-top.
+	// Eight integers, x then y of each corner in hundredths of a unit of the
+	// page's PDF default user space: start-bottom, end-bottom, end-top,
+	// start-top.
 	Centipoints   []int32 `protobuf:"varint,2,rep,packed,name=centipoints,proto3" json:"centipoints,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

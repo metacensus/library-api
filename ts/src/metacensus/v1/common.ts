@@ -168,43 +168,35 @@ export interface Removal {
 }
 
 /**
- * One act in a datum's provenance: who or what acted, what the act did, how,
- * and how sure its producer was. A datum, such as an extracted value or a
- * run's result, carries the acts on its value beside its anchors, oldest
- * first, as `repeated Provenance acts`; an `Anchor` carries in its own `acts`
- * only those that placed it. Signed or not: a signature vouches for a whole
- * record and names only its signer.
+ * One act on a datum. A datum, such as an extracted value or a run's result,
+ * carries the acts on its value as `repeated Provenance acts`; every list of
+ * acts is oldest first.
  *
- * A write adds only acts whose `producer.user_id` is its caller, and carries
- * every stored act unchanged. A run's acts are written only with the run's
- * results, which are stored apart from what people write (#232).
+ * A write adds only acts whose `producer.user_id` is its caller, as it adds
+ * only a `Vote` whose `user_id` is its signer, and carries every stored act
+ * unchanged. A run's acts are written only with the run's results (#232).
  */
 export interface Provenance {
-  /** Who or what acted; always set. */
+  /** Always set. */
   producer?:
     | Producer
     | undefined;
   /** Never `Unspecified`. */
   act: Provenance_Act;
   /**
-   * How the producer acted, in the vocabulary the producer enforces:
-   * "select", "locate" or "draw" for placing an anchor, "quote" for a run's
-   * quote; "verbatim", "derived" or "inferred" for an extracted value. Read
-   * against `producer`.
+   * How the producer acted, in the vocabulary it enforces: "select", "locate",
+   * "draw" or "quote" for placing an anchor; "verbatim", "derived" or
+   * "inferred" for an extracted value.
    */
   method: string;
   /**
-   * How sure the producer was; unset when the producer asserts the act, as a
-   * person does. Unset, it adds nothing to the signed bytes, as
-   * `Prop.subject` does.
+   * Unset when the producer asserts the act, as a person does. Unset, it adds
+   * nothing to the signed bytes, as `Prop.subject` does.
    */
   confidence?:
     | Confidence
     | undefined;
-  /**
-   * The producer's claim; always set. Acts are ordered by their place in the
-   * list, never by this.
-   */
+  /** The producer's claim, never the order; always set. */
   time?:
     | string
     | undefined;
@@ -212,21 +204,14 @@ export interface Provenance {
   note: string;
 }
 
-/**
- * What an act did to the datum; the one part read the same across
- * producers.
- */
+/** What an act did to the datum. */
 export enum Provenance_Act {
   Unspecified = "Unspecified",
-  /**
-   * Produced - Gave the datum its value, or placed one of its anchors: an extraction,
-   * a match, a selected, located or drawn passage. The only act an anchor
-   * carries.
-   */
+  /** Produced - Gave the datum its value, or placed one of its anchors. */
   Produced = "Produced",
   /** Confirmed - Checked the value and kept it. */
   Confirmed = "Confirmed",
-  /** Corrected - Replaced the value; the datum holds the new one. */
+  /** Corrected - Replaced the value. */
   Corrected = "Corrected",
   /** Rejected - Found the value unsupported; the datum holds none. */
   Rejected = "Rejected",
@@ -236,39 +221,25 @@ export enum Provenance_Act {
  * Who or what acted, in one of four combinations; a store refuses any other:
  *
  *   - `user_id` alone: a person.
- *   - `user_id` and `model`: a model acting for that person, outside a run.
- *   - `user_id` and `tool`: software acting for that person, outside a run.
+ *   - `user_id` and `model`: a model acting for that person.
+ *   - `user_id` and `tool`: software acting for that person.
  *   - `run_id` and `role`: one agent of a run.
  */
 export interface Producer {
-  /**
-   * The person who acted, or for whom a model or tool acted. An act a
-   * person's write adds names its caller here; the store refuses any other, as
-   * it refuses a `Vote.user_id` unlike the signer.
-   */
+  /** The person who acted, or for whom a model or tool acted. */
   userId: string;
   /**
-   * The run that acted, as the id of the run's record, which #232 defines.
-   * That record names the model and code behind each role, so an act of a
-   * run names neither.
+   * The run that acted, as its record's id (#232), which names the model and
+   * code behind each role.
    */
   runId: string;
-  /**
-   * The run's role that acted, as the run names it ("extractor",
-   * "normalizer"): one agent of the run.
-   */
+  /** The run's role that acted, as the run names it ("extractor"). */
   role: string;
-  /**
-   * The model that acted for `user_id`. Unset, it adds nothing to the signed
-   * bytes, as `Prop.subject` does.
-   */
+  /** Unset, it adds nothing to the signed bytes, as `Prop.subject` does. */
   model?:
     | Model
     | undefined;
-  /**
-   * The software that acted for `user_id`, with its version ("library-ui
-   * locate 0.14.2").
-   */
+  /** The software that acted, with its version ("library-ui locate 0.14.2"). */
   tool: string;
 }
 
@@ -286,28 +257,22 @@ export interface Model {
 }
 
 /**
- * How sure a producer is of its act, on its own scale: comparable between one
- * producer's acts by one method, never across producers. A grade or a score,
- * never both: beside a grade, `score` is 0; with `grade` empty, `score` is the
- * confidence, 0 included.
+ * How sure a producer is of its act, on its own scale: comparable only between
+ * one producer's acts by one method. With `grade` empty, `score` is the
+ * confidence, 0 included; beside a grade, `score` is 0.
  */
 export interface Confidence {
   /**
-   * The producer's grade, from the set it enforces: "clean" or "ambiguous"
-   * for an extracted value, "high", "medium" or "low" for a table read.
+   * The producer's grade, from the set it enforces: "clean" or "ambiguous" for
+   * an extracted value, "high", "medium" or "low" for a table read.
    */
   grade: string;
-  /**
-   * Ten-thousandths, 0 to 10000, where the producer computes a number: a
-   * normalizer's match, a located passage's share of its matches.
-   */
+  /** Ten-thousandths, 0 to 10000. */
   score: number;
 }
 
 /**
- * Where a datum lies in one version of a publication, as precisely as it is
- * known: the passage's quads, else its page, with the words it quotes and,
- * for a region its words do not name, what it shows. The contract assumes
+ * Where a datum lies in one version of a publication. The contract assumes
  * every file of one version pages identically, so `page` and each quad's page
  * hold on all of them. A quad's coordinates hold only on the file they were
  * measured on; on another file of the version, the quote finds the passage
@@ -324,23 +289,16 @@ export interface Anchor {
   publicationVersionId: string;
   /**
    * The file its quads were measured on, as `PublicationFileSigned.id`: a
-   * file of `publication_version_id`. Empty until measured, and set whenever
-   * `quads` holds one.
+   * file of `publication_version_id`, set exactly when `quads` is.
    */
   publicationFileId: string;
-  /**
-   * 1-based: the page it lies on, when no quad is measured; 0 once `quads`
-   * name their own.
-   */
+  /** 1-based. */
   page: number;
-  /**
-   * Its outline in reading order, a quad per line or run of text it covers;
-   * empty until measured.
-   */
+  /** Its outline, in reading order. */
   quads: Anchor_Quad[];
   /**
    * The words it quotes, as the file's text gives them; empty for a region
-   * with no text, such as a figure's panel.
+   * with no text.
    */
   exact: string;
   /**
@@ -356,8 +314,8 @@ export interface Anchor {
    */
   describes: string;
   /**
-   * Who or what placed it, oldest first, each act `Produced`. The acts on the
-   * datum's value sit on the value.
+   * The acts that placed it, each `Produced`; the acts on the datum's value
+   * sit on the value.
    */
   acts: Provenance[];
 }
@@ -367,9 +325,9 @@ export interface Anchor_Quad {
   /** 1-based. */
   page: number;
   /**
-   * Eight integers, x then y of each corner, in hundredths of a unit of the
-   * page's PDF default user space, counter-clockwise from the text's
-   * start-bottom: start-bottom, end-bottom, end-top, start-top.
+   * Eight integers, x then y of each corner in hundredths of a unit of the
+   * page's PDF default user space: start-bottom, end-bottom, end-top,
+   * start-top.
    */
   centipoints: number[];
 }
