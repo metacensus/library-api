@@ -96,7 +96,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "unit": "<unit>",
       "scales": [
         {
-          "scaleId": "scale:01a27548-4400-7469-802a-31447f90d6a0",
+          "scaleId": "scal:01a27548-4400-7246-8011-acd7f558b14e",
           "name": "<name>",
           "options": [
             {
@@ -110,19 +110,19 @@ Session and health routes carry no record, and a route serving bytes answers wit
       ],
       "groups": [
         {
-          "groupId": "group:01a27548-4400-7d93-afcb-ed631fa67e05",
+          "groupId": "mgrp:01a27548-4400-7959-9dec-ddd0b2e3c2a0",
           "title": "<title>",
           "scope": "Paper",
           "source": "<source>",
           "criteria": [
             {
-              "criterionId": "criterion:01a27548-4400-7f43-9b82-e7e9e75e9819",
+              "criterionId": "crit:01a27548-4400-7596-bd22-f572ba25cba0",
               "name": "<name>",
               "label": "<label>",
               "prompt": "<prompt>",
               "source": "<source>",
               "subgroup": "<subgroup>",
-              "scaleId": "scale:01a27548-4400-7469-802a-31447f90d6a0",
+              "scaleId": "scal:01a27548-4400-7246-8011-acd7f558b14e",
               "required": true,
               "reason": "Omitted",
               "guidance": "<guidance>"
@@ -131,18 +131,18 @@ Session and health routes carry no record, and a route serving bytes answers wit
         }
       ],
       "grade": {
-        "criterionId": "criterion:01a27548-4400-7f43-9b82-e7e9e75e9819",
+        "criterionId": "crit:01a27548-4400-7596-bd22-f572ba25cba0",
         "name": "<name>",
         "label": "<label>",
         "prompt": "<prompt>",
         "source": "<source>",
         "subgroup": "<subgroup>",
-        "scaleId": "scale:01a27548-4400-7469-802a-31447f90d6a0",
+        "scaleId": "scal:01a27548-4400-7246-8011-acd7f558b14e",
         "required": true,
         "reason": "Omitted",
         "guidance": "<guidance>"
       },
-      "strengthScaleId": "strength_scale:01a27548-4400-7702-b680-4d64404ac0d4"
+      "strengthScaleId": "scal:01a27548-4400-7246-8011-acd7f558b14e"
     }
   ]
 }
@@ -162,7 +162,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "unit": "<unit>",
       "scales": [
         {
-          "scaleId": "scale:01a27548-4400-7536-9f66-2709080790c4",
+          "scaleId": "scal:01a27548-4400-785f-835d-13014529e065",
           "name": "<name>",
           "options": [
             {
@@ -176,19 +176,19 @@ Session and health routes carry no record, and a route serving bytes answers wit
       ],
       "groups": [
         {
-          "groupId": "group:01a27548-4400-7b5b-ade9-ffce680324dd",
+          "groupId": "mgrp:01a27548-4400-7974-83a9-76b2fa45b59d",
           "title": "<title>",
           "scope": "Question",
           "source": "<source>",
           "criteria": [
             {
-              "criterionId": "criterion:01a27548-4400-7756-b23d-8a1275bf14a6",
+              "criterionId": "crit:01a27548-4400-70b1-8ddc-5e668176fd48",
               "name": "<name>",
               "label": "<label>",
               "prompt": "<prompt>",
               "source": "<source>",
               "subgroup": "<subgroup>",
-              "scaleId": "scale:01a27548-4400-7536-9f66-2709080790c4",
+              "scaleId": "scal:01a27548-4400-785f-835d-13014529e065",
               "required": true,
               "reason": "Optional",
               "guidance": "<guidance>"
@@ -197,18 +197,18 @@ Session and health routes carry no record, and a route serving bytes answers wit
         }
       ],
       "grade": {
-        "criterionId": "criterion:01a27548-4400-7756-b23d-8a1275bf14a6",
+        "criterionId": "crit:01a27548-4400-70b1-8ddc-5e668176fd48",
         "name": "<name>",
         "label": "<label>",
         "prompt": "<prompt>",
         "source": "<source>",
         "subgroup": "<subgroup>",
-        "scaleId": "scale:01a27548-4400-7536-9f66-2709080790c4",
+        "scaleId": "scal:01a27548-4400-785f-835d-13014529e065",
         "required": true,
         "reason": "Optional",
         "guidance": "<guidance>"
       },
-      "strengthScaleId": "strength_scale:01a27548-4400-780e-ba7c-54a86c5f9028"
+      "strengthScaleId": "scal:01a27548-4400-785f-835d-13014529e065"
     }
   ]
 }
@@ -246,7 +246,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "unit": "<unit>",
   "scales": [
     {
-      "scaleId": "scale:01a27548-4400-7469-802a-31447f90d6a0",
+      "scaleId": "scal:01a27548-4400-7246-8011-acd7f558b14e",
       "name": "<name>",
       "options": [
         {
@@ -260,19 +260,19 @@ Session and health routes carry no record, and a route serving bytes answers wit
   ],
   "groups": [
     {
-      "groupId": "group:01a27548-4400-7d93-afcb-ed631fa67e05",
+      "groupId": "mgrp:01a27548-4400-7959-9dec-ddd0b2e3c2a0",
       "title": "<title>",
       "scope": "Paper",
       "source": "<source>",
       "criteria": [
         {
-          "criterionId": "criterion:01a27548-4400-7f43-9b82-e7e9e75e9819",
+          "criterionId": "crit:01a27548-4400-7596-bd22-f572ba25cba0",
           "name": "<name>",
           "label": "<label>",
           "prompt": "<prompt>",
           "source": "<source>",
           "subgroup": "<subgroup>",
-          "scaleId": "scale:01a27548-4400-7469-802a-31447f90d6a0",
+          "scaleId": "scal:01a27548-4400-7246-8011-acd7f558b14e",
           "required": true,
           "reason": "Omitted",
           "guidance": "<guidance>"
@@ -281,18 +281,18 @@ Session and health routes carry no record, and a route serving bytes answers wit
     }
   ],
   "grade": {
-    "criterionId": "criterion:01a27548-4400-7f43-9b82-e7e9e75e9819",
+    "criterionId": "crit:01a27548-4400-7596-bd22-f572ba25cba0",
     "name": "<name>",
     "label": "<label>",
     "prompt": "<prompt>",
     "source": "<source>",
     "subgroup": "<subgroup>",
-    "scaleId": "scale:01a27548-4400-7469-802a-31447f90d6a0",
+    "scaleId": "scal:01a27548-4400-7246-8011-acd7f558b14e",
     "required": true,
     "reason": "Omitted",
     "guidance": "<guidance>"
   },
-  "strengthScaleId": "strength_scale:01a27548-4400-7702-b680-4d64404ac0d4"
+  "strengthScaleId": "scal:01a27548-4400-7246-8011-acd7f558b14e"
 }
 ```
 
@@ -308,7 +308,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "unit": "<unit>",
   "scales": [
     {
-      "scaleId": "scale:01a27548-4400-7536-9f66-2709080790c4",
+      "scaleId": "scal:01a27548-4400-785f-835d-13014529e065",
       "name": "<name>",
       "options": [
         {
@@ -322,19 +322,19 @@ Session and health routes carry no record, and a route serving bytes answers wit
   ],
   "groups": [
     {
-      "groupId": "group:01a27548-4400-7b5b-ade9-ffce680324dd",
+      "groupId": "mgrp:01a27548-4400-7974-83a9-76b2fa45b59d",
       "title": "<title>",
       "scope": "Question",
       "source": "<source>",
       "criteria": [
         {
-          "criterionId": "criterion:01a27548-4400-7756-b23d-8a1275bf14a6",
+          "criterionId": "crit:01a27548-4400-70b1-8ddc-5e668176fd48",
           "name": "<name>",
           "label": "<label>",
           "prompt": "<prompt>",
           "source": "<source>",
           "subgroup": "<subgroup>",
-          "scaleId": "scale:01a27548-4400-7536-9f66-2709080790c4",
+          "scaleId": "scal:01a27548-4400-785f-835d-13014529e065",
           "required": true,
           "reason": "Optional",
           "guidance": "<guidance>"
@@ -343,18 +343,18 @@ Session and health routes carry no record, and a route serving bytes answers wit
     }
   ],
   "grade": {
-    "criterionId": "criterion:01a27548-4400-7756-b23d-8a1275bf14a6",
+    "criterionId": "crit:01a27548-4400-70b1-8ddc-5e668176fd48",
     "name": "<name>",
     "label": "<label>",
     "prompt": "<prompt>",
     "source": "<source>",
     "subgroup": "<subgroup>",
-    "scaleId": "scale:01a27548-4400-7536-9f66-2709080790c4",
+    "scaleId": "scal:01a27548-4400-785f-835d-13014529e065",
     "required": true,
     "reason": "Optional",
     "guidance": "<guidance>"
   },
-  "strengthScaleId": "strength_scale:01a27548-4400-780e-ba7c-54a86c5f9028"
+  "strengthScaleId": "scal:01a27548-4400-785f-835d-13014529e065"
 }
 ```
 
@@ -1132,7 +1132,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
       "questionId": "question:01a27548-4400-7f50-87db-919ced5c123c",
       "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
-      "criterionId": "criterion:01a27548-4400-7f43-9b82-e7e9e75e9819",
+      "criterionId": "crit:01a27548-4400-7596-bd22-f572ba25cba0",
       "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
       "value": "<value>",
       "reason": "<reason>",
@@ -1193,7 +1193,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
       "questionId": "question:01a27548-4400-72bb-8a9a-ad6446183a74",
       "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
-      "criterionId": "criterion:01a27548-4400-7756-b23d-8a1275bf14a6",
+      "criterionId": "crit:01a27548-4400-70b1-8ddc-5e668176fd48",
       "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
       "value": "<value>",
       "reason": "<reason>",
@@ -1253,7 +1253,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
   "questionId": "question:01a27548-4400-7f50-87db-919ced5c123c",
   "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
-  "criterionId": "criterion:01a27548-4400-7f43-9b82-e7e9e75e9819",
+  "criterionId": "crit:01a27548-4400-7596-bd22-f572ba25cba0",
   "value": "<value>",
   "reason": "<reason>",
   "anchors": [
@@ -1308,7 +1308,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
   "questionId": "question:01a27548-4400-72bb-8a9a-ad6446183a74",
   "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
-  "criterionId": "criterion:01a27548-4400-7756-b23d-8a1275bf14a6",
+  "criterionId": "crit:01a27548-4400-70b1-8ddc-5e668176fd48",
   "value": "<value>",
   "reason": "<reason>",
   "anchors": [
@@ -1366,7 +1366,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
   "questionId": "question:01a27548-4400-7f50-87db-919ced5c123c",
   "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
-  "criterionId": "criterion:01a27548-4400-7f43-9b82-e7e9e75e9819",
+  "criterionId": "crit:01a27548-4400-7596-bd22-f572ba25cba0",
   "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
   "value": "<value>",
   "reason": "<reason>",
@@ -1423,7 +1423,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
   "questionId": "question:01a27548-4400-72bb-8a9a-ad6446183a74",
   "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
-  "criterionId": "criterion:01a27548-4400-7756-b23d-8a1275bf14a6",
+  "criterionId": "crit:01a27548-4400-70b1-8ddc-5e668176fd48",
   "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
   "value": "<value>",
   "reason": "<reason>",

@@ -136,6 +136,26 @@ func TestRunProtocols_Memstore(t *testing.T) {
 	}
 }
 
+func TestRunReviews_Memstore(t *testing.T) {
+	for _, tt := range []struct {
+		name   string
+		shared bool
+	}{
+		{name: "fresh per case"},
+		{name: "one shared store", shared: true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			shared := memstore.New(nil)
+			RunReviews(t, ReviewsHarness{Open: func(*testing.T) store.Reviews {
+				if tt.shared {
+					return shared
+				}
+				return memstore.New(nil)
+			}})
+		})
+	}
+}
+
 func TestHarness_Validate(t *testing.T) {
 	open := func(*testing.T) store.Store { return memstore.New(nil) }
 	for _, tt := range []struct {
@@ -157,9 +177,9 @@ func TestHarness_Validate(t *testing.T) {
 	}
 }
 
-// A store.Store, store.Remover, store.Unsigned, store.Bytes or store.Protocols method with no cases would
-// land unchecked; a table keyed by a method that no longer exists would never
-// run.
+// A store.Store, store.Remover, store.Unsigned, store.Bytes, store.Protocols or
+// store.Reviews method with no cases would land unchecked; a table keyed by a
+// method that no longer exists would never run.
 func TestSuiteCoversEveryStoreMethod(t *testing.T) {
 	for _, tt := range []struct {
 		name    string
@@ -170,6 +190,7 @@ func TestSuiteCoversEveryStoreMethod(t *testing.T) {
 		{name: "RunUnsigned", methods: unsignedMethods(), suite: unsignedSuite},
 		{name: "RunBytes", methods: bytesMethods(), suite: bytesSuite},
 		{name: "RunProtocols", methods: protocolsMethods(), suite: protocolsSuite},
+		{name: "RunReviews", methods: reviewsMethods(), suite: reviewsSuite},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			for _, m := range tt.methods {
@@ -188,7 +209,7 @@ func TestSuiteCoversEveryStoreMethod(t *testing.T) {
 
 func TestEveryPromiseIsQuoted(t *testing.T) {
 	var doc strings.Builder
-	for _, f := range []string{"doc.go", "store.go", "unsigned.go", "bytes.go", "protocols.go", "errors.go", "form.go"} {
+	for _, f := range []string{"doc.go", "store.go", "unsigned.go", "bytes.go", "protocols.go", "reviews.go", "errors.go", "form.go"} {
 		b, err := os.ReadFile(filepath.Join("..", f))
 		if err != nil {
 			t.Fatal(err)
@@ -202,7 +223,7 @@ func TestEveryPromiseIsQuoted(t *testing.T) {
 	quoted := normalize(doc.String())
 
 	var promises []string
-	for _, s := range []map[string][]storeCase{suite, unsignedSuite, bytesSuite, protocolsSuite} {
+	for _, s := range []map[string][]storeCase{suite, unsignedSuite, bytesSuite, protocolsSuite, reviewsSuite} {
 		for _, cases := range s {
 			for _, c := range cases {
 				promises = append(promises, c.promise)

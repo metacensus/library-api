@@ -1,7 +1,7 @@
 // Package memstore is an in-memory store.Store, store.Remover,
-// store.Unsigned, store.Bytes and store.Protocols; it passes storetest's Run
-// under both Soft and Hard, its RunUnsigned, its RunBytes and its
-// RunProtocols.
+// store.Unsigned, store.Bytes, store.Protocols and store.Reviews; it passes
+// storetest's Run under both Soft and Hard, its RunUnsigned, its RunBytes, its
+// RunProtocols and its RunReviews.
 //
 // It is internal so that exporting a store from the published module is
 // decided when a consumer asks, not by an import.
@@ -21,8 +21,8 @@ import (
 	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
-// Store is the in-memory store.Store, and its store.Unsigned, store.Bytes
-// and store.Protocols. It is not safe for concurrent use.
+// Store is the in-memory store.Store, and its store.Unsigned, store.Bytes,
+// store.Protocols and store.Reviews. It is not safe for concurrent use.
 type Store struct {
 	verify    *signing.Policy
 	usersByID map[string]*v1.UserSigned
@@ -43,6 +43,10 @@ type Store struct {
 	bytes    map[string][]byte // sha256 -> body
 
 	protocols map[string]*v1.Protocol // topicID -> protocol
+
+	methodologies []*v1.Methodology
+	questions     []*v1.Question
+	reviews       map[string]*review // questionID -> its holds, answers and grades
 }
 
 type enrolledKey struct {
@@ -73,6 +77,8 @@ func New(verify *signing.Policy) *Store {
 		bytes:    map[string][]byte{},
 
 		protocols: map[string]*v1.Protocol{},
+
+		reviews: map[string]*review{},
 	}
 }
 
@@ -83,6 +89,7 @@ var (
 	_ store.Bytes    = (*Store)(nil)
 
 	_ store.Protocols = (*Store)(nil)
+	_ store.Reviews   = (*Store)(nil)
 )
 
 func (s *Store) authorize(callerID string, content proto.Message, interp *v1.Interpretation, sig *v1.Signature) error {
