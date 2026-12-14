@@ -5,6 +5,7 @@
 // source: metacensus/v1/publication.proto
 
 /* eslint-disable */
+import type { Interpretation, Removal, Signature } from "./common.js";
 
 export const protobufPackage = "metacensus.v1";
 
@@ -27,11 +28,14 @@ export interface Publication {
     | string
     | undefined;
   /**
-   * Lowercased, without a `doi:` or resolver prefix; empty if the provider
-   * knows none.
+   * As its `identifiers` entry of scheme Doi; empty if the provider knows
+   * none.
    */
   doi: string;
-  /** Digits only; empty if the provider knows none. */
+  /**
+   * As its `identifiers` entry of scheme Pmid; empty if the provider knows
+   * none.
+   */
   pmid: string;
   title: string;
   journal: string;
@@ -43,6 +47,119 @@ export interface Publication {
   abstract: string;
   /** As the provider lists them, in order. */
   authors: Author[];
+  /** Every identifier the work is known by, as the provider resolves them. */
+  identifiers: Identifier[];
+}
+
+/**
+ * A persistent identifier a publication or one of its versions is known by,
+ * as the scheme that issued it writes it.
+ */
+export interface Identifier {
+  scheme: Identifier_Scheme;
+  value: string;
+}
+
+/**
+ * The schemes the contract recognizes, named as DataCite's
+ * relatedIdentifierType names them; one is added when a publication needs it.
+ */
+export enum Identifier_Scheme {
+  Unspecified = "Unspecified",
+  /**
+   * Doi - "10.1016/s1470-2045(18)30686-7": lowercased, without a `doi:` or
+   * resolver prefix.
+   */
+  Doi = "Doi",
+  /** Pmid - Digits only. */
+  Pmid = "Pmid",
+  /** Pmcid - "PMC" and digits. */
+  Pmcid = "Pmcid",
+  /** Arxiv - "2101.00001"; a version's carries its suffix, "2101.00001v2". */
+  Arxiv = "Arxiv",
+  /** Isbn - Thirteen digits, without hyphens. */
+  Isbn = "Isbn",
+  /** Handle - A repository's handle, "1887/65463", without a resolver prefix. */
+  Handle = "Handle",
+}
+
+/**
+ * One version of a publication: the article at one stage of its publishing,
+ * in NISO's Journal Article Versions terms (RP-8-2008). A version is never
+ * one copy of it: every scan, export or re-OCR of the version of record is the
+ * version of record. Nobody signs it; a member names it when they upload a
+ * file of it, and it is found again by its own identifiers, else by its
+ * publication, stage and date.
+ */
+export interface PublicationVersion {
+  /** Minted by the server. */
+  id: string;
+  /** Server's observation. */
+  recorded?: string | undefined;
+  publicationId: string;
+  stage: PublicationVersion_Stage;
+  /**
+   * The identifiers this version alone holds, such as a preprint's DOI or an
+   * arXiv id with its suffix; empty when the publication's name it, as they
+   * name its version of record.
+   */
+  identifiers: Identifier[];
+  /**
+   * As its publisher or repository dates it, like `Publication.published`;
+   * it tells apart two versions at one stage, such as two corrections.
+   */
+  published: string;
+}
+
+/** The article's status, never its bytes, as JAV defines each. */
+export enum PublicationVersion_Stage {
+  Unspecified = "Unspecified",
+  AuthorsOriginal = "AuthorsOriginal",
+  SubmittedManuscriptUnderReview = "SubmittedManuscriptUnderReview",
+  AcceptedManuscript = "AcceptedManuscript",
+  Proof = "Proof",
+  VersionOfRecord = "VersionOfRecord",
+  CorrectedVersionOfRecord = "CorrectedVersionOfRecord",
+  EnhancedVersionOfRecord = "EnhancedVersionOfRecord",
+}
+
+/**
+ * One copy of a version that a member uploaded, as a signed record. Its bytes
+ * travel apart from this record.
+ */
+export interface PublicationFileSigned {
+  /** Minted by the server, outside every signature. */
+  id: string;
+  /** Server's observation; see Signature.time for the author's claim. */
+  recorded?: string | undefined;
+  content?:
+    | PublicationFile
+    | undefined;
+  /** How to read this record; sealed by both signatures below. */
+  interpretation?:
+    | Interpretation
+    | undefined;
+  /** The participant vouches for `content`. */
+  userSignature?:
+    | Signature
+    | undefined;
+  /** The institution vouches for `user_signature`; see UserSigned. */
+  institutionalSignature?:
+    | Signature
+    | undefined;
+  /** Set once the content is removed, which leaves `content` unset. */
+  removal?: Removal | undefined;
+}
+
+/** What the member signs: these bytes are a copy of this version. */
+export interface PublicationFile {
+  publicationVersionId: string;
+  /**
+   * Lowercase hex SHA-256 of the bytes. It checks the stored bytes are
+   * intact and names nothing; the server refuses bytes whose digest differs,
+   * and answers the existing file when this version already holds them.
+   */
+  sha256: string;
 }
 
 /**

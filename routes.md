@@ -92,6 +92,12 @@ Session and health routes carry no record; `Member` is derived from its topic's 
       "literal": "",
       "orcid": "0000-0002-1825-0097"
     }
+  ],
+  "identifiers": [
+    {
+      "scheme": "Doi",
+      "value": "<value>"
+    }
   ]
 }
 ```
@@ -114,6 +120,12 @@ Session and health routes carry no record; `Member` is derived from its topic's 
       "given": "Linda M",
       "literal": "",
       "orcid": "0000-0002-1825-0097"
+    }
+  ],
+  "identifiers": [
+    {
+      "scheme": "Pmid",
+      "value": "<value>"
     }
   ]
 }
@@ -176,6 +188,12 @@ Session and health routes carry no record; `Member` is derived from its topic's 
             "literal": "",
             "orcid": "0000-0002-1825-0097"
           }
+        ],
+        "identifiers": [
+          {
+            "scheme": "Doi",
+            "value": "<value>"
+          }
         ]
       },
       "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc"
@@ -205,6 +223,12 @@ Session and health routes carry no record; `Member` is derived from its topic's 
             "given": "Linda M",
             "literal": "",
             "orcid": "0000-0002-1825-0097"
+          }
+        ],
+        "identifiers": [
+          {
+            "scheme": "Pmid",
+            "value": "<value>"
           }
         ]
       },

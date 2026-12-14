@@ -46,6 +46,7 @@ const record = `<?xml version="1.0" ?>
     <ArticleIdList>
       <ArticleId IdType="pubmed">31452104</ArticleId>
       <ArticleId IdType="doi">10.1038/s41586-021-0001-x</ArticleId>
+      <ArticleId IdType="pmc">PMC8123456</ArticleId>
     </ArticleIdList>
   </PubmedData>
 </PubmedArticle>
@@ -79,6 +80,11 @@ var resolved = &v1.Publication{
 	Journal:   "Nature",
 	Published: "2021 Mar 4",
 	Abstract:  "BACKGROUND: Sleep is 1hard.\n\nRESULTS: It helped.",
+	Identifiers: []*v1.Identifier{
+		{Scheme: v1.Identifier_Doi, Value: "10.1038/s41586-021-0001-x"},
+		{Scheme: v1.Identifier_Pmid, Value: "31452104"},
+		{Scheme: v1.Identifier_Pmcid, Value: "PMC8123456"},
+	},
 }
 
 // ncbi answers esearch with search and efetch with fetch, keyed by the id

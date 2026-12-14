@@ -351,6 +351,7 @@ func (a article) publication() *v1.Publication {
 			}
 		}
 	}
+	pub.Identifiers = identifiers(pub, a)
 	for _, au := range a.Authors {
 		name := &v1.Author{Family: strings.TrimSpace(au.LastName)}
 		if name.Family != "" {
@@ -429,4 +430,23 @@ func (a *abstractText) UnmarshalXML(d *xml.Decoder, start xml.StartElement) erro
 	}
 	a.Text = string(t)
 	return nil
+}
+
+// identifiers lists the work's persistent identifiers: its DOI and PMID as pub
+// holds them, and its PMCID when PubMed lists one.
+func identifiers(pub *v1.Publication, a article) []*v1.Identifier {
+	var ids []*v1.Identifier
+	if pub.GetDoi() != "" {
+		ids = append(ids, &v1.Identifier{Scheme: v1.Identifier_Doi, Value: pub.GetDoi()})
+	}
+	if pub.GetPmid() != "" {
+		ids = append(ids, &v1.Identifier{Scheme: v1.Identifier_Pmid, Value: pub.GetPmid()})
+	}
+	for _, id := range a.ArticleIDs {
+		if v := strings.ToUpper(strings.TrimSpace(id.Value)); id.Type == "pmc" && strings.HasPrefix(v, "PMC") {
+			ids = append(ids, &v1.Identifier{Scheme: v1.Identifier_Pmcid, Value: v})
+			break
+		}
+	}
+	return ids
 }
