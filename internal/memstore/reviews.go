@@ -349,7 +349,8 @@ func (s *Store) SetGrade(_ context.Context, record *v1.Grade) error {
 		return err
 	}
 	m := s.methodology(q.GetMethodologyId())
-	if record.GetGrade() != "" && !onScale(m, m.GetGrade().GetScaleId(), record.GetGrade()) {
+	if record.GetGrade() != "" && !onScale(m, m.GetGrade().GetScaleId(), record.GetGrade()) ||
+		record.GetReason() != "" && m.GetGrade().GetReason() == v1.MethodologyCriterion_Omitted {
 		return store.InvalidContent
 	}
 	if record.GetSubmitted() != nil && !complete(m, q, rv, record) {

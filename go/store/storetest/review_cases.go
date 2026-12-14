@@ -868,7 +868,7 @@ var setGradeCases = []storeCase{
 	},
 	{
 		name:    "a grade not on the grade criterion's scale",
-		promise: "if a grade is set and is no value of the grade criterion's scale.",
+		promise: "if a grade is set and is no value of the grade criterion's scale",
 		given:   []step{questionHeld, holding(ana), gradeDrafted(ana, "high", "because", false)},
 		call:    setGrade,
 		want:    store.InvalidContent,
@@ -876,11 +876,26 @@ var setGradeCases = []storeCase{
 	},
 	{
 		name:    "an off-scale grade submitted with incomplete answers",
-		promise: "if a grade is set and is no value of the grade criterion's scale.",
+		promise: "if a grade is set and is no value of the grade criterion's scale",
 		given:   []step{questionHeld, holding(ana), gradeDrafted(ana, "high", "because", true)},
 		call:    setGrade,
 		want:    store.InvalidContent,
 		then:    []step{ownGradesAre(ana, 0)},
+	},
+	{
+		name:    "a reason where the grade criterion asks none",
+		promise: "or if reason is set where the grade criterion's reason is Omitted.",
+		given:   []step{reviewDrafted, gradeReasonOmitted, questionCreated, holding(ana), gradeDrafted(ana, "A", "because", false)},
+		call:    setGrade,
+		want:    store.InvalidContent,
+		then:    []step{ownGradesAre(ana, 0)},
+	},
+	{
+		name:    "a submission with no reason where the grade criterion asks none",
+		promise: "or if reason is set where the grade criterion's reason is Omitted.",
+		given:   []step{reviewDrafted, gradeReasonOmitted, questionCreated, holding(ana), answeredRequired(ana), gradeDrafted(ana, "A", "", true)},
+		call:    setGrade,
+		then:    []step{holderSubmittedAsGraded(ana)},
 	},
 	{
 		name:    "a submission with no grade",
@@ -1227,6 +1242,10 @@ func gradeWithoutReason(sc *scene) {
 
 func gradeReasonOptional(sc *scene) {
 	sc.rv.methodology.Grade.Reason = v1.MethodologyCriterion_Optional
+}
+
+func gradeReasonOmitted(sc *scene) {
+	sc.rv.methodology.Grade.Reason = v1.MethodologyCriterion_Omitted
 }
 
 func overallRequired(sc *scene) {

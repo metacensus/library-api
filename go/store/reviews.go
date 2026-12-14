@@ -93,7 +93,8 @@ type Reviews interface {
 	//
 	// NotFound if the topic holds no such question. NotHolder if the user does
 	// not hold the question. Submitted if the user has submitted. InvalidContent
-	// if a grade is set and is no value of the grade criterion's scale.
+	// if a grade is set and is no value of the grade criterion's scale, or if
+	// reason is set where the grade criterion's reason is Omitted.
 	//
 	// With submitted set, the grade is replaced and the review submitted
 	// atomically, only if complete, else Incomplete and nothing is replaced. It
