@@ -384,6 +384,8 @@ func TestMessageNameProblem(t *testing.T) {
 		ok                     bool
 	}{
 		{"ListProps", "PropListRequest", "PropList", true},
+		{"ListMethodologies", "MethodologyListRequest", "MethodologyList", true},
+		{"ListMethodologies", "MethodologieListRequest", "MethodologieList", false},
 		{"GetProp", "PropGetRequest", "PropSigned", true},
 		{"GetMember", "MemberGetRequest", "Member", true},
 		{"GetSelf", "SelfGetRequest", "UserSigned", true},

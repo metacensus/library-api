@@ -440,7 +440,7 @@ type Grade struct {
 	// until chosen.
 	Grade string `protobuf:"bytes,6,opt,name=grade,proto3" json:"grade,omitempty"`
 	// Required at submission where the methodology's `grade.reason` is
-	// `Required`.
+	// `Required`; refused non-empty where it is `Omitted`.
 	Reason string `protobuf:"bytes,7,opt,name=reason,proto3" json:"reason,omitempty"`
 	// Server's observation of the submission; unset until submitted. Once set,
 	// the member's answers and grade for the question no longer change.

@@ -37,7 +37,7 @@ var unsignedWrites = map[string]string{
 	"POST /metacensus/api/v1/publication":                                  "moves no content a member authors: the server fills the publication in from the provider, and the member signs the Paper that takes it up",
 	"POST /metacensus/api/v1/topic/{topicId}/protocol":                     "a protocol is Unsigned until its attestation is decided (#209): a topic's member writes it, and nobody signs it",
 	"POST /metacensus/api/v1/topic/{topicId}/protocol/{protocolId}":        "as creating a protocol",
-	"POST /metacensus/api/v1/topic/{topicId}/question/{questionId}/hold":   "a hold is Unsigned until the review's forms are decided (#1044): a member claims or leaves a question, and nobody signs it",
+	"POST /metacensus/api/v1/topic/{topicId}/question/{questionId}/hold":   "a hold is Unsigned until the review's forms are decided (strategy#1044): a member claims or leaves a question, and nobody signs it",
 	"POST /metacensus/api/v1/topic/{topicId}/question/{questionId}/answer": "as a hold: a member's answer to one criterion",
 	"POST /metacensus/api/v1/topic/{topicId}/question/{questionId}/grade":  "as a hold: a member's overall answer, and its submission",
 }

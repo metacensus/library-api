@@ -63,7 +63,8 @@ service QuestionRoutes {
   }
 
   // Replaces the caller's grade, and with `submit` submits their review of the
-  // question. 422 for a grade not on the methodology's grade scale; 400 with
+  // question. 422 for a grade not on the methodology's grade scale, or a reason
+  // where the methodology's `grade.reason` is `Omitted`; 400 with
   // `Failure.Incomplete` for a submission missing the grade or a required
   // answer, or a reason marked `Required` where its answer has a value or its
   // criterion is required; 403 with `Failure.NotHolder` when the caller does not
@@ -215,7 +216,7 @@ message Grade {
   string grade = 6;
 
   // Required at submission where the methodology's `grade.reason` is
-  // `Required`.
+  // `Required`; refused non-empty where it is `Omitted`.
   string reason = 7;
 
   // Server's observation of the submission; unset until submitted. Once set,

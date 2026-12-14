@@ -142,7 +142,7 @@ export interface Grade {
   grade: string;
   /**
    * Required at submission where the methodology's `grade.reason` is
-   * `Required`.
+   * `Required`; refused non-empty where it is `Omitted`.
    */
   reason: string;
   /**
