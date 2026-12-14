@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -179,13 +180,22 @@ func TestCreateAnalysis(t *testing.T) {
 			TopicId: topicID, AnalysisSpecId: spec.GetId(), SpecRevision: revision, Sandbox: sandbox,
 		}).Code
 	}
+	code := func(analysisSpecID string, sandbox v1.AnalysisSandbox_Kind) string {
+		rec := c.do("POST", "/topic/"+topicID+"/analysis", &v1.AnalysisCreateRequest{
+			TopicId: topicID, AnalysisSpecId: analysisSpecID, SpecRevision: 1, Sandbox: sandbox,
+		})
+		var body struct{ Code string }
+		if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+			t.Fatalf("decode %s: %v", rec.Body.String(), err)
+		}
+		return body.Code
+	}
 	for _, tt := range []struct {
 		name     string
 		revision uint32
 		sandbox  v1.AnalysisSandbox_Kind
 		want     int
 	}{
-		{"error - no sandbox in the request or the revision", 1, v1.AnalysisSandbox_Unspecified, http.StatusConflict},
 		{"error - a revision of 0", 0, v1.AnalysisSandbox_StatsR, http.StatusBadRequest},
 		{"error - a revision the spec does not hold", 2, v1.AnalysisSandbox_StatsR, http.StatusNotFound},
 		{"error - an unknown sandbox", 1, v1.AnalysisSandbox_Kind(9), http.StatusBadRequest},
@@ -201,6 +211,9 @@ func TestCreateAnalysis(t *testing.T) {
 	}
 	if got := post(1, v1.AnalysisSandbox_Unspecified); got != http.StatusConflict {
 		t.Errorf("a confirmed revision and a request with no sandbox = %d, want 409", got)
+	}
+	if got := code(spec.GetId(), v1.AnalysisSandbox_Unspecified); got != "sandbox_required" {
+		t.Errorf("a confirmed revision and a request with no sandbox: code = %q, want sandbox_required", got)
 	}
 
 	named := specContent(topicID)
@@ -220,6 +233,9 @@ func TestCreateAnalysis(t *testing.T) {
 	}
 	if got := postTo(v1.AnalysisSandbox_StatsR); got != http.StatusUnprocessableEntity {
 		t.Errorf("a request differing from the revision's sandbox = %d, want 422", got)
+	}
+	if got := code(withSandbox.GetId(), v1.AnalysisSandbox_StatsR); got != "invalid_content" {
+		t.Errorf("a request differing from the revision's sandbox: code = %q, want invalid_content", got)
 	}
 	var list v1.AnalysisList
 	decode(t, c.do("GET", "/topic/"+topicID+"/analysis", nil), &list)

@@ -16,11 +16,20 @@ export const protobufFileName = "metacensus/v1/analysis.proto";
  * the topic alone. An `AnalysisSpec` says which rows, how they become one
  * comparable row per study, and the plan that combines them; a member confirms
  * a revision of it before any number exists, and an `Analysis` runs from that
- * confirmed revision in the sandbox its spec names. Nothing here is
- * published as the topic's result.
+ * confirmed revision in the sandbox its spec names. Nothing here is published
+ * as the topic's result.
  *
  * A spec also holds one conversation, shared by its members and the agent
  * working for them, in `AnalysisMessage`s.
+ *
+ * A worker the service binds reads and writes only what its binding names. One
+ * bound to an Analysis reads `GetAnalysis` (its own), `GetAnalysisSpec` (its
+ * `spec_revision`) and `ListResults` and `GetResult` (that revision's run),
+ * and posts `UpdateAnalysis` once; its reads end when the Analysis leaves
+ * `Running`. One bound to a spec's session reads `GetAnalysis` (that spec's
+ * Analyses), `GetAnalysisSpec` (any revision), `ListResults` and `GetResult`
+ * (any revision's run) and `ListAnalysisMessages`, and posts
+ * `ReplyAnalysisMessage`.
  *
  * Every route but `UpdateAnalysis` and `ReplyAnalysisMessage` answers 403
  * `not_member` to a caller who is neither the topic's member nor a worker
@@ -326,7 +335,7 @@ export interface Analysis {
   specRevision: number;
   /** The member who started it, set by the server. */
   userId: string;
-  /** The request's, or else the spec revision's; never Unspecified. */
+  /** The spec revision's, or else the request's; never Unspecified. */
   sandbox: AnalysisSandbox_Kind;
   /** Never Unspecified. */
   status: Analysis_Status;
@@ -612,7 +621,6 @@ export interface AnalysisCreateRequest {
   topicId: string;
   analysisSpecId: string;
   specRevision: number;
-  /** Used when the revision names none; when both name one, they must match. */
   sandbox: AnalysisSandbox_Kind;
 }
 

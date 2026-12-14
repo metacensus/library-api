@@ -2,11 +2,20 @@
 // the topic alone. An `AnalysisSpec` says which rows, how they become one
 // comparable row per study, and the plan that combines them; a member confirms
 // a revision of it before any number exists, and an `Analysis` runs from that
-// confirmed revision in the sandbox its spec names. Nothing here is
-// published as the topic's result.
+// confirmed revision in the sandbox its spec names. Nothing here is published
+// as the topic's result.
 //
 // A spec also holds one conversation, shared by its members and the agent
 // working for them, in `AnalysisMessage`s.
+//
+// A worker the service binds reads and writes only what its binding names. One
+// bound to an Analysis reads `GetAnalysis` (its own), `GetAnalysisSpec` (its
+// `spec_revision`) and `ListResults` and `GetResult` (that revision's run),
+// and posts `UpdateAnalysis` once; its reads end when the Analysis leaves
+// `Running`. One bound to a spec's session reads `GetAnalysis` (that spec's
+// Analyses), `GetAnalysisSpec` (any revision), `ListResults` and `GetResult`
+// (any revision's run) and `ListAnalysisMessages`, and posts
+// `ReplyAnalysisMessage`.
 //
 // Every route but `UpdateAnalysis` and `ReplyAnalysisMessage` answers 403
 // `not_member` to a caller who is neither the topic's member nor a worker
@@ -61,9 +70,9 @@ service AnalysisRoutes {
 
   // Replaces the spec's content whole, as a new revision. 409 `stale_revision`
   // when `expected_revision` is not the spec's latest; 409 `sandbox_changed`
-  // once the spec has a session and the revision names another sandbox,
-  // `Unspecified` counting as another; 400 `spec_invalid` and 422
-  // `invalid_content` as `CreateAnalysisSpec`.
+  // once the spec has a session and the revision names another sandbox the
+  // contract names, `Unspecified` counting as another; 400 `spec_invalid` and
+  // 422 `invalid_content` as `CreateAnalysisSpec`.
   //
   // Answers 400 `spec_invalid`, 401 `unauthenticated`, 403 `not_member`, 404
   // `not_found`, 409 `stale_revision`, 409 `sandbox_changed`, 422
@@ -104,10 +113,10 @@ service AnalysisRoutes {
 
   // Starts an analysis from a confirmed revision, `Running`. 400
   // `analysis_invalid` for a revision of 0 or a sandbox the contract does not
-  // name; 409 `unconfirmed` for a revision no
-  // member has confirmed. The request's `sandbox` is used when the revision
-  // names none; when both name one and differ, 422 `invalid_content`; when
-  // neither names one, 409 `sandbox_required`.
+  // name; 409 `unconfirmed` for a revision no member has confirmed. The
+  // request's `sandbox` is used when the revision names none; 422
+  // `invalid_content` when both name one and it is a different sandbox the
+  // contract names; 409 `sandbox_required` when neither names one.
   //
   // Answers 400 `analysis_invalid`, 401 `unauthenticated`, 403 `not_member`, 404
   // `not_found`, 409 `unconfirmed`, 409 `sandbox_required`, 422
@@ -161,11 +170,11 @@ service AnalysisRoutes {
 
   // The agent's reply, posted by the worker the service bound to the spec's
   // session. 400 `message_invalid` and 422 `invalid_content` as
-  // `SendAnalysisMessage`, and 400 `message_invalid` for a proposal whose
-  // content `CreateAnalysisSpec` would refuse as `spec_invalid`; 409 `stale_revision` for a proposal whose
-  // `base_revision` is not the spec's latest; 409 `sandbox_changed` for a
-  // proposal that names another sandbox than the session's, `Unspecified`
-  // counting as another.
+  // `SendAnalysisMessage`, and as `CreateAnalysisSpec` for a proposal's
+  // content, whose 400 is `message_invalid`; 409 `stale_revision` for a
+  // proposal whose `base_revision` is not the spec's latest; 409
+  // `sandbox_changed` for a proposal that names a sandbox the contract names
+  // other than the session's, `Unspecified` counting as another.
   //
   // Answers 400 `message_invalid`, 401 `unauthenticated`, 403 `not_runner`,
   // 404 `not_found`, 409 `sandbox_changed`, 409 `stale_revision`, 422
@@ -177,9 +186,9 @@ service AnalysisRoutes {
     };
   }
 
-  // Every message whose `seq` is greater than `after`, in order, never
-  // capped; `after` 0 reads them all. A spec with no session answers an
-  // empty list.
+  // Every message whose `seq` is greater than `after`, as the request
+  // standard's incremental read; `after` 0 reads them all. A spec with no
+  // session answers an empty list.
   //
   // Answers 401 `unauthenticated`, 403 `not_member`, 404 `not_found`, 503
   // `unavailable` and 501 `unimplemented`.
@@ -526,7 +535,7 @@ message Analysis {
   // The member who started it, set by the server.
   string user_id = 6;
 
-  // The request's, or else the spec revision's; never Unspecified.
+  // The spec revision's, or else the request's; never Unspecified.
   AnalysisSandbox.Kind sandbox = 7;
 
   // Never Unspecified.
@@ -852,8 +861,6 @@ message AnalysisCreateRequest {
   string topic_id = 1;
   string analysis_spec_id = 2;
   uint32 spec_revision = 3;
-
-  // Used when the revision names none; when both name one, they must match.
   AnalysisSandbox.Kind sandbox = 4;
 }
 

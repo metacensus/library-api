@@ -2,11 +2,20 @@
 // the topic alone. An `AnalysisSpec` says which rows, how they become one
 // comparable row per study, and the plan that combines them; a member confirms
 // a revision of it before any number exists, and an `Analysis` runs from that
-// confirmed revision in the sandbox its spec names. Nothing here is
-// published as the topic's result.
+// confirmed revision in the sandbox its spec names. Nothing here is published
+// as the topic's result.
 //
 // A spec also holds one conversation, shared by its members and the agent
 // working for them, in `AnalysisMessage`s.
+//
+// A worker the service binds reads and writes only what its binding names. One
+// bound to an Analysis reads `GetAnalysis` (its own), `GetAnalysisSpec` (its
+// `spec_revision`) and `ListResults` and `GetResult` (that revision's run),
+// and posts `UpdateAnalysis` once; its reads end when the Analysis leaves
+// `Running`. One bound to a spec's session reads `GetAnalysis` (that spec's
+// Analyses), `GetAnalysisSpec` (any revision), `ListResults` and `GetResult`
+// (any revision's run) and `ListAnalysisMessages`, and posts
+// `ReplyAnalysisMessage`.
 //
 // Every route but `UpdateAnalysis` and `ReplyAnalysisMessage` answers 403
 // `not_member` to a caller who is neither the topic's member nor a worker
@@ -1556,7 +1565,7 @@ type Analysis struct {
 	SpecRevision   uint32                 `protobuf:"varint,5,opt,name=spec_revision,json=specRevision,proto3" json:"spec_revision,omitempty"`
 	// The member who started it, set by the server.
 	UserId string `protobuf:"bytes,6,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	// The request's, or else the spec revision's; never Unspecified.
+	// The spec revision's, or else the request's; never Unspecified.
 	Sandbox AnalysisSandbox_Kind `protobuf:"varint,7,opt,name=sandbox,proto3,enum=metacensus.v1.AnalysisSandbox_Kind" json:"sandbox,omitempty"`
 	// Never Unspecified.
 	Status Analysis_Status `protobuf:"varint,8,opt,name=status,proto3,enum=metacensus.v1.Analysis_Status" json:"status,omitempty"`
@@ -2957,10 +2966,9 @@ type AnalysisCreateRequest struct {
 	TopicId        string                 `protobuf:"bytes,1,opt,name=topic_id,json=topicId,proto3" json:"topic_id,omitempty"`
 	AnalysisSpecId string                 `protobuf:"bytes,2,opt,name=analysis_spec_id,json=analysisSpecId,proto3" json:"analysis_spec_id,omitempty"`
 	SpecRevision   uint32                 `protobuf:"varint,3,opt,name=spec_revision,json=specRevision,proto3" json:"spec_revision,omitempty"`
-	// Used when the revision names none; when both name one, they must match.
-	Sandbox       AnalysisSandbox_Kind `protobuf:"varint,4,opt,name=sandbox,proto3,enum=metacensus.v1.AnalysisSandbox_Kind" json:"sandbox,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Sandbox        AnalysisSandbox_Kind   `protobuf:"varint,4,opt,name=sandbox,proto3,enum=metacensus.v1.AnalysisSandbox_Kind" json:"sandbox,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *AnalysisCreateRequest) Reset() {
