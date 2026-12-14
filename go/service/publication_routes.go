@@ -59,20 +59,19 @@ func (h *Handlers) GetPublication(ctx context.Context, req *v1.PublicationGetReq
 	if err != nil {
 		return nil, mapErr(err)
 	}
-	return withIdentifiers(pub), nil
+	return pub, nil
 }
 
-// CreatePublication answers with the publication the posted identifiers name.
-// A publication already holding a posted DOI or PMID is returned without
-// asking a provider; otherwise the provider resolves the work, which must hold
-// every posted identifier, and a publication holding the DOI or PMID it
-// resolved to (a DOI posted for a work first added by its PMID) is returned
-// instead of a second one.
+// CreatePublication asks a provider only when no publication holds the posted
+// identifier, and refuses a work the provider answers that does not hold it.
 func (h *Handlers) CreatePublication(ctx context.Context, req *v1.PublicationCreateRequest) (*v1.Publication, error) {
 	if _, cerr := h.caller(ctx); cerr != nil {
 		return nil, cerr
 	}
-	posted, berr := postedIdentifiers(req)
+	if req.GetIdentifier() == nil {
+		return nil, badRequest("identifier_missing", "a publication is created from an identifier")
+	}
+	posted, berr := normalizeIdentifier(req.GetIdentifier())
 	if berr != nil {
 		return nil, berr
 	}
@@ -80,34 +79,23 @@ func (h *Handlers) CreatePublication(ctx context.Context, req *v1.PublicationCre
 	if uerr != nil {
 		return nil, uerr
 	}
-	var doi, pmid string
-	for _, id := range posted {
-		switch id.GetScheme() {
-		case v1.Identifier_Doi:
-			doi = id.GetValue()
-		case v1.Identifier_Pmid:
-			pmid = id.GetValue()
-		}
-	}
-	if pub, err := h.findPublication(ctx, u, doi, pmid); pub != nil || err != nil {
+	if pub, err := h.findPublication(ctx, u, posted); pub != nil || err != nil {
 		return pub, err
 	}
 	if h.resolver == nil {
 		return nil, unavailable("no bibliographic provider is configured", nil)
 	}
-	resolved, err := h.resolveAny(ctx, posted)
+	resolved, err := h.resolver.Resolve(ctx, posted)
 	if errors.Is(err, ErrUnresolved) {
 		return nil, &server.Error{Status: http.StatusNotFound, Code: "not_found", Message: "no provider knows the identifier"}
 	}
 	if err != nil {
 		return nil, unavailable("the bibliographic provider is unavailable", err)
 	}
-	for _, id := range posted {
-		if !holds(resolved, id) {
-			return nil, invalidContent("the identifiers name different works")
-		}
+	if !holds(resolved, posted) {
+		return nil, invalidContent("the provider resolved the identifier to a work that does not hold it")
 	}
-	if pub, err := h.findPublication(ctx, u, resolved.GetDoi(), resolved.GetPmid()); pub != nil || err != nil {
+	if pub, err := h.findPublication(ctx, u, resolved.GetIdentifiers()...); pub != nil || err != nil {
 		return pub, err
 	}
 	record := proto.Clone(resolved).(*v1.Publication)
@@ -116,7 +104,7 @@ func (h *Handlers) CreatePublication(ctx context.Context, req *v1.PublicationCre
 	if err := u.CreatePublication(ctx, record); err != nil {
 		if store.KindOf(err) == store.AlreadyExists {
 			// Another request added it first.
-			if pub, ferr := h.findPublication(ctx, u, record.GetDoi(), record.GetPmid()); pub != nil || ferr != nil {
+			if pub, ferr := h.findPublication(ctx, u, record.GetIdentifiers()...); pub != nil || ferr != nil {
 				return pub, ferr
 			}
 		}
@@ -125,56 +113,23 @@ func (h *Handlers) CreatePublication(ctx context.Context, req *v1.PublicationCre
 	return record, nil
 }
 
-// resolveAny resolves the first of ids the resolver knows; ErrUnresolved if it
-// knows none, and any other error at once.
-func (h *Handlers) resolveAny(ctx context.Context, ids []*v1.Identifier) (*v1.Publication, error) {
-	for _, id := range ids {
-		pub, err := h.resolver.Resolve(ctx, id)
-		if errors.Is(err, ErrUnresolved) {
-			continue
-		}
-		return pub, err
-	}
-	return nil, ErrUnresolved
-}
-
 // holds reports whether pub is known by id.
 func holds(pub *v1.Publication, id *v1.Identifier) bool {
-	for _, have := range withIdentifiers(pub).GetIdentifiers() {
-		if have.GetScheme() == id.GetScheme() && have.GetValue() == id.GetValue() {
-			return true
-		}
-	}
-	return id.GetScheme() == v1.Identifier_Doi && pub.GetDoi() == id.GetValue() ||
-		id.GetScheme() == v1.Identifier_Pmid && pub.GetPmid() == id.GetValue()
+	return slices.ContainsFunc(pub.GetIdentifiers(), func(have *v1.Identifier) bool {
+		return have.GetScheme() == id.GetScheme() && have.GetValue() == id.GetValue()
+	})
 }
 
-// findPublication is u's FindPublication with NotFound as (nil, nil).
-func (h *Handlers) findPublication(ctx context.Context, u store.Unsigned, doi, pmid string) (*v1.Publication, error) {
-	pub, err := u.FindPublication(ctx, doi, pmid)
+// findPublication is u's FindPublicationByIdentifiers with NotFound as (nil, nil).
+func (h *Handlers) findPublication(ctx context.Context, u store.Unsigned, ids ...*v1.Identifier) (*v1.Publication, error) {
+	pub, err := u.FindPublicationByIdentifiers(ctx, ids)
 	if store.KindOf(err) == store.NotFound {
 		return nil, nil
 	}
 	if err != nil {
 		return nil, mapErr(err)
 	}
-	return withIdentifiers(pub), nil
-}
-
-// withIdentifiers is pub with its DOI and PMID listed in identifiers, which a
-// publication stored before identifiers existed lacks.
-func withIdentifiers(pub *v1.Publication) *v1.Publication {
-	if len(pub.GetIdentifiers()) > 0 || pub.GetDoi() == "" && pub.GetPmid() == "" {
-		return pub
-	}
-	pub = proto.Clone(pub).(*v1.Publication)
-	if pub.GetDoi() != "" {
-		pub.Identifiers = append(pub.Identifiers, &v1.Identifier{Scheme: v1.Identifier_Doi, Value: pub.GetDoi()})
-	}
-	if pub.GetPmid() != "" {
-		pub.Identifiers = append(pub.Identifiers, &v1.Identifier{Scheme: v1.Identifier_Pmid, Value: pub.GetPmid()})
-	}
-	return pub
+	return pub, nil
 }
 
 var (
@@ -184,37 +139,6 @@ var (
 	pmcidShape  = regexp.MustCompile(`^PMC[0-9]+$`)
 	digitsOnly  = regexp.MustCompile(`^[0-9]+$`)
 )
-
-// postedIdentifiers is the request's identifiers, normalized and without
-// repeats, in the order they are tried: PMID, DOI, then the identifier. A
-// posted `doi` or `pmid` reads as an identifier of that scheme. 400 if there
-// are none or one is malformed.
-func postedIdentifiers(req *v1.PublicationCreateRequest) ([]*v1.Identifier, *server.Error) {
-	var posted []*v1.Identifier
-	if req.GetPmid() != "" {
-		posted = append(posted, &v1.Identifier{Scheme: v1.Identifier_Pmid, Value: req.GetPmid()})
-	}
-	if req.GetDoi() != "" {
-		posted = append(posted, &v1.Identifier{Scheme: v1.Identifier_Doi, Value: req.GetDoi()})
-	}
-	if req.GetIdentifier() != nil {
-		posted = append(posted, req.GetIdentifier())
-	}
-	if len(posted) == 0 {
-		return nil, badRequest("external_id_missing", "a publication is created from an identifier")
-	}
-	var ids []*v1.Identifier
-	for _, id := range posted {
-		id, err := normalizeIdentifier(id)
-		if err != nil {
-			return nil, err
-		}
-		if !slices.ContainsFunc(ids, func(have *v1.Identifier) bool { return proto.Equal(have, id) }) {
-			ids = append(ids, id)
-		}
-	}
-	return ids, nil
-}
 
 // normalizeIdentifier writes id as its scheme's comment says: a DOI
 // lowercased and stripped of every resolver or `doi:` prefix and the space

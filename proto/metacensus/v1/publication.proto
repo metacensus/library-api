@@ -16,10 +16,11 @@ service PublicationRoutes {
     option (google.api.http) = {get: "/publication/{publication_id}"};
   }
 
-  // Answers with the publication the posted identifiers resolve to, creating
-  // it only if no publication holds any of them. 400 for a malformed or
-  // missing identifier; 404 when no provider knows it; 503 when a provider
-  // cannot be reached, and nothing is created.
+  // Answers with the publication the posted identifier names: one holding it,
+  // else one holding any identifier the provider gives the work, created only
+  // if none does. 400 for a malformed or missing identifier; 404 when no
+  // provider knows it; 503 when a provider cannot be reached, and nothing is
+  // created.
   rpc CreatePublication(PublicationCreateRequest) returns (Publication) {
     option (google.api.http) = {
       post: "/publication"
@@ -81,8 +82,8 @@ service PublicationRoutes {
 
 // One work, shared by every topic. Nobody signs it: the server fills it in
 // from the provider (PubMed), so its metadata stays correctable; what a member
-// signs is the Paper that takes it up. Each identifier, its `doi` and `pmid`
-// among them, is held by one publication or version at most.
+// signs is the Paper that takes it up. It is known by its `identifiers`, and
+// each identifier is held by one publication or version at most.
 message Publication {
   option (form) = Unsigned;
 
@@ -92,13 +93,8 @@ message Publication {
   // Server's observation.
   google.protobuf.Timestamp recorded = 2;
 
-  // As its `identifiers` entry of scheme Doi; empty if the provider knows
-  // none.
-  string doi = 3;
-
-  // As its `identifiers` entry of scheme Pmid; empty if the provider knows
-  // none.
-  string pmid = 4;
+  reserved 3, 4;
+  reserved "doi", "pmid";
 
   string title = 5;
 
@@ -304,12 +300,11 @@ message PublicationGetRequest {
   string publication_id = 1;
 }
 
-// One identifier is enough; the server resolves the rest. Posted together,
-// they must name the same work. A posted `doi` or `pmid` reads as an
-// `identifier` of that scheme.
+// One identifier is enough; the server resolves the rest.
 message PublicationCreateRequest {
-  string doi = 1;
-  string pmid = 2;
+  reserved 1, 2;
+  reserved "doi", "pmid";
+
   Identifier identifier = 3;
 }
 
@@ -325,7 +320,7 @@ message HitList {
 }
 
 // One work the provider found, and what the topic already holds of it,
-// matched as a posted id is: by DOI, then by PMID.
+// matched to a stored publication by any identifier the two share.
 message Hit {
   option (form) = Unsigned;
 

@@ -164,22 +164,16 @@ func (PublicationVersion_Stage) EnumDescriptor() ([]byte, []int) {
 
 // One work, shared by every topic. Nobody signs it: the server fills it in
 // from the provider (PubMed), so its metadata stays correctable; what a member
-// signs is the Paper that takes it up. Each identifier, its `doi` and `pmid`
-// among them, is held by one publication or version at most.
+// signs is the Paper that takes it up. It is known by its `identifiers`, and
+// each identifier is held by one publication or version at most.
 type Publication struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Minted by the server.
 	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	// Server's observation.
 	Recorded *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=recorded,proto3" json:"recorded,omitempty"`
-	// As its `identifiers` entry of scheme Doi; empty if the provider knows
-	// none.
-	Doi string `protobuf:"bytes,3,opt,name=doi,proto3" json:"doi,omitempty"`
-	// As its `identifiers` entry of scheme Pmid; empty if the provider knows
-	// none.
-	Pmid    string `protobuf:"bytes,4,opt,name=pmid,proto3" json:"pmid,omitempty"`
-	Title   string `protobuf:"bytes,5,opt,name=title,proto3" json:"title,omitempty"`
-	Journal string `protobuf:"bytes,7,opt,name=journal,proto3" json:"journal,omitempty"`
+	Title    string                 `protobuf:"bytes,5,opt,name=title,proto3" json:"title,omitempty"`
+	Journal  string                 `protobuf:"bytes,7,opt,name=journal,proto3" json:"journal,omitempty"`
 	// As the provider gives it ("2021 Mar 4", "2021"); not a timestamp, because
 	// most publication dates are not one.
 	Published string `protobuf:"bytes,8,opt,name=published,proto3" json:"published,omitempty"`
@@ -234,20 +228,6 @@ func (x *Publication) GetRecorded() *timestamppb.Timestamp {
 		return x.Recorded
 	}
 	return nil
-}
-
-func (x *Publication) GetDoi() string {
-	if x != nil {
-		return x.Doi
-	}
-	return ""
-}
-
-func (x *Publication) GetPmid() string {
-	if x != nil {
-		return x.Pmid
-	}
-	return ""
 }
 
 func (x *Publication) GetTitle() string {
@@ -1094,13 +1074,9 @@ func (x *PublicationGetRequest) GetPublicationId() string {
 	return ""
 }
 
-// One identifier is enough; the server resolves the rest. Posted together,
-// they must name the same work. A posted `doi` or `pmid` reads as an
-// `identifier` of that scheme.
+// One identifier is enough; the server resolves the rest.
 type PublicationCreateRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Doi           string                 `protobuf:"bytes,1,opt,name=doi,proto3" json:"doi,omitempty"`
-	Pmid          string                 `protobuf:"bytes,2,opt,name=pmid,proto3" json:"pmid,omitempty"`
 	Identifier    *Identifier            `protobuf:"bytes,3,opt,name=identifier,proto3" json:"identifier,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1134,20 +1110,6 @@ func (x *PublicationCreateRequest) ProtoReflect() protoreflect.Message {
 // Deprecated: Use PublicationCreateRequest.ProtoReflect.Descriptor instead.
 func (*PublicationCreateRequest) Descriptor() ([]byte, []int) {
 	return file_metacensus_v1_publication_proto_rawDescGZIP(), []int{14}
-}
-
-func (x *PublicationCreateRequest) GetDoi() string {
-	if x != nil {
-		return x.Doi
-	}
-	return ""
-}
-
-func (x *PublicationCreateRequest) GetPmid() string {
-	if x != nil {
-		return x.Pmid
-	}
-	return ""
 }
 
 func (x *PublicationCreateRequest) GetIdentifier() *Identifier {
@@ -1256,7 +1218,7 @@ func (x *HitList) GetItems() []*Hit {
 }
 
 // One work the provider found, and what the topic already holds of it,
-// matched as a posted id is: by DOI, then by PMID.
+// matched to a stored publication by any identifier the two share.
 type Hit struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The stored publication when one holds the work, its `id` set; otherwise
@@ -1318,19 +1280,17 @@ var File_metacensus_v1_publication_proto protoreflect.FileDescriptor
 
 const file_metacensus_v1_publication_proto_rawDesc = "" +
 	"\n" +
-	"\x1fmetacensus/v1/publication.proto\x12\rmetacensus.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x19google/api/httpbody.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1ametacensus/v1/common.proto\"\xdf\x02\n" +
+	"\x1fmetacensus/v1/publication.proto\x12\rmetacensus.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x19google/api/httpbody.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1ametacensus/v1/common.proto\"\xd0\x02\n" +
 	"\vPublication\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x126\n" +
-	"\brecorded\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\brecorded\x12\x10\n" +
-	"\x03doi\x18\x03 \x01(\tR\x03doi\x12\x12\n" +
-	"\x04pmid\x18\x04 \x01(\tR\x04pmid\x12\x14\n" +
+	"\brecorded\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\brecorded\x12\x14\n" +
 	"\x05title\x18\x05 \x01(\tR\x05title\x12\x18\n" +
 	"\ajournal\x18\a \x01(\tR\ajournal\x12\x1c\n" +
 	"\tpublished\x18\b \x01(\tR\tpublished\x12\x1a\n" +
 	"\babstract\x18\t \x01(\tR\babstract\x12/\n" +
 	"\aauthors\x18\n" +
 	" \x03(\v2\x15.metacensus.v1.AuthorR\aauthors\x12;\n" +
-	"\videntifiers\x18\v \x03(\v2\x19.metacensus.v1.IdentifierR\videntifiers:\x04\x80\xb5\x18\x01J\x04\b\x06\x10\a\"\xb6\x01\n" +
+	"\videntifiers\x18\v \x03(\v2\x19.metacensus.v1.IdentifierR\videntifiers:\x04\x80\xb5\x18\x01J\x04\b\x03\x10\x04J\x04\b\x04\x10\x05J\x04\b\x06\x10\aR\x03doiR\x04pmid\"\xb6\x01\n" +
 	"\n" +
 	"Identifier\x128\n" +
 	"\x06scheme\x18\x01 \x01(\x0e2 .metacensus.v1.Identifier.SchemeR\x06scheme\x12\x14\n" +
@@ -1399,13 +1359,11 @@ const file_metacensus_v1_publication_proto_rawDesc = "" +
 	"\x0epublication_id\x18\x01 \x01(\tR\rpublicationId\x12.\n" +
 	"\x13publication_file_id\x18\x02 \x01(\tR\x11publicationFileId\">\n" +
 	"\x15PublicationGetRequest\x12%\n" +
-	"\x0epublication_id\x18\x01 \x01(\tR\rpublicationId\"{\n" +
-	"\x18PublicationCreateRequest\x12\x10\n" +
-	"\x03doi\x18\x01 \x01(\tR\x03doi\x12\x12\n" +
-	"\x04pmid\x18\x02 \x01(\tR\x04pmid\x129\n" +
+	"\x0epublication_id\x18\x01 \x01(\tR\rpublicationId\"l\n" +
+	"\x18PublicationCreateRequest\x129\n" +
 	"\n" +
 	"identifier\x18\x03 \x01(\v2\x19.metacensus.v1.IdentifierR\n" +
-	"identifier\"?\n" +
+	"identifierJ\x04\b\x01\x10\x02J\x04\b\x02\x10\x03R\x03doiR\x04pmid\"?\n" +
 	"\x0eHitListRequest\x12\x19\n" +
 	"\btopic_id\x18\x01 \x01(\tR\atopicId\x12\x12\n" +
 	"\x04term\x18\x02 \x01(\tR\x04term\"3\n" +

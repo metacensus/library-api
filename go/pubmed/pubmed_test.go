@@ -69,8 +69,6 @@ var both = strings.Replace(record, "<PubmedArticleSet>", "<PubmedArticleSet>"+er
 const empty = `<?xml version="1.0" ?><PubmedArticleSet></PubmedArticleSet>`
 
 var resolved = &v1.Publication{
-	Doi:   "10.1038/s41586-021-0001-x",
-	Pmid:  "31452104",
 	Title: "Effects of Cannabis sativa on sleep.",
 	Authors: []*v1.Author{
 		{Family: "Smith", Given: "Jane A", Orcid: "0000-0002-1825-0097"},
@@ -320,7 +318,7 @@ func TestSearch(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(got) != 2 || !proto.Equal(got[0], resolved) || got[1].GetPmid() != "39999999" {
+	if len(got) != 2 || !proto.Equal(got[0], resolved) || valueOf(got[1], v1.Identifier_Pmid) != "39999999" {
 		t.Fatalf("Search = %v, want the record then the erratum", got)
 	}
 	for _, want := range []string{"term=cannabis%5Btiab%5D+AND+sleep", "retmax=20", "sort=relevance"} {
@@ -328,7 +326,7 @@ func TestSearch(t *testing.T) {
 			t.Errorf("esearch %q lacks %q", n.got[0], want)
 		}
 	}
-	if !proto.Equal(cache["doi:"+resolved.GetDoi()], resolved) || cache["pmid:39999999"] == nil {
+	if !proto.Equal(cache["doi:"+valueOf(resolved, v1.Identifier_Doi)], resolved) || cache["pmid:39999999"] == nil {
 		t.Errorf("hits not cached under their ids: %v", cache)
 	}
 }
@@ -363,7 +361,6 @@ func TestSearchFailing(t *testing.T) {
 }
 
 func TestIdentifiersListOnlyAWellFormedPMCID(t *testing.T) {
-	pub := &v1.Publication{Pmid: "34567890"}
 	pmid := &v1.Identifier{Scheme: v1.Identifier_Pmid, Value: "34567890"}
 	tests := map[string]struct {
 		pmc  string
@@ -376,14 +373,14 @@ func TestIdentifiersListOnlyAWellFormedPMCID(t *testing.T) {
 	}
 	for name, tc := range tests {
 		t.Run(name, func(t *testing.T) {
-			var a article
+			a := article{PMID: "34567890"}
 			if tc.pmc != "" {
 				a.ArticleIDs = append(a.ArticleIDs, struct {
 					Type  string `xml:"IdType,attr"`
 					Value string `xml:",chardata"`
 				}{"pmc", tc.pmc})
 			}
-			got := &v1.Publication{Identifiers: identifiers(pub, a)}
+			got := &v1.Publication{Identifiers: a.identifiers()}
 			if want := (&v1.Publication{Identifiers: tc.want}); !proto.Equal(got, want) {
 				t.Errorf("identifiers = %v, want %v", got.GetIdentifiers(), tc.want)
 			}

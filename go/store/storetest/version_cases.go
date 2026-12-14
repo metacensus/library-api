@@ -211,11 +211,11 @@ func versionRedraftedWithSameStageAndDate(sc *scene) {
 }
 
 func versionHoldsOtherPublicationsDOI(sc *scene) {
-	sc.version.Identifiers[0] = &v1.Identifier{Scheme: v1.Identifier_Doi, Value: sc.otherPublication.GetDoi()}
+	sc.version.Identifiers[0] = &v1.Identifier{Scheme: v1.Identifier_Doi, Value: sc.otherPublication.GetIdentifiers()[0].GetValue()}
 }
 
 func versionHoldsItsPublicationsDOI(sc *scene) {
-	sc.version.Identifiers[0] = &v1.Identifier{Scheme: v1.Identifier_Doi, Value: sc.storedPublication.GetDoi()}
+	sc.version.Identifiers[0] = &v1.Identifier{Scheme: v1.Identifier_Doi, Value: sc.storedPublication.GetIdentifiers()[0].GetValue()}
 }
 
 func versionRedraftedForOtherWithSameIdentifier(sc *scene) {

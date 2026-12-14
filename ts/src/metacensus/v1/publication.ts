@@ -17,26 +17,14 @@ export const protobufPackage = "metacensus.v1";
 /**
  * One work, shared by every topic. Nobody signs it: the server fills it in
  * from the provider (PubMed), so its metadata stays correctable; what a member
- * signs is the Paper that takes it up. Each identifier, its `doi` and `pmid`
- * among them, is held by one publication or version at most.
+ * signs is the Paper that takes it up. It is known by its `identifiers`, and
+ * each identifier is held by one publication or version at most.
  */
 export interface Publication {
   /** Minted by the server. */
   id: string;
   /** Server's observation. */
-  recorded?:
-    | string
-    | undefined;
-  /**
-   * As its `identifiers` entry of scheme Doi; empty if the provider knows
-   * none.
-   */
-  doi: string;
-  /**
-   * As its `identifiers` entry of scheme Pmid; empty if the provider knows
-   * none.
-   */
-  pmid: string;
+  recorded?: string | undefined;
   title: string;
   journal: string;
   /**
@@ -228,14 +216,8 @@ export interface PublicationGetRequest {
   publicationId: string;
 }
 
-/**
- * One identifier is enough; the server resolves the rest. Posted together,
- * they must name the same work. A posted `doi` or `pmid` reads as an
- * `identifier` of that scheme.
- */
+/** One identifier is enough; the server resolves the rest. */
 export interface PublicationCreateRequest {
-  doi: string;
-  pmid: string;
   identifier?: Identifier | undefined;
 }
 
@@ -254,7 +236,7 @@ export interface HitList {
 
 /**
  * One work the provider found, and what the topic already holds of it,
- * matched as a posted id is: by DOI, then by PMID.
+ * matched to a stored publication by any identifier the two share.
  */
 export interface Hit {
   /**

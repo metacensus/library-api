@@ -26,7 +26,7 @@ func withFiles(t *testing.T) (*memstore.Store, *client, *v1.Publication) {
 	t.Helper()
 	mem := memstore.New(nil)
 	c := signedUpWith(t, Config{Store: mem, Bytes: mem, Resolver: &fakeResolver{works: []*v1.Publication{dpyd, ugt}}})
-	return mem, c, c.publication(dpyd.GetDoi(), "")
+	return mem, c, c.publication(doiID(doiOf(dpyd)))
 }
 
 func (c *client) postVersion(publicationID string, req *v1.PublicationVersionCreateRequest) *v1.PublicationVersion {
@@ -110,7 +110,7 @@ func TestCreatePublicationVersionLeavesThePublicationsIdentifiers(t *testing.T) 
 	_, c, pub := withFiles(t)
 	v := c.postVersion(pub.GetId(), &v1.PublicationVersionCreateRequest{
 		Stage:       v1.PublicationVersion_VersionOfRecord,
-		Identifiers: []*v1.Identifier{{Scheme: v1.Identifier_Doi, Value: "https://doi.org/" + dpyd.GetDoi()}},
+		Identifiers: []*v1.Identifier{{Scheme: v1.Identifier_Doi, Value: "https://doi.org/" + doiOf(dpyd)}},
 	})
 	if len(v.GetIdentifiers()) != 0 {
 		t.Errorf("identifiers = %v, want none", v.GetIdentifiers())
@@ -119,7 +119,7 @@ func TestCreatePublicationVersionLeavesThePublicationsIdentifiers(t *testing.T) 
 
 func TestCreatePublicationVersionRefuses(t *testing.T) {
 	_, c, pub := withFiles(t)
-	other := c.publication(ugt.GetDoi(), "")
+	other := c.publication(doiID(doiOf(ugt)))
 	for _, tt := range []struct {
 		name          string
 		publicationID string
@@ -132,7 +132,7 @@ func TestCreatePublicationVersionRefuses(t *testing.T) {
 		}, http.StatusBadRequest},
 		{"error - unknown publication", store.NewID(store.PublicationID), &v1.PublicationVersionCreateRequest{Stage: v1.PublicationVersion_Proof}, http.StatusNotFound},
 		{"error - another publication holds an identifier", pub.GetId(), &v1.PublicationVersionCreateRequest{
-			Stage: v1.PublicationVersion_Proof, Identifiers: []*v1.Identifier{{Scheme: v1.Identifier_Doi, Value: other.GetDoi()}},
+			Stage: v1.PublicationVersion_Proof, Identifiers: []*v1.Identifier{{Scheme: v1.Identifier_Doi, Value: doiOf(other)}},
 		}, http.StatusConflict},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
@@ -179,7 +179,7 @@ func TestCreatePublicationFileRefuses(t *testing.T) {
 func TestFilesWithoutABytesStore(t *testing.T) {
 	mem := memstore.New(nil)
 	c := signedUpWith(t, Config{Store: mem, Resolver: &fakeResolver{works: []*v1.Publication{dpyd}}})
-	pub := c.publication(dpyd.GetDoi(), "")
+	pub := c.publication(doiID(doiOf(dpyd)))
 	v := c.postVersion(pub.GetId(), &v1.PublicationVersionCreateRequest{Stage: v1.PublicationVersion_Proof})
 
 	if rec := c.upload(v.GetId(), aPDF, digestOf(aPDF)); rec.Code != http.StatusServiceUnavailable {

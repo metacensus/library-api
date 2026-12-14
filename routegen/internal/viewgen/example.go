@@ -47,16 +47,17 @@ var strs = map[string]string{
 	"status":            "ok",
 	"term":              "DPYD fluoropyrimidine toxicity",
 	"explanation":       "Its effect sizes are reported per variant.",
-	"doi":               "10.1200/jco.21.01234",
-	"pmid":              "34567890",
 	"journal":           "Journal of Clinical Oncology",
-	"published":         "2021 Mar 4",
-	"abstract":          "A prospective study of genotype-guided fluoropyrimidine dosing.",
-	"family":            "Henricks",
-	"given":             "Linda M",
-	"literal":           "",
-	"orcid":             "0000-0002-1825-0097",
-	"spec":              signing.Spec,
+	// An Identifier's value is the entry its scheme names, lowercased.
+	"doi":       "10.1200/jco.21.01234",
+	"pmid":      "34567890",
+	"published": "2021 Mar 4",
+	"abstract":  "A prospective study of genotype-guided fluoropyrimidine dosing.",
+	"family":    "Henricks",
+	"given":     "Linda M",
+	"literal":   "",
+	"orcid":     "0000-0002-1825-0097",
+	"spec":      signing.Spec,
 }
 
 // opaques is the length in bytes of a token, key, thumbprint or assertion
