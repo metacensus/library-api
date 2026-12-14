@@ -138,6 +138,7 @@ func TestCreateAnalysisSpecRefuses(t *testing.T) {
 	}{
 		{"a missing clause", func(r *v1.AnalysisSpecCreateRequest) { r.Selection.Exposure = nil }},
 		{"no selection", func(r *v1.AnalysisSpecCreateRequest) { r.Selection = nil }},
+		{"a sandbox the contract does not name", func(r *v1.AnalysisSpecCreateRequest) { r.Sandbox = v1.AnalysisSandbox_Kind(9) }},
 		{"a missing measure", func(r *v1.AnalysisSpecCreateRequest) { r.Selection.Measure = v1.AnalysisMeasure_Unspecified }},
 		{"an Unspecified operator", func(r *v1.AnalysisSpecCreateRequest) { r.Selection.Filters[0].Operator = v1.AnalysisFilter_Unspecified }},
 		{"an unknown operator", func(r *v1.AnalysisSpecCreateRequest) { r.Selection.Filters[0].Operator = v1.AnalysisFilter_Operator(7) }},

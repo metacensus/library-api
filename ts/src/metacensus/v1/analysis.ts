@@ -20,13 +20,14 @@ export const protobufFileName = "metacensus/v1/analysis.proto";
  * published as the topic's result.
  *
  * A spec also holds one conversation, shared by its members and the agent
- * working for them, in `AnalysisMessage`s. It is not evidence.
+ * working for them, in `AnalysisMessage`s.
  *
  * Every route but `UpdateAnalysis` and `ReplyAnalysisMessage` answers 403
- * `not_member` to a caller who is not the topic's member and not a worker
- * bound to what it reads. Those two answer 403 `not_runner` to any caller but
- * the worker the service bound for them. Every route answers 404 for an unknown topic, spec, revision or analysis. A member
- * reads every member's specs and analyses.
+ * `not_member` to a caller who is neither the topic's member nor a worker
+ * bound to what it reads, on a route its binding allows; those two answer 403
+ * `not_runner` to any caller but the worker bound for them. Every route
+ * answers 404 for an unknown topic, spec, revision or analysis. A member reads
+ * every member's specs and analyses.
  */
 
 /**

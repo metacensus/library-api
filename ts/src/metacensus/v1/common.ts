@@ -462,10 +462,12 @@ export interface Anchor_Quad {
  *   - `protocol_invalid` (400): an element or id the protocol cannot hold.
  *   - `guideline_invalid` (400): a guideline the prop's type or its own fields
  *     refuse.
- *   - `spec_invalid` (400): content an analysis spec cannot hold.
- *   - `analysis_invalid` (400): a revision, status, receipt or finding an
- *     analysis cannot hold.
- *   - `message_invalid` (400): a message an analysis conversation cannot hold.
+ *   - `spec_invalid` (400): content an analysis spec cannot hold, a sandbox
+ *     the contract does not name among it.
+ *   - `analysis_invalid` (400): a revision, sandbox, status, receipt or
+ *     finding an analysis cannot hold.
+ *   - `message_invalid` (400): a message an analysis conversation cannot hold,
+ *     a proposal whose content a spec cannot hold among it.
  *   - `run_invalid` (400): content a run, result, vocabulary, review set or
  *     judgment cannot hold.
  *   - `invalid_content` (422): the request cannot be satisfied against

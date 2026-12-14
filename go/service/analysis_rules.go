@@ -30,6 +30,9 @@ func checkSpec(spec *v1.AnalysisSpec) error {
 		filters = append(filters, c.filter)
 	}
 	filters = append(filters, sel.GetFilters()...)
+	if sb := spec.GetSandbox(); sb != v1.AnalysisSandbox_Unspecified && !known(sb) {
+		return errors.New("the sandbox is not one the contract names")
+	}
 	if !known(sel.GetMeasure()) {
 		return errors.New("the selection has no measure")
 	}
