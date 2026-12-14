@@ -49,7 +49,8 @@ type Reviews interface {
 	// GetQuestion returns one question of a topic with its holders, derived on
 	// read and never stored: the holds whose held is true, oldest first by each
 	// member's first write with held true, each with submitted filled from that
-	// member's grade. NotFound if the topic holds no such question.
+	// member's grade. NotFound if the topic holds no such question, a question of
+	// another topic included: a backend keeps the lookup scoped to the topic.
 	GetQuestion(ctx context.Context, topicID, questionID string) (*v1.Question, error)
 
 	// ListQuestions returns every question of a topic in creation order, each

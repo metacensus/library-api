@@ -28,7 +28,9 @@ service PropRoutes {
   // for questions under different methodologies; for a `level` or
   // `published_level` that is not a value of the methodology's grade scale, or
   // is its `not_applicable` option; and for a `strength` that is not such a
-  // value of its strength scale, or is set where it has none.
+  // value of its strength scale, or is set where it has none. A
+  // `GuidelineStatement` is refused 503 `unavailable` where no reviews store is
+  // configured.
   rpc CreateProp(PropCreateRequest) returns (PropSigned) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/prop"
