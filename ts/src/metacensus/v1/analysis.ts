@@ -14,10 +14,10 @@ export const protobufFileName = "metacensus/v1/analysis.proto";
 /**
  * Analyses: a member's own exploration of a topic's extracted rows, keyed by
  * the topic alone. An `AnalysisSpec` says which rows, how they become
- * comparable studies, and the plan that combines them; a member confirms a
- * revision of it before any number exists, and an `Analysis` runs from that confirmed revision in the
- * sandbox its spec revision names, or else the request's. Nothing here is
- * published as the topic's result.
+ * comparable studies, and the plan that combines them; a member confirms
+ * a revision of it before any number exists, and an `Analysis` runs from that
+ * confirmed revision in the sandbox its spec revision names, or else the
+ * request's. Nothing here is published as the topic's result.
  *
  * A spec also holds one conversation, shared by its members and the agent
  * working for them, in `AnalysisMessage`s.
@@ -304,7 +304,10 @@ export interface AnalysisPreview {
 export interface AnalysisInclusion {
   /** The topic's papers the run holds rows for. */
   papers: number;
-  /** Rows every filter keeps; each arm row counts under `counts`. */
+  /**
+   * Candidate rows, as `AnalysisSelection` defines them; each arm row counts
+   * under `counts`.
+   */
   candidates: number;
   /** Studies that remain, one row or one pair of arm rows each. */
   studies: number;
