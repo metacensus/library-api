@@ -1,6 +1,6 @@
 // Package service is the middle of the MetaCensus API: it implements the
 // generated handler interfaces (go/server) in terms of the persistence ports
-// (go/store's Store, Unsigned, Protocols and Bytes) and the session port (go/auth). A backend
+// (go/store's Store, Unsigned, Protocols, Reviews and Bytes) and the session port (go/auth). A backend
 // supplies only its own stores and sessions, and either serves the handlers
 // (Serve) or mounts them on its own mux (Register).
 //
@@ -60,6 +60,10 @@ type Config struct {
 	// Protocols holds topics' protocols. Optional: without it, the protocol
 	// routes answer 503.
 	Protocols store.Protocols
+
+	// Reviews holds methodologies, evidence questions and their holds, answers
+	// and grades. Optional: the review routes answer 503 without it.
+	Reviews store.Reviews
 
 	// Sessions resolves a token to a caller. Defaults to
 	// auth.NewMemorySessions — a development placeholder, not a security
@@ -300,6 +304,12 @@ func mapErr(err error) *server.Error {
 		return &server.Error{Status: http.StatusUnauthorized, Code: "unauthenticated", Message: "authentication required", Err: err}
 	case store.Unavailable:
 		return &server.Error{Status: http.StatusServiceUnavailable, Code: "unavailable", Message: "the backend is temporarily unavailable", Err: err}
+	case store.NotHolder:
+		return &server.Error{Status: http.StatusForbidden, Code: "not_holder", Message: "the caller does not hold the question", Err: err}
+	case store.Submitted:
+		return &server.Error{Status: http.StatusConflict, Code: "submitted", Message: "the caller has submitted their review of the question", Err: err}
+	case store.Incomplete:
+		return &server.Error{Status: http.StatusBadRequest, Code: "incomplete", Message: "the submission lacks the grade, a required answer or a required reason", Err: err}
 	default:
 		return &server.Error{Status: http.StatusInternalServerError, Code: "internal", Message: "internal error", Err: err}
 	}

@@ -78,6 +78,11 @@ type scene struct {
 	ps                     store.Protocols
 	protocol, heldProtocol *v1.Protocol
 
+	// The reviews store a RunReviews case runs against, and what it drafts and
+	// stores there.
+	rs store.Reviews
+	rv reviewScene
+
 	// The record the call under test removes the content of, and the removal.
 	target  proto.Message
 	removal *v1.Removal
@@ -119,6 +124,10 @@ func (c *storeCase) runBytes(t *testing.T, h BytesHarness) {
 
 func (c *storeCase) runProtocols(t *testing.T, h ProtocolsHarness) {
 	c.play(&scene{t: t, ctx: t.Context(), ps: h.Open(t), c: c})
+}
+
+func (c *storeCase) runReviews(t *testing.T, h ReviewsHarness) {
+	c.play(&scene{t: t, ctx: t.Context(), rs: h.Open(t), c: c})
 }
 
 func (c *storeCase) play(sc *scene) {
@@ -210,4 +219,16 @@ func messages[M proto.Message](list []M) []proto.Message {
 		out[i] = m
 	}
 	return out
+}
+
+// assertInOrder holds a list the case owns entirely to exactly want, in that
+// order.
+func assertInOrder(sc *scene, list []proto.Message, want ...proto.Message) {
+	sc.t.Helper()
+	if len(list) != len(want) {
+		sc.t.Fatalf("listed %d record(s), want %d: %v\n  promise: %s", len(list), len(want), list, sc.c.promise)
+	}
+	for i, w := range want {
+		assertRecord(sc, list[i], w)
+	}
 }

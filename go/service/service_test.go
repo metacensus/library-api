@@ -470,6 +470,9 @@ func TestMapErr(t *testing.T) {
 		{store.SignatureInvalid, http.StatusBadRequest},
 		{store.Unauthenticated, http.StatusUnauthorized},
 		{store.Unavailable, http.StatusServiceUnavailable},
+		{store.NotHolder, http.StatusForbidden},
+		{store.Submitted, http.StatusConflict},
+		{store.Incomplete, http.StatusBadRequest},
 	}
 	for _, tc := range cases {
 		if got := mapErr(tc.kind).Status; got != tc.want {

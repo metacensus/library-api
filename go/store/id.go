@@ -26,6 +26,14 @@ const (
 	ProtocolID        IDKind = "prtc"
 	ProtocolSectionID IDKind = "psec"
 	ProtocolElementID IDKind = "pelm"
+
+	MethodologyID IDKind = "methodology"
+	QuestionID    IDKind = "question"
+
+	// The parts of a methodology.
+	MethodologyScaleID     IDKind = "scal"
+	MethodologyGroupID     IDKind = "mgrp"
+	MethodologyCriterionID IDKind = "crit"
 )
 
 // NewID mints a fresh id of kind k.
