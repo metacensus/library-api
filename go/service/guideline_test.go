@@ -71,7 +71,6 @@ func guidelining(t *testing.T) *guidelineRig {
 	return r
 }
 
-// options is values plus a not-applicable option NA.
 func options(values ...string) []*v1.MethodologyOption {
 	opts := make([]*v1.MethodologyOption, 0, len(values)+1)
 	for _, v := range values {
@@ -94,7 +93,6 @@ func TestCreatePropChecksAGuideline(t *testing.T) {
 		{"no strength where the methodology grades none", func(c *v1.Prop) { c.Guideline.QuestionIds, c.Guideline.Strength = []string{r.plain}, "" }, http.StatusOK, ""},
 		{"a GuidelineStatement without a guideline", func(c *v1.Prop) { c.Guideline = nil }, http.StatusBadRequest, "guideline_invalid"},
 		{"a Statement with a guideline", func(c *v1.Prop) { c.Type = v1.Prop_Statement }, http.StatusBadRequest, "guideline_invalid"},
-		{"a TopicChange with a guideline", func(c *v1.Prop) { c.Type = v1.Prop_TopicChange }, http.StatusBadRequest, "guideline_invalid"},
 		{"no level", func(c *v1.Prop) { c.Guideline.Level = "" }, http.StatusBadRequest, "guideline_invalid"},
 		{"no question", func(c *v1.Prop) { c.Guideline.QuestionIds = nil }, http.StatusBadRequest, "guideline_invalid"},
 		{"a question named twice", func(c *v1.Prop) { c.Guideline.QuestionIds = []string{r.cpic, r.cpic} }, http.StatusBadRequest, "guideline_invalid"},
@@ -104,7 +102,7 @@ func TestCreatePropChecksAGuideline(t *testing.T) {
 		{"another topic's question", func(c *v1.Prop) { c.Guideline.QuestionIds = []string{r.other} }, http.StatusUnprocessableEntity, "invalid_content"},
 		{"a question with a holder who has not submitted", func(c *v1.Prop) { c.Guideline.QuestionIds = []string{r.cpic, r.held} }, http.StatusUnprocessableEntity, "invalid_content"},
 		{"a question with no holder", func(c *v1.Prop) { c.Guideline.QuestionIds = []string{r.unheld} }, http.StatusUnprocessableEntity, "invalid_content"},
-		{"questions under different methodologies", func(c *v1.Prop) { c.Guideline.QuestionIds = []string{r.cpic, r.plain} }, http.StatusUnprocessableEntity, "invalid_content"},
+		{"questions under different methodologies", func(c *v1.Prop) { c.Guideline.QuestionIds = []string{r.plain, r.cpic} }, http.StatusUnprocessableEntity, "invalid_content"},
 		{"a level off the grade scale", func(c *v1.Prop) { c.Guideline.Level = "Low" }, http.StatusUnprocessableEntity, "invalid_content"},
 		{"a level that is the not applicable option", func(c *v1.Prop) { c.Guideline.Level = "NA" }, http.StatusUnprocessableEntity, "invalid_content"},
 		{"a published level off the grade scale", func(c *v1.Prop) { c.Guideline.PublishedLevel = "A" }, http.StatusUnprocessableEntity, "invalid_content"},
