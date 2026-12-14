@@ -23,7 +23,5 @@ func TestMethodologiesAreReadBySignedInNonMembers(t *testing.T) {
 	if got.GetId() != id || got.GetName() != "CPIC" {
 		t.Errorf("methodology = %v, want %s named CPIC", &got, id)
 	}
-	if rec := r.cat.do("GET", "/methodology/"+store.NewID(store.MethodologyID), nil); rec.Code != http.StatusNotFound {
-		t.Errorf("unknown methodology = %d, want 404", rec.Code)
-	}
+	wantRefusal(t, "unknown methodology", r.cat.do("GET", "/methodology/"+store.NewID(store.MethodologyID), nil), http.StatusNotFound, "not_found")
 }

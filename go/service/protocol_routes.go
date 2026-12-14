@@ -27,7 +27,7 @@ func (h *Handlers) CreateProtocol(ctx context.Context, req *v1.ProtocolCreateReq
 	if perr != nil {
 		return nil, perr
 	}
-	if merr := h.member(ctx, req.GetTopicId()); merr != nil {
+	if _, merr := h.member(ctx, req.GetTopicId()); merr != nil {
 		return nil, merr
 	}
 	record := &v1.Protocol{
@@ -56,7 +56,7 @@ func (h *Handlers) UpdateProtocol(ctx context.Context, req *v1.ProtocolUpdateReq
 	if perr != nil {
 		return nil, perr
 	}
-	if merr := h.member(ctx, req.GetTopicId()); merr != nil {
+	if _, merr := h.member(ctx, req.GetTopicId()); merr != nil {
 		return nil, merr
 	}
 	held, err := ps.GetProtocol(ctx, req.GetTopicId())
@@ -89,24 +89,24 @@ func (h *Handlers) protocolStore() (store.Protocols, *server.Error) {
 	return h.protocols, nil
 }
 
-// member is nil when the caller is a member of the topic: a 404 for an unknown
-// topic, and a 403 for a caller who is not its member.
-func (h *Handlers) member(ctx context.Context, topicID string) *server.Error {
+// member is the caller when they are a member of the topic: a 404 for an
+// unknown topic, and a 403 for a caller who is not its member.
+func (h *Handlers) member(ctx context.Context, topicID string) (string, *server.Error) {
 	caller, cerr := h.caller(ctx)
 	if cerr != nil {
-		return cerr
+		return "", cerr
 	}
 	if _, err := h.store.GetTopic(ctx, topicID); err != nil {
-		return mapErr(err)
+		return "", mapErr(err)
 	}
 	_, err := h.store.GetMember(ctx, topicID, caller)
 	if store.KindOf(err) == store.NotFound {
-		return notMember("only a topic's member may use this route")
+		return "", notMember("only a topic's member may use this route")
 	}
 	if err != nil {
-		return mapErr(err)
+		return "", mapErr(err)
 	}
-	return nil
+	return caller, nil
 }
 
 // mintParts gives each of record's sections and elements posted without an id

@@ -34,11 +34,10 @@ func (s *crew) GetMember(ctx context.Context, topicID, userID string) (*v1.Membe
 	return s.Store.GetMember(ctx, topicID, userID)
 }
 
-// rig is a topic of ada's, bob's and eve's, three papers of it, and two
-// questions over the first two under a methodology of a required Paper
-// criterion, design, a Paper criterion that asks no reason, notes, a Question
-// criterion, overall, and a grade that asks none. cat belongs to no topic.
+// rig is a topic of ada, bob and eve with two questions over its first two
+// papers; cat belongs to no topic.
 type rig struct {
+	m                  *memstore.Store
 	ada, bob, eve, cat *client
 	adaID, bobID       string
 	topicID            string
@@ -48,6 +47,7 @@ type rig struct {
 	notes              string
 	overall            string
 	papers             [3]string
+	pubs               [3]string // each paper's publication
 	versions           [3]string // one version of each paper's publication
 }
 
@@ -65,7 +65,7 @@ func reviewing(t *testing.T) *rig {
 	works := []*v1.Publication{
 		dpyd, ugt, work("10.1000/third", "33333333", "A third work"),
 	}
-	r := &rig{}
+	r := &rig{m: m}
 	r.ada = signedUpWith(t, Config{Store: s, Reviews: m, Bytes: m, Resolver: &fakeResolver{works: works}})
 	r.bob, r.eve, r.cat = newClient(t, r.ada.mux), newClient(t, r.ada.mux), newClient(t, r.ada.mux)
 	signUpAs(t, r.bob, "Bob", "bob@example.com")
@@ -77,6 +77,7 @@ func reviewing(t *testing.T) *rig {
 	r.topicID = r.ada.topic()
 	for i, w := range works {
 		pub := r.ada.publication(doiID(doiOf(w)))
+		r.pubs[i] = pub.GetId()
 		r.papers[i] = r.ada.paper(r.topicID, pub.GetId()).GetId()
 		v := &v1.PublicationVersion{Id: store.NewID(store.PublicationVersionID), PublicationId: pub.GetId(), Stage: v1.PublicationVersion_VersionOfRecord}
 		if err := m.CreatePublicationVersion(t.Context(), v); err != nil {
@@ -143,9 +144,7 @@ func (r *rig) hold(c *client, held bool) *httptest.ResponseRecorder {
 }
 
 func (r *rig) answer(c *client, paperIdx int, value string, anchors ...*v1.Anchor) *httptest.ResponseRecorder {
-	return c.do("POST", r.path("/answer"), &v1.AnswerSetRequest{
-		TopicId: r.topicID, QuestionId: r.questionID, PaperId: r.papers[paperIdx], CriterionId: r.design, Value: value, Anchors: anchors,
-	})
+	return r.answerTo(c, r.papers[paperIdx], r.design, value, "", anchors...)
 }
 
 // answerTo answers criterion for paper (empty for a Question criterion).
@@ -199,42 +198,32 @@ func (r *rig) grades(c *client) *v1.GradeList {
 	return &list
 }
 
-// bodyFor is the empty request a write to suffix takes, nil for a read.
-func bodyFor(method, suffix string) proto.Message {
-	switch {
-	case method != "POST":
-		return nil
-	case strings.HasSuffix(suffix, "/answer"):
-		return &v1.AnswerSetRequest{}
-	case strings.HasSuffix(suffix, "/grade"):
-		return &v1.GradeSetRequest{}
-	}
-	return &v1.HoldSetRequest{}
+// questionRoutes is every question route with the empty request it takes.
+var questionRoutes = []struct {
+	method, suffix string
+	body           proto.Message
+}{
+	{"GET", "", nil},
+	{"POST", "/hold", &v1.HoldSetRequest{}},
+	{"GET", "/answer", nil},
+	{"POST", "/answer", &v1.AnswerSetRequest{}},
+	{"GET", "/grade", nil},
+	{"POST", "/grade", &v1.GradeSetRequest{}},
 }
 
 // With no reviews store, every methodology and question route answers 503.
 func TestReviewRoutesWithoutAStoreAnswer503(t *testing.T) {
 	c := signedUpWith(t, Config{})
 	topicID := c.topic()
-	q := "/topic/" + topicID + "/question/" + store.NewID(store.QuestionID)
-	for _, tt := range []struct{ method, path string }{
-		{"GET", "/methodology"},
-		{"GET", "/methodology/" + store.NewID(store.MethodologyID)},
-		{"GET", "/topic/" + topicID + "/question"},
-		{"GET", q},
-		{"POST", q + "/hold"},
-		{"GET", q + "/answer"},
-		{"POST", q + "/answer"},
-		{"GET", q + "/grade"},
-		{"POST", q + "/grade"},
-	} {
-		if rec := c.do(tt.method, tt.path, bodyFor(tt.method, tt.path)); rec.Code != http.StatusServiceUnavailable {
-			t.Errorf("%s %s = %d, want 503", tt.method, tt.path, rec.Code)
-		}
+	wantRefusal(t, "list methodologies", c.do("GET", "/methodology", nil), http.StatusServiceUnavailable, "unavailable")
+	wantRefusal(t, "get a methodology", c.do("GET", "/methodology/"+store.NewID(store.MethodologyID), nil), http.StatusServiceUnavailable, "unavailable")
+	wantRefusal(t, "list questions", c.do("GET", "/topic/"+topicID+"/question", nil), http.StatusServiceUnavailable, "unavailable")
+	for _, tt := range questionRoutes {
+		path := "/topic/" + topicID + "/question/" + store.NewID(store.QuestionID) + tt.suffix
+		wantRefusal(t, tt.method+" "+tt.suffix, c.do(tt.method, path, tt.body), http.StatusServiceUnavailable, "unavailable")
 	}
 }
 
-// failure is the refusal rec carries, decoded as the contract's Failure.
 func failure(t *testing.T, rec *httptest.ResponseRecorder) *v1.Failure {
 	t.Helper()
 	var f v1.Failure
@@ -261,11 +250,17 @@ func wantRefusal(t *testing.T, name string, rec *httptest.ResponseRecorder, stat
 func TestQuestionRoutesNeedAMember(t *testing.T) {
 	r := reviewing(t)
 	wantRefusal(t, "list questions", r.cat.do("GET", "/topic/"+r.topicID+"/question", nil), http.StatusForbidden, "not_member")
-	for _, tt := range []struct{ method, suffix string }{
-		{"GET", ""}, {"POST", "/hold"}, {"GET", "/answer"}, {"POST", "/answer"}, {"GET", "/grade"}, {"POST", "/grade"},
-	} {
-		wantRefusal(t, tt.method+" "+tt.suffix, r.cat.do(tt.method, r.path(tt.suffix), bodyFor(tt.method, tt.suffix)), http.StatusForbidden, "not_member")
+	for _, tt := range questionRoutes {
+		wantRefusal(t, tt.method+" "+tt.suffix, r.cat.do(tt.method, r.path(tt.suffix), tt.body), http.StatusForbidden, "not_member")
 	}
+}
+
+// A topic or question that is not there is a 404, and a question is found
+// only under its own topic.
+func TestQuestionRoutesFindOnlyTheTopicsQuestions(t *testing.T) {
+	r := reviewing(t)
+	wantRefusal(t, "an unknown topic", r.ada.do("GET", "/topic/"+store.NewID(store.TopicID)+"/question", nil), http.StatusNotFound, "not_found")
+	wantRefusal(t, "a question of another topic", r.ada.do("GET", "/topic/"+r.ada.topic()+"/question/"+r.questionID, nil), http.StatusNotFound, "not_found")
 }
 
 // TestReviewJourney claims a question, answers it, grades it without
@@ -317,8 +312,6 @@ func TestReviewJourney(t *testing.T) {
 	}
 }
 
-// TestReviewRefusals checks each refusal by its status and the code of its
-// Failure.
 func TestReviewRefusals(t *testing.T) {
 	r := reviewing(t)
 	type refusal struct {
@@ -343,6 +336,9 @@ func TestReviewRefusals(t *testing.T) {
 
 	r.hold(r.ada, true)
 	check(
+		refusal{"error - a foreign anchor from a member who does not hold the question", func() *httptest.ResponseRecorder {
+			return r.answer(r.bob, 0, "high", anchor(r.versions[2], r.bobID))
+		}, http.StatusForbidden, "not_holder"},
 		refusal{"error - a value off the scale", func() *httptest.ResponseRecorder { return r.answer(r.ada, 0, "middling") }, http.StatusUnprocessableEntity, "invalid_content"},
 		refusal{"error - a grade off the scale", func() *httptest.ResponseRecorder { return r.grade(r.ada, "Z", false) }, http.StatusUnprocessableEntity, "invalid_content"},
 		refusal{"error - a reason where the criterion omits one", func() *httptest.ResponseRecorder {
@@ -364,6 +360,9 @@ func TestReviewRefusals(t *testing.T) {
 
 	r.review(r.ada)
 	check(
+		refusal{"error - a foreign anchor after submitting", func() *httptest.ResponseRecorder {
+			return r.answer(r.ada, 0, "high", anchor(r.versions[2], r.adaID))
+		}, http.StatusConflict, "submitted"},
 		refusal{"error - an answer after submitting", func() *httptest.ResponseRecorder { return r.answer(r.ada, 0, "low") }, http.StatusConflict, "submitted"},
 		refusal{"error - a grade after submitting", func() *httptest.ResponseRecorder { return r.grade(r.ada, "B", false) }, http.StatusConflict, "submitted"},
 		refusal{"error - leaving after submitting", func() *httptest.ResponseRecorder { return r.hold(r.ada, false) }, http.StatusConflict, "submitted"},
@@ -479,6 +478,7 @@ func TestAnswerAnchorsLieInTheAnswersPaper(t *testing.T) {
 		{"either paper's version, for a Question criterion", "", r.overall, []string{r.versions[0], r.versions[1]}, http.StatusOK},
 		{"error - a version of a paper outside the question", r.papers[0], r.design, []string{r.versions[2]}, http.StatusUnprocessableEntity},
 		{"error - a version of a paper outside the question, for a Question criterion", "", r.overall, []string{r.versions[2]}, http.StatusUnprocessableEntity},
+		{"error - an answer's paper the topic does not hold", store.NewID(store.PaperID), r.design, []string{r.versions[0]}, http.StatusUnprocessableEntity},
 		{"error - a version that does not exist", r.papers[0], r.design, []string{store.NewID(store.PublicationVersionID)}, http.StatusUnprocessableEntity},
 		{"error - one valid anchor and one foreign", r.papers[0], r.design, []string{r.versions[0], r.versions[2]}, http.StatusUnprocessableEntity},
 	} {
@@ -495,8 +495,8 @@ func TestAnswerAnchorsLieInTheAnswersPaper(t *testing.T) {
 		}
 		wantRefusal(t, tt.name, rec, tt.status, "invalid_content")
 	}
-	// The refused answers stored nothing: of the table's, only the four valid
-	// ones, each its own key but the Question criterion's two.
+	// The refused answers stored nothing: of the table's, only the three valid
+	// ones.
 	if got := r.answers(r.ada, ""); len(got.GetItems()) != 3 {
 		t.Errorf("ada holds %d answers, want the 3 keys the valid cases set", len(got.GetItems()))
 	}
@@ -508,6 +508,11 @@ func TestAnswerAnchorFilesLieInTheAnchorsVersion(t *testing.T) {
 	r.hold(r.ada, true)
 	file0 := r.ada.file(r.versions[0], aPDF)
 	file1 := r.ada.file(r.versions[1], append([]byte("%PDF-1.7\n"), "second\n%%EOF\n"...))
+	sibling := &v1.PublicationVersion{Id: store.NewID(store.PublicationVersionID), PublicationId: r.pubs[0], Stage: v1.PublicationVersion_AcceptedManuscript}
+	if err := r.m.CreatePublicationVersion(t.Context(), sibling); err != nil {
+		t.Fatalf("create a second version: %v", err)
+	}
+	fileOfSibling := r.ada.file(sibling.GetId(), []byte("%PDF-1.7\nthird\n%%EOF\n"))
 	quads := []*v1.Anchor_Quad{{Page: 1, Centipoints: []int32{0, 0, 100, 0, 100, 100, 0, 100}}}
 	located := func(version, file string, withQuads bool) *v1.Anchor {
 		a := anchor(version, r.adaID)
@@ -524,6 +529,7 @@ func TestAnswerAnchorFilesLieInTheAnchorsVersion(t *testing.T) {
 	}{
 		{"quads on a file of the version", located(r.versions[0], file0.GetId(), true), http.StatusOK},
 		{"error - quads on a file of another version", located(r.versions[0], file1.GetId(), true), http.StatusUnprocessableEntity},
+		{"error - quads on a file of another version of the same publication", located(r.versions[0], fileOfSibling.GetId(), true), http.StatusUnprocessableEntity},
 		{"error - quads on a file that does not exist", located(r.versions[0], store.NewID(store.PublicationFileID), true), http.StatusUnprocessableEntity},
 		{"error - quads with no file", located(r.versions[0], "", true), http.StatusUnprocessableEntity},
 		{"error - a file with no quads", located(r.versions[0], file0.GetId(), false), http.StatusUnprocessableEntity},

@@ -281,6 +281,28 @@ func (h *Handlers) unsignedStore() (store.Unsigned, *server.Error) {
 	return h.unsigned, nil
 }
 
+// reviewStore is the backend holding reviews, or a 503 if none does.
+func (h *Handlers) reviewStore() (store.Reviews, *server.Error) {
+	if h.reviews == nil {
+		return nil, unavailable("no store for reviews is configured", nil)
+	}
+	return h.reviews, nil
+}
+
+// reviewer is the reviews backend and the caller, once the caller is a member
+// of the topic.
+func (h *Handlers) reviewer(ctx context.Context, topicID string) (store.Reviews, string, *server.Error) {
+	rs, rerr := h.reviewStore()
+	if rerr != nil {
+		return nil, "", rerr
+	}
+	caller, merr := h.member(ctx, topicID)
+	if merr != nil {
+		return nil, "", merr
+	}
+	return rs, caller, nil
+}
+
 // caller returns the session caller, or a 401 if the request carried none —
 // which only happens on a route the middleware did not wrap, i.e. a bug.
 func (h *Handlers) caller(ctx context.Context) (string, *server.Error) {

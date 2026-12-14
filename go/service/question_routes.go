@@ -11,12 +11,9 @@ import (
 )
 
 func (h *Handlers) ListQuestions(ctx context.Context, req *v1.QuestionListRequest) (*v1.QuestionList, error) {
-	rs, rerr := h.reviewStore()
+	rs, _, rerr := h.reviewer(ctx, req.GetTopicId())
 	if rerr != nil {
 		return nil, rerr
-	}
-	if merr := h.member(ctx, req.GetTopicId()); merr != nil {
-		return nil, merr
 	}
 	items, err := rs.ListQuestions(ctx, req.GetTopicId())
 	if err != nil {
@@ -26,12 +23,9 @@ func (h *Handlers) ListQuestions(ctx context.Context, req *v1.QuestionListReques
 }
 
 func (h *Handlers) GetQuestion(ctx context.Context, req *v1.QuestionGetRequest) (*v1.Question, error) {
-	rs, rerr := h.reviewStore()
+	rs, _, rerr := h.reviewer(ctx, req.GetTopicId())
 	if rerr != nil {
 		return nil, rerr
-	}
-	if merr := h.member(ctx, req.GetTopicId()); merr != nil {
-		return nil, merr
 	}
 	q, err := rs.GetQuestion(ctx, req.GetTopicId(), req.GetQuestionId())
 	if err != nil {
@@ -40,17 +34,13 @@ func (h *Handlers) GetQuestion(ctx context.Context, req *v1.QuestionGetRequest) 
 	return q, nil
 }
 
+// SetHold answers with the hold written and the holder's submitted. A failed
+// read of the question after the write returns its error, though the hold was
+// written.
 func (h *Handlers) SetHold(ctx context.Context, req *v1.HoldSetRequest) (*v1.Hold, error) {
-	rs, rerr := h.reviewStore()
+	rs, caller, rerr := h.reviewer(ctx, req.GetTopicId())
 	if rerr != nil {
 		return nil, rerr
-	}
-	if merr := h.member(ctx, req.GetTopicId()); merr != nil {
-		return nil, merr
-	}
-	caller, cerr := h.caller(ctx)
-	if cerr != nil {
-		return nil, cerr
 	}
 	record := &v1.Hold{
 		Recorded:   timestamppb.New(h.now()),
@@ -75,16 +65,9 @@ func (h *Handlers) SetHold(ctx context.Context, req *v1.HoldSetRequest) (*v1.Hol
 }
 
 func (h *Handlers) ListAnswers(ctx context.Context, req *v1.AnswerListRequest) (*v1.AnswerList, error) {
-	rs, rerr := h.reviewStore()
+	rs, caller, rerr := h.reviewer(ctx, req.GetTopicId())
 	if rerr != nil {
 		return nil, rerr
-	}
-	if merr := h.member(ctx, req.GetTopicId()); merr != nil {
-		return nil, merr
-	}
-	caller, cerr := h.caller(ctx)
-	if cerr != nil {
-		return nil, cerr
 	}
 	items, err := rs.ListAnswers(ctx, req.GetTopicId(), req.GetQuestionId(), caller, req.GetPaperId(), req.GetUserId())
 	if err != nil {
@@ -94,18 +77,22 @@ func (h *Handlers) ListAnswers(ctx context.Context, req *v1.AnswerListRequest) (
 }
 
 func (h *Handlers) SetAnswer(ctx context.Context, req *v1.AnswerSetRequest) (*v1.Answer, error) {
-	rs, rerr := h.reviewStore()
+	rs, caller, rerr := h.reviewer(ctx, req.GetTopicId())
 	if rerr != nil {
 		return nil, rerr
 	}
-	if merr := h.member(ctx, req.GetTopicId()); merr != nil {
-		return nil, merr
+	q, err := rs.GetQuestion(ctx, req.GetTopicId(), req.GetQuestionId())
+	if err != nil {
+		return nil, mapErr(err)
 	}
-	caller, cerr := h.caller(ctx)
-	if cerr != nil {
-		return nil, cerr
+	i := slices.IndexFunc(q.GetHolders(), func(hold *v1.Hold) bool { return hold.GetUserId() == caller })
+	switch {
+	case i < 0:
+		return nil, mapErr(store.NotHolder)
+	case q.GetHolders()[i].GetSubmitted() != nil:
+		return nil, mapErr(store.Submitted)
 	}
-	if aerr := h.anchorsLieInThePapers(ctx, rs, req); aerr != nil {
+	if aerr := h.anchorsLieInThePapers(ctx, q, req); aerr != nil {
 		return nil, aerr
 	}
 	record := &v1.Answer{
@@ -126,16 +113,9 @@ func (h *Handlers) SetAnswer(ctx context.Context, req *v1.AnswerSetRequest) (*v1
 }
 
 func (h *Handlers) ListGrades(ctx context.Context, req *v1.GradeListRequest) (*v1.GradeList, error) {
-	rs, rerr := h.reviewStore()
+	rs, caller, rerr := h.reviewer(ctx, req.GetTopicId())
 	if rerr != nil {
 		return nil, rerr
-	}
-	if merr := h.member(ctx, req.GetTopicId()); merr != nil {
-		return nil, merr
-	}
-	caller, cerr := h.caller(ctx)
-	if cerr != nil {
-		return nil, cerr
 	}
 	items, err := rs.ListGrades(ctx, req.GetTopicId(), req.GetQuestionId(), caller, req.GetUserId())
 	if err != nil {
@@ -145,19 +125,13 @@ func (h *Handlers) ListGrades(ctx context.Context, req *v1.GradeListRequest) (*v
 }
 
 func (h *Handlers) SetGrade(ctx context.Context, req *v1.GradeSetRequest) (*v1.Grade, error) {
-	rs, rerr := h.reviewStore()
+	rs, caller, rerr := h.reviewer(ctx, req.GetTopicId())
 	if rerr != nil {
 		return nil, rerr
 	}
-	if merr := h.member(ctx, req.GetTopicId()); merr != nil {
-		return nil, merr
-	}
-	caller, cerr := h.caller(ctx)
-	if cerr != nil {
-		return nil, cerr
-	}
+	at := h.now()
 	record := &v1.Grade{
-		Recorded:   timestamppb.New(h.now()),
+		Recorded:   timestamppb.New(at),
 		TopicId:    req.GetTopicId(),
 		QuestionId: req.GetQuestionId(),
 		UserId:     caller,
@@ -165,7 +139,7 @@ func (h *Handlers) SetGrade(ctx context.Context, req *v1.GradeSetRequest) (*v1.G
 		Reason:     req.GetReason(),
 	}
 	if req.GetSubmit() {
-		record.Submitted = timestamppb.New(record.GetRecorded().AsTime())
+		record.Submitted = timestamppb.New(at)
 	}
 	if err := rs.SetGrade(ctx, record); err != nil {
 		return nil, mapErr(err)
@@ -173,11 +147,10 @@ func (h *Handlers) SetGrade(ctx context.Context, req *v1.GradeSetRequest) (*v1.G
 	return record, nil
 }
 
-// anchorsLieInThePapers is nil when each anchor names a version of the
-// publication of the answer's paper, or of any of the question's papers where
-// the answer has none, and a file of that version where it names one; and a
-// 422 when one does not, or when the answer's paper is none of the question's.
-func (h *Handlers) anchorsLieInThePapers(ctx context.Context, rs store.Reviews, req *v1.AnswerSetRequest) *server.Error {
+// anchorsLieInThePapers is a 422 unless each anchor's version, and its file
+// where it names one, belongs to the answer's paper, or to any of the
+// question's where the answer has none.
+func (h *Handlers) anchorsLieInThePapers(ctx context.Context, q *v1.Question, req *v1.AnswerSetRequest) *server.Error {
 	if len(req.GetAnchors()) == 0 {
 		return nil
 	}
@@ -185,20 +158,16 @@ func (h *Handlers) anchorsLieInThePapers(ctx context.Context, rs store.Reviews, 
 	if uerr != nil {
 		return uerr
 	}
-	q, err := rs.GetQuestion(ctx, req.GetTopicId(), req.GetQuestionId())
-	if err != nil {
-		return mapErr(err)
-	}
 	paperIDs := q.GetPaperIds()
 	if req.GetPaperId() != "" {
-		if !slices.Contains(paperIDs, req.GetPaperId()) {
-			return invalidContent("the answer's paper is none of the question's")
-		}
 		paperIDs = []string{req.GetPaperId()}
 	}
 	var publicationIDs []string
 	for _, id := range paperIDs {
 		paper, err := h.store.GetPaper(ctx, req.GetTopicId(), id)
+		if store.KindOf(err) == store.NotFound {
+			return invalidContent("the answer's paper is none of the question's")
+		}
 		if err != nil {
 			return mapErr(err)
 		}
@@ -206,23 +175,20 @@ func (h *Handlers) anchorsLieInThePapers(ctx context.Context, rs store.Reviews, 
 	}
 	for _, a := range req.GetAnchors() {
 		version, err := us.GetPublicationVersion(ctx, a.GetPublicationVersionId())
-		switch {
-		case store.KindOf(err) == store.NotFound:
-			return invalidContent("an anchor lies in no version of the answer's papers")
-		case err != nil:
+		if err != nil && store.KindOf(err) != store.NotFound {
 			return mapErr(err)
-		case !slices.Contains(publicationIDs, version.GetPublicationId()):
+		}
+		if err != nil || !slices.Contains(publicationIDs, version.GetPublicationId()) {
 			return invalidContent("an anchor lies in no version of the answer's papers")
-		case a.GetPublicationFileId() == "":
+		}
+		if a.GetPublicationFileId() == "" {
 			continue
 		}
 		file, err := h.store.GetPublicationFile(ctx, version.GetPublicationId(), a.GetPublicationFileId())
-		switch {
-		case store.KindOf(err) == store.NotFound:
-			return invalidContent("an anchor names a file that is none of its version's")
-		case err != nil:
+		if err != nil && store.KindOf(err) != store.NotFound {
 			return mapErr(err)
-		case file.GetContent().GetPublicationVersionId() != version.GetId():
+		}
+		if err != nil || file.GetContent().GetPublicationVersionId() != version.GetId() {
 			return invalidContent("an anchor names a file that is none of its version's")
 		}
 	}
