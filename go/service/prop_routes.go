@@ -64,10 +64,7 @@ func (h *Handlers) CreateProp(ctx context.Context, req *v1.PropCreateRequest) (*
 	return record, nil
 }
 
-// checkGuideline refuses a guideline on any type but GuidelineStatement, and
-// a GuidelineStatement's guideline that breaks CreateProp's rules: 400 for what
-// the request alone shows, 422 for what the topic's questions and their
-// methodology show.
+// checkGuideline enforces CreateProp's guideline rules in prop.proto.
 func (h *Handlers) checkGuideline(ctx context.Context, c *v1.Prop) *server.Error {
 	g := c.GetGuideline()
 	if (c.GetType() == v1.Prop_GuidelineStatement) != (g != nil) {
@@ -86,7 +83,7 @@ func (h *Handlers) checkGuideline(ctx context.Context, c *v1.Prop) *server.Error
 	if differs != (g.GetReason() != "") {
 		return badRequest("guideline_invalid", "a guideline's reason is set exactly when its published level differs")
 	}
-	rs, rerr := h.reviewStore()
+	rs, _, rerr := h.reviewer(ctx, c.GetTopicId())
 	if rerr != nil {
 		return rerr
 	}
@@ -125,8 +122,6 @@ func (h *Handlers) checkGuideline(ctx context.Context, c *v1.Prop) *server.Error
 	return nil
 }
 
-// submittedByAll reports whether the question has a holder and every holder
-// has submitted.
 func submittedByAll(q *v1.Question) bool {
 	if len(q.GetHolders()) == 0 {
 		return false

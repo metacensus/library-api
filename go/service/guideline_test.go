@@ -11,14 +11,8 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-// guidelineRig is a topic of ada's and its questions, each reviewed by ada
-// alone: cpic and cpic2 submitted under a methodology grading High, Moderate or
-// Weak with a Strong or Optional strength, each scale with a not applicable
-// option NA; plain submitted under one grading
-// no strength; held under the first, not submitted; unheld under the first,
-// held by nobody. other is another topic's.
 type guidelineRig struct {
-	ada                                     *client
+	ada, cat                                *client
 	topicID                                 string
 	cpic, cpic2, plain, held, unheld, other string
 }
@@ -27,6 +21,8 @@ func guidelining(t *testing.T) *guidelineRig {
 	t.Helper()
 	m := memstore.New(nil)
 	r := &guidelineRig{ada: signedUpWith(t, Config{Store: m, Reviews: m})}
+	r.cat = newClient(t, r.ada.mux)
+	signUpAs(t, r.cat, "Cat", "cat@example.com")
 	r.topicID = r.ada.topic()
 	otherTopic := r.ada.topic()
 
@@ -75,7 +71,7 @@ func guidelining(t *testing.T) *guidelineRig {
 	return r
 }
 
-// options is a scale's options of values, then its not applicable option NA.
+// options is values plus a not-applicable option NA.
 func options(values ...string) []*v1.MethodologyOption {
 	opts := make([]*v1.MethodologyOption, 0, len(values)+1)
 	for _, v := range values {
@@ -86,53 +82,65 @@ func options(values ...string) []*v1.MethodologyOption {
 
 func TestCreatePropChecksAGuideline(t *testing.T) {
 	r := guidelining(t)
-	ok := func() *v1.PropGuideline {
-		return &v1.PropGuideline{Level: "Moderate", Strength: "Strong", QuestionIds: []string{r.cpic, r.cpic2}, Reason: "Two studies may share patients.", PublishedLevel: "High"}
-	}
 	tests := []struct {
 		name   string
-		typ    v1.Prop_Type
-		edit   func(g *v1.PropGuideline) *v1.PropGuideline
+		edit   func(c *v1.Prop)
 		status int
+		code   string
 	}{
-		{"a guideline passing every rule", v1.Prop_GuidelineStatement, func(g *v1.PropGuideline) *v1.PropGuideline { return g }, http.StatusOK},
-		{"a level agreeing with the published one, without a reason", v1.Prop_GuidelineStatement, func(g *v1.PropGuideline) *v1.PropGuideline { g.Level, g.Reason = "High", ""; return g }, http.StatusOK},
-		{"no published level, without a reason", v1.Prop_GuidelineStatement, func(g *v1.PropGuideline) *v1.PropGuideline { g.PublishedLevel, g.Reason = "", ""; return g }, http.StatusOK},
-		{"no strength where the methodology grades none", v1.Prop_GuidelineStatement, func(g *v1.PropGuideline) *v1.PropGuideline {
-			g.QuestionIds, g.Strength = []string{r.plain}, ""
-			return g
-		}, http.StatusOK},
-		{"a GuidelineStatement without a guideline", v1.Prop_GuidelineStatement, func(*v1.PropGuideline) *v1.PropGuideline { return nil }, http.StatusBadRequest},
-		{"a Statement with a guideline", v1.Prop_Statement, func(g *v1.PropGuideline) *v1.PropGuideline { return g }, http.StatusBadRequest},
-		{"no level", v1.Prop_GuidelineStatement, func(g *v1.PropGuideline) *v1.PropGuideline { g.Level = ""; return g }, http.StatusBadRequest},
-		{"no question", v1.Prop_GuidelineStatement, func(g *v1.PropGuideline) *v1.PropGuideline { g.QuestionIds = nil; return g }, http.StatusBadRequest},
-		{"a question named twice", v1.Prop_GuidelineStatement, func(g *v1.PropGuideline) *v1.PropGuideline { g.QuestionIds = []string{r.cpic, r.cpic}; return g }, http.StatusBadRequest},
-		{"a differing level without a reason", v1.Prop_GuidelineStatement, func(g *v1.PropGuideline) *v1.PropGuideline { g.Reason = ""; return g }, http.StatusBadRequest},
-		{"an agreeing level with a reason", v1.Prop_GuidelineStatement, func(g *v1.PropGuideline) *v1.PropGuideline { g.Level = "High"; return g }, http.StatusBadRequest},
-		{"a reason without a published level", v1.Prop_GuidelineStatement, func(g *v1.PropGuideline) *v1.PropGuideline { g.PublishedLevel = ""; return g }, http.StatusBadRequest},
-		{"another topic's question", v1.Prop_GuidelineStatement, func(g *v1.PropGuideline) *v1.PropGuideline { g.QuestionIds = []string{r.other}; return g }, http.StatusUnprocessableEntity},
-		{"a question with a holder who has not submitted", v1.Prop_GuidelineStatement, func(g *v1.PropGuideline) *v1.PropGuideline { g.QuestionIds = []string{r.cpic, r.held}; return g }, http.StatusUnprocessableEntity},
-		{"a question with no holder", v1.Prop_GuidelineStatement, func(g *v1.PropGuideline) *v1.PropGuideline { g.QuestionIds = []string{r.unheld}; return g }, http.StatusUnprocessableEntity},
-		{"questions under different methodologies", v1.Prop_GuidelineStatement, func(g *v1.PropGuideline) *v1.PropGuideline { g.QuestionIds = []string{r.cpic, r.plain}; return g }, http.StatusUnprocessableEntity},
-		{"a level off the grade scale", v1.Prop_GuidelineStatement, func(g *v1.PropGuideline) *v1.PropGuideline { g.Level = "Low"; return g }, http.StatusUnprocessableEntity},
-		{"a published level off the grade scale", v1.Prop_GuidelineStatement, func(g *v1.PropGuideline) *v1.PropGuideline { g.PublishedLevel = "A"; return g }, http.StatusUnprocessableEntity},
-		{"a level that is the not applicable option", v1.Prop_GuidelineStatement, func(g *v1.PropGuideline) *v1.PropGuideline { g.Level = "NA"; return g }, http.StatusUnprocessableEntity},
-		{"a strength that is the not applicable option", v1.Prop_GuidelineStatement, func(g *v1.PropGuideline) *v1.PropGuideline { g.Strength = "NA"; return g }, http.StatusUnprocessableEntity},
-		{"a strength off the strength scale", v1.Prop_GuidelineStatement, func(g *v1.PropGuideline) *v1.PropGuideline { g.Strength = "Moderate"; return g }, http.StatusUnprocessableEntity},
-		{"no strength where the methodology grades one", v1.Prop_GuidelineStatement, func(g *v1.PropGuideline) *v1.PropGuideline { g.Strength = ""; return g }, http.StatusUnprocessableEntity},
-		{"a strength where the methodology grades none", v1.Prop_GuidelineStatement, func(g *v1.PropGuideline) *v1.PropGuideline { g.QuestionIds = []string{r.plain}; return g }, http.StatusUnprocessableEntity},
+		{"a guideline passing every rule", func(*v1.Prop) {}, http.StatusOK, ""},
+		{"a level agreeing with the published one, without a reason", func(c *v1.Prop) { c.Guideline.Level, c.Guideline.Reason = "High", "" }, http.StatusOK, ""},
+		{"no published level, without a reason", func(c *v1.Prop) { c.Guideline.PublishedLevel, c.Guideline.Reason = "", "" }, http.StatusOK, ""},
+		{"no strength where the methodology grades none", func(c *v1.Prop) { c.Guideline.QuestionIds, c.Guideline.Strength = []string{r.plain}, "" }, http.StatusOK, ""},
+		{"a GuidelineStatement without a guideline", func(c *v1.Prop) { c.Guideline = nil }, http.StatusBadRequest, "guideline_invalid"},
+		{"a Statement with a guideline", func(c *v1.Prop) { c.Type = v1.Prop_Statement }, http.StatusBadRequest, "guideline_invalid"},
+		{"a TopicChange with a guideline", func(c *v1.Prop) { c.Type = v1.Prop_TopicChange }, http.StatusBadRequest, "guideline_invalid"},
+		{"no level", func(c *v1.Prop) { c.Guideline.Level = "" }, http.StatusBadRequest, "guideline_invalid"},
+		{"no question", func(c *v1.Prop) { c.Guideline.QuestionIds = nil }, http.StatusBadRequest, "guideline_invalid"},
+		{"a question named twice", func(c *v1.Prop) { c.Guideline.QuestionIds = []string{r.cpic, r.cpic} }, http.StatusBadRequest, "guideline_invalid"},
+		{"a differing level without a reason", func(c *v1.Prop) { c.Guideline.Reason = "" }, http.StatusBadRequest, "guideline_invalid"},
+		{"an agreeing level with a reason", func(c *v1.Prop) { c.Guideline.Level = "High" }, http.StatusBadRequest, "guideline_invalid"},
+		{"a reason without a published level", func(c *v1.Prop) { c.Guideline.PublishedLevel = "" }, http.StatusBadRequest, "guideline_invalid"},
+		{"another topic's question", func(c *v1.Prop) { c.Guideline.QuestionIds = []string{r.other} }, http.StatusUnprocessableEntity, "invalid_content"},
+		{"a question with a holder who has not submitted", func(c *v1.Prop) { c.Guideline.QuestionIds = []string{r.cpic, r.held} }, http.StatusUnprocessableEntity, "invalid_content"},
+		{"a question with no holder", func(c *v1.Prop) { c.Guideline.QuestionIds = []string{r.unheld} }, http.StatusUnprocessableEntity, "invalid_content"},
+		{"questions under different methodologies", func(c *v1.Prop) { c.Guideline.QuestionIds = []string{r.cpic, r.plain} }, http.StatusUnprocessableEntity, "invalid_content"},
+		{"a level off the grade scale", func(c *v1.Prop) { c.Guideline.Level = "Low" }, http.StatusUnprocessableEntity, "invalid_content"},
+		{"a level that is the not applicable option", func(c *v1.Prop) { c.Guideline.Level = "NA" }, http.StatusUnprocessableEntity, "invalid_content"},
+		{"a published level off the grade scale", func(c *v1.Prop) { c.Guideline.PublishedLevel = "A" }, http.StatusUnprocessableEntity, "invalid_content"},
+		{"a published level that is the not applicable option", func(c *v1.Prop) { c.Guideline.PublishedLevel = "NA" }, http.StatusUnprocessableEntity, "invalid_content"},
+		{"a strength off the strength scale", func(c *v1.Prop) { c.Guideline.Strength = "Moderate" }, http.StatusUnprocessableEntity, "invalid_content"},
+		{"a strength that is the not applicable option", func(c *v1.Prop) { c.Guideline.Strength = "NA" }, http.StatusUnprocessableEntity, "invalid_content"},
+		{"no strength where the methodology grades one", func(c *v1.Prop) { c.Guideline.Strength = "" }, http.StatusUnprocessableEntity, "invalid_content"},
+		{"a strength where the methodology grades none", func(c *v1.Prop) { c.Guideline.QuestionIds = []string{r.plain} }, http.StatusUnprocessableEntity, "invalid_content"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			content := &v1.Prop{TopicId: r.topicID, Type: tt.typ, Description: "DPYD poor metabolizers: avoid fluoropyrimidines.", Guideline: tt.edit(ok())}
-			interp, sig := r.ada.sign(content)
-			rec := r.ada.do("POST", "/topic/"+r.topicID+"/prop", &v1.PropCreateRequest{TopicId: r.topicID, Content: content, Interpretation: interp, UserSignature: sig})
-			if rec.Code != tt.status {
-				t.Fatalf("status = %d, want %d; body %s", rec.Code, tt.status, rec.Body.String())
+			content := &v1.Prop{
+				TopicId: r.topicID, Type: v1.Prop_GuidelineStatement, Description: "DPYD poor metabolizers: avoid fluoropyrimidines.",
+				Guideline: &v1.PropGuideline{Level: "Moderate", Strength: "Strong", QuestionIds: []string{r.cpic, r.cpic2}, Reason: "Two studies may share patients.", PublishedLevel: "High"},
 			}
-			if want := map[int]string{http.StatusBadRequest: "guideline_invalid", http.StatusUnprocessableEntity: "invalid_content"}[tt.status]; want != "" && errorCode(t, rec) != want {
-				t.Fatalf("code = %q, want %q", errorCode(t, rec), want)
+			tt.edit(content)
+			if rec := r.propose(r.ada, content); rec.Code != tt.status || (tt.code != "" && errorCode(t, rec) != tt.code) {
+				t.Fatalf("status %d, body %s; want %d %s", rec.Code, rec.Body.String(), tt.status, tt.code)
 			}
 		})
 	}
+}
+
+// A caller who is not the topic's member reads none of its questions.
+func TestCreatePropRefusesAGuidelineFromANonMember(t *testing.T) {
+	r := guidelining(t)
+	content := &v1.Prop{
+		TopicId: r.topicID, Type: v1.Prop_GuidelineStatement, Description: "DPYD poor metabolizers: avoid fluoropyrimidines.",
+		Guideline: &v1.PropGuideline{Level: "High", Strength: "Strong", QuestionIds: []string{r.cpic}},
+	}
+	if rec := r.propose(r.cat, content); rec.Code != http.StatusForbidden || errorCode(t, rec) != "not_member" {
+		t.Fatalf("status %d, body %s; want 403 not_member", rec.Code, rec.Body.String())
+	}
+}
+
+func (r *guidelineRig) propose(c *client, content *v1.Prop) *httptest.ResponseRecorder {
+	interp, sig := c.sign(content)
+	return c.do("POST", "/topic/"+r.topicID+"/prop", &v1.PropCreateRequest{TopicId: r.topicID, Content: content, Interpretation: interp, UserSignature: sig})
 }
