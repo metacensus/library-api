@@ -11,10 +11,10 @@ import (
 // beneath it verifies a signature, and a chain-backed Store does not implement
 // it. Every record is fully minted above this seam: ids, recorded, user_id as
 // the caller, and Grade.submitted as the caller sets it to submit. Above it
-// too are checked that the caller is a member of the question's topic, and
-// that each anchor lies in a version and file of one of the question's papers,
-// as ListPapers' versions give them; of each anchor, the port checks its shape
-// and its acts. A backend keys a question by its id under the topic_id it is
+// are also checked that the caller is a member of the question's topic and that
+// each anchor lies in a version and file of one of the question's papers, as
+// ListPapers' versions give them; the port checks each anchor's shape and
+// acts. A backend keys a question by its id under the topic_id it is
 // given. Each write's NotHolder and Submitted checks and its store happen as
 // one step.
 //

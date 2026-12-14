@@ -319,17 +319,12 @@ func anchorIsWellFormed(a *v1.Anchor, userID string) bool {
 	return true
 }
 
-// producerIsWellFormed reports whether p is userID alone, with a model that
-// has a provider and a name, or with a tool. An agent of a run, a run with a
-// role, names no user, so no answer carries one.
+// producerIsWellFormed reports whether p is userID alone or with a model
+// (provider and name set) or a tool.
 func producerIsWellFormed(p *v1.Producer, userID string) bool {
-	if p.GetUserId() != userID || p.GetRunId() != "" || p.GetRole() != "" {
-		return false
-	}
-	if p.GetModel() != nil && (p.GetModel().GetProvider() == "" || p.GetModel().GetName() == "") {
-		return false
-	}
-	return p.GetModel() == nil || p.GetTool() == ""
+	m := p.GetModel()
+	return p.GetUserId() == userID && p.GetRunId() == "" && p.GetRole() == "" &&
+		(m == nil || m.GetProvider() != "" && m.GetName() != "" && p.GetTool() == "")
 }
 
 // readsOnlyOwn reports whether callerID has a review of the topic pending,

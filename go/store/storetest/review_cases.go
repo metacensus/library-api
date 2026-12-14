@@ -693,7 +693,7 @@ var setAnswerCases = []storeCase{
 	},
 	{
 		name:    "an anchor whose act is not Produced",
-		promise: "has a producer whose user_id is not the user.",
+		promise: "for an act that is not Produced",
 		given:   []step{questionHeld, holding(ana), answerDrafted(ana, 0, critDesign, "high", "because"), anchoredBy(ana), anchorShaped(func(a *v1.Anchor) { a.Acts[0].Act = v1.Provenance_Confirmed })},
 		call:    setAnswer,
 		want:    store.InvalidContent,
@@ -714,7 +714,7 @@ var setAnswerCases = []storeCase{
 		name:    "an anchor with a quad of two centipoints",
 		promise: "has a quad whose centipoints are not eight",
 		given: []step{questionHeld, holding(ana), answerDrafted(ana, 0, critDesign, "high", "because"), anchoredBy(ana), anchorShaped(func(a *v1.Anchor) {
-			a.Page, a.Quads = 0, []*v1.Anchor_Quad{{Page: 1, Centipoints: []int32{1, 2}}}
+			a.Page, a.Quads = 0, []*v1.Anchor_Quad{{Page: 1, Centipoints: make([]int32, 9)}}
 			a.PublicationFileId = store.NewID(store.PublicationFileID)
 		})},
 		call: setAnswer,
@@ -776,6 +776,49 @@ var setAnswerCases = []storeCase{
 		given:   []step{questionHeld, holding(ana), answerDrafted(ana, 0, critDesign, "high", "because"), anchoredBy(ana), anchorShaped(func(a *v1.Anchor) { a.Acts[0].Producer.Tool = "t 1.0" })},
 		call:    setAnswer,
 		then:    []step{answerReadsBack},
+	},
+	{
+		name:    "an act whose producer has a user and a role",
+		promise: "has a producer outside the four combinations of Producer",
+		given:   []step{questionHeld, holding(ana), answerDrafted(ana, 0, critDesign, "high", "because"), anchoredBy(ana), anchorShaped(func(a *v1.Anchor) { a.Acts[0].Producer.Role = "extractor" })},
+		call:    setAnswer,
+		want:    store.InvalidContent,
+		then:    []step{ownAnswersAre(ana, 0)},
+	},
+	{
+		name:    "a non-holder with a malformed anchor",
+		promise: "each before any refusal of the answer's content",
+		given:   []step{questionHeld, answerDrafted(ana, 0, critDesign, "high", "because"), anchoredBy(ana), anchorShaped(func(a *v1.Anchor) { a.Acts = nil })},
+		call:    setAnswer,
+		want:    store.NotHolder,
+	},
+	{
+		name:    "an unknown question with a malformed anchor",
+		promise: "each before any refusal of the answer's content",
+		given:   []step{questionHeld, holding(ana), answerDrafted(ana, 0, critDesign, "high", "because"), anchoredBy(ana), anchorShaped(func(a *v1.Anchor) { a.Acts = nil }), answerOfUnknownQuestion},
+		call:    setAnswer,
+		want:    store.NotFound,
+	},
+	{
+		name:    "a submitted member with an act naming another user",
+		promise: "each before any refusal of the answer's content",
+		given:   []step{questionHeld, holding(ana), submitting(ana), answerDrafted(ana, 0, critDesign, "high", "because"), anchoredBy(ben)},
+		call:    setAnswer,
+		want:    store.Submitted,
+	},
+	{
+		name:    "a non-holder with an unknown criterion",
+		promise: "each before any refusal of the answer's content",
+		given:   []step{questionHeld, answerDrafted(ana, 0, critDesign, "high", "because"), answerOfUnknownCriterion},
+		call:    setAnswer,
+		want:    store.NotHolder,
+	},
+	{
+		name:    "a non-holder with a reason where the criterion asks none",
+		promise: "each before any refusal of the answer's content",
+		given:   []step{questionHeld, answerDrafted(ana, onTheQuestion, critOverall, "low", "because")},
+		call:    setAnswer,
+		want:    store.NotHolder,
 	},
 	{
 		name:    "an anchor whose act names another user",
@@ -1004,6 +1047,20 @@ var setGradeCases = []storeCase{
 		call:    setGrade,
 		want:    store.InvalidContent,
 		then:    []step{ownGradesAre(ana, 0)},
+	},
+	{
+		name:    "a non-holder with a reason where the grade criterion asks none",
+		promise: "each before any refusal of the grade's content",
+		given:   []step{reviewDrafted, gradeReasonOmitted, questionCreated, gradeDrafted(ana, "A", "because", false)},
+		call:    setGrade,
+		want:    store.NotHolder,
+	},
+	{
+		name:    "a submitted member with a reason where the grade criterion asks none",
+		promise: "each before any refusal of the grade's content",
+		given:   []step{reviewDrafted, gradeReasonOmitted, questionCreated, holding(ana), submittingWithoutReason(ana), gradeDrafted(ana, "A", "because", false)},
+		call:    setGrade,
+		want:    store.Submitted,
 	},
 	{
 		name:    "a reason where the grade criterion asks none",
@@ -1643,6 +1700,16 @@ func submitting(w who) step {
 	return func(sc *scene) {
 		answeredRequired(w)(sc)
 		gradeDrafted(w, "A", "because", true)(sc)
+		sc.must(setGrade(sc), "submit")
+	}
+}
+
+// submittingWithoutReason completes w's review and submits it with grade A and
+// no reason.
+func submittingWithoutReason(w who) step {
+	return func(sc *scene) {
+		answeredRequired(w)(sc)
+		gradeDrafted(w, "A", "", true)(sc)
 		sc.must(setGrade(sc), "submit")
 	}
 }
