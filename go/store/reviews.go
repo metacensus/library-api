@@ -20,10 +20,11 @@ import (
 // whose held is true, oldest first by each member's first hold, each with
 // submitted filled from that member's grade.
 //
-// A caller with a review of a question pending, one they hold or have answered
-// and have not submitted their grade for, reads only their own answers and
-// grade of it; every other caller reads every stored answer and grade of it,
-// those of members who left included.
+// A caller with a review of a topic pending, a question of it they hold, or
+// have a stored answer or grade on, and have not submitted their grade for,
+// reads only their own answers and grades on every question of the topic;
+// every other caller reads every stored answer and grade, those of members who
+// left included.
 type Reviews interface {
 	// CreateMethodology persists a new methodology version; it is never
 	// updated.

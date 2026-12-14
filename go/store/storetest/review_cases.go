@@ -57,6 +57,9 @@ type reviewScene struct {
 	paperFilter string
 	userFilter  string
 
+	// Whether the steps address the second question.
+	onSecond bool
+
 	// The topic a list reads under, where not the question's own.
 	readTopic string
 
@@ -71,6 +74,15 @@ func (rv *reviewScene) readsUnder() string {
 		return rv.readTopic
 	}
 	return rv.topic
+}
+
+// qid is the question the steps address: the held one, or the second once a
+// case moves onto it.
+func (rv *reviewScene) qid() string {
+	if rv.onSecond {
+		return rv.second.(*v1.Question).GetId()
+	}
+	return rv.heldQuestion.GetId()
 }
 
 // tick is a recorded later than every one before it, so a replacement reads
@@ -672,50 +684,64 @@ var setAnswerCases = []storeCase{
 
 var listAnswersCases = []storeCase{
 	{
+		name:    "pending on another question of the topic, the caller reads only their own, even once submitted here",
+		promise: "A caller with a review of a topic pending, a question of it they hold, or have a stored answer or grade on, and have not submitted their grade for, reads only their own answers and grades on every question of the topic",
+		given:   []step{questionHeld, secondQuestionHeld, onSecondQuestion, holding(ben), answering(ben, 0, critDesign, "low", "r"), holding(ana), submitting(ana), onFirstQuestion, holding(ana), onSecondQuestion, listsAs(ana)},
+		call:    listAnswers,
+		then:    []step{listedUsersAre(ana, ana)},
+	},
+	{
+		name:    "once the pending review is submitted, the caller reads every member's on both questions",
+		promise: "every other caller reads every stored answer and grade, those of members who left included.",
+		given:   []step{questionHeld, secondQuestionHeld, onSecondQuestion, holding(ben), answering(ben, 0, critDesign, "low", "r"), holding(ana), submitting(ana), onFirstQuestion, holding(ana), submitting(ana), onSecondQuestion, listsAs(ana)},
+		call:    listAnswers,
+		then:    []step{listedUsersAre(ben, ana, ana)},
+	},
+	{
 		name:    "a holder who has not submitted reads only their own",
-		promise: "A caller with a review of a question pending, one they hold or have answered and have not submitted their grade for, reads only their own answers and grade of it",
+		promise: "A caller with a review of a topic pending, a question of it they hold, or have a stored answer or grade on, and have not submitted their grade for, reads only their own answers and grades on every question of the topic",
 		given:   []step{questionHeld, holding(ana), holding(ben), answering(ana, 0, critDesign, "high", "r"), answering(ben, 0, critDesign, "low", "r"), listsAs(ana)},
 		call:    listAnswers,
 		then:    []step{listedUsersAre(ana)},
 	},
 	{
 		name:    "a holder who has submitted reads every member's",
-		promise: "every other caller reads every stored answer and grade of it, those of members who left included.",
+		promise: "every other caller reads every stored answer and grade, those of members who left included.",
 		given:   []step{questionHeld, holding(ana), holding(ben), answering(ben, 0, critDesign, "low", "r"), submitting(ana), listsAs(ana)},
 		call:    listAnswers,
 		then:    []step{listedUsersAre(ben, ana, ana)},
 	},
 	{
 		name:    "a member who does not hold it reads every member's",
-		promise: "every other caller reads every stored answer and grade of it, those of members who left included.",
+		promise: "every other caller reads every stored answer and grade, those of members who left included.",
 		given:   []step{questionHeld, holding(ana), holding(ben), answering(ana, 0, critDesign, "high", "r"), answering(ben, 0, critDesign, "low", "r"), listsAs(cai)},
 		call:    listAnswers,
 		then:    []step{listedUsersAre(ana, ben)},
 	},
 	{
 		name:    "a member who never held it reads every member's",
-		promise: "every other caller reads every stored answer and grade of it, those of members who left included.",
+		promise: "every other caller reads every stored answer and grade, those of members who left included.",
 		given:   []step{questionHeld, listsAs(cai)},
 		call:    listAnswers,
 		then:    []step{listedUsersAre()},
 	},
 	{
 		name:    "a leaver with answers and no submission reads only their own",
-		promise: "A caller with a review of a question pending, one they hold or have answered and have not submitted their grade for, reads only their own answers and grade of it",
+		promise: "A caller with a review of a topic pending, a question of it they hold, or have a stored answer or grade on, and have not submitted their grade for, reads only their own answers and grades on every question of the topic",
 		given:   []step{questionHeld, holding(ana), holding(ben), answering(ana, 0, critDesign, "high", "r"), answering(ben, 0, critDesign, "low", "r"), leaving(ana), listsAs(ana)},
 		call:    listAnswers,
 		then:    []step{listedUsersAre(ana)},
 	},
 	{
 		name:    "a leaver with no answers reads every member's",
-		promise: "every other caller reads every stored answer and grade of it, those of members who left included.",
+		promise: "every other caller reads every stored answer and grade, those of members who left included.",
 		given:   []step{questionHeld, holding(ana), holding(ben), answering(ben, 0, critDesign, "low", "r"), leaving(ana), listsAs(ana)},
 		call:    listAnswers,
 		then:    []step{listedUsersAre(ben)},
 	},
 	{
 		name:    "a leaver's answers are read by a member who does not hold it",
-		promise: "every other caller reads every stored answer and grade of it, those of members who left included.",
+		promise: "every other caller reads every stored answer and grade, those of members who left included.",
 		given:   []step{questionHeld, holding(cai), answering(cai, 0, critDesign, "low", "r"), leaving(cai), listsAs(ben)},
 		call:    listAnswers,
 		then:    []step{listedUsersAre(cai)},
@@ -982,43 +1008,64 @@ var setGradeCases = []storeCase{
 
 var listGradesCases = []storeCase{
 	{
+		name:    "pending on another question of the topic, the caller reads only their own, even once submitted here",
+		promise: "A caller with a review of a topic pending, a question of it they hold, or have a stored answer or grade on, and have not submitted their grade for, reads only their own answers and grades on every question of the topic",
+		given:   []step{questionHeld, secondQuestionHeld, onSecondQuestion, holding(ben), grading(ben, "B", "r"), holding(ana), submitting(ana), onFirstQuestion, holding(ana), onSecondQuestion, listsAs(ana)},
+		call:    listGrades,
+		then:    []step{listedUsersAre(ana)},
+	},
+	{
+		name:    "once the pending review is submitted, the caller reads every member's on both questions",
+		promise: "every other caller reads every stored answer and grade, those of members who left included.",
+		given:   []step{questionHeld, secondQuestionHeld, onSecondQuestion, holding(ben), grading(ben, "B", "r"), holding(ana), submitting(ana), onFirstQuestion, holding(ana), submitting(ana), onSecondQuestion, listsAs(ana)},
+		call:    listGrades,
+		then:    []step{listedUsersAre(ben, ana)},
+	},
+	{
 		name:    "a holder who has not submitted reads only their own",
-		promise: "A caller with a review of a question pending, one they hold or have answered and have not submitted their grade for, reads only their own answers and grade of it",
+		promise: "A caller with a review of a topic pending, a question of it they hold, or have a stored answer or grade on, and have not submitted their grade for, reads only their own answers and grades on every question of the topic",
 		given:   []step{questionHeld, holding(ana), holding(ben), grading(ana, "A", "r"), grading(ben, "B", "r"), listsAs(ana)},
 		call:    listGrades,
 		then:    []step{listedUsersAre(ana)},
 	},
 	{
 		name:    "a holder who has submitted reads every member's",
-		promise: "every other caller reads every stored answer and grade of it, those of members who left included.",
+		promise: "every other caller reads every stored answer and grade, those of members who left included.",
 		given:   []step{questionHeld, holding(ana), holding(ben), grading(ben, "B", "r"), submitting(ana), listsAs(ana)},
 		call:    listGrades,
 		then:    []step{listedUsersAre(ben, ana)},
 	},
 	{
 		name:    "a member who does not hold it reads every member's",
-		promise: "every other caller reads every stored answer and grade of it, those of members who left included.",
+		promise: "every other caller reads every stored answer and grade, those of members who left included.",
 		given:   []step{questionHeld, holding(ana), holding(ben), grading(ana, "A", "r"), grading(ben, "B", "r"), listsAs(cai)},
 		call:    listGrades,
 		then:    []step{listedUsersAre(ana, ben)},
 	},
 	{
 		name:    "a leaver with answers and no submission reads only their own",
-		promise: "A caller with a review of a question pending, one they hold or have answered and have not submitted their grade for, reads only their own answers and grade of it",
+		promise: "A caller with a review of a topic pending, a question of it they hold, or have a stored answer or grade on, and have not submitted their grade for, reads only their own answers and grades on every question of the topic",
 		given:   []step{questionHeld, holding(ana), holding(ben), answering(ana, 0, critDesign, "high", "r"), grading(ana, "A", "r"), grading(ben, "B", "r"), leaving(ana), listsAs(ana)},
 		call:    listGrades,
 		then:    []step{listedUsersAre(ana)},
 	},
 	{
-		name:    "a leaver with no answers reads every member's",
-		promise: "every other caller reads every stored answer and grade of it, those of members who left included.",
+		name:    "a leaver with a stored grade and no submission reads only their own",
+		promise: "A caller with a review of a topic pending, a question of it they hold, or have a stored answer or grade on, and have not submitted their grade for, reads only their own answers and grades on every question of the topic",
 		given:   []step{questionHeld, holding(ana), holding(ben), grading(ana, "A", "r"), grading(ben, "B", "r"), leaving(ana), listsAs(ana)},
 		call:    listGrades,
-		then:    []step{listedUsersAre(ana, ben)},
+		then:    []step{listedUsersAre(ana)},
+	},
+	{
+		name:    "a leaver with nothing stored reads every member's",
+		promise: "every other caller reads every stored answer and grade, those of members who left included.",
+		given:   []step{questionHeld, holding(ana), holding(ben), grading(ben, "B", "r"), leaving(ana), listsAs(ana)},
+		call:    listGrades,
+		then:    []step{listedUsersAre(ben)},
 	},
 	{
 		name:    "a leaver's grade is read by a member who does not hold it",
-		promise: "every other caller reads every stored answer and grade of it, those of members who left included.",
+		promise: "every other caller reads every stored answer and grade, those of members who left included.",
 		given:   []step{questionHeld, holding(cai), grading(cai, "C", "r"), leaving(cai), listsAs(ben)},
 		call:    listGrades,
 		then:    []step{listedUsersAre(cai)},
@@ -1319,7 +1366,7 @@ func setGrade(sc *scene) error {
 }
 
 func listAnswers(sc *scene) error {
-	return listAnswersOf(sc, sc.rv.heldQuestion.GetId())
+	return listAnswersOf(sc, sc.rv.qid())
 }
 
 func listAnswersOfUnknownQuestion(sc *scene) error {
@@ -1334,7 +1381,7 @@ func listAnswersOf(sc *scene, questionID string) error {
 }
 
 func listGrades(sc *scene) error {
-	return listGradesOf(sc, sc.rv.heldQuestion.GetId())
+	return listGradesOf(sc, sc.rv.qid())
 }
 
 func listGradesOfUnknownQuestion(sc *scene) error {
@@ -1354,7 +1401,7 @@ func listGradesOf(sc *scene, questionID string) error {
 func holdDrafted(w who, held bool) step {
 	return func(sc *scene) {
 		rv := &sc.rv
-		rv.hold = &v1.Hold{Recorded: rv.tick(), TopicId: rv.topic, QuestionId: rv.heldQuestion.GetId(), UserId: rv.users[w], Held: held}
+		rv.hold = &v1.Hold{Recorded: rv.tick(), TopicId: rv.topic, QuestionId: rv.qid(), UserId: rv.users[w], Held: held}
 	}
 }
 
@@ -1378,7 +1425,7 @@ func answerDrafted(w who, paper int, c crit, value, reason string) step {
 	return func(sc *scene) {
 		rv := &sc.rv
 		rv.answer = &v1.Answer{
-			Recorded: rv.tick(), TopicId: rv.topic, QuestionId: rv.heldQuestion.GetId(),
+			Recorded: rv.tick(), TopicId: rv.topic, QuestionId: rv.qid(),
 			PaperId: rv.paper(paper), CriterionId: rv.crits[c], UserId: rv.users[w], Value: value, Reason: reason,
 		}
 	}
@@ -1441,7 +1488,7 @@ func answeredRequired(w who) step {
 func gradeDrafted(w who, grade, reason string, submit bool) step {
 	return func(sc *scene) {
 		rv := &sc.rv
-		rv.grade = &v1.Grade{Recorded: rv.tick(), TopicId: rv.topic, QuestionId: rv.heldQuestion.GetId(), UserId: rv.users[w], Grade: grade, Reason: reason}
+		rv.grade = &v1.Grade{Recorded: rv.tick(), TopicId: rv.topic, QuestionId: rv.qid(), UserId: rv.users[w], Grade: grade, Reason: reason}
 		if submit {
 			rv.grade.Submitted = timestamppb.New(submittedAt)
 		}
@@ -1476,6 +1523,9 @@ func completesAndSubmits(w who) step {
 }
 
 func gradeOfUnknownQuestion(sc *scene) { sc.rv.grade.QuestionId = store.NewID(store.QuestionID) }
+
+func onSecondQuestion(sc *scene) { sc.rv.onSecond = true }
+func onFirstQuestion(sc *scene)  { sc.rv.onSecond = false }
 
 func listsAs(w who) step         { return func(sc *scene) { sc.rv.caller = w } }
 func filteredByUser(w who) step  { return func(sc *scene) { sc.rv.userFilter = sc.rv.users[w] } }

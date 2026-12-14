@@ -319,13 +319,22 @@ func anchorIsWellFormed(a *v1.Anchor, userID string) bool {
 	return true
 }
 
-// readsOnlyOwn reports whether callerID has a review of q pending, one they
-// hold or have answered and have not submitted their grade for, which limits
-// them to their own records.
-func (s *Store) readsOnlyOwn(q *v1.Question, callerID string) bool {
-	rv := s.reviews[q.GetId()]
-	involved := rv.hold(callerID).GetHeld() || slices.ContainsFunc(rv.answers, func(a *v1.Answer) bool { return a.GetUserId() == callerID })
-	return involved && rv.grade(callerID).GetSubmitted() == nil
+// readsOnlyOwn reports whether callerID has a review of the topic pending,
+// which limits them to their own records on every question of it: a question
+// they hold, or have a stored answer or grade on, and have not submitted their
+// grade for.
+func (s *Store) readsOnlyOwn(topicID, callerID string) bool {
+	for _, q := range s.questions {
+		rv := s.reviews[q.GetId()]
+		if q.GetTopicId() != topicID || rv.grade(callerID).GetSubmitted() != nil {
+			continue
+		}
+		if rv.hold(callerID).GetHeld() || rv.grade(callerID) != nil ||
+			slices.ContainsFunc(rv.answers, func(a *v1.Answer) bool { return a.GetUserId() == callerID }) {
+			return true
+		}
+	}
+	return false
 }
 
 func (s *Store) ListAnswers(_ context.Context, topicID, questionID, callerID, paperID, userID string) ([]*v1.Answer, error) {
@@ -333,7 +342,7 @@ func (s *Store) ListAnswers(_ context.Context, topicID, questionID, callerID, pa
 	if q == nil {
 		return nil, store.NotFound
 	}
-	own := s.readsOnlyOwn(q, callerID)
+	own := s.readsOnlyOwn(topicID, callerID)
 	var out []*v1.Answer
 	for _, a := range s.reviews[q.GetId()].answers {
 		if (!own || a.GetUserId() == callerID) && (paperID == "" || a.GetPaperId() == paperID) && (userID == "" || a.GetUserId() == userID) {
@@ -394,7 +403,7 @@ func (s *Store) ListGrades(_ context.Context, topicID, questionID, callerID, use
 	if q == nil {
 		return nil, store.NotFound
 	}
-	own := s.readsOnlyOwn(q, callerID)
+	own := s.readsOnlyOwn(topicID, callerID)
 	var out []*v1.Grade
 	for _, g := range s.reviews[q.GetId()].grades {
 		if (!own || g.GetUserId() == callerID) && (userID == "" || g.GetUserId() == userID) {
