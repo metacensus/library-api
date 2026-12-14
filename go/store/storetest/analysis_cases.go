@@ -167,11 +167,11 @@ var listAnalysisSpecsCases = []storeCase{
 			specDrafted(sc)
 			sc.must(createSpec(sc), "create a spec of another topic")
 			list, err := sc.as.ListAnalysisSpecs(sc.ctx, first.GetTopicId())
-			sc.gotList = messages(list)
-			sc.wantList = []proto.Message{first, second}
+			if err == nil {
+				assertInOrder(sc, messages(list), first, second)
+			}
 			return err
 		},
-		then: []step{func(sc *scene) { assertInOrder(sc, sc.gotList, sc.wantList...) }},
 	},
 }
 
@@ -206,7 +206,7 @@ var setAnalysisConfirmationCases = []storeCase{
 		given:   []step{specHeld, confirmationDrafted, func(sc *scene) { sc.an.confirmation.TopicId = store.NewID(store.TopicID) }},
 		call:    setConfirmation,
 		want:    store.NotFound,
-		then:    []step{readRevision(1), func(sc *scene) { sc.must(getSpec(sc), "read revision 1"); gotRevision(0, nil)(sc) }},
+		then:    []step{readRevision(1), firstRevisionUnconfirmed},
 	},
 	{
 		name:    "a revision before the latest",
@@ -214,7 +214,7 @@ var setAnalysisConfirmationCases = []storeCase{
 		given:   []step{specHeld, specUpdated, confirmationDrafted, func(sc *scene) { sc.an.confirmation.Revision = 1 }},
 		call:    setConfirmation,
 		want:    store.StaleRevision,
-		then:    []step{readRevision(1), func(sc *scene) { sc.must(getSpec(sc), "read revision 1"); gotRevision(0, nil)(sc) }},
+		then:    []step{readRevision(1), firstRevisionUnconfirmed},
 	},
 	{
 		name:    "a revision past the latest",
@@ -222,7 +222,7 @@ var setAnalysisConfirmationCases = []storeCase{
 		given:   []step{specHeld, confirmationDrafted, func(sc *scene) { sc.an.confirmation.Revision = 2 }},
 		call:    setConfirmation,
 		want:    store.StaleRevision,
-		then:    []step{readRevision(1), func(sc *scene) { sc.must(getSpec(sc), "read revision 1"); gotRevision(0, nil)(sc) }},
+		then:    []step{readRevision(1), firstRevisionUnconfirmed},
 	},
 }
 
@@ -351,11 +351,11 @@ var listAnalysesCases = []storeCase{
 			finished := sc.an.analysis
 			analysisHeld(sc)
 			list, err := sc.as.ListAnalyses(sc.ctx, first.GetTopicId())
-			sc.gotList = messages(list)
-			sc.wantList = []proto.Message{finished, second}
+			if err == nil {
+				assertInOrder(sc, messages(list), finished, second)
+			}
 			return err
 		},
-		then: []step{func(sc *scene) { assertInOrder(sc, sc.gotList, sc.wantList...) }},
 	},
 }
 
@@ -622,6 +622,13 @@ func latestIsHeld(sc *scene) {
 	sc.an.revision = 0
 	sc.must(getSpec(sc), "read the latest revision")
 	gotRevision(len(sc.an.held)-1, nil)(sc)
+}
+
+// firstRevisionUnconfirmed reads revision 1 back with no confirmation.
+func firstRevisionUnconfirmed(sc *scene) {
+	sc.t.Helper()
+	sc.must(getSpec(sc), "read revision 1")
+	gotRevision(0, nil)(sc)
 }
 
 func confirmationReadsBack(sc *scene) {

@@ -94,7 +94,6 @@ type scene struct {
 
 	got            proto.Message
 	gotList        []proto.Message
-	wantList       []proto.Message
 	gotID, gotHash string
 }
 

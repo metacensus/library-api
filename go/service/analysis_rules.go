@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/server"
@@ -202,7 +203,6 @@ func checkResult(ctx context.Context, as store.Analyses, a *v1.Analysis) *server
 	return nil
 }
 
-// holdsItsKind reports whether a finding sets its kind's message and no other.
 func holdsItsKind(f *v1.AnalysisFinding) bool {
 	set := map[v1.AnalysisFinding_Kind]bool{
 		v1.AnalysisFinding_PooledEstimate: f.GetPooledEstimate() != nil,
@@ -252,26 +252,23 @@ func references(f *v1.AnalysisFinding) []string {
 	return refs
 }
 
-// fewStudies is how many studies a pool needs before neither its estimate nor
-// the studies' heterogeneity carries a caution.
+// fewStudies is the pool size below which a pooled estimate, and every
+// heterogeneity of its analysis, carries a caution.
 const fewStudies = 5
 
-// caution replaces each finding's cautions with the server's: a pool of fewer
-// than five studies, and every heterogeneity finding of an analysis holding
-// such a pool.
+// caution replaces each finding's cautions with the server's.
 func caution(findings []*v1.AnalysisFinding) {
-	few := false
-	for _, f := range findings {
-		if p := f.GetPooledEstimate(); p != nil && len(p.GetRows()) < fewStudies {
-			few = true
-		}
+	few := func(f *v1.AnalysisFinding) bool {
+		p := f.GetPooledEstimate()
+		return p != nil && len(p.GetRows()) < fewStudies
 	}
+	anyFew := slices.ContainsFunc(findings, few)
 	for _, f := range findings {
 		f.Cautions = nil
-		if p := f.GetPooledEstimate(); p != nil && len(p.GetRows()) < fewStudies {
+		if few(f) {
 			f.Cautions = append(f.Cautions, v1.AnalysisCaution_FewerThanFiveStudies)
 		}
-		if f.GetHeterogeneity() != nil && few {
+		if f.GetHeterogeneity() != nil && anyFew {
 			f.Cautions = append(f.Cautions, v1.AnalysisCaution_HeterogeneityUnreliable)
 		}
 	}
