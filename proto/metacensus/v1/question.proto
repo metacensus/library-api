@@ -43,7 +43,7 @@ service QuestionRoutes {
     option (google.api.http) = {get: "/topic/{topic_id}/question/{question_id}/answer"};
   }
 
-  // Replaces the caller's answer to one criterion on one paper. 400 for a paper
+  // Replaces the caller's answer to one criterion on one paper. 422 for a paper
   // the question does not rest on, a criterion its methodology does not hold, a
   // paper set on a `Question` criterion or missing on a `Paper` one, a value not
   // on the criterion's scale, a reason where the criterion's reason is
@@ -63,7 +63,7 @@ service QuestionRoutes {
   }
 
   // Replaces the caller's grade, and with `submit` submits their review of the
-  // question. 400 for a grade not on the methodology's grade scale, and with
+  // question. 422 for a grade not on the methodology's grade scale; 400 with
   // `Failure.Incomplete` for a submission missing the grade or a required
   // answer, or a reason marked `Required` where its answer has a value or its
   // criterion is required; 403 with `Failure.NotHolder` when the caller does not
