@@ -369,12 +369,15 @@ type PropGuideline struct {
 	// "Moderate" or "Weak"; a string, so a methodology beyond CPIC brings its own.
 	Level string `protobuf:"bytes,1,opt,name=level,proto3" json:"level,omitempty"`
 	// A strength the methodology defines, such as CPIC's "Strong", "Moderate" or
-	// "Optional"; empty where it grades no recommendation.
+	// "Optional"; required where it has a strength scale, empty where it has
+	// none.
 	Strength string `protobuf:"bytes,2,opt,name=strength,proto3" json:"strength,omitempty"`
 	// The evidence questions whose members' grades it rests on, as
-	// `Question.id`; each `Submitted`, all under one methodology.
+	// `Question.id`; every holder of each has submitted, and all are under one
+	// methodology.
 	QuestionIds []string `protobuf:"bytes,3,rep,name=question_ids,json=questionIds,proto3" json:"question_ids,omitempty"`
-	// Why `level` differs from `published_level`; empty when they agree.
+	// Why `level` differs from `published_level`; set exactly when
+	// `published_level` is set and differs.
 	Reason string `protobuf:"bytes,4,opt,name=reason,proto3" json:"reason,omitempty"`
 	// As `level`: the level the published guideline gives the same statement;
 	// empty where none does.

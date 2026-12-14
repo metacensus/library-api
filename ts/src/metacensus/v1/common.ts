@@ -346,6 +346,8 @@ export interface Anchor_Quad {
  *     a required reason.
  *   - `reason_omitted` (400): a reason where the methodology omits one.
  *   - `protocol_invalid` (400): an element or id the protocol cannot hold.
+ *   - `guideline_invalid` (400): a guideline the prop's type or its own fields
+ *     refuse.
  *   - `invalid_content` (422): the request cannot be satisfied against
  *     stored state.
  *   - `unimplemented` (501): no backend serves the route.

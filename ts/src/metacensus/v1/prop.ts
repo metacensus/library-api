@@ -110,15 +110,20 @@ export interface PropGuideline {
   level: string;
   /**
    * A strength the methodology defines, such as CPIC's "Strong", "Moderate" or
-   * "Optional"; empty where it grades no recommendation.
+   * "Optional"; required where it has a strength scale, empty where it has
+   * none.
    */
   strength: string;
   /**
    * The evidence questions whose members' grades it rests on, as
-   * `Question.id`; each `Submitted`, all under one methodology.
+   * `Question.id`; every holder of each has submitted, and all are under one
+   * methodology.
    */
   questionIds: string[];
-  /** Why `level` differs from `published_level`; empty when they agree. */
+  /**
+   * Why `level` differs from `published_level`; set exactly when
+   * `published_level` is set and differs.
+   */
   reason: string;
   /**
    * As `level`: the level the published guideline gives the same statement;
