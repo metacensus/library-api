@@ -24,26 +24,27 @@ func (h *Handlers) Healthcheck(_ context.Context, _ *v1.HealthcheckRequest) (*v1
 // a wrong password return the identical 401, and cost the same bcrypt work, so
 // neither the status nor the timing reveals which emails are enrolled. Every
 // attempt counts against the caller's address, only a failure against the
-// email, so a stranger can lock an email out for one window at most; both
-// are checked before bcrypt.
+// email, and both are checked before bcrypt. A stranger who keeps failing at
+// the rate keeps the email locked out for as long as they do.
 func (h *Handlers) Login(ctx context.Context, req *v1.LoginRequest) (*v1.Session, error) {
 	email := strings.ToLower(req.GetEmail())
 	if err := takeIP(ctx, h.loginIP); err != nil {
 		return nil, err
 	}
-	if err := h.loginEmail.wait(email); err != nil {
+	// The failure is reserved before bcrypt, so parallel guesses cannot all
+	// pass the check; a success gives it back.
+	if err := h.loginEmail.take(email); err != nil {
 		return nil, err
 	}
 	id, hash, err := h.store.Credential(ctx, req.GetEmail())
 	if err != nil {
 		_ = bcrypt.CompareHashAndPassword(h.dummyHash, []byte(req.GetPassword()))
-		h.loginEmail.take(email)
 		return nil, unauthenticated("authentication required")
 	}
 	if bcrypt.CompareHashAndPassword([]byte(hash), []byte(req.GetPassword())) != nil {
-		h.loginEmail.take(email)
 		return nil, unauthenticated("authentication required")
 	}
+	h.loginEmail.refund(email)
 	return h.issue(ctx, id)
 }
 

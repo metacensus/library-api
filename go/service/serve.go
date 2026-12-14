@@ -18,7 +18,7 @@ const shutdownGrace = 10 * time.Second
 
 // Serve is a backend's whole HTTP process on port: the API under
 // routes.Prefix, GET /healthz outside it, request logging, panic recovery,
-// the caller's address for rate limits, and timeouts. Cancelling ctx drains
+// and timeouts. Cancelling ctx drains
 // in-flight requests for up to 10s.
 func (h *Handlers) Serve(ctx context.Context, port int, logger *slog.Logger) error {
 	addr := fmt.Sprintf(":%d", port)
@@ -74,7 +74,7 @@ func (h *Handlers) handler(logger *slog.Logger) http.Handler {
 		_, _ = w.Write([]byte(`{"ok":true}`))
 	})
 	h.Register(server.StdMux{ServeMux: mux}, &server.Runtime{Prefix: routes.Prefix})
-	return logRequests(logger, recoverPanics(logger, withClientIP(mux)))
+	return logRequests(logger, recoverPanics(logger, mux))
 }
 
 type statusRecorder struct {

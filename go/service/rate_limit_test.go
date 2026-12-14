@@ -20,7 +20,7 @@ import (
 // on a clock the test moves.
 func limitedServer(t *testing.T) (http.Handler, *time.Time) {
 	t.Helper()
-	return limitedServerWith(t, RateLimits{})
+	return limitedServerWith(t, RateLimits{TrustedProxyHops: 1})
 }
 
 func limitedServerWith(t *testing.T, limits RateLimits) (http.Handler, *time.Time) {
@@ -159,17 +159,22 @@ func TestSignUpLimits(t *testing.T) {
 	}
 }
 
-// TestClientIP: the rightmost X-Forwarded-For entry, else RemoteAddr's host.
+// TestClientIP: the X-Forwarded-For entry hops from the right, else
+// RemoteAddr's host; 0 hops ignores the header.
 func TestClientIP(t *testing.T) {
 	for _, tc := range []struct {
 		name string
+		hops int
 		xff  []string
 		want string
 	}{
-		{"no header", nil, "192.0.2.1"},
-		{"one entry", []string{"10.0.0.1"}, "10.0.0.1"},
-		{"client-written entries first", []string{"6.6.6.6, 10.0.0.1"}, "10.0.0.1"},
-		{"several header lines", []string{"6.6.6.6", "7.7.7.7,10.0.0.1"}, "10.0.0.1"},
+		{"no header", 1, nil, "192.0.2.1"},
+		{"one hop", 1, []string{"10.0.0.1"}, "10.0.0.1"},
+		{"client-written entries first", 1, []string{"6.6.6.6, 10.0.0.1"}, "10.0.0.1"},
+		{"several header lines", 1, []string{"6.6.6.6", "7.7.7.7,10.0.0.1"}, "10.0.0.1"},
+		{"two hops", 2, []string{"6.6.6.6, 10.0.0.1, 10.0.0.9"}, "10.0.0.1"},
+		{"fewer entries than hops", 3, []string{"10.0.0.1"}, "192.0.2.1"},
+		{"zero hops ignores the header", 0, []string{"6.6.6.6"}, "192.0.2.1"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var got string
@@ -177,7 +182,7 @@ func TestClientIP(t *testing.T) {
 			for _, v := range tc.xff {
 				r.Header.Add("X-Forwarded-For", v)
 			}
-			withClientIP(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+			withClientIP(tc.hops, http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
 				got, _ = r.Context().Value(clientIPKey{}).(string)
 			})).ServeHTTP(httptest.NewRecorder(), r)
 			if got != tc.want {

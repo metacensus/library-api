@@ -33,6 +33,12 @@ type RateLimits struct {
 	SignUpPerIP Rate
 	// SignUpPerEmail counts every SignUp attempt per email. Default 5 an hour.
 	SignUpPerEmail Rate
+
+	// TrustedProxyHops is how many proxies in front append to
+	// X-Forwarded-For. The caller's address is the entry that many from the
+	// right; 0 ignores the header and keys on the connection's address, which
+	// behind a proxy is the proxy's. Consumers fill it from TRUSTED_PROXY_HOPS.
+	TrustedProxyHops int
 }
 
 // defaultRates are the rates a zero RateLimits takes.
@@ -83,12 +89,16 @@ func (l *limiter) take(key string) *server.Error {
 	return l.check(key, true)
 }
 
-// wait refuses if key is at its rate, without counting a hit.
-func (l *limiter) wait(key string) *server.Error {
+// refund gives back a hit take counted on key.
+func (l *limiter) refund(key string) {
 	if l == nil {
-		return nil
+		return
 	}
-	return l.check(key, false)
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if w := l.windows[key]; w != nil && w.hits > 0 && l.now().Before(w.ends) {
+		w.hits--
+	}
 }
 
 func (l *limiter) check(key string, count bool) *server.Error {
@@ -134,18 +144,28 @@ func rateLimited(retry time.Duration) *server.Error {
 
 type clientIPKey struct{}
 
-// withClientIP puts the caller's address in the request context: the rightmost
-// X-Forwarded-For entry, which the edge appended, never one the client wrote;
-// otherwise the host of RemoteAddr.
-func withClientIP(next http.Handler) http.Handler {
+// withClientIP puts the caller's address in the request context: with hops
+// trusted proxies in front, the X-Forwarded-For entry hops from the right,
+// which a proxy appended and a client could not write; otherwise the host of
+// RemoteAddr.
+func withClientIP(hops int, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ip := r.RemoteAddr
 		if host, _, err := net.SplitHostPort(ip); err == nil {
 			ip = host
 		}
-		if xff := r.Header.Values("X-Forwarded-For"); len(xff) > 0 {
-			last := xff[len(xff)-1]
-			ip = strings.TrimSpace(last[strings.LastIndex(last, ",")+1:])
+		if hops > 0 {
+			var entries []string
+			for _, line := range r.Header.Values("X-Forwarded-For") {
+				for _, e := range strings.Split(line, ",") {
+					if e = strings.TrimSpace(e); e != "" {
+						entries = append(entries, e)
+					}
+				}
+			}
+			if i := len(entries) - hops; i >= 0 {
+				ip = entries[i]
+			}
 		}
 		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), clientIPKey{}, ip)))
 	})
