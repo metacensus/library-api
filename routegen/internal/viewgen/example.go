@@ -1,0 +1,264 @@
+package viewgen
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/binary"
+	"encoding/json"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/metacensus/library-api/go/contract"
+	"github.com/metacensus/library-api/go/signing"
+	"github.com/metacensus/library-api/go/store"
+	"github.com/metacensus/library-api/routegen/internal/model"
+	"google.golang.org/protobuf/reflect/protoreflect"
+	"google.golang.org/protobuf/reflect/protoregistry"
+)
+
+// at is every example's time, and the time every example id was minted.
+var at = time.Date(2026, 12, 14, 16, 0, 0, 0, time.UTC)
+
+// idKinds maps the resource an id field names to the kind go/store mints it
+// under. A resource missing here mints under its own name.
+var idKinds = map[string]store.IDKind{
+	"user":        store.UserID,
+	"member":      store.UserID,
+	"topic":       store.TopicID,
+	"prop":        store.PropID,
+	"publication": store.PublicationID,
+	"paper":       store.PaperID,
+}
+
+// strs is the placeholder for a string field, by `Message.field` and then by
+// field; a field in neither shows as `<field>`.
+var strs = map[string]string{
+	"Topic.name":        "DPYD variants and fluoropyrimidine toxicity",
+	"Topic.description": "Which DPYD variants predict severe toxicity from 5-FU and capecitabine.",
+	"Prop.description":  "Include the 2021 cohort: it reports DPYD*2A carriers separately.",
+	"User.name":         "Ada Lovelace",
+	"Publication.title": "DPYD genotype-guided dosing of fluoropyrimidines",
+	"email":             "ada@example.org",
+	"country":           "GB",
+	"password":          "correct horse battery staple",
+	"status":            "ok",
+	"term":              "DPYD fluoropyrimidine toxicity",
+	"explanation":       "Its effect sizes are reported per variant.",
+	"doi":               "10.1200/jco.21.01234",
+	"pmid":              "34567890",
+	"journal":           "Journal of Clinical Oncology",
+	"published":         "2021 Mar 4",
+	"abstract":          "A prospective study of genotype-guided fluoropyrimidine dosing.",
+	"family":            "Henricks",
+	"given":             "Linda M",
+	"literal":           "",
+	"orcid":             "0000-0002-1825-0097",
+	"spec":              signing.Spec,
+}
+
+// opaques is the length in bytes of a token, key, thumbprint or assertion
+// part, by field; its value is drawn from the instance and the signature, if
+// any, it sits in.
+var opaques = map[string]int{
+	"token":              32,
+	"refresh_token":      32,
+	"key_id":             32,
+	"public_key":         91,
+	"authenticator_data": 37,
+	"client_data_json":   120,
+	"signature":          71,
+}
+
+// nums is the placeholder for a numeric field, by field; any other is 1.
+var nums = map[string]int32{
+	"expires_in": 900,
+	"start":      112,
+	"end":        187,
+}
+
+// removable is whether md is a record whose content can be removed.
+func removable(md protoreflect.MessageDescriptor) bool {
+	return md.Fields().ByName("content") != nil && md.Fields().ByName("removal") != nil
+}
+
+// example is one instance of the message, as the contract's JSON indented for
+// reading. The second instance is another case of the first: other ids, the
+// next enum value and oneof member, and each removable record removed.
+func example(name protoreflect.FullName, second bool) ([]byte, error) {
+	mt, err := protoregistry.GlobalTypes.FindMessageByName(name)
+	if err != nil {
+		return nil, err
+	}
+	m := mt.New()
+	f := filler{second: second, path: map[protoreflect.FullName]bool{}}
+	f.fill(m)
+	wire, err := contract.Marshal(m.Interface())
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", name, err)
+	}
+	// protojson varies its whitespace on purpose; compacting first makes the
+	// indented result byte-stable.
+	var compact, out bytes.Buffer
+	if err := json.Compact(&compact, wire); err != nil {
+		return nil, err
+	}
+	if err := json.Indent(&out, compact.Bytes(), "", "  "); err != nil {
+		return nil, err
+	}
+	return out.Bytes(), nil
+}
+
+// filler sets the fields of one instance. path holds the messages being
+// filled, so a recursive message ends; seed is the signature being filled, so
+// each signature's parts are its own.
+type filler struct {
+	second bool
+	path   map[protoreflect.FullName]bool
+	seed   string
+}
+
+// fill sets every field of m, one member of each oneof, and one element of
+// each list and map. A removable record holds content in the first instance
+// and removal in the second.
+func (f filler) fill(m protoreflect.Message) {
+	md := m.Descriptor()
+	if md.FullName() == "google.protobuf.Timestamp" {
+		m.Set(md.Fields().ByName("seconds"), protoreflect.ValueOfInt64(at.Unix()))
+		return
+	}
+	f.path[md.FullName()] = true
+	defer delete(f.path, md.FullName())
+
+	skip := "removal"
+	if f.second {
+		skip = "content"
+	}
+	fields := md.Fields()
+	for i := 0; i < fields.Len(); i++ {
+		fd := fields.Get(i)
+		o := fd.ContainingOneof()
+		switch {
+		case removable(md) && string(fd.Name()) == skip,
+			o != nil && o.Fields().Get(f.pick(o.Fields().Len())) != fd,
+			fd.Message() != nil && !fd.IsMap() && f.path[fd.Message().FullName()]:
+			continue
+		}
+		switch {
+		case fd.IsMap():
+			m.Mutable(fd).Map().Set(f.value(m, fd.MapKey()).MapKey(), f.value(m, fd.MapValue()))
+		case fd.IsList():
+			m.Mutable(fd).List().Append(f.value(m, fd))
+		default:
+			m.Set(fd, f.value(m, fd))
+		}
+	}
+
+	// A signed message's interpretation names the message its content holds.
+	if content, interp := fields.ByName("content"), fields.ByName("interpretation"); content != nil && interp != nil && content.Message() != nil {
+		im := m.Mutable(interp).Message()
+		im.Set(im.Descriptor().Fields().ByName("content_type"), protoreflect.ValueOfString(string(content.Message().FullName())))
+	}
+}
+
+// pick is the index of this instance's choice among n: the first, or the
+// second where there is one.
+func (f filler) pick(n int) int {
+	if f.second && n > 1 {
+		return 1
+	}
+	return 0
+}
+
+// value is a placeholder for one field of owner, or one element of it.
+func (f filler) value(owner protoreflect.Message, fd protoreflect.FieldDescriptor) protoreflect.Value {
+	name := string(fd.Name())
+	switch fd.Kind() {
+	case protoreflect.MessageKind, protoreflect.GroupKind:
+		mt, err := protoregistry.GlobalTypes.FindMessageByName(fd.Message().FullName())
+		if err != nil {
+			panic(err) // every contract message is registered
+		}
+		if fd.Message().FullName() == model.SignatureType {
+			f.seed = name
+		}
+		m := mt.New()
+		f.fill(m)
+		return protoreflect.ValueOfMessage(m)
+	case protoreflect.EnumKind:
+		// Past Unspecified, where the enum has more values.
+		values := fd.Enum().Values()
+		return protoreflect.ValueOfEnum(values.Get(min(1+f.pick(values.Len()-1), values.Len()-1)).Number())
+	case protoreflect.BoolKind:
+		return protoreflect.ValueOfBool(true)
+	case protoreflect.StringKind:
+		return protoreflect.ValueOfString(f.str(owner.Descriptor(), name))
+	case protoreflect.BytesKind:
+		return protoreflect.ValueOfBytes([]byte(name))
+	}
+	// The contract's only numbers are 32-bit integers (TestNoWideNumbersCrossJCS).
+	n, ok := nums[name]
+	if !ok {
+		n = 1
+	}
+	if fd.Kind() == protoreflect.Uint32Kind || fd.Kind() == protoreflect.Fixed32Kind {
+		return protoreflect.ValueOfUint32(uint32(n))
+	}
+	return protoreflect.ValueOfInt32(n)
+}
+
+// str is the placeholder for a string field of owner. An id is
+// `<kind>:<UUIDv7>`, the kind read off the field's name, or the record's for
+// a bare `id`.
+func (f filler) str(owner protoreflect.MessageDescriptor, field string) string {
+	if s, ok := strs[string(owner.Name())+"."+field]; ok {
+		return s
+	}
+	if s, ok := strs[field]; ok {
+		return s
+	}
+	instance := ""
+	if f.second {
+		instance = "/2"
+	}
+	if n, ok := opaques[field]; ok {
+		return opaque(f.seed+"."+field+instance, n)
+	}
+	resource, isID := strings.CutSuffix(field, "_id")
+	if field == "id" {
+		resource, isID = strings.ToLower(strings.TrimSuffix(string(owner.Name()), "Signed")), true
+	}
+	if !isID {
+		return "<" + field + ">"
+	}
+	kind, ok := idKinds[resource]
+	if !ok {
+		kind = store.IDKind(resource)
+	}
+	return string(kind) + ":" + uuidV7(string(kind)+instance)
+}
+
+// uuidV7 is a UUIDv7 minted at `at`, its random bits drawn from seed, so an
+// id of one kind is the same id everywhere one instance holds it.
+func uuidV7(seed string) string {
+	var b [16]byte
+	sum := sha256.Sum256([]byte(seed))
+	copy(b[6:], sum[:10])
+	var ms [8]byte
+	binary.BigEndian.PutUint64(ms[:], uint64(at.UnixMilli()))
+	copy(b[:6], ms[2:])
+	b[6] = b[6]&0x0f | 0x70
+	b[8] = b[8]&0x3f | 0x80
+	return fmt.Sprintf("%x-%x-%x-%x-%x", b[0:4], b[4:6], b[6:8], b[8:10], b[10:16])
+}
+
+// opaque is n bytes drawn from seed, as base64url: a stand-in for a key,
+// thumbprint or assertion part.
+func opaque(seed string, n int) string {
+	var out []byte
+	for block := sha256.Sum256([]byte(seed)); len(out) < n; block = sha256.Sum256(block[:]) {
+		out = append(out, block[:]...)
+	}
+	return base64.RawURLEncoding.EncodeToString(out[:n])
+}
