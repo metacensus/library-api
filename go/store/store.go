@@ -128,7 +128,8 @@ type Store interface {
 	//   - any other type with target set;
 	//   - a PaperScreen, PaperEligible, PaperExtractionComplete or
 	//     PaperIncludeMetaAnalysis whose subject is unset or has an empty
-	//     paper_id, or names no paper of content.topic_id;
+	//     paper_id, or names no paper of content.topic_id (a paper whose
+	//     content is removed is still one);
 	//   - any other type with subject set.
 	//
 	// AlreadyExists on id collision. SignatureInvalid if the signature does not

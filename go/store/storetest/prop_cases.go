@@ -155,7 +155,7 @@ var createPropCases = []storeCase{
 	{
 		name:    "a PaperIncludeMetaAnalysis naming another topic's paper",
 		promise: "or names no paper of content.topic_id",
-		given:   []step{adaEnrolled, adasTopicExists, publicationExists, adasPaperInOtherTopicExists, adaDraftsIncludeOfThePaperElsewhere},
+		given:   []step{adaEnrolled, adasTopicExists, publicationExists, adasPaperElsewhereExists, adaDraftsIncludeOfThePaperElsewhere},
 		call:    adaSubmitsProp,
 		want:    store.InvalidContent,
 		then:    []step{propUnknown},
@@ -163,7 +163,36 @@ var createPropCases = []storeCase{
 	{
 		name:    "a PaperScreen naming a paper of its topic",
 		promise: "CreateProp persists a new prop under its content.topic_id",
-		given:   []step{adaEnrolled, adasTopicExists, publicationExists, adasPaperExists, adaDraftsScreenOfHerPaper},
+		given:   []step{adaEnrolled, adasTopicExists, publicationExists, adasPaperExists, adaDraftsPropAbout(v1.Prop_PaperScreen, herPaper)},
+		call:    adaSubmitsProp,
+		then:    []step{propReadsBack},
+	},
+	{
+		name:    "a PaperEligible naming a paper of its topic",
+		promise: "CreateProp persists a new prop under its content.topic_id",
+		given:   []step{adaEnrolled, adasTopicExists, publicationExists, adasPaperExists, adaDraftsPropAbout(v1.Prop_PaperEligible, herPaper)},
+		call:    adaSubmitsProp,
+		then:    []step{propReadsBack},
+	},
+	{
+		name:    "a PaperExtractionComplete naming a paper of its topic",
+		promise: "CreateProp persists a new prop under its content.topic_id",
+		given:   []step{adaEnrolled, adasTopicExists, publicationExists, adasPaperExists, adaDraftsPropAbout(v1.Prop_PaperExtractionComplete, herPaper)},
+		call:    adaSubmitsProp,
+		then:    []step{propReadsBack},
+	},
+	{
+		name:    "a PaperIncludeMetaAnalysis naming a paper of its topic",
+		promise: "CreateProp persists a new prop under its content.topic_id",
+		given:   []step{adaEnrolled, adasTopicExists, publicationExists, adasPaperExists, adaDraftsPropAbout(v1.Prop_PaperIncludeMetaAnalysis, herPaper)},
+		call:    adaSubmitsProp,
+		then:    []step{propReadsBack},
+	},
+	{
+		name:    "a PaperScreen naming a removed paper of its topic",
+		promise: "a paper whose content is removed is still one",
+		remover: true,
+		given:   []step{adaEnrolled, adasTopicExists, publicationExists, adasPaperExists, adasPaperRemoved, adaDraftsPropAbout(v1.Prop_PaperScreen, herPaper)},
 		call:    adaSubmitsProp,
 		then:    []step{propReadsBack},
 	},
@@ -394,11 +423,3 @@ var (
 	adaDraftsScreenOfHerPaper           = adaDraftsPropAbout(v1.Prop_PaperScreen, herPaper)
 	adaDraftsStatementOfHerPaper        = adaDraftsPropAbout(v1.Prop_Statement, herPaper)
 )
-
-// adasPaperInOtherTopicExists stores Ada's paper of the stored publication in
-// her other topic, as sc.paper.
-func adasPaperInOtherTopicExists(sc *scene) {
-	adasOtherTopicExists(sc)
-	adaDraftsPaperInOtherTopic(sc)
-	sc.must(adaSubmitsPaper(sc), "create Ada's paper in her other topic")
-}
