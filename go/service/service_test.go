@@ -475,6 +475,10 @@ func TestMapErr(t *testing.T) {
 		{store.Submitted, http.StatusConflict, "submitted"},
 		{store.Incomplete, http.StatusBadRequest, "incomplete"},
 		{store.ReasonOmitted, http.StatusBadRequest, "reason_omitted"},
+		{store.StaleRevision, http.StatusConflict, "stale_revision"},
+		{store.Unconfirmed, http.StatusConflict, "unconfirmed"},
+		{store.NotRunner, http.StatusForbidden, "not_runner"},
+		{store.Finished, http.StatusConflict, "finished"},
 	}
 	for _, tc := range cases {
 		if got := mapErr(tc.kind); got.Status != tc.want || got.Code != tc.code {

@@ -1,7 +1,8 @@
 // Package memstore is an in-memory store.Store, store.Remover,
-// store.Unsigned, store.Bytes, store.Protocols and store.Reviews; it passes
-// storetest's Run under both Soft and Hard, its RunUnsigned, its RunBytes, its
-// RunProtocols and its RunReviews.
+// store.Unsigned, store.Bytes, store.Protocols, store.Reviews and
+// store.Analyses; it passes storetest's Run under both Soft and Hard, its
+// RunUnsigned, its RunBytes, its RunProtocols, its RunReviews and its
+// RunAnalyses.
 //
 // It is internal so that exporting a store from the published module is
 // decided when a consumer asks, not by an import.
@@ -22,7 +23,8 @@ import (
 )
 
 // Store is the in-memory store.Store, and its store.Unsigned, store.Bytes,
-// store.Protocols and store.Reviews. It is not safe for concurrent use.
+// store.Protocols, store.Reviews and store.Analyses. It is not safe for
+// concurrent use.
 type Store struct {
 	verify    *signing.Policy
 	usersByID map[string]*v1.UserSigned
@@ -47,6 +49,9 @@ type Store struct {
 	methodologies []*v1.Methodology
 	questions     []*v1.Question
 	reviews       map[string]*review // questionID -> its holds, answers and grades
+
+	specs    []*spec
+	analyses []*analysis
 }
 
 type enrolledKey struct {
@@ -90,6 +95,7 @@ var (
 
 	_ store.Protocols = (*Store)(nil)
 	_ store.Reviews   = (*Store)(nil)
+	_ store.Analyses  = (*Store)(nil)
 )
 
 func (s *Store) authorize(callerID string, content proto.Message, interp *v1.Interpretation, sig *v1.Signature) error {
