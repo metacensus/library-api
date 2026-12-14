@@ -16,12 +16,18 @@ export const protobufFileName = "metacensus/v1/analysis.proto";
  * the topic alone. An `AnalysisSpec` says which rows, how they become one
  * comparable row per study, and the plan that combines them; a member confirms
  * a revision of it before any number exists, and an `Analysis` runs from that
- * confirmed revision in the sandbox the member picked. Nothing here is
+ * confirmed revision in the sandbox its spec names. Nothing here is
  * published as the topic's result.
  *
- * Every route but `UpdateAnalysis` answers 403 `not_member` when the caller is
- * not the topic's member; every route answers 404 for an unknown topic, spec,
- * revision or analysis. A member reads every member's specs and analyses.
+ * A spec also holds one conversation, shared by its members and the agent
+ * working for them, in `AnalysisMessage`s. It is not evidence.
+ *
+ * Every route but `UpdateAnalysis` and `ReplyAnalysisMessage` answers 403
+ * `not_member` when the caller is neither the topic's member nor a worker
+ * bound to what it reads, on a route its binding allows. Those two answer 403
+ * `not_runner` to any caller but the worker the service bound for them. Every
+ * route answers 404 for an unknown topic, spec, revision or analysis. A member
+ * reads every member's specs and analyses.
  */
 
 /**
@@ -64,7 +70,11 @@ export interface AnalysisSpec {
    * This revision's confirmation, filled by the server; unset until a member
    * confirms it. A new revision starts unconfirmed.
    */
-  confirmation?: AnalysisConfirmation | undefined;
+  confirmation?:
+    | AnalysisConfirmation
+    | undefined;
+  /** The sandbox the spec's session and its analyses run in. */
+  sandbox: AnalysisSandbox_Kind;
 }
 
 export enum AnalysisSpec_Part {
@@ -83,6 +93,7 @@ export enum AnalysisSpec_Part {
   Overlap = "Overlap",
   Exclusion = "Exclusion",
   Step = "Step",
+  Sandbox = "Sandbox",
 }
 
 /** One part of the content a revision added, removed or changed. */
@@ -315,7 +326,7 @@ export interface Analysis {
   specRevision: number;
   /** The member who started it, set by the server. */
   userId: string;
-  /** The member's pick; never Unspecified. */
+  /** The spec revision's; never Unspecified. */
   sandbox: AnalysisSandbox_Kind;
   /** Never Unspecified. */
   status: Analysis_Status;
@@ -338,7 +349,7 @@ export enum Analysis_Status {
   Failed = "Failed",
 }
 
-/** The stats sandbox the agent works in, which the member picks. */
+/** The stats sandbox a spec names, where its session and analyses run. */
 export interface AnalysisSandbox {
 }
 
@@ -562,6 +573,7 @@ export interface AnalysisSpecCreateRequest {
   selection?: AnalysisSelection | undefined;
   comparability?: AnalysisComparability | undefined;
   plan: AnalysisStep[];
+  sandbox: AnalysisSandbox_Kind;
 }
 
 export interface AnalysisSpecUpdateRequest {
@@ -573,6 +585,7 @@ export interface AnalysisSpecUpdateRequest {
   selection?: AnalysisSelection | undefined;
   comparability?: AnalysisComparability | undefined;
   plan: AnalysisStep[];
+  sandbox: AnalysisSandbox_Kind;
 }
 
 export interface AnalysisConfirmationSetRequest {
@@ -599,6 +612,7 @@ export interface AnalysisCreateRequest {
   topicId: string;
   analysisSpecId: string;
   specRevision: number;
+  /** `Unspecified` reads the revision's. */
   sandbox: AnalysisSandbox_Kind;
 }
 
@@ -609,4 +623,89 @@ export interface AnalysisUpdateRequest {
   error: string;
   receipt?: AnalysisReceipt | undefined;
   findings: AnalysisFinding[];
+}
+
+/**
+ * One message of a spec's conversation, which its members share with the
+ * agent. Not evidence: no finding cites it.
+ */
+export interface AnalysisMessage {
+  /** Server's observation. */
+  recorded?: string | undefined;
+  topicId: string;
+  analysisSpecId: string;
+  /** Assigned by the server, from 1, one more for each message. */
+  seq: number;
+  role: AnalysisMessage_Role;
+  /** The member who sent it, set by the server; empty for the agent's. */
+  userId: string;
+  text: string;
+  /** Set when a message asks or answers about one element. */
+  about?:
+    | AnalysisMessage_About
+    | undefined;
+  /** Set on an agent's reply that proposes a change. */
+  proposal?: AnalysisMessage_Proposal | undefined;
+}
+
+export enum AnalysisMessage_Role {
+  Unspecified = "Unspecified",
+  Member = "Member",
+  Agent = "Agent",
+}
+
+/**
+ * One element, named by a cell or by a finding's step and ref. `quote` is
+ * for display only; it is the only field set when nothing else names the
+ * element, such as a plot's axis.
+ */
+export interface AnalysisMessage_About {
+  cell?:
+    | AnalysisCell
+    | undefined;
+  /** The Analysis whose finding it is. */
+  analysisId: string;
+  /** As `AnalysisStep.step`. */
+  step: string;
+  /** A reference into that Analysis's `AnalysisReceipt.values`. */
+  ref: string;
+  quote: string;
+}
+
+/**
+ * `AnalysisSpecUpdateRequest`'s content, which the member applies with
+ * `expected_revision` = `base_revision`.
+ */
+export interface AnalysisMessage_Proposal {
+  baseRevision: number;
+  question: string;
+  selection?: AnalysisSelection | undefined;
+  comparability?: AnalysisComparability | undefined;
+  plan: AnalysisStep[];
+  sandbox: AnalysisSandbox_Kind;
+}
+
+export interface AnalysisMessageSendRequest {
+  topicId: string;
+  analysisSpecId: string;
+  text: string;
+  about?: AnalysisMessage_About | undefined;
+}
+
+export interface AnalysisMessageReplyRequest {
+  topicId: string;
+  analysisSpecId: string;
+  text: string;
+  about?: AnalysisMessage_About | undefined;
+  proposal?: AnalysisMessage_Proposal | undefined;
+}
+
+export interface AnalysisMessageListRequest {
+  topicId: string;
+  analysisSpecId: string;
+  after: number;
+}
+
+export interface AnalysisMessageList {
+  items: AnalysisMessage[];
 }

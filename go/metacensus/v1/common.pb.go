@@ -1410,14 +1410,21 @@ func (x *Anchor) GetActs() []*Provenance {
 // route's comment names the codes it answers; these are all of them:
 //
 //   - `unauthenticated` (401): no session, a token that does not resolve, a
-//     wrong email or password, or a write whose signer is not the session's
-//     caller. Every route but `Healthcheck`, `Login`, `SignUp`, `Refresh` and
+//     wrong email or password, a write whose signer is not the session's
+//     caller, a worker's token the TokenReview rejects or whose audience is
+//     not the API's, or a worker on any route outside the analysis and run
+//     routes. Every route but `Healthcheck`, `Login`, `SignUp`, `Refresh` and
 //     `Logout` requires a session.
 //   - `signature_invalid` (400): the user's signature on a signed write does
 //     not stand.
-//   - `not_member` (403): the caller is not the topic's member.
+//   - `not_member` (403): the caller is not the topic's member, or on the
+//     analysis routes is a worker outside its binding: a read it is not
+//     bound to, or a route its binding does not allow. On the run routes, the
+//     caller is neither the topic's member nor the worker bound to the run.
 //   - `not_holder` (403): the caller does not hold the question.
-//   - `not_runner` (403): the caller is not the worker running the analysis.
+//   - `not_runner` (403): the caller is not the worker bound to the write: the
+//     analysis's on `UpdateAnalysis`, the spec's session on
+//     `ReplyAnalysisMessage`. A member is not.
 //   - `not_recorder` (403): the caller is not the run's recorder.
 //   - `not_found` (404): no record has the id, or no provider knows the
 //     identifier.
@@ -1425,6 +1432,12 @@ func (x *Anchor) GetActs() []*Provenance {
 //     question.
 //   - `stale_revision` (409): a write's revision is not the record's latest.
 //   - `unconfirmed` (409): no member has confirmed the spec revision.
+//   - `sandbox_required` (409): a first message to a spec whose latest
+//     revision names no sandbox, or an analysis started when neither it nor
+//     the revision names one.
+//   - `sandbox_changed` (409): the spec has a session and a revision, or a
+//     reply's proposal, names another sandbox; `Unspecified` counts as
+//     another.
 //   - `finished` (409): the analysis is no longer running, or the run is
 //     complete.
 //   - `already_exists` (409): a create over an existing record.
@@ -1446,8 +1459,11 @@ func (x *Anchor) GetActs() []*Provenance {
 //   - `guideline_invalid` (400): a guideline the prop's type or its own fields
 //     refuse.
 //   - `spec_invalid` (400): content an analysis spec cannot hold.
-//   - `analysis_invalid` (400): a sandbox, revision, status, receipt or
-//     finding an analysis cannot hold.
+//   - `analysis_invalid` (400): a revision, status, receipt or finding an
+//     analysis cannot hold.
+//   - `message_invalid` (400): a message with no text, or an `about` that
+//     names no element, names a step or ref without its analysis, or a ref
+//     outside its step.
 //   - `run_invalid` (400): content a run, result, vocabulary, review set or
 //     judgment cannot hold.
 //   - `invalid_content` (422): the request cannot be satisfied against

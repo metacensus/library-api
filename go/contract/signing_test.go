@@ -45,6 +45,8 @@ var unsignedWrites = map[string]string{
 	"POST /metacensus/api/v1/topic/{topicId}/analysis-spec/{analysisSpecId}/confirmation": "as a spec: a member's confirmation of one revision",
 	"POST /metacensus/api/v1/topic/{topicId}/analysis":                                    "an analysis is Unsigned (library-api#280): a member starts it, and nobody signs it",
 	"POST /metacensus/api/v1/topic/{topicId}/analysis/{analysisId}":                       "as starting one: the worker's findings or failure",
+	"POST /metacensus/api/v1/topic/{topicId}/analysis-spec/{analysisSpecId}/message":      "a message is Unsigned and not evidence (library-api#280): a member's words to the spec's agent, and nobody signs them",
+	"POST /metacensus/api/v1/topic/{topicId}/analysis-spec/{analysisSpecId}/reply":        "as a message: the agent's reply, posted by the worker bound to the spec's session",
 	"POST /metacensus/api/v1/topic/{topicId}/run":                                         "a run is Unsigned until sealing is designed (library-api#232): a member records the engine's finished output, and nobody signs it",
 	"POST /metacensus/api/v1/topic/{topicId}/run/{runId}/result":                          "as recording a run: one paper's result, written once by the run's recorder",
 	"POST /metacensus/api/v1/topic/{topicId}/run/{runId}/vocabulary":                      "as recording a run: one of its vocabularies",

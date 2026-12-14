@@ -32,6 +32,12 @@ type AnalysisRoutes interface {
 	CreateAnalysis(context.Context, *v1.AnalysisCreateRequest) (*v1.Analysis, error)
 	// POST /topic/{topicId}/analysis/{analysisId}
 	UpdateAnalysis(context.Context, *v1.AnalysisUpdateRequest) (*v1.Analysis, error)
+	// POST /topic/{topicId}/analysis-spec/{analysisSpecId}/message
+	SendAnalysisMessage(context.Context, *v1.AnalysisMessageSendRequest) (*v1.AnalysisMessage, error)
+	// POST /topic/{topicId}/analysis-spec/{analysisSpecId}/reply
+	ReplyAnalysisMessage(context.Context, *v1.AnalysisMessageReplyRequest) (*v1.AnalysisMessage, error)
+	// GET /topic/{topicId}/analysis-spec/{analysisSpecId}/message
+	ListAnalysisMessages(context.Context, *v1.AnalysisMessageListRequest) (*v1.AnalysisMessageList, error)
 }
 
 // UnimplementedAnalysisRoutes answers every AnalysisRoutes route with 501. Embed it to
@@ -72,6 +78,18 @@ func (UnimplementedAnalysisRoutes) CreateAnalysis(context.Context, *v1.AnalysisC
 
 func (UnimplementedAnalysisRoutes) UpdateAnalysis(context.Context, *v1.AnalysisUpdateRequest) (*v1.Analysis, error) {
 	return nil, errNotImplemented("AnalysisRoutes.UpdateAnalysis")
+}
+
+func (UnimplementedAnalysisRoutes) SendAnalysisMessage(context.Context, *v1.AnalysisMessageSendRequest) (*v1.AnalysisMessage, error) {
+	return nil, errNotImplemented("AnalysisRoutes.SendAnalysisMessage")
+}
+
+func (UnimplementedAnalysisRoutes) ReplyAnalysisMessage(context.Context, *v1.AnalysisMessageReplyRequest) (*v1.AnalysisMessage, error) {
+	return nil, errNotImplemented("AnalysisRoutes.ReplyAnalysisMessage")
+}
+
+func (UnimplementedAnalysisRoutes) ListAnalysisMessages(context.Context, *v1.AnalysisMessageListRequest) (*v1.AnalysisMessageList, error) {
+	return nil, errNotImplemented("AnalysisRoutes.ListAnalysisMessages")
 }
 
 // RegisterAnalysisRoutes registers every AnalysisRoutes route on mux, under rt.Prefix,
@@ -264,6 +282,76 @@ func RegisterAnalysisRoutes(mux Mux, rt *Runtime, impl AnalysisRoutes) {
 			return
 		}
 		resp, err := impl.UpdateAnalysis(r.Context(), req)
+		rt.respond(w, resp, err)
+	}))
+	mux.Method("POST", rt.Prefix+"/topic/{topicId}/analysis-spec/{analysisSpecId}/message", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req := new(v1.AnalysisMessageSendRequest)
+		raw, err := rt.readBody(w, r, rt.maxBody())
+		if err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.decodeBody(raw, req); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.AnalysisSpecId, err = rt.pathParam(r, "analysisSpecId", req.AnalysisSpecId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		resp, err := impl.SendAnalysisMessage(r.Context(), req)
+		rt.respond(w, resp, err)
+	}))
+	mux.Method("POST", rt.Prefix+"/topic/{topicId}/analysis-spec/{analysisSpecId}/reply", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req := new(v1.AnalysisMessageReplyRequest)
+		raw, err := rt.readBody(w, r, rt.maxBody())
+		if err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.decodeBody(raw, req); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.AnalysisSpecId, err = rt.pathParam(r, "analysisSpecId", req.AnalysisSpecId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		resp, err := impl.ReplyAnalysisMessage(r.Context(), req)
+		rt.respond(w, resp, err)
+	}))
+	mux.Method("GET", rt.Prefix+"/topic/{topicId}/analysis-spec/{analysisSpecId}/message", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req := new(v1.AnalysisMessageListRequest)
+		var err error
+		if err := rt.bindQuery(r, req, []string{"after"}); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.AnalysisSpecId, err = rt.pathParam(r, "analysisSpecId", req.AnalysisSpecId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		resp, err := impl.ListAnalysisMessages(r.Context(), req)
 		rt.respond(w, resp, err)
 	}))
 }
