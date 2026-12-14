@@ -392,9 +392,7 @@ func (x *PropTarget) GetUserId() string {
 	return ""
 }
 
-// The paper a paper type is about: `PaperScreen`, `PaperEligible`,
-// `PaperExtractionComplete` and `PaperIncludeMetaAnalysis`. Unset on every
-// other type.
+// The paper a paper type is about.
 type PropSubject struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	PaperId       string                 `protobuf:"bytes,1,opt,name=paper_id,json=paperId,proto3" json:"paper_id,omitempty"`

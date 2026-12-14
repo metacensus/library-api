@@ -96,11 +96,7 @@ export interface PropTarget {
   userId: string;
 }
 
-/**
- * The paper a paper type is about: `PaperScreen`, `PaperEligible`,
- * `PaperExtractionComplete` and `PaperIncludeMetaAnalysis`. Unset on every
- * other type.
- */
+/** The paper a paper type is about. */
 export interface PropSubject {
   paperId: string;
 }

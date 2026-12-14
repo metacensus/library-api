@@ -56,18 +56,14 @@ func (h *Handlers) CreatePaper(ctx context.Context, req *v1.PaperCreateRequest) 
 	if store.KindOf(err) == store.AlreadyExists {
 		c := req.GetContent()
 		if existing, ferr := h.store.FindPaper(ctx, c.GetTopicId(), c.GetPublicationId()); ferr == nil {
-			out, perr := h.withPublication(ctx, existing)
-			if perr != nil {
-				return nil, mapErr(perr)
-			}
-			return out, nil
+			record, err = existing, nil
 		}
 	}
 	if err != nil {
 		return nil, mapErr(err)
 	}
-	// The paper is written: a failed read of its publication answers the paper
-	// without one rather than an error for a write that succeeded.
+	// The paper stands: a failed read of its publication answers the paper
+	// without one rather than an error for a paper that is held.
 	if out, perr := h.withPublication(ctx, record); perr == nil {
 		return out, nil
 	}

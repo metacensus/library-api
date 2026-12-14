@@ -119,9 +119,7 @@ message PropTarget {
   string user_id = 1;
 }
 
-// The paper a paper type is about: `PaperScreen`, `PaperEligible`,
-// `PaperExtractionComplete` and `PaperIncludeMetaAnalysis`. Unset on every
-// other type.
+// The paper a paper type is about.
 message PropSubject {
   string paper_id = 1;
 }

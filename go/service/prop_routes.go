@@ -8,8 +8,6 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-// ListProps answers the topic's props, filtered by the request's type and
-// paper_id where set.
 func (h *Handlers) ListProps(ctx context.Context, req *v1.PropListRequest) (*v1.PropList, error) {
 	props, err := h.store.ListProps(ctx, req.GetTopicId())
 	if err != nil {

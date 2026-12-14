@@ -174,7 +174,7 @@ func (f filler) fill(m protoreflect.Message) {
 		m.Clear(fields.ByName("publication"))
 	}
 
-	// A prop list is filtered by a paper type, the only types a paper id matches.
+	// A prop list is filtered by a paper type, so `paperId` has subjects to match.
 	if md.FullName() == "metacensus.v1.PropListRequest" {
 		name := protoreflect.Name("PaperScreen")
 		if f.second {
