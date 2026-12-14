@@ -1,16 +1,19 @@
 package service
 
 import (
+	"context"
 	"fmt"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
 	contract "github.com/metacensus/library-api/go/contract"
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
+	"github.com/metacensus/library-api/go/server"
 	"github.com/metacensus/library-api/go/server/routes"
 	"github.com/metacensus/library-api/internal/memstore"
 	"google.golang.org/protobuf/proto"
@@ -208,5 +211,95 @@ func TestRateLimitsConfigured(t *testing.T) {
 		if rec := from(t, mux, "10.0.0.1", "/login", login(fmt.Sprintf("u%d@example.com", i), "x")); rec.Code != http.StatusUnauthorized {
 			t.Fatalf("disabled, attempt %d: status %d, want 401", i, rec.Code)
 		}
+	}
+}
+
+// TestParallelGuessesAreCapped: guesses racing one email cannot all pass the
+// check before the first failure is counted.
+func TestParallelGuessesAreCapped(t *testing.T) {
+	mux, _ := limitedServer(t)
+	enroll(t, mux, "ada@example.com")
+	const n = 40
+	codes := make(chan int, n)
+	var wg sync.WaitGroup
+	for i := range n {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			codes <- from(t, mux, fmt.Sprintf("10.9.0.%d", i), "/login", login("ada@example.com", "wrong")).Code
+		}()
+	}
+	wg.Wait()
+	close(codes)
+	failed := 0
+	for c := range codes {
+		if c == http.StatusUnauthorized {
+			failed++
+		}
+	}
+	if failed != defaultRates.LoginFailsPerEmail.Max {
+		t.Errorf("%d guesses reached the password check, want %d", failed, defaultRates.LoginFailsPerEmail.Max)
+	}
+}
+
+// TestRefundStaysInItsWindow: a refund after its window ended leaves the
+// next window's count alone.
+func TestRefundStaysInItsWindow(t *testing.T) {
+	now := time.Unix(1_700_000_000, 0).UTC()
+	l := newLimiter(Rate{Max: 2, Window: time.Minute}, func() time.Time { return now })
+	ends, _ := l.take("k")
+	now = now.Add(time.Minute)
+	l.take("k")
+	l.take("k")
+	l.refund("k", ends)
+	if _, err := l.take("k"); err == nil {
+		t.Error("a refund from the ended window gave a hit back in the next one")
+	}
+}
+
+// TestLimiterHoldsBoundedKeys: past maxKeys live keys a new key is refused,
+// a key already counted is served by its own rate, and ended windows make room.
+func TestLimiterHoldsBoundedKeys(t *testing.T) {
+	now := time.Unix(1_700_000_000, 0).UTC()
+	l := newLimiter(Rate{Max: 5, Window: time.Minute}, func() time.Time { return now })
+	for i := range maxKeys {
+		if _, err := l.take(fmt.Sprint(i)); err != nil {
+			t.Fatalf("key %d refused: %v", i, err)
+		}
+	}
+	if _, err := l.take("new"); err == nil || err.Status != http.StatusTooManyRequests {
+		t.Errorf("a new key past the bound: %v, want 429", err)
+	}
+	if _, err := l.take("0"); err != nil {
+		t.Errorf("a counted key: %v, want served", err)
+	}
+	now = now.Add(time.Minute)
+	if _, err := l.take("new"); err != nil {
+		t.Errorf("after the windows ended: %v, want served", err)
+	}
+}
+
+// TestTakeIPKeysIPv6ByPrefix: addresses in one /64 share a budget.
+func TestTakeIPKeysIPv6ByPrefix(t *testing.T) {
+	now := time.Unix(1_700_000_000, 0).UTC()
+	l := newLimiter(Rate{Max: 1, Window: time.Minute}, func() time.Time { return now })
+	at := func(ip string) *server.Error {
+		return takeIP(context.WithValue(context.Background(), clientIPKey{}, ip), l)
+	}
+	if at("2001:db8::1") != nil {
+		t.Fatal("first hit refused")
+	}
+	if at("2001:db8::2") == nil {
+		t.Error("another address in the /64 was served")
+	}
+	if at("2001:db8:0:1::1") != nil {
+		t.Error("another /64 was refused")
+	}
+}
+
+// TestEmailKeyIsFixedSize: the key is the same for any case and 32 bytes.
+func TestEmailKeyIsFixedSize(t *testing.T) {
+	if emailKey("Ada@Example.com") != emailKey("ada@example.com") || len(emailKey(strings.Repeat("a", 1<<20))) != 32 {
+		t.Error("emailKey is not a case-folded 32-byte digest")
 	}
 }

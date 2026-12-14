@@ -2,8 +2,10 @@ package service
 
 import (
 	"context"
+	"crypto/sha256"
 	"net"
 	"net/http"
+	"net/netip"
 	"strconv"
 	"strings"
 	"sync"
@@ -60,6 +62,10 @@ func (c RateLimits) limiterFor(r, def Rate, now func() time.Time) *limiter {
 	return newLimiter(r, now)
 }
 
+// maxKeys bounds a limiter's map, so keys an attacker invents cannot grow it
+// without limit; at the bound a key not already counted is refused.
+const maxKeys = 100_000
+
 // limiter counts hits per key in fixed windows. Counters live in memory, so a
 // restart resets them and they are exact only while one replica serves.
 type limiter struct {
@@ -68,7 +74,9 @@ type limiter struct {
 
 	mu        sync.Mutex
 	windows   map[string]*window
-	nextPrune time.Time
+	nextSweep time.Time
+
+	lastFullSweep time.Time
 }
 
 type window struct {
@@ -80,54 +88,70 @@ func newLimiter(r Rate, now func() time.Time) *limiter {
 	return &limiter{Rate: r, now: now, windows: map[string]*window{}}
 }
 
-// take counts a hit on key, or refuses it if key is at its rate. A nil limiter
-// refuses nothing.
-func (l *limiter) take(key string) *server.Error {
+// take counts a hit on key, or refuses it if key is at its rate or the map is
+// full of other live keys. The returned time identifies the window the hit
+// fell in, for refund. A nil limiter refuses nothing.
+func (l *limiter) take(key string) (time.Time, *server.Error) {
 	if l == nil {
-		return nil
+		return time.Time{}, nil
 	}
-	return l.check(key, true)
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	now := l.now()
+	w := l.windows[key]
+	if w == nil || !now.Before(w.ends) {
+		if w == nil && len(l.windows) >= maxKeys {
+			l.sweep(now)
+			if len(l.windows) >= maxKeys {
+				return time.Time{}, rateLimited(l.Window)
+			}
+		}
+		w = &window{ends: now.Add(l.Window)}
+		l.windows[key] = w
+		if !now.Before(l.nextSweep) {
+			l.sweep(now)
+			l.nextSweep = now.Add(l.Window)
+		}
+	}
+	if w.hits >= l.Max {
+		return time.Time{}, rateLimited(w.ends.Sub(now))
+	}
+	w.hits++
+	return w.ends, nil
 }
 
-// refund gives back a hit take counted on key.
-func (l *limiter) refund(key string) {
+// sweep drops the windows that have ended, at most once a second, so a full
+// map under attack does not cost a pass per request.
+func (l *limiter) sweep(now time.Time) {
+	if now.Before(l.lastFullSweep.Add(time.Second)) {
+		return
+	}
+	l.lastFullSweep = now
+	for k, w := range l.windows {
+		if !now.Before(w.ends) {
+			delete(l.windows, k)
+		}
+	}
+}
+
+// refund gives back the hit take counted on key in the window ending at ends,
+// and nothing if that window has passed.
+func (l *limiter) refund(key string, ends time.Time) {
 	if l == nil {
 		return
 	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if w := l.windows[key]; w != nil && w.hits > 0 && l.now().Before(w.ends) {
+	if w := l.windows[key]; w != nil && w.ends.Equal(ends) && w.hits > 0 {
 		w.hits--
 	}
 }
 
-func (l *limiter) check(key string, count bool) *server.Error {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	now := l.now()
-	if !now.Before(l.nextPrune) {
-		for k, w := range l.windows {
-			if !now.Before(w.ends) {
-				delete(l.windows, k)
-			}
-		}
-		l.nextPrune = now.Add(l.Window)
-	}
-	w := l.windows[key]
-	if w == nil || !now.Before(w.ends) {
-		if !count {
-			return nil
-		}
-		w = &window{ends: now.Add(l.Window)}
-		l.windows[key] = w
-	}
-	if w.hits >= l.Max {
-		return rateLimited(w.ends.Sub(now))
-	}
-	if count {
-		w.hits++
-	}
-	return nil
+// emailKey is what the email limiters count under: a digest of the lowercased
+// email, so the map holds 32 bytes however long the email posted.
+func emailKey(email string) string {
+	sum := sha256.Sum256([]byte(strings.ToLower(email)))
+	return string(sum[:])
 }
 
 // rateLimited is the refusal, the same whichever key ran out, so it reveals
@@ -171,12 +195,19 @@ func withClientIP(hops int, next http.Handler) http.Handler {
 	})
 }
 
-// takeIP counts a hit on the caller's address. A request served outside
-// Serve carries none, and is limited by email alone.
+// takeIP counts a hit on the caller's address, an IPv6 one by its /64, which
+// a single host rotates freely. A request served outside Register carries
+// none, and is limited by email alone.
 func takeIP(ctx context.Context, l *limiter) *server.Error {
 	ip, _ := ctx.Value(clientIPKey{}).(string)
 	if ip == "" {
 		return nil
 	}
-	return l.take(ip)
+	if addr, err := netip.ParseAddr(ip); err == nil && addr.Is6() && !addr.Is4In6() {
+		if p, err := addr.Prefix(64); err == nil {
+			ip = p.String()
+		}
+	}
+	_, err := l.take(ip)
+	return err
 }

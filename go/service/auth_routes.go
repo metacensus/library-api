@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	"strings"
 	"time"
 
 	"github.com/metacensus/library-api/go/auth"
@@ -27,14 +26,15 @@ func (h *Handlers) Healthcheck(_ context.Context, _ *v1.HealthcheckRequest) (*v1
 // email, and both are checked before bcrypt. A stranger who keeps failing at
 // the rate keeps the email locked out for as long as they do.
 func (h *Handlers) Login(ctx context.Context, req *v1.LoginRequest) (*v1.Session, error) {
-	email := strings.ToLower(req.GetEmail())
+	email := emailKey(req.GetEmail())
 	if err := takeIP(ctx, h.loginIP); err != nil {
 		return nil, err
 	}
 	// The failure is reserved before bcrypt, so parallel guesses cannot all
 	// pass the check; a success gives it back.
-	if err := h.loginEmail.take(email); err != nil {
-		return nil, err
+	ends, limited := h.loginEmail.take(email)
+	if limited != nil {
+		return nil, limited
 	}
 	id, hash, err := h.store.Credential(ctx, req.GetEmail())
 	if err != nil {
@@ -44,7 +44,7 @@ func (h *Handlers) Login(ctx context.Context, req *v1.LoginRequest) (*v1.Session
 	if bcrypt.CompareHashAndPassword([]byte(hash), []byte(req.GetPassword())) != nil {
 		return nil, unauthenticated("authentication required")
 	}
-	h.loginEmail.refund(email)
+	h.loginEmail.refund(email, ends)
 	return h.issue(ctx, id)
 }
 
@@ -58,7 +58,7 @@ func (h *Handlers) SignUp(ctx context.Context, req *v1.SignUpRequest) (*v1.Sessi
 	if err := takeIP(ctx, h.signUpIP); err != nil {
 		return nil, err
 	}
-	if err := h.signUpEmail.take(strings.ToLower(req.GetContent().GetEmail())); err != nil {
+	if _, err := h.signUpEmail.take(emailKey(req.GetContent().GetEmail())); err != nil {
 		return nil, err
 	}
 	if req.GetPublicKey() == "" {
