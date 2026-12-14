@@ -614,8 +614,9 @@ type Provenance struct {
 	// Never `Unspecified`.
 	Act Provenance_Act `protobuf:"varint,2,opt,name=act,proto3,enum=metacensus.v1.Provenance_Act" json:"act,omitempty"`
 	// How the producer acted, in the vocabulary the producer enforces:
-	// "select", "locate" or "draw" for placing an anchor; "verbatim", "derived"
-	// or "inferred" for an extracted value. Read against `producer`.
+	// "select", "locate" or "draw" for placing an anchor, "quote" for a run's
+	// quote; "verbatim", "derived" or "inferred" for an extracted value. Read
+	// against `producer`.
 	Method string `protobuf:"bytes,3,opt,name=method,proto3" json:"method,omitempty"`
 	// How sure the producer was; unset when the producer asserts the act, as a
 	// person does. Unset, it adds nothing to the signed bytes, as
@@ -710,9 +711,9 @@ func (x *Provenance) GetNote() string {
 //   - `run_id` and `role`: one agent of a run.
 type Producer struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The person who acted, or for whom a model or tool acted. An act a write
-	// adds names its caller here; the store refuses any other, as it refuses a
-	// `Vote.user_id` unlike the signer.
+	// The person who acted, or for whom a model or tool acted. An act a
+	// person's write adds names its caller here; the store refuses any other, as
+	// it refuses a `Vote.user_id` unlike the signer.
 	UserId string `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	// The run that acted, as the id of the run's record, which #232 defines.
 	// That record names the model and code behind each role, so an act of a

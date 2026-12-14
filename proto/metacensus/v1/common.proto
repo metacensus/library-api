@@ -192,8 +192,9 @@ message Provenance {
   Act act = 2;
 
   // How the producer acted, in the vocabulary the producer enforces:
-  // "select", "locate" or "draw" for placing an anchor; "verbatim", "derived"
-  // or "inferred" for an extracted value. Read against `producer`.
+  // "select", "locate" or "draw" for placing an anchor, "quote" for a run's
+  // quote; "verbatim", "derived" or "inferred" for an extracted value. Read
+  // against `producer`.
   string method = 3;
 
   // How sure the producer was; unset when the producer asserts the act, as a
@@ -216,9 +217,9 @@ message Provenance {
 //   - `user_id` and `tool`: software acting for that person, outside a run.
 //   - `run_id` and `role`: one agent of a run.
 message Producer {
-  // The person who acted, or for whom a model or tool acted. An act a write
-  // adds names its caller here; the store refuses any other, as it refuses a
-  // `Vote.user_id` unlike the signer.
+  // The person who acted, or for whom a model or tool acted. An act a
+  // person's write adds names its caller here; the store refuses any other, as
+  // it refuses a `Vote.user_id` unlike the signer.
   string user_id = 1;
 
   // The run that acted, as the id of the run's record, which #232 defines.

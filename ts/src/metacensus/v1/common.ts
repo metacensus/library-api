@@ -188,8 +188,9 @@ export interface Provenance {
   act: Provenance_Act;
   /**
    * How the producer acted, in the vocabulary the producer enforces:
-   * "select", "locate" or "draw" for placing an anchor; "verbatim", "derived"
-   * or "inferred" for an extracted value. Read against `producer`.
+   * "select", "locate" or "draw" for placing an anchor, "quote" for a run's
+   * quote; "verbatim", "derived" or "inferred" for an extracted value. Read
+   * against `producer`.
    */
   method: string;
   /**
@@ -241,9 +242,9 @@ export enum Provenance_Act {
  */
 export interface Producer {
   /**
-   * The person who acted, or for whom a model or tool acted. An act a write
-   * adds names its caller here; the store refuses any other, as it refuses a
-   * `Vote.user_id` unlike the signer.
+   * The person who acted, or for whom a model or tool acted. An act a
+   * person's write adds names its caller here; the store refuses any other, as
+   * it refuses a `Vote.user_id` unlike the signer.
    */
   userId: string;
   /**
