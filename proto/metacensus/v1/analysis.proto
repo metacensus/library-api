@@ -860,6 +860,8 @@ message AnalysisCreateRequest {
   string topic_id = 1;
   string analysis_spec_id = 2;
   uint32 spec_revision = 3;
+
+  // `Unspecified` reads the revision's.
   AnalysisSandbox.Kind sandbox = 4;
 }
 

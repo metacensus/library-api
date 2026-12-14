@@ -1428,8 +1428,8 @@ func (x *Anchor) GetActs() []*Provenance {
 //   - `stale_revision` (409): a write's revision is not the record's latest.
 //   - `unconfirmed` (409): no member has confirmed the spec revision.
 //   - `sandbox_required` (409): no sandbox is named where one is needed.
-//   - `sandbox_changed` (409): a write whose sandbox is `Unspecified` or other
-//     than its spec's session's.
+//   - `sandbox_changed` (409): a write whose sandbox is `Unspecified` or a
+//     named kind other than its spec's session's.
 //   - `finished` (409): the analysis is no longer running, or the run is
 //     complete.
 //   - `already_exists` (409): a create over an existing record.

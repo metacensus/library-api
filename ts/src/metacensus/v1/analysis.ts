@@ -620,6 +620,7 @@ export interface AnalysisCreateRequest {
   topicId: string;
   analysisSpecId: string;
   specRevision: number;
+  /** `Unspecified` reads the revision's. */
   sandbox: AnalysisSandbox_Kind;
 }
 

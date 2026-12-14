@@ -2965,9 +2965,10 @@ type AnalysisCreateRequest struct {
 	TopicId        string                 `protobuf:"bytes,1,opt,name=topic_id,json=topicId,proto3" json:"topic_id,omitempty"`
 	AnalysisSpecId string                 `protobuf:"bytes,2,opt,name=analysis_spec_id,json=analysisSpecId,proto3" json:"analysis_spec_id,omitempty"`
 	SpecRevision   uint32                 `protobuf:"varint,3,opt,name=spec_revision,json=specRevision,proto3" json:"spec_revision,omitempty"`
-	Sandbox        AnalysisSandbox_Kind   `protobuf:"varint,4,opt,name=sandbox,proto3,enum=metacensus.v1.AnalysisSandbox_Kind" json:"sandbox,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// `Unspecified` reads the revision's.
+	Sandbox       AnalysisSandbox_Kind `protobuf:"varint,4,opt,name=sandbox,proto3,enum=metacensus.v1.AnalysisSandbox_Kind" json:"sandbox,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *AnalysisCreateRequest) Reset() {
