@@ -100,7 +100,6 @@ message MethodologyOption {
 
 // Criteria the methodology asks together, under one heading.
 message MethodologyGroup {
-  // Holds the scopes, so their values sit in a message of their own.
   enum Scope {
     Unspecified = 0;
 
@@ -132,13 +131,14 @@ message MethodologyCriterion {
   enum Reason {
     Unspecified = 0;
 
-    // Not asked.
+    // Not asked: a reason sent anyway is refused.
     Omitted = 1;
 
     // Asked, and may stay empty.
     Optional = 2;
 
-    // A submission whose answer to it has none is refused.
+    // A submission is refused where the reason is empty and the answer has a
+    // value or the criterion is required.
     Required = 3;
   }
 
@@ -166,8 +166,7 @@ message MethodologyCriterion {
   // As `MethodologyScale.scale_id`.
   string scale_id = 7;
 
-  // A submission without an answer to it is refused. A criterion not
-  // required may stay blank.
+  // A submission without an answer to it is refused.
   bool required = 8;
 
   // Never Unspecified.

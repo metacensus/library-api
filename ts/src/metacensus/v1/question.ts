@@ -14,9 +14,12 @@ export const protobufPackage = "metacensus.v1";
  * methodology's criteria paper by paper, and grade it across its papers.
  *
  * Every route answers 403 `not_member` when the caller is not the topic's
- * member, and 404 for an unknown topic or question. A member who holds a
- * question and has not submitted their grade for it reads only their own
- * answers and grade on it; every other member reads every member's.
+ * member, and 404 for an unknown topic or question; `SetAnswer` and `SetGrade`
+ * answer 403 `not_holder` when the caller does not hold the question, and 409
+ * `submitted` once the caller has submitted. A member with a review of a
+ * question pending, one they hold or have answered and have not submitted
+ * their grade for, reads only their own answers and grade on it; every other
+ * member reads every member's.
  */
 
 /**
@@ -44,7 +47,10 @@ export interface Question {
    * works them.
    */
   paperIds: string[];
-  /** Its holds whose `held` is true, oldest first; filled by the server. */
+  /**
+   * Its holds whose `held` is true, in the order the members first held it;
+   * filled by the server.
+   */
   holders: Hold[];
 }
 
@@ -59,11 +65,14 @@ export interface Hold {
   questionId: string;
   /** The caller, set by the server. */
   userId: string;
-  /** False once the member has left. */
+  /**
+   * False once the member has left; their answers stay theirs, and
+   * rejoining finds them.
+   */
   held: boolean;
   /**
-   * When the member submitted their grade, filled by the server from it;
-   * unset until then.
+   * The member's `Grade.submitted`, filled by the server; unset until they
+   * submit.
    */
   submitted?: string | undefined;
 }
@@ -91,7 +100,7 @@ export interface Answer {
    * blank.
    */
   value: string;
-  /** Refused non-empty where the criterion's `reason` is `Omitted`. */
+  /** As the criterion's `reason` rules. */
   reason: string;
   /**
    * The passages it rests on, each in a version of one of the question's
@@ -117,10 +126,7 @@ export interface Grade {
    * until chosen.
    */
   grade: string;
-  /**
-   * Required at submission where the methodology's `grade.reason` is
-   * `Required`; refused non-empty where it is `Omitted`.
-   */
+  /** As the methodology's `grade.reason` rules. */
   reason: string;
   /**
    * Server's observation of the submission; unset until submitted. Once set,
@@ -149,10 +155,6 @@ export interface HoldSetRequest {
   held: boolean;
 }
 
-/**
- * `paper_id` and `user_id` travel in the query string: the zero value of each
- * means no filter.
- */
 export interface AnswerListRequest {
   topicId: string;
   questionId: string;
@@ -164,7 +166,6 @@ export interface AnswerList {
   items: Answer[];
 }
 
-/** No author field: the server sets `Answer.user_id` to the caller. */
 export interface AnswerSetRequest {
   topicId: string;
   questionId: string;
@@ -175,7 +176,6 @@ export interface AnswerSetRequest {
   anchors: Anchor[];
 }
 
-/** `user_id` travels in the query string; empty means no filter. */
 export interface GradeListRequest {
   topicId: string;
   questionId: string;
@@ -186,7 +186,6 @@ export interface GradeList {
   items: Grade[];
 }
 
-/** No author field: the server sets `Grade.user_id` to the caller. */
 export interface GradeSetRequest {
   topicId: string;
   questionId: string;

@@ -103,7 +103,6 @@ export interface MethodologyGroup {
   criteria: MethodologyCriterion[];
 }
 
-/** Holds the scopes, so their values sit in a message of their own. */
 export enum MethodologyGroup_Scope {
   Unspecified = "Unspecified",
   /** Paper - Answered once for each of the question's papers. */
@@ -137,10 +136,7 @@ export interface MethodologyCriterion {
   subgroup: string;
   /** As `MethodologyScale.scale_id`. */
   scaleId: string;
-  /**
-   * A submission without an answer to it is refused. A criterion not
-   * required may stay blank.
-   */
+  /** A submission without an answer to it is refused. */
   required: boolean;
   /** Never Unspecified. */
   reason: MethodologyCriterion_Reason;
@@ -154,11 +150,14 @@ export interface MethodologyCriterion {
 /** Whether an answer carries a reason. */
 export enum MethodologyCriterion_Reason {
   Unspecified = "Unspecified",
-  /** Omitted - Not asked. */
+  /** Omitted - Not asked: a reason sent anyway is refused. */
   Omitted = "Omitted",
   /** Optional - Asked, and may stay empty. */
   Optional = "Optional",
-  /** Required - A submission whose answer to it has none is refused. */
+  /**
+   * Required - A submission is refused where the reason is empty and the answer has a
+   * value or the criterion is required.
+   */
   Required = "Required",
 }
 

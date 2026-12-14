@@ -32,7 +32,6 @@ Every route in `metacensus.v1` is measured against this table. It stands with th
 | Server-minted ids are `<kind>:<UUIDv7>` (`go/store`). | `TestJourney` |
 | A path-bound id repeated in `content` equals the one in the path. | `TestPathAndSignedContentMustAgree` |
 | A composite key, like `Vote`'s `(propId, userId)` or `Answer`'s `(questionId, paperId, criterionId, userId)`, addresses one live value per key, written with `Set*`: the parent's id travels in the path, the rest of the key in the body, and the actor is the caller. Any other writable record gets a minted id. | review |
-| Every refusal's body is a `Failure`, `{error, code}`; a route's comment names the codes that tell apart refusals sharing a status. | `WriteError`; review |
 | A read's filter is a scalar query field whose zero value means no filter (`GET /topic?memberId=`, `GET /topic/{topicId}/vote?userId=`). | review |
 | A read of one record across a parent names that scope (`ListTopicVotes`, `TopicVoteListRequest`) and answers the record's list (`VoteList`). | `TestRecordMessageNames` |
 | Fields the server owns (`id`, `recorded`, `authorId`) never go in the object the client posts. | `TestContentHasNoServerOwnedFields` |
@@ -52,7 +51,7 @@ Every route in `metacensus.v1` is measured against this table. It stands with th
 
 ## Errors
 
-Every refusal's body is a **`Failure`** (common.proto), `{"error": "<text for a person>", "code": "<snake_case>"}`, which `go/server`'s `WriteError` sends. The HTTP status is the machine-readable signal; `code` is stable and tells apart refusals that share a status, such as 403 `not_member` and `not_holder`. A route's comment names the codes it answers with, and a new code is listed on `Failure`. It is `Failure`, not `Error` (`Error` shadows the TS global and breaks `throw new Error(...)` in an importing module), and `ok` is not part of it.
+A refusal a handler returns has a **`Failure`** body (common.proto), `{"error": "<text for a person>", "code": "<snake_case>"}`, which `go/server`'s `WriteError` marshals. The HTTP status is the machine-readable signal; `code` is what a client branches on where refusals share a status, such as 403 `not_member` and `not_holder`. `Failure` lists those codes, and a route's comment names the ones it answers with. It is `Failure`, not `Error`: `Error` shadows the TS global and breaks `throw new Error(...)` in an importing module.
 
 ## Dependencies
 

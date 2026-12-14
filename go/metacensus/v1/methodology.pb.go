@@ -26,7 +26,6 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// Holds the scopes, so their values sit in a message of their own.
 type MethodologyGroup_Scope int32
 
 const (
@@ -83,11 +82,12 @@ type MethodologyCriterion_Reason int32
 
 const (
 	MethodologyCriterion_Unspecified MethodologyCriterion_Reason = 0
-	// Not asked.
+	// Not asked: a reason sent anyway is refused.
 	MethodologyCriterion_Omitted MethodologyCriterion_Reason = 1
 	// Asked, and may stay empty.
 	MethodologyCriterion_Optional MethodologyCriterion_Reason = 2
-	// A submission whose answer to it has none is refused.
+	// A submission is refused where the reason is empty and the answer has a
+	// value or the criterion is required.
 	MethodologyCriterion_Required MethodologyCriterion_Reason = 3
 )
 
@@ -512,8 +512,7 @@ type MethodologyCriterion struct {
 	Subgroup string `protobuf:"bytes,6,opt,name=subgroup,proto3" json:"subgroup,omitempty"`
 	// As `MethodologyScale.scale_id`.
 	ScaleId string `protobuf:"bytes,7,opt,name=scale_id,json=scaleId,proto3" json:"scale_id,omitempty"`
-	// A submission without an answer to it is refused. A criterion not
-	// required may stay blank.
+	// A submission without an answer to it is refused.
 	Required bool `protobuf:"varint,8,opt,name=required,proto3" json:"required,omitempty"`
 	// Never Unspecified.
 	Reason MethodologyCriterion_Reason `protobuf:"varint,9,opt,name=reason,proto3,enum=metacensus.v1.MethodologyCriterion_Reason" json:"reason,omitempty"`

@@ -2,9 +2,12 @@
 // methodology's criteria paper by paper, and grade it across its papers.
 //
 // Every route answers 403 `not_member` when the caller is not the topic's
-// member, and 404 for an unknown topic or question. A member who holds a
-// question and has not submitted their grade for it reads only their own
-// answers and grade on it; every other member reads every member's.
+// member, and 404 for an unknown topic or question; `SetAnswer` and `SetGrade`
+// answer 403 `not_holder` when the caller does not hold the question, and 409
+// `submitted` once the caller has submitted. A member with a review of a
+// question pending, one they hold or have answered and have not submitted
+// their grade for, reads only their own answers and grade on it; every other
+// member reads every member's.
 syntax = "proto3";
 
 package metacensus.v1;
@@ -40,13 +43,8 @@ service QuestionRoutes {
   }
 
   // Replaces the caller's answer to one criterion on one paper. 422 for a
-  // paper the question does not rest on, a criterion its methodology does not
-  // hold, a paper set on a `Question` criterion or missing on a `Paper` one, a
-  // value not on the criterion's scale, or an anchor outside the answer's
-  // paper, or outside the question's papers for a `Question` criterion; 400
-  // `reason_omitted` for a reason where the criterion's reason is `Omitted`;
-  // 403 `not_holder` when the caller does not hold the question; 409
-  // `submitted` once the caller has submitted.
+  // paper, criterion, value or anchor the question and its methodology do not
+  // hold; 400 `reason_omitted` for a reason the criterion omits.
   rpc SetAnswer(AnswerSetRequest) returns (Answer) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/question/{question_id}/answer"
@@ -61,11 +59,8 @@ service QuestionRoutes {
 
   // Replaces the caller's grade, and with `submit` submits their review of the
   // question. 422 for a grade not on the methodology's grade scale; 400
-  // `reason_omitted` for a reason where the methodology's `grade.reason` is
-  // `Omitted`; 400 `incomplete` for a submission missing the grade or a
-  // required answer, or a reason marked `Required` where its answer has a
-  // value or its criterion is required; 403 `not_holder` when the caller does
-  // not hold the question; 409 `submitted` once the caller has submitted.
+  // `reason_omitted` for a reason the grade omits; 400 `incomplete` for a
+  // submission missing the grade, a required answer or a required reason.
   rpc SetGrade(GradeSetRequest) returns (Grade) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/question/{question_id}/grade"
@@ -102,7 +97,8 @@ message Question {
   // works them.
   repeated string paper_ids = 7;
 
-  // Its holds whose `held` is true, oldest first; filled by the server.
+  // Its holds whose `held` is true, in the order the members first held it;
+  // filled by the server.
   repeated Hold holders = 8;
 }
 
@@ -124,11 +120,12 @@ message Hold {
   // The caller, set by the server.
   string user_id = 5;
 
-  // False once the member has left.
+  // False once the member has left; their answers stay theirs, and
+  // rejoining finds them.
   bool held = 6;
 
-  // When the member submitted their grade, filled by the server from it;
-  // unset until then.
+  // The member's `Grade.submitted`, filled by the server; unset until they
+  // submit.
   google.protobuf.Timestamp submitted = 7;
 }
 
@@ -161,7 +158,7 @@ message Answer {
   // blank.
   string value = 8;
 
-  // Refused non-empty where the criterion's `reason` is `Omitted`.
+  // As the criterion's `reason` rules.
   string reason = 9;
 
   // The passages it rests on, each in a version of one of the question's
@@ -192,8 +189,7 @@ message Grade {
   // until chosen.
   string grade = 6;
 
-  // Required at submission where the methodology's `grade.reason` is
-  // `Required`; refused non-empty where it is `Omitted`.
+  // As the methodology's `grade.reason` rules.
   string reason = 7;
 
   // Server's observation of the submission; unset until submitted. Once set,
@@ -221,8 +217,6 @@ message HoldSetRequest {
   bool held = 3;
 }
 
-// `paper_id` and `user_id` travel in the query string: the zero value of each
-// means no filter.
 message AnswerListRequest {
   string topic_id = 1;
   string question_id = 2;
@@ -234,7 +228,6 @@ message AnswerList {
   repeated Answer items = 1;
 }
 
-// No author field: the server sets `Answer.user_id` to the caller.
 message AnswerSetRequest {
   string topic_id = 1;
   string question_id = 2;
@@ -245,7 +238,6 @@ message AnswerSetRequest {
   repeated Anchor anchors = 7;
 }
 
-// `user_id` travels in the query string; empty means no filter.
 message GradeListRequest {
   string topic_id = 1;
   string question_id = 2;
@@ -256,7 +248,6 @@ message GradeList {
   repeated Grade items = 1;
 }
 
-// No author field: the server sets `Grade.user_id` to the caller.
 message GradeSetRequest {
   string topic_id = 1;
   string question_id = 2;
