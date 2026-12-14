@@ -43,12 +43,13 @@ service QuestionRoutes {
     option (google.api.http) = {get: "/topic/{topic_id}/question/{question_id}/answer"};
   }
 
-  // Replaces the caller's answer to one criterion on one paper. 400 for a
-  // paper the question does not rest on, a criterion its methodology does not
-  // hold, a paper set on a `Question` criterion or missing on a `Paper` one,
-  // or a value not on the criterion's scale; 403 with `Failure.NotHolder`
-  // when the caller does not hold the question; 409 with `Failure.Submitted`
-  // once the caller has submitted.
+  // Replaces the caller's answer to one criterion on one paper. 400 for a paper
+  // the question does not rest on, a criterion its methodology does not hold, a
+  // paper set on a `Question` criterion or missing on a `Paper` one, a value not
+  // on the criterion's scale, a reason where the criterion's reason is
+  // `Omitted`, or an anchor outside the question's papers; 403 with
+  // `Failure.NotHolder` when the caller does not hold the question; 409 with
+  // `Failure.Submitted` once the caller has submitted.
   rpc SetAnswer(AnswerSetRequest) returns (Answer) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/question/{question_id}/answer"
@@ -61,13 +62,13 @@ service QuestionRoutes {
     option (google.api.http) = {get: "/topic/{topic_id}/question/{question_id}/grade"};
   }
 
-  // Replaces the caller's grade, and with `submit` submits their review of
-  // the question. 400 for a grade not on the methodology's grade scale, and
-  // with `Failure.Incomplete` for a submission missing the grade or a
-  // required answer, or a reason marked `Required` where its answer has a
-  // value or its criterion is required; 403 with `Failure.NotHolder` when the caller
-  // does not hold the question; 409 with `Failure.Submitted` once the caller
-  // has submitted.
+  // Replaces the caller's grade, and with `submit` submits their review of the
+  // question. 400 for a grade not on the methodology's grade scale, and with
+  // `Failure.Incomplete` for a submission missing the grade or a required
+  // answer, or a reason marked `Required` where its answer has a value or its
+  // criterion is required; 403 with `Failure.NotHolder` when the caller does not
+  // hold the question; 409 with `Failure.Submitted` once the caller has
+  // submitted.
   rpc SetGrade(GradeSetRequest) returns (Grade) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/question/{question_id}/grade"
@@ -182,7 +183,7 @@ message Answer {
   // blank.
   string value = 8;
 
-  // Empty where the criterion's `reason` is `Omitted`.
+  // Refused non-empty where the criterion's `reason` is `Omitted`.
   string reason = 9;
 
   // The passages it rests on, each in a version of one of the question's
@@ -213,6 +214,8 @@ message Grade {
   // until chosen.
   string grade = 6;
 
+  // Required at submission where the methodology's `grade.reason` is
+  // `Required`.
   string reason = 7;
 
   // Server's observation of the submission; unset until submitted. Once set,

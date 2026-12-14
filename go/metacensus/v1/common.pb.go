@@ -914,8 +914,8 @@ func (x *Model) GetEffort() string {
 type Confidence struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The producer's grade, from the set it enforces: "clean" or "ambiguous" for
-	// an extracted value, "high", "medium" or "low" for a table paper_prep's
-	// table extractor reads.
+	// an extracted value; "high", "medium" or "low" for a table cell
+	// paper_prep's table extractor reads.
 	Grade string `protobuf:"bytes,1,opt,name=grade,proto3" json:"grade,omitempty"`
 	// Ten-thousandths, 0 to 10000.
 	Score         uint32 `protobuf:"varint,2,opt,name=score,proto3" json:"score,omitempty"`

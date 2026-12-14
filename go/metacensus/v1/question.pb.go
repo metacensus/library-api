@@ -323,7 +323,7 @@ type Answer struct {
 	// A `MethodologyOption.value` of the criterion's scale; empty leaves it
 	// blank.
 	Value string `protobuf:"bytes,8,opt,name=value,proto3" json:"value,omitempty"`
-	// Empty where the criterion's `reason` is `Omitted`.
+	// Refused non-empty where the criterion's `reason` is `Omitted`.
 	Reason string `protobuf:"bytes,9,opt,name=reason,proto3" json:"reason,omitempty"`
 	// The passages it rests on, each in a version of one of the question's
 	// papers, each act naming the caller.
@@ -438,7 +438,9 @@ type Grade struct {
 	UserId string `protobuf:"bytes,5,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	// A `MethodologyOption.value` of the methodology's grade scale; empty
 	// until chosen.
-	Grade  string `protobuf:"bytes,6,opt,name=grade,proto3" json:"grade,omitempty"`
+	Grade string `protobuf:"bytes,6,opt,name=grade,proto3" json:"grade,omitempty"`
+	// Required at submission where the methodology's `grade.reason` is
+	// `Required`.
 	Reason string `protobuf:"bytes,7,opt,name=reason,proto3" json:"reason,omitempty"`
 	// Server's observation of the submission; unset until submitted. Once set,
 	// the member's answers and grade for the question no longer change.

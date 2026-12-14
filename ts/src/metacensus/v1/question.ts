@@ -114,7 +114,7 @@ export interface Answer {
    * blank.
    */
   value: string;
-  /** Empty where the criterion's `reason` is `Omitted`. */
+  /** Refused non-empty where the criterion's `reason` is `Omitted`. */
   reason: string;
   /**
    * The passages it rests on, each in a version of one of the question's
@@ -140,6 +140,10 @@ export interface Grade {
    * until chosen.
    */
   grade: string;
+  /**
+   * Required at submission where the methodology's `grade.reason` is
+   * `Required`.
+   */
   reason: string;
   /**
    * Server's observation of the submission; unset until submitted. Once set,

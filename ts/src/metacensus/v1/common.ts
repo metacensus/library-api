@@ -264,8 +264,8 @@ export interface Model {
 export interface Confidence {
   /**
    * The producer's grade, from the set it enforces: "clean" or "ambiguous" for
-   * an extracted value, "high", "medium" or "low" for a table paper_prep's
-   * table extractor reads.
+   * an extracted value; "high", "medium" or "low" for a table cell
+   * paper_prep's table extractor reads.
    */
   grade: string;
   /** Ten-thousandths, 0 to 10000. */
