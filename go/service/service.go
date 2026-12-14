@@ -111,6 +111,10 @@ type Config struct {
 	// InsecureCookies drops the Secure attribute from the refresh cookie so it
 	// round-trips over plain http. For tests only; never set in production.
 	InsecureCookies bool
+
+	// RateLimits sets how fast Login and SignUp may be attempted; the zero
+	// value takes the defaults, and RateLimits.Disabled turns them off.
+	RateLimits RateLimits
 }
 
 // Handlers implements every generated server route interface. It embeds each
@@ -144,6 +148,10 @@ type Handlers struct {
 	cookieName   string
 	cookieSecure bool
 	refreshTTL   time.Duration
+
+	// Each limiter holds one of Config.RateLimits' rates; nil when disabled.
+	loginIP, loginEmail, signUpIP, signUpEmail *limiter
+	trustedHops                                int
 
 	// dummyHash is compared against on a login for an unknown email, so a miss
 	// costs the same bcrypt work as a wrong password and cannot be timed apart.
@@ -206,6 +214,11 @@ func New(cfg Config) *Handlers {
 		cookieSecure: !cfg.InsecureCookies,
 		refreshTTL:   refreshTTL,
 		dummyHash:    dummy,
+		trustedHops:  cfg.RateLimits.TrustedProxyHops,
+		loginIP:      cfg.RateLimits.limiterFor(cfg.RateLimits.LoginPerIP, defaultRates.LoginPerIP, now),
+		loginEmail:   failingOpen(cfg.RateLimits.limiterFor(cfg.RateLimits.LoginFailsPerEmail, defaultRates.LoginFailsPerEmail, now)),
+		signUpIP:     cfg.RateLimits.limiterFor(cfg.RateLimits.SignUpPerIP, defaultRates.SignUpPerIP, now),
+		signUpEmail:  failingOpen(cfg.RateLimits.limiterFor(cfg.RateLimits.SignUpPerEmail, defaultRates.SignUpPerEmail, now)),
 	}
 }
 
@@ -219,7 +232,11 @@ func (h *Handlers) Register(mux server.Mux, rt *server.Runtime) {
 	// panic if they forgot server.EscapedPathValue.
 	rt = resolvePathValue(mux, rt)
 	authed := middlewareMux{inner: mux, mw: auth.Middleware(h.sessions)}
-	cookie := middlewareMux{inner: mux, mw: auth.CookieAdapter(h.cookieConfig(rt))}
+	// The auth routes carry the caller's address, which their rate limits key on.
+	cookieMW := auth.CookieAdapter(h.cookieConfig(rt))
+	cookie := middlewareMux{inner: mux, mw: func(next http.Handler) http.Handler {
+		return withClientIP(h.trustedHops, cookieMW(next))
+	}}
 
 	server.RegisterHealthRoutes(mux, rt, h)
 	server.RegisterUserRoutes(authed, rt, h)

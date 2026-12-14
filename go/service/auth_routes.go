@@ -21,8 +21,21 @@ func (h *Handlers) Healthcheck(_ context.Context, _ *v1.HealthcheckRequest) (*v1
 // hands back the stored hash; the bcrypt comparison happens here, above the
 // seam, so the plaintext is never an invocation argument. An unknown email and
 // a wrong password return the identical 401, and cost the same bcrypt work, so
-// neither the status nor the timing reveals which emails are enrolled.
+// neither the status nor the timing reveals which emails are enrolled. Every
+// attempt counts against the caller's address, only a failure against the
+// email, and both are checked before bcrypt. A stranger who keeps failing at
+// the rate keeps the email locked out for as long as they do.
 func (h *Handlers) Login(ctx context.Context, req *v1.LoginRequest) (*v1.Session, error) {
+	email := emailKey(req.GetEmail())
+	if err := takeIP(ctx, h.loginIP); err != nil {
+		return nil, err
+	}
+	// The failure is reserved before bcrypt, so parallel guesses cannot all
+	// pass the check; a success gives it back.
+	ends, limited := h.loginEmail.take(email)
+	if limited != nil {
+		return nil, limited
+	}
 	id, hash, err := h.store.Credential(ctx, req.GetEmail())
 	if err != nil {
 		_ = bcrypt.CompareHashAndPassword(h.dummyHash, []byte(req.GetPassword()))
@@ -31,6 +44,7 @@ func (h *Handlers) Login(ctx context.Context, req *v1.LoginRequest) (*v1.Session
 	if bcrypt.CompareHashAndPassword([]byte(hash), []byte(req.GetPassword())) != nil {
 		return nil, unauthenticated("authentication required")
 	}
+	h.loginEmail.refund(email, ends)
 	return h.issue(ctx, id)
 }
 
@@ -38,8 +52,15 @@ func (h *Handlers) Login(ctx context.Context, req *v1.LoginRequest) (*v1.Session
 // travels on the request (trust on first use), not on the signature — the store
 // binds it under the signature's key_id, which must thumbprint it. The signature
 // carries no signer id: the id is minted here, and the author is the enrolled
-// key's owner, never a client claim.
+// key's owner, never a client claim. Every attempt counts against the caller's
+// address and the email, checked before bcrypt.
 func (h *Handlers) SignUp(ctx context.Context, req *v1.SignUpRequest) (*v1.Session, error) {
+	if err := takeIP(ctx, h.signUpIP); err != nil {
+		return nil, err
+	}
+	if _, err := h.signUpEmail.take(emailKey(req.GetContent().GetEmail())); err != nil {
+		return nil, err
+	}
 	if req.GetPublicKey() == "" {
 		return nil, badRequest("field_invalid", "sign-up must carry the enrolling public key in public_key")
 	}

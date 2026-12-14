@@ -6,7 +6,8 @@ import (
 )
 
 // Error is what a handler returns to choose the response status. Message is
-// what the client sees; Err, if set, is for server logs only.
+// what the client sees; Err, if set, is for server logs only. Header, if set,
+// is written with the response, as a 429's Retry-After is.
 //
 // Status outside 100..599 (including the zero value) is written as a 500, so
 // a handler that mis-fills this answers badly rather than taking the
@@ -15,6 +16,7 @@ type Error struct {
 	Status  int
 	Code    string
 	Message string
+	Header  http.Header
 	Err     error
 }
 

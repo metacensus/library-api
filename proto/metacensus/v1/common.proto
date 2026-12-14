@@ -431,6 +431,9 @@ message Anchor {
 //     judgment cannot hold.
 //   - `invalid_content` (422): the request cannot be satisfied against
 //     stored state.
+//   - `rate_limited` (429): a `Login` or `SignUp` past its rate; the
+//     `Retry-After` header holds the seconds until it may retry, and the
+//     refusal is the same whichever address or email ran out.
 //   - `unavailable` (503): a store or provider the route needs is not
 //     configured or cannot be reached; the same request may succeed later.
 //     Every route but `Login`, which answers a store's failure as 401, can
