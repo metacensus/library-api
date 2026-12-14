@@ -14,11 +14,12 @@ import (
 // guidelineRig is a topic of ada's and its questions, each reviewed by ada
 // alone: cpic and cpic2 submitted under a methodology grading High, Moderate or
 // Weak with a Strong or Optional strength; plain submitted under one grading
-// no strength; held under the first, not submitted. other is another topic's.
+// no strength; held under the first, not submitted; unheld under the first,
+// held by nobody. other is another topic's.
 type guidelineRig struct {
-	ada                             *client
-	topicID                         string
-	cpic, cpic2, plain, held, other string
+	ada                                     *client
+	topicID                                 string
+	cpic, cpic2, plain, held, unheld, other string
 }
 
 func guidelining(t *testing.T) *guidelineRig {
@@ -31,7 +32,7 @@ func guidelining(t *testing.T) *guidelineRig {
 	methodology := func(strengths ...string) string {
 		scale := store.NewID(store.MethodologyScaleID)
 		rec := &v1.Methodology{
-			Id: store.NewID(store.MethodologyID), Recorded: timestamppb.Now(), Name: "M", Version: "1", MinReviewers: 1,
+			Id: store.NewID(store.MethodologyID), Recorded: timestamppb.Now(), Name: "M", Version: "1",
 			Scales: []*v1.MethodologyScale{{ScaleId: scale, Name: "grade", Options: options("High", "Moderate", "Weak")}},
 			Grade:  &v1.MethodologyCriterion{CriterionId: store.NewID(store.MethodologyCriterionID), Name: "grade", Label: "Grade", Prompt: "How strong is the evidence?", ScaleId: scale, Required: true, Reason: v1.MethodologyCriterion_Omitted},
 		}
@@ -44,11 +45,15 @@ func guidelining(t *testing.T) *guidelineRig {
 		}
 		return rec.GetId()
 	}
-	question := func(topicID, methodologyID string, submit bool) string {
+	create := func(topicID, methodologyID string) string {
 		id := store.NewID(store.QuestionID)
 		if err := m.CreateQuestion(t.Context(), &v1.Question{Id: id, Recorded: timestamppb.Now(), TopicId: topicID, MethodologyId: methodologyID, Text: "Carriers have a higher risk."}); err != nil {
 			t.Fatalf("create a question: %v", err)
 		}
+		return id
+	}
+	question := func(topicID, methodologyID string, submit bool) string {
+		id := create(topicID, methodologyID)
 		path := "/topic/" + topicID + "/question/" + id
 		for _, rec := range []*httptest.ResponseRecorder{
 			r.ada.do("POST", path+"/hold", &v1.HoldSetRequest{TopicId: topicID, QuestionId: id, Held: true}),
@@ -64,6 +69,7 @@ func guidelining(t *testing.T) *guidelineRig {
 	r.cpic, r.cpic2 = question(r.topicID, cpic, true), question(r.topicID, cpic, true)
 	r.plain = question(r.topicID, plain, true)
 	r.held = question(r.topicID, cpic, false)
+	r.unheld = create(r.topicID, cpic)
 	r.other = question(otherTopic, cpic, true)
 	return r
 }
@@ -102,7 +108,8 @@ func TestCreatePropChecksAGuideline(t *testing.T) {
 		{"an agreeing level with a reason", v1.Prop_GuidelineStatement, func(g *v1.PropGuideline) *v1.PropGuideline { g.Level = "High"; return g }, http.StatusBadRequest},
 		{"a reason without a published level", v1.Prop_GuidelineStatement, func(g *v1.PropGuideline) *v1.PropGuideline { g.PublishedLevel = ""; return g }, http.StatusBadRequest},
 		{"another topic's question", v1.Prop_GuidelineStatement, func(g *v1.PropGuideline) *v1.PropGuideline { g.QuestionIds = []string{r.other}; return g }, http.StatusUnprocessableEntity},
-		{"a question not Submitted", v1.Prop_GuidelineStatement, func(g *v1.PropGuideline) *v1.PropGuideline { g.QuestionIds = []string{r.cpic, r.held}; return g }, http.StatusUnprocessableEntity},
+		{"a question with a holder who has not submitted", v1.Prop_GuidelineStatement, func(g *v1.PropGuideline) *v1.PropGuideline { g.QuestionIds = []string{r.cpic, r.held}; return g }, http.StatusUnprocessableEntity},
+		{"a question with no holder", v1.Prop_GuidelineStatement, func(g *v1.PropGuideline) *v1.PropGuideline { g.QuestionIds = []string{r.unheld}; return g }, http.StatusUnprocessableEntity},
 		{"questions under different methodologies", v1.Prop_GuidelineStatement, func(g *v1.PropGuideline) *v1.PropGuideline { g.QuestionIds = []string{r.cpic, r.plain}; return g }, http.StatusUnprocessableEntity},
 		{"a level off the grade scale", v1.Prop_GuidelineStatement, func(g *v1.PropGuideline) *v1.PropGuideline { g.Level = "Low"; return g }, http.StatusUnprocessableEntity},
 		{"a published level off the grade scale", v1.Prop_GuidelineStatement, func(g *v1.PropGuideline) *v1.PropGuideline { g.PublishedLevel = "A"; return g }, http.StatusUnprocessableEntity},

@@ -95,8 +95,8 @@ func (h *Handlers) checkGuideline(ctx context.Context, c *v1.Prop) *server.Error
 		if err != nil {
 			return mapErr(err)
 		}
-		if q.GetState() != v1.Question_Submitted {
-			return invalidContent("a guideline's question is not Submitted")
+		if !submittedByAll(q) {
+			return invalidContent("a guideline's question has no holder, or a holder who has not submitted")
 		}
 		if methodologyID != "" && q.GetMethodologyId() != methodologyID {
 			return invalidContent("a guideline's questions are under different methodologies")
@@ -119,6 +119,20 @@ func (h *Handlers) checkGuideline(ctx context.Context, c *v1.Prop) *server.Error
 		return invalidContent("a guideline's strength is not on the methodology's strength scale")
 	}
 	return nil
+}
+
+// submittedByAll reports whether the question has a holder and every holder
+// has submitted.
+func submittedByAll(q *v1.Question) bool {
+	if len(q.GetHolders()) == 0 {
+		return false
+	}
+	for _, h := range q.GetHolders() {
+		if h.GetSubmitted() == nil {
+			return false
+		}
+	}
+	return true
 }
 
 // scaleValues is the set of option values of the methodology's scale scaleID.
