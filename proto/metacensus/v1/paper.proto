@@ -6,6 +6,7 @@ package metacensus.v1;
 import "google/api/annotations.proto";
 import "google/protobuf/timestamp.proto";
 import "metacensus/v1/common.proto";
+import "metacensus/v1/publication.proto";
 
 option go_package = "github.com/metacensus/library-api/go/metacensus/v1;metacensusv1";
 
@@ -56,6 +57,12 @@ message PaperSigned {
 
   // Set once the content is removed, which leaves `content` unset.
   Removal removal = 8;
+
+  // The publication `content.publication_id` names, as `GetPublication`
+  // answers it. Filled by the server on every answer whose content names its
+  // publication, outside every signature, beside `id` and `recorded`; a
+  // removed paper names none.
+  Publication publication = 9;
 }
 
 // What the member signs: this topic takes up this publication. Never the

@@ -37,6 +37,10 @@ const (
 	Prop_UserExpulse              Prop_Type = 5
 	Prop_PaperExtractionComplete  Prop_Type = 6
 	Prop_PaperIncludeMetaAnalysis Prop_Type = 7
+	// The paper passes title-and-abstract screening.
+	Prop_PaperScreen Prop_Type = 8
+	// The paper passes the full-text eligibility assessment.
+	Prop_PaperEligible Prop_Type = 9
 )
 
 // Enum value maps for Prop_Type.
@@ -50,6 +54,8 @@ var (
 		5: "UserExpulse",
 		6: "PaperExtractionComplete",
 		7: "PaperIncludeMetaAnalysis",
+		8: "PaperScreen",
+		9: "PaperEligible",
 	}
 	Prop_Type_value = map[string]int32{
 		"Unspecified":              0,
@@ -60,6 +66,8 @@ var (
 		"UserExpulse":              5,
 		"PaperExtractionComplete":  6,
 		"PaperIncludeMetaAnalysis": 7,
+		"PaperScreen":              8,
+		"PaperEligible":            9,
 	}
 )
 
@@ -139,7 +147,7 @@ func (x Vote_Position) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Vote_Position.Descriptor instead.
 func (Vote_Position) EnumDescriptor() ([]byte, []int) {
-	return file_metacensus_v1_prop_proto_rawDescGZIP(), []int{4, 0}
+	return file_metacensus_v1_prop_proto_rawDescGZIP(), []int{5, 0}
 }
 
 // A motion a topic's members vote on, as a signed record. The author is
@@ -264,7 +272,12 @@ type Prop struct {
 	// Whom a `UserAdmit` admits or a `UserExpulse` expels; unset for every
 	// other type. Signed, so the proposer vouches for it; unset, it adds nothing
 	// to the signed bytes.
-	Target        *PropTarget `protobuf:"bytes,4,opt,name=target,proto3" json:"target,omitempty"`
+	Target *PropTarget `protobuf:"bytes,4,opt,name=target,proto3" json:"target,omitempty"`
+	// The paper a paper type (`PaperScreen`, `PaperEligible`,
+	// `PaperExtractionComplete`, `PaperIncludeMetaAnalysis`) is about; unset for
+	// every other type. Signed, so the proposer vouches for it; unset, it adds
+	// nothing to the signed bytes.
+	Subject       *PropSubject `protobuf:"bytes,5,opt,name=subject,proto3" json:"subject,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -327,6 +340,13 @@ func (x *Prop) GetTarget() *PropTarget {
 	return nil
 }
 
+func (x *Prop) GetSubject() *PropSubject {
+	if x != nil {
+		return x.Subject
+	}
+	return nil
+}
+
 // The user a prop acts on.
 type PropTarget struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -372,6 +392,51 @@ func (x *PropTarget) GetUserId() string {
 	return ""
 }
 
+// The paper a paper type is about.
+type PropSubject struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	PaperId       string                 `protobuf:"bytes,1,opt,name=paper_id,json=paperId,proto3" json:"paper_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PropSubject) Reset() {
+	*x = PropSubject{}
+	mi := &file_metacensus_v1_prop_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PropSubject) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PropSubject) ProtoMessage() {}
+
+func (x *PropSubject) ProtoReflect() protoreflect.Message {
+	mi := &file_metacensus_v1_prop_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PropSubject.ProtoReflect.Descriptor instead.
+func (*PropSubject) Descriptor() ([]byte, []int) {
+	return file_metacensus_v1_prop_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *PropSubject) GetPaperId() string {
+	if x != nil {
+		return x.PaperId
+	}
+	return ""
+}
+
 // One member's position on one prop, keyed by `(propId, userId)`; a second
 // vote from the same user replaces the first rather than adding to it.
 type VoteSigned struct {
@@ -394,7 +459,7 @@ type VoteSigned struct {
 
 func (x *VoteSigned) Reset() {
 	*x = VoteSigned{}
-	mi := &file_metacensus_v1_prop_proto_msgTypes[3]
+	mi := &file_metacensus_v1_prop_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -406,7 +471,7 @@ func (x *VoteSigned) String() string {
 func (*VoteSigned) ProtoMessage() {}
 
 func (x *VoteSigned) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_prop_proto_msgTypes[3]
+	mi := &file_metacensus_v1_prop_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -419,7 +484,7 @@ func (x *VoteSigned) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VoteSigned.ProtoReflect.Descriptor instead.
 func (*VoteSigned) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_prop_proto_rawDescGZIP(), []int{3}
+	return file_metacensus_v1_prop_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *VoteSigned) GetRecorded() *timestamppb.Timestamp {
@@ -473,8 +538,8 @@ type Vote struct {
 	UserId      string                 `protobuf:"bytes,3,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	Position    Vote_Position          `protobuf:"varint,4,opt,name=position,proto3,enum=metacensus.v1.Vote_Position" json:"position,omitempty"`
 	Explanation string                 `protobuf:"bytes,5,opt,name=explanation,proto3" json:"explanation,omitempty"`
-	// Highlighted spans of the prop's `description`; meaningful only for
-	// `Against`, cleared otherwise.
+	// The spans of the prop's `description` the vote rests on, at every
+	// position: `For`, `Against` and `Abstain`.
 	Citations     []*PropCitation `protobuf:"bytes,6,rep,name=citations,proto3" json:"citations,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -482,7 +547,7 @@ type Vote struct {
 
 func (x *Vote) Reset() {
 	*x = Vote{}
-	mi := &file_metacensus_v1_prop_proto_msgTypes[4]
+	mi := &file_metacensus_v1_prop_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -494,7 +559,7 @@ func (x *Vote) String() string {
 func (*Vote) ProtoMessage() {}
 
 func (x *Vote) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_prop_proto_msgTypes[4]
+	mi := &file_metacensus_v1_prop_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -507,7 +572,7 @@ func (x *Vote) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Vote.ProtoReflect.Descriptor instead.
 func (*Vote) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_prop_proto_rawDescGZIP(), []int{4}
+	return file_metacensus_v1_prop_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *Vote) GetTopicId() string {
@@ -563,7 +628,7 @@ type PropCitation struct {
 
 func (x *PropCitation) Reset() {
 	*x = PropCitation{}
-	mi := &file_metacensus_v1_prop_proto_msgTypes[5]
+	mi := &file_metacensus_v1_prop_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -575,7 +640,7 @@ func (x *PropCitation) String() string {
 func (*PropCitation) ProtoMessage() {}
 
 func (x *PropCitation) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_prop_proto_msgTypes[5]
+	mi := &file_metacensus_v1_prop_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -588,7 +653,7 @@ func (x *PropCitation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PropCitation.ProtoReflect.Descriptor instead.
 func (*PropCitation) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_prop_proto_rawDescGZIP(), []int{5}
+	return file_metacensus_v1_prop_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *PropCitation) GetStart() uint32 {
@@ -605,16 +670,20 @@ func (x *PropCitation) GetEnd() uint32 {
 	return 0
 }
 
+// `type` and `paper_id` are query fields: the zero value of each, `Unspecified`
+// included, means no filter. `paper_id` matches the prop's `subject.paper_id`.
 type PropListRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	TopicId       string                 `protobuf:"bytes,1,opt,name=topic_id,json=topicId,proto3" json:"topic_id,omitempty"`
+	Type          Prop_Type              `protobuf:"varint,2,opt,name=type,proto3,enum=metacensus.v1.Prop_Type" json:"type,omitempty"`
+	PaperId       string                 `protobuf:"bytes,3,opt,name=paper_id,json=paperId,proto3" json:"paper_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *PropListRequest) Reset() {
 	*x = PropListRequest{}
-	mi := &file_metacensus_v1_prop_proto_msgTypes[6]
+	mi := &file_metacensus_v1_prop_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -626,7 +695,7 @@ func (x *PropListRequest) String() string {
 func (*PropListRequest) ProtoMessage() {}
 
 func (x *PropListRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_prop_proto_msgTypes[6]
+	mi := &file_metacensus_v1_prop_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -639,12 +708,26 @@ func (x *PropListRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PropListRequest.ProtoReflect.Descriptor instead.
 func (*PropListRequest) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_prop_proto_rawDescGZIP(), []int{6}
+	return file_metacensus_v1_prop_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *PropListRequest) GetTopicId() string {
 	if x != nil {
 		return x.TopicId
+	}
+	return ""
+}
+
+func (x *PropListRequest) GetType() Prop_Type {
+	if x != nil {
+		return x.Type
+	}
+	return Prop_Unspecified
+}
+
+func (x *PropListRequest) GetPaperId() string {
+	if x != nil {
+		return x.PaperId
 	}
 	return ""
 }
@@ -658,7 +741,7 @@ type PropList struct {
 
 func (x *PropList) Reset() {
 	*x = PropList{}
-	mi := &file_metacensus_v1_prop_proto_msgTypes[7]
+	mi := &file_metacensus_v1_prop_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -670,7 +753,7 @@ func (x *PropList) String() string {
 func (*PropList) ProtoMessage() {}
 
 func (x *PropList) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_prop_proto_msgTypes[7]
+	mi := &file_metacensus_v1_prop_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -683,7 +766,7 @@ func (x *PropList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PropList.ProtoReflect.Descriptor instead.
 func (*PropList) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_prop_proto_rawDescGZIP(), []int{7}
+	return file_metacensus_v1_prop_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *PropList) GetItems() []*PropSigned {
@@ -703,7 +786,7 @@ type PropGetRequest struct {
 
 func (x *PropGetRequest) Reset() {
 	*x = PropGetRequest{}
-	mi := &file_metacensus_v1_prop_proto_msgTypes[8]
+	mi := &file_metacensus_v1_prop_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -715,7 +798,7 @@ func (x *PropGetRequest) String() string {
 func (*PropGetRequest) ProtoMessage() {}
 
 func (x *PropGetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_prop_proto_msgTypes[8]
+	mi := &file_metacensus_v1_prop_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -728,7 +811,7 @@ func (x *PropGetRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PropGetRequest.ProtoReflect.Descriptor instead.
 func (*PropGetRequest) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_prop_proto_rawDescGZIP(), []int{8}
+	return file_metacensus_v1_prop_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *PropGetRequest) GetTopicId() string {
@@ -760,7 +843,7 @@ type PropCreateRequest struct {
 
 func (x *PropCreateRequest) Reset() {
 	*x = PropCreateRequest{}
-	mi := &file_metacensus_v1_prop_proto_msgTypes[9]
+	mi := &file_metacensus_v1_prop_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -772,7 +855,7 @@ func (x *PropCreateRequest) String() string {
 func (*PropCreateRequest) ProtoMessage() {}
 
 func (x *PropCreateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_prop_proto_msgTypes[9]
+	mi := &file_metacensus_v1_prop_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -785,7 +868,7 @@ func (x *PropCreateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PropCreateRequest.ProtoReflect.Descriptor instead.
 func (*PropCreateRequest) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_prop_proto_rawDescGZIP(), []int{9}
+	return file_metacensus_v1_prop_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *PropCreateRequest) GetTopicId() string {
@@ -826,7 +909,7 @@ type VoteListRequest struct {
 
 func (x *VoteListRequest) Reset() {
 	*x = VoteListRequest{}
-	mi := &file_metacensus_v1_prop_proto_msgTypes[10]
+	mi := &file_metacensus_v1_prop_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -838,7 +921,7 @@ func (x *VoteListRequest) String() string {
 func (*VoteListRequest) ProtoMessage() {}
 
 func (x *VoteListRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_prop_proto_msgTypes[10]
+	mi := &file_metacensus_v1_prop_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -851,7 +934,7 @@ func (x *VoteListRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VoteListRequest.ProtoReflect.Descriptor instead.
 func (*VoteListRequest) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_prop_proto_rawDescGZIP(), []int{10}
+	return file_metacensus_v1_prop_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *VoteListRequest) GetTopicId() string {
@@ -880,7 +963,7 @@ type TopicVoteListRequest struct {
 
 func (x *TopicVoteListRequest) Reset() {
 	*x = TopicVoteListRequest{}
-	mi := &file_metacensus_v1_prop_proto_msgTypes[11]
+	mi := &file_metacensus_v1_prop_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -892,7 +975,7 @@ func (x *TopicVoteListRequest) String() string {
 func (*TopicVoteListRequest) ProtoMessage() {}
 
 func (x *TopicVoteListRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_prop_proto_msgTypes[11]
+	mi := &file_metacensus_v1_prop_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -905,7 +988,7 @@ func (x *TopicVoteListRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TopicVoteListRequest.ProtoReflect.Descriptor instead.
 func (*TopicVoteListRequest) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_prop_proto_rawDescGZIP(), []int{11}
+	return file_metacensus_v1_prop_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *TopicVoteListRequest) GetTopicId() string {
@@ -933,7 +1016,7 @@ type VoteList struct {
 
 func (x *VoteList) Reset() {
 	*x = VoteList{}
-	mi := &file_metacensus_v1_prop_proto_msgTypes[12]
+	mi := &file_metacensus_v1_prop_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -945,7 +1028,7 @@ func (x *VoteList) String() string {
 func (*VoteList) ProtoMessage() {}
 
 func (x *VoteList) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_prop_proto_msgTypes[12]
+	mi := &file_metacensus_v1_prop_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -958,7 +1041,7 @@ func (x *VoteList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VoteList.ProtoReflect.Descriptor instead.
 func (*VoteList) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_prop_proto_rawDescGZIP(), []int{12}
+	return file_metacensus_v1_prop_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *VoteList) GetItems() []*VoteSigned {
@@ -983,7 +1066,7 @@ type VoteSetRequest struct {
 
 func (x *VoteSetRequest) Reset() {
 	*x = VoteSetRequest{}
-	mi := &file_metacensus_v1_prop_proto_msgTypes[13]
+	mi := &file_metacensus_v1_prop_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -995,7 +1078,7 @@ func (x *VoteSetRequest) String() string {
 func (*VoteSetRequest) ProtoMessage() {}
 
 func (x *VoteSetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_prop_proto_msgTypes[13]
+	mi := &file_metacensus_v1_prop_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1008,7 +1091,7 @@ func (x *VoteSetRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VoteSetRequest.ProtoReflect.Descriptor instead.
 func (*VoteSetRequest) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_prop_proto_rawDescGZIP(), []int{13}
+	return file_metacensus_v1_prop_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *VoteSetRequest) GetTopicId() string {
@@ -1060,12 +1143,13 @@ const file_metacensus_v1_prop_proto_rawDesc = "" +
 	"\x0euser_signature\x18\x05 \x01(\v2\x18.metacensus.v1.SignatureR\ruserSignature\x12Q\n" +
 	"\x17institutional_signature\x18\x06 \x01(\v2\x18.metacensus.v1.SignatureR\x16institutionalSignature\x120\n" +
 	"\aremoval\x18\b \x01(\v2\x16.metacensus.v1.RemovalR\aremoval\x12\x1b\n" +
-	"\tauthor_id\x18\t \x01(\tR\bauthorId:\x04\x80\xb5\x18\x03J\x04\b\a\x10\b\"\xcc\x02\n" +
+	"\tauthor_id\x18\t \x01(\tR\bauthorId:\x04\x80\xb5\x18\x03J\x04\b\a\x10\b\"\xa6\x03\n" +
 	"\x04Prop\x12\x19\n" +
 	"\btopic_id\x18\x01 \x01(\tR\atopicId\x12,\n" +
 	"\x04type\x18\x02 \x01(\x0e2\x18.metacensus.v1.Prop.TypeR\x04type\x12 \n" +
 	"\vdescription\x18\x03 \x01(\tR\vdescription\x121\n" +
-	"\x06target\x18\x04 \x01(\v2\x19.metacensus.v1.PropTargetR\x06target\"\xa5\x01\n" +
+	"\x06target\x18\x04 \x01(\v2\x19.metacensus.v1.PropTargetR\x06target\x124\n" +
+	"\asubject\x18\x05 \x01(\v2\x1a.metacensus.v1.PropSubjectR\asubject\"\xc9\x01\n" +
 	"\x04Type\x12\x0f\n" +
 	"\vUnspecified\x10\x00\x12\r\n" +
 	"\tStatement\x10\x01\x12\x11\n" +
@@ -1074,10 +1158,14 @@ const file_metacensus_v1_prop_proto_rawDesc = "" +
 	"\tUserAdmit\x10\x04\x12\x0f\n" +
 	"\vUserExpulse\x10\x05\x12\x1b\n" +
 	"\x17PaperExtractionComplete\x10\x06\x12\x1c\n" +
-	"\x18PaperIncludeMetaAnalysis\x10\a\"%\n" +
+	"\x18PaperIncludeMetaAnalysis\x10\a\x12\x0f\n" +
+	"\vPaperScreen\x10\b\x12\x11\n" +
+	"\rPaperEligible\x10\t\"%\n" +
 	"\n" +
 	"PropTarget\x12\x17\n" +
-	"\auser_id\x18\x01 \x01(\tR\x06userId\"\x92\x03\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\"(\n" +
+	"\vPropSubject\x12\x19\n" +
+	"\bpaper_id\x18\x01 \x01(\tR\apaperId\"\x92\x03\n" +
 	"\n" +
 	"VoteSigned\x126\n" +
 	"\brecorded\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\brecorded\x12-\n" +
@@ -1100,9 +1188,11 @@ const file_metacensus_v1_prop_proto_rawDesc = "" +
 	"\aAbstain\x10\x03\"6\n" +
 	"\fPropCitation\x12\x14\n" +
 	"\x05start\x18\x01 \x01(\rR\x05start\x12\x10\n" +
-	"\x03end\x18\x02 \x01(\rR\x03end\",\n" +
+	"\x03end\x18\x02 \x01(\rR\x03end\"u\n" +
 	"\x0fPropListRequest\x12\x19\n" +
-	"\btopic_id\x18\x01 \x01(\tR\atopicId\";\n" +
+	"\btopic_id\x18\x01 \x01(\tR\atopicId\x12,\n" +
+	"\x04type\x18\x02 \x01(\x0e2\x18.metacensus.v1.Prop.TypeR\x04type\x12\x19\n" +
+	"\bpaper_id\x18\x03 \x01(\tR\apaperId\";\n" +
 	"\bPropList\x12/\n" +
 	"\x05items\x18\x01 \x03(\v2\x19.metacensus.v1.PropSignedR\x05items\"D\n" +
 	"\x0ePropGetRequest\x12\x19\n" +
@@ -1150,71 +1240,74 @@ func file_metacensus_v1_prop_proto_rawDescGZIP() []byte {
 }
 
 var file_metacensus_v1_prop_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_metacensus_v1_prop_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
+var file_metacensus_v1_prop_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
 var file_metacensus_v1_prop_proto_goTypes = []any{
 	(Prop_Type)(0),                // 0: metacensus.v1.Prop.Type
 	(Vote_Position)(0),            // 1: metacensus.v1.Vote.Position
 	(*PropSigned)(nil),            // 2: metacensus.v1.PropSigned
 	(*Prop)(nil),                  // 3: metacensus.v1.Prop
 	(*PropTarget)(nil),            // 4: metacensus.v1.PropTarget
-	(*VoteSigned)(nil),            // 5: metacensus.v1.VoteSigned
-	(*Vote)(nil),                  // 6: metacensus.v1.Vote
-	(*PropCitation)(nil),          // 7: metacensus.v1.PropCitation
-	(*PropListRequest)(nil),       // 8: metacensus.v1.PropListRequest
-	(*PropList)(nil),              // 9: metacensus.v1.PropList
-	(*PropGetRequest)(nil),        // 10: metacensus.v1.PropGetRequest
-	(*PropCreateRequest)(nil),     // 11: metacensus.v1.PropCreateRequest
-	(*VoteListRequest)(nil),       // 12: metacensus.v1.VoteListRequest
-	(*TopicVoteListRequest)(nil),  // 13: metacensus.v1.TopicVoteListRequest
-	(*VoteList)(nil),              // 14: metacensus.v1.VoteList
-	(*VoteSetRequest)(nil),        // 15: metacensus.v1.VoteSetRequest
-	(*timestamppb.Timestamp)(nil), // 16: google.protobuf.Timestamp
-	(*Interpretation)(nil),        // 17: metacensus.v1.Interpretation
-	(*Signature)(nil),             // 18: metacensus.v1.Signature
-	(*Removal)(nil),               // 19: metacensus.v1.Removal
+	(*PropSubject)(nil),           // 5: metacensus.v1.PropSubject
+	(*VoteSigned)(nil),            // 6: metacensus.v1.VoteSigned
+	(*Vote)(nil),                  // 7: metacensus.v1.Vote
+	(*PropCitation)(nil),          // 8: metacensus.v1.PropCitation
+	(*PropListRequest)(nil),       // 9: metacensus.v1.PropListRequest
+	(*PropList)(nil),              // 10: metacensus.v1.PropList
+	(*PropGetRequest)(nil),        // 11: metacensus.v1.PropGetRequest
+	(*PropCreateRequest)(nil),     // 12: metacensus.v1.PropCreateRequest
+	(*VoteListRequest)(nil),       // 13: metacensus.v1.VoteListRequest
+	(*TopicVoteListRequest)(nil),  // 14: metacensus.v1.TopicVoteListRequest
+	(*VoteList)(nil),              // 15: metacensus.v1.VoteList
+	(*VoteSetRequest)(nil),        // 16: metacensus.v1.VoteSetRequest
+	(*timestamppb.Timestamp)(nil), // 17: google.protobuf.Timestamp
+	(*Interpretation)(nil),        // 18: metacensus.v1.Interpretation
+	(*Signature)(nil),             // 19: metacensus.v1.Signature
+	(*Removal)(nil),               // 20: metacensus.v1.Removal
 }
 var file_metacensus_v1_prop_proto_depIdxs = []int32{
-	16, // 0: metacensus.v1.PropSigned.recorded:type_name -> google.protobuf.Timestamp
+	17, // 0: metacensus.v1.PropSigned.recorded:type_name -> google.protobuf.Timestamp
 	3,  // 1: metacensus.v1.PropSigned.content:type_name -> metacensus.v1.Prop
-	17, // 2: metacensus.v1.PropSigned.interpretation:type_name -> metacensus.v1.Interpretation
-	18, // 3: metacensus.v1.PropSigned.user_signature:type_name -> metacensus.v1.Signature
-	18, // 4: metacensus.v1.PropSigned.institutional_signature:type_name -> metacensus.v1.Signature
-	19, // 5: metacensus.v1.PropSigned.removal:type_name -> metacensus.v1.Removal
+	18, // 2: metacensus.v1.PropSigned.interpretation:type_name -> metacensus.v1.Interpretation
+	19, // 3: metacensus.v1.PropSigned.user_signature:type_name -> metacensus.v1.Signature
+	19, // 4: metacensus.v1.PropSigned.institutional_signature:type_name -> metacensus.v1.Signature
+	20, // 5: metacensus.v1.PropSigned.removal:type_name -> metacensus.v1.Removal
 	0,  // 6: metacensus.v1.Prop.type:type_name -> metacensus.v1.Prop.Type
 	4,  // 7: metacensus.v1.Prop.target:type_name -> metacensus.v1.PropTarget
-	16, // 8: metacensus.v1.VoteSigned.recorded:type_name -> google.protobuf.Timestamp
-	6,  // 9: metacensus.v1.VoteSigned.content:type_name -> metacensus.v1.Vote
-	17, // 10: metacensus.v1.VoteSigned.interpretation:type_name -> metacensus.v1.Interpretation
-	18, // 11: metacensus.v1.VoteSigned.user_signature:type_name -> metacensus.v1.Signature
-	18, // 12: metacensus.v1.VoteSigned.institutional_signature:type_name -> metacensus.v1.Signature
-	19, // 13: metacensus.v1.VoteSigned.removal:type_name -> metacensus.v1.Removal
-	1,  // 14: metacensus.v1.Vote.position:type_name -> metacensus.v1.Vote.Position
-	7,  // 15: metacensus.v1.Vote.citations:type_name -> metacensus.v1.PropCitation
-	2,  // 16: metacensus.v1.PropList.items:type_name -> metacensus.v1.PropSigned
-	3,  // 17: metacensus.v1.PropCreateRequest.content:type_name -> metacensus.v1.Prop
-	17, // 18: metacensus.v1.PropCreateRequest.interpretation:type_name -> metacensus.v1.Interpretation
-	18, // 19: metacensus.v1.PropCreateRequest.user_signature:type_name -> metacensus.v1.Signature
-	5,  // 20: metacensus.v1.VoteList.items:type_name -> metacensus.v1.VoteSigned
-	6,  // 21: metacensus.v1.VoteSetRequest.content:type_name -> metacensus.v1.Vote
-	17, // 22: metacensus.v1.VoteSetRequest.interpretation:type_name -> metacensus.v1.Interpretation
-	18, // 23: metacensus.v1.VoteSetRequest.user_signature:type_name -> metacensus.v1.Signature
-	8,  // 24: metacensus.v1.PropRoutes.ListProps:input_type -> metacensus.v1.PropListRequest
-	10, // 25: metacensus.v1.PropRoutes.GetProp:input_type -> metacensus.v1.PropGetRequest
-	11, // 26: metacensus.v1.PropRoutes.CreateProp:input_type -> metacensus.v1.PropCreateRequest
-	12, // 27: metacensus.v1.PropRoutes.ListVotes:input_type -> metacensus.v1.VoteListRequest
-	13, // 28: metacensus.v1.PropRoutes.ListTopicVotes:input_type -> metacensus.v1.TopicVoteListRequest
-	15, // 29: metacensus.v1.PropRoutes.SetVote:input_type -> metacensus.v1.VoteSetRequest
-	9,  // 30: metacensus.v1.PropRoutes.ListProps:output_type -> metacensus.v1.PropList
-	2,  // 31: metacensus.v1.PropRoutes.GetProp:output_type -> metacensus.v1.PropSigned
-	2,  // 32: metacensus.v1.PropRoutes.CreateProp:output_type -> metacensus.v1.PropSigned
-	14, // 33: metacensus.v1.PropRoutes.ListVotes:output_type -> metacensus.v1.VoteList
-	14, // 34: metacensus.v1.PropRoutes.ListTopicVotes:output_type -> metacensus.v1.VoteList
-	5,  // 35: metacensus.v1.PropRoutes.SetVote:output_type -> metacensus.v1.VoteSigned
-	30, // [30:36] is the sub-list for method output_type
-	24, // [24:30] is the sub-list for method input_type
-	24, // [24:24] is the sub-list for extension type_name
-	24, // [24:24] is the sub-list for extension extendee
-	0,  // [0:24] is the sub-list for field type_name
+	5,  // 8: metacensus.v1.Prop.subject:type_name -> metacensus.v1.PropSubject
+	17, // 9: metacensus.v1.VoteSigned.recorded:type_name -> google.protobuf.Timestamp
+	7,  // 10: metacensus.v1.VoteSigned.content:type_name -> metacensus.v1.Vote
+	18, // 11: metacensus.v1.VoteSigned.interpretation:type_name -> metacensus.v1.Interpretation
+	19, // 12: metacensus.v1.VoteSigned.user_signature:type_name -> metacensus.v1.Signature
+	19, // 13: metacensus.v1.VoteSigned.institutional_signature:type_name -> metacensus.v1.Signature
+	20, // 14: metacensus.v1.VoteSigned.removal:type_name -> metacensus.v1.Removal
+	1,  // 15: metacensus.v1.Vote.position:type_name -> metacensus.v1.Vote.Position
+	8,  // 16: metacensus.v1.Vote.citations:type_name -> metacensus.v1.PropCitation
+	0,  // 17: metacensus.v1.PropListRequest.type:type_name -> metacensus.v1.Prop.Type
+	2,  // 18: metacensus.v1.PropList.items:type_name -> metacensus.v1.PropSigned
+	3,  // 19: metacensus.v1.PropCreateRequest.content:type_name -> metacensus.v1.Prop
+	18, // 20: metacensus.v1.PropCreateRequest.interpretation:type_name -> metacensus.v1.Interpretation
+	19, // 21: metacensus.v1.PropCreateRequest.user_signature:type_name -> metacensus.v1.Signature
+	6,  // 22: metacensus.v1.VoteList.items:type_name -> metacensus.v1.VoteSigned
+	7,  // 23: metacensus.v1.VoteSetRequest.content:type_name -> metacensus.v1.Vote
+	18, // 24: metacensus.v1.VoteSetRequest.interpretation:type_name -> metacensus.v1.Interpretation
+	19, // 25: metacensus.v1.VoteSetRequest.user_signature:type_name -> metacensus.v1.Signature
+	9,  // 26: metacensus.v1.PropRoutes.ListProps:input_type -> metacensus.v1.PropListRequest
+	11, // 27: metacensus.v1.PropRoutes.GetProp:input_type -> metacensus.v1.PropGetRequest
+	12, // 28: metacensus.v1.PropRoutes.CreateProp:input_type -> metacensus.v1.PropCreateRequest
+	13, // 29: metacensus.v1.PropRoutes.ListVotes:input_type -> metacensus.v1.VoteListRequest
+	14, // 30: metacensus.v1.PropRoutes.ListTopicVotes:input_type -> metacensus.v1.TopicVoteListRequest
+	16, // 31: metacensus.v1.PropRoutes.SetVote:input_type -> metacensus.v1.VoteSetRequest
+	10, // 32: metacensus.v1.PropRoutes.ListProps:output_type -> metacensus.v1.PropList
+	2,  // 33: metacensus.v1.PropRoutes.GetProp:output_type -> metacensus.v1.PropSigned
+	2,  // 34: metacensus.v1.PropRoutes.CreateProp:output_type -> metacensus.v1.PropSigned
+	15, // 35: metacensus.v1.PropRoutes.ListVotes:output_type -> metacensus.v1.VoteList
+	15, // 36: metacensus.v1.PropRoutes.ListTopicVotes:output_type -> metacensus.v1.VoteList
+	6,  // 37: metacensus.v1.PropRoutes.SetVote:output_type -> metacensus.v1.VoteSigned
+	32, // [32:38] is the sub-list for method output_type
+	26, // [26:32] is the sub-list for method input_type
+	26, // [26:26] is the sub-list for extension type_name
+	26, // [26:26] is the sub-list for extension extendee
+	0,  // [0:26] is the sub-list for field type_name
 }
 
 func init() { file_metacensus_v1_prop_proto_init() }
@@ -1229,7 +1322,7 @@ func file_metacensus_v1_prop_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_metacensus_v1_prop_proto_rawDesc), len(file_metacensus_v1_prop_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   14,
+			NumMessages:   15,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

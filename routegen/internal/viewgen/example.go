@@ -165,6 +165,30 @@ func (f filler) fill(m protoreflect.Message) {
 			typ = fields.ByName("type").Enum().Values().ByName("UserExpulse")
 		}
 		m.Set(fields.ByName("type"), protoreflect.ValueOfEnum(typ.Number()))
+		// Both types act on a user, so no paper is their subject.
+		m.Clear(fields.ByName("subject"))
+	}
+
+	// A removed paper names no publication, so none is filled beside it.
+	if md.FullName() == "metacensus.v1.PaperSigned" && f.second {
+		m.Clear(fields.ByName("publication"))
+	}
+
+	// A prop list is filtered by a paper type, so `paperId` has subjects to match.
+	if md.FullName() == "metacensus.v1.PropListRequest" {
+		name := protoreflect.Name("PaperScreen")
+		if f.second {
+			name = "PaperEligible"
+		}
+		typ := fields.ByName("type")
+		m.Set(typ, protoreflect.ValueOfEnum(typ.Enum().Values().ByName(name).Number()))
+	}
+
+	// A vote's first instance is For and its second Abstain, so citations show
+	// at a position other than Against.
+	if md.FullName() == "metacensus.v1.Vote" && f.second {
+		pos := fields.ByName("position")
+		m.Set(pos, protoreflect.ValueOfEnum(pos.Enum().Values().ByName("Abstain").Number()))
 	}
 
 	// An identifier's value is its scheme's, as the fields named for it hold.

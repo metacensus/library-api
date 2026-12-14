@@ -328,7 +328,7 @@ func RegisterPropRoutes(mux Mux, rt *Runtime, impl PropRoutes) {
 	mux.Method("GET", rt.Prefix+"/topic/{topicId}/prop", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		req := new(v1.PropListRequest)
 		var err error
-		if err := rt.bindQuery(r, req, nil); err != nil {
+		if err := rt.bindQuery(r, req, []string{"type", "paperId"}); err != nil {
 			rt.writeError(w, err)
 			return
 		}

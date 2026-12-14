@@ -63,7 +63,16 @@ export interface Prop {
    * other type. Signed, so the proposer vouches for it; unset, it adds nothing
    * to the signed bytes.
    */
-  target?: PropTarget | undefined;
+  target?:
+    | PropTarget
+    | undefined;
+  /**
+   * The paper a paper type (`PaperScreen`, `PaperEligible`,
+   * `PaperExtractionComplete`, `PaperIncludeMetaAnalysis`) is about; unset for
+   * every other type. Signed, so the proposer vouches for it; unset, it adds
+   * nothing to the signed bytes.
+   */
+  subject?: PropSubject | undefined;
 }
 
 /** What the proposition would do if it passed. */
@@ -76,11 +85,20 @@ export enum Prop_Type {
   UserExpulse = "UserExpulse",
   PaperExtractionComplete = "PaperExtractionComplete",
   PaperIncludeMetaAnalysis = "PaperIncludeMetaAnalysis",
+  /** PaperScreen - The paper passes title-and-abstract screening. */
+  PaperScreen = "PaperScreen",
+  /** PaperEligible - The paper passes the full-text eligibility assessment. */
+  PaperEligible = "PaperEligible",
 }
 
 /** The user a prop acts on. */
 export interface PropTarget {
   userId: string;
+}
+
+/** The paper a paper type is about. */
+export interface PropSubject {
+  paperId: string;
 }
 
 /**
@@ -123,8 +141,8 @@ export interface Vote {
   position: Vote_Position;
   explanation: string;
   /**
-   * Highlighted spans of the prop's `description`; meaningful only for
-   * `Against`, cleared otherwise.
+   * The spans of the prop's `description` the vote rests on, at every
+   * position: `For`, `Against` and `Abstain`.
    */
   citations: PropCitation[];
 }
@@ -142,8 +160,14 @@ export interface PropCitation {
   end: number;
 }
 
+/**
+ * `type` and `paper_id` are query fields: the zero value of each, `Unspecified`
+ * included, means no filter. `paper_id` matches the prop's `subject.paper_id`.
+ */
 export interface PropListRequest {
   topicId: string;
+  type: Prop_Type;
+  paperId: string;
 }
 
 export interface PropList {

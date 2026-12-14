@@ -13,7 +13,18 @@ func (h *Handlers) ListProps(ctx context.Context, req *v1.PropListRequest) (*v1.
 	if err != nil {
 		return nil, mapErr(err)
 	}
-	return &v1.PropList{Items: props}, nil
+	items := make([]*v1.PropSigned, 0, len(props))
+	for _, p := range props {
+		c := p.GetContent()
+		if t := req.GetType(); t != v1.Prop_Unspecified && c.GetType() != t {
+			continue
+		}
+		if id := req.GetPaperId(); id != "" && c.GetSubject().GetPaperId() != id {
+			continue
+		}
+		items = append(items, p)
+	}
+	return &v1.PropList{Items: items}, nil
 }
 
 func (h *Handlers) GetProp(ctx context.Context, req *v1.PropGetRequest) (*v1.PropSigned, error) {
