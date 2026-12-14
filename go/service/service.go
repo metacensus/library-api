@@ -1,6 +1,6 @@
 // Package service is the middle of the MetaCensus API: it implements the
 // generated handler interfaces (go/server) in terms of the persistence ports
-// (go/store's Store, Unsigned, Protocols, Reviews and Bytes) and the session port (go/auth). A backend
+// (go/store's Store, Unsigned, Protocols, Reviews, Analyses and Bytes) and the session port (go/auth). A backend
 // supplies only its own stores and sessions, and either serves the handlers
 // (Serve) or mounts them on its own mux (Register).
 //
@@ -66,6 +66,10 @@ type Config struct {
 	// 503.
 	Reviews store.Reviews
 
+	// Analyses holds analysis specs, their confirmations and analyses.
+	// Optional: without it, the analysis routes answer 501.
+	Analyses store.Analyses
+
 	// Sessions resolves a token to a caller. Defaults to
 	// auth.NewMemorySessions — a development placeholder, not a security
 	// boundary (see go/auth).
@@ -127,6 +131,7 @@ type Handlers struct {
 	bytes        store.Bytes     // nil if no backend holds files' bytes
 	protocols    store.Protocols // nil if no backend holds protocols
 	reviews      store.Reviews   // nil if no backend holds reviews
+	analyses     store.Analyses  // nil if no backend holds analyses
 	resolver     Resolver
 	searcher     Searcher
 	sessions     auth.Sessions
@@ -186,6 +191,7 @@ func New(cfg Config) *Handlers {
 		bytes:        cfg.Bytes,
 		protocols:    cfg.Protocols,
 		reviews:      cfg.Reviews,
+		analyses:     cfg.Analyses,
 		resolver:     cfg.Resolver,
 		searcher:     cfg.Searcher,
 		sessions:     sessions,
@@ -341,6 +347,14 @@ func mapErr(err error) *server.Error {
 		return &server.Error{Status: http.StatusBadRequest, Code: "incomplete", Message: "the submission lacks the grade, a required answer or a required reason", Err: err}
 	case store.ReasonOmitted:
 		return &server.Error{Status: http.StatusBadRequest, Code: "reason_omitted", Message: "a reason is set where the criterion asks none", Err: err}
+	case store.StaleRevision:
+		return &server.Error{Status: http.StatusConflict, Code: "stale_revision", Message: "the revision is not the record's latest", Err: err}
+	case store.Unconfirmed:
+		return &server.Error{Status: http.StatusConflict, Code: "unconfirmed", Message: "no member has confirmed the spec revision", Err: err}
+	case store.NotRunner:
+		return &server.Error{Status: http.StatusForbidden, Code: "not_runner", Message: "the caller is not the worker running the analysis", Err: err}
+	case store.Finished:
+		return &server.Error{Status: http.StatusConflict, Code: "finished", Message: "the analysis is no longer running", Err: err}
 	default:
 		return &server.Error{Status: http.StatusInternalServerError, Code: "internal", Message: "internal error", Err: err}
 	}

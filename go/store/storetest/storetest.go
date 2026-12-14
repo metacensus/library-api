@@ -1,6 +1,6 @@
 // Package storetest is the conformance suite for store.Store, store.Unsigned,
-// store.Bytes, store.Protocols and store.Reviews: every implementation runs it
-// to prove it honours go/store's doc comments.
+// store.Bytes, store.Protocols, store.Reviews and store.Analyses: every
+// implementation runs it to prove it honours go/store's doc comments.
 //
 //	func TestConformance(t *testing.T) {
 //		storetest.Run(t, storetest.Harness{
@@ -19,6 +19,9 @@
 //		})
 //		storetest.RunReviews(t, storetest.ReviewsHarness{
 //			Open: func(t *testing.T) store.Reviews { return myReviews(t) },
+//		})
+//		storetest.RunAnalyses(t, storetest.AnalysesHarness{
+//			Open: func(t *testing.T) store.Analyses { return myAnalyses(t) },
 //		})
 //	}
 //
@@ -234,6 +237,28 @@ func RunReviews(t *testing.T, h ReviewsHarness) {
 	}
 }
 
+type AnalysesHarness struct {
+	// Open returns the analyses store one case runs against, as Harness.Open
+	// does.
+	Open func(t *testing.T) store.Analyses
+}
+
+// RunAnalyses runs every conformance case of store.Analyses against the
+// analyses store h opens.
+func RunAnalyses(t *testing.T, h AnalysesHarness) {
+	t.Helper()
+	if h.Open == nil {
+		t.Fatal("storetest: AnalysesHarness.Open is nil")
+	}
+	for _, method := range analysesMethods() {
+		t.Run(method, func(t *testing.T) {
+			for _, c := range analysesSuite[method] {
+				t.Run(c.title(), func(t *testing.T) { c.runAnalyses(t, h) })
+			}
+		})
+	}
+}
+
 // suite is every case of Run, keyed by the store.Store or store.Remover
 // method it covers.
 var suite = map[string][]storeCase{
@@ -308,6 +333,21 @@ var reviewsSuite = map[string][]storeCase{
 	"ListGrades":        listGradesCases,
 }
 
+// analysesSuite is every case of RunAnalyses, keyed by the store.Analyses
+// method it covers.
+var analysesSuite = map[string][]storeCase{
+	"CreateAnalysisSpec":      createAnalysisSpecCases,
+	"UpdateAnalysisSpec":      updateAnalysisSpecCases,
+	"GetAnalysisSpec":         getAnalysisSpecCases,
+	"ListAnalysisSpecs":       listAnalysisSpecsCases,
+	"SetAnalysisConfirmation": setAnalysisConfirmationCases,
+	"CreateAnalysis":          createAnalysisCases,
+	"GetAnalysis":             getAnalysisCases,
+	"AnalysisRunner":          analysisRunnerCases,
+	"ListAnalyses":            listAnalysesCases,
+	"UpdateAnalysis":          updateAnalysisCases,
+}
+
 // storeMethods is every method of store.Store, then of store.Remover.
 func storeMethods() []string {
 	return methodsOf(reflect.TypeFor[store.Store](), reflect.TypeFor[store.Remover]())
@@ -324,6 +364,9 @@ func protocolsMethods() []string { return methodsOf(reflect.TypeFor[store.Protoc
 
 // reviewsMethods is every method of store.Reviews.
 func reviewsMethods() []string { return methodsOf(reflect.TypeFor[store.Reviews]()) }
+
+// analysesMethods is every method of store.Analyses.
+func analysesMethods() []string { return methodsOf(reflect.TypeFor[store.Analyses]()) }
 
 func methodsOf(ifaces ...reflect.Type) []string {
 	var out []string

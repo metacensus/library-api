@@ -1,0 +1,222 @@
+package service
+
+import (
+	"context"
+	"net/http"
+
+	v1 "github.com/metacensus/library-api/go/metacensus/v1"
+	"github.com/metacensus/library-api/go/server"
+	"github.com/metacensus/library-api/go/store"
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/timestamppb"
+)
+
+func (h *Handlers) ListAnalysisSpecs(ctx context.Context, req *v1.AnalysisSpecListRequest) (*v1.AnalysisSpecList, error) {
+	as, _, aerr := h.analyst(ctx, req.GetTopicId())
+	if aerr != nil {
+		return nil, aerr
+	}
+	specs, err := as.ListAnalysisSpecs(ctx, req.GetTopicId())
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	return &v1.AnalysisSpecList{Items: specs}, nil
+}
+
+func (h *Handlers) GetAnalysisSpec(ctx context.Context, req *v1.AnalysisSpecGetRequest) (*v1.AnalysisSpec, error) {
+	as, _, aerr := h.analyst(ctx, req.GetTopicId())
+	if aerr != nil {
+		return nil, aerr
+	}
+	spec, err := as.GetAnalysisSpec(ctx, req.GetTopicId(), req.GetAnalysisSpecId(), req.GetRevision())
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	return spec, nil
+}
+
+func (h *Handlers) CreateAnalysisSpec(ctx context.Context, req *v1.AnalysisSpecCreateRequest) (*v1.AnalysisSpec, error) {
+	as, caller, aerr := h.analyst(ctx, req.GetTopicId())
+	if aerr != nil {
+		return nil, aerr
+	}
+	record := &v1.AnalysisSpec{
+		Id:            store.NewID(store.AnalysisSpecID),
+		Recorded:      timestamppb.New(h.now()),
+		TopicId:       req.GetTopicId(),
+		Revision:      1,
+		UserId:        caller,
+		Question:      req.GetQuestion(),
+		Selection:     req.GetSelection(),
+		Comparability: req.GetComparability(),
+		Plan:          req.GetPlan(),
+	}
+	if err := checkSpec(record); err != nil {
+		return nil, badRequest("spec_invalid", err.Error())
+	}
+	if err := as.CreateAnalysisSpec(ctx, record); err != nil {
+		return nil, mapErr(err)
+	}
+	return record, nil
+}
+
+func (h *Handlers) UpdateAnalysisSpec(ctx context.Context, req *v1.AnalysisSpecUpdateRequest) (*v1.AnalysisSpec, error) {
+	as, caller, aerr := h.analyst(ctx, req.GetTopicId())
+	if aerr != nil {
+		return nil, aerr
+	}
+	held, err := as.GetAnalysisSpec(ctx, req.GetTopicId(), req.GetAnalysisSpecId(), 0)
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	if req.GetExpectedRevision() != held.GetRevision() {
+		return nil, mapErr(store.StaleRevision)
+	}
+	record := &v1.AnalysisSpec{
+		Id:            held.GetId(),
+		Recorded:      timestamppb.New(h.now()),
+		TopicId:       held.GetTopicId(),
+		Revision:      held.GetRevision() + 1,
+		UserId:        caller,
+		Question:      req.GetQuestion(),
+		Selection:     req.GetSelection(),
+		Comparability: req.GetComparability(),
+		Plan:          req.GetPlan(),
+	}
+	if err := checkSpec(record); err != nil {
+		return nil, badRequest("spec_invalid", err.Error())
+	}
+	record.Changes = changes(held, record)
+	if err := as.UpdateAnalysisSpec(ctx, record); err != nil {
+		return nil, mapErr(err)
+	}
+	return record, nil
+}
+
+func (h *Handlers) SetAnalysisConfirmation(ctx context.Context, req *v1.AnalysisConfirmationSetRequest) (*v1.AnalysisConfirmation, error) {
+	as, caller, aerr := h.analyst(ctx, req.GetTopicId())
+	if aerr != nil {
+		return nil, aerr
+	}
+	record := &v1.AnalysisConfirmation{
+		Recorded:       timestamppb.New(h.now()),
+		TopicId:        req.GetTopicId(),
+		AnalysisSpecId: req.GetAnalysisSpecId(),
+		Revision:       req.GetRevision(),
+		UserId:         caller,
+	}
+	if err := as.SetAnalysisConfirmation(ctx, record); err != nil {
+		return nil, mapErr(err)
+	}
+	return record, nil
+}
+
+func (h *Handlers) ListAnalyses(ctx context.Context, req *v1.AnalysisListRequest) (*v1.AnalysisList, error) {
+	as, _, aerr := h.analyst(ctx, req.GetTopicId())
+	if aerr != nil {
+		return nil, aerr
+	}
+	analyses, err := as.ListAnalyses(ctx, req.GetTopicId())
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	return &v1.AnalysisList{Items: analyses}, nil
+}
+
+func (h *Handlers) GetAnalysis(ctx context.Context, req *v1.AnalysisGetRequest) (*v1.Analysis, error) {
+	as, _, aerr := h.analyst(ctx, req.GetTopicId())
+	if aerr != nil {
+		return nil, aerr
+	}
+	a, err := as.GetAnalysis(ctx, req.GetTopicId(), req.GetAnalysisId())
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	return a, nil
+}
+
+// CreateAnalysis refuses what the contract refuses, then answers 503: no
+// runner for analyses is configured, so nothing starts and nothing is stored.
+func (h *Handlers) CreateAnalysis(ctx context.Context, req *v1.AnalysisCreateRequest) (*v1.Analysis, error) {
+	as, _, aerr := h.analyst(ctx, req.GetTopicId())
+	if aerr != nil {
+		return nil, aerr
+	}
+	if !known(req.GetSandbox()) || req.GetSpecRevision() == 0 {
+		return nil, badRequest("analysis_invalid", "an analysis needs a sandbox and a spec revision")
+	}
+	spec, err := as.GetAnalysisSpec(ctx, req.GetTopicId(), req.GetAnalysisSpecId(), req.GetSpecRevision())
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	if spec.GetConfirmation() == nil {
+		return nil, mapErr(store.Unconfirmed)
+	}
+	return nil, unavailable("no runner for analyses is configured", nil)
+}
+
+func (h *Handlers) UpdateAnalysis(ctx context.Context, req *v1.AnalysisUpdateRequest) (*v1.Analysis, error) {
+	caller, cerr := h.caller(ctx)
+	if cerr != nil {
+		return nil, cerr
+	}
+	as, aerr := h.analysisStore()
+	if aerr != nil {
+		return nil, aerr
+	}
+	if _, err := h.store.GetTopic(ctx, req.GetTopicId()); err != nil {
+		return nil, mapErr(err)
+	}
+	runner, err := as.AnalysisRunner(ctx, req.GetTopicId(), req.GetAnalysisId())
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	if caller != runner {
+		return nil, mapErr(store.NotRunner)
+	}
+	held, err := as.GetAnalysis(ctx, req.GetTopicId(), req.GetAnalysisId())
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	if held.GetStatus() != v1.Analysis_Running {
+		return nil, mapErr(store.Finished)
+	}
+	record := proto.Clone(held).(*v1.Analysis)
+	record.Recorded = timestamppb.New(h.now())
+	record.Status = req.GetStatus()
+	if record.GetStatus() == v1.Analysis_Failed {
+		record.Error = req.GetError()
+	}
+	record.Receipt = req.GetReceipt()
+	record.Findings = req.GetFindings()
+	if rerr := checkResult(ctx, as, record); rerr != nil {
+		return nil, rerr
+	}
+	caution(record.GetFindings())
+	if err := as.UpdateAnalysis(ctx, caller, record); err != nil {
+		return nil, mapErr(err)
+	}
+	return record, nil
+}
+
+// analysisStore is the backend holding analyses, or a 501 if none does.
+func (h *Handlers) analysisStore() (store.Analyses, *server.Error) {
+	if h.analyses == nil {
+		return nil, &server.Error{Status: http.StatusNotImplemented, Code: "unimplemented", Message: "no store for analyses is configured"}
+	}
+	return h.analyses, nil
+}
+
+// analyst is the analyses backend and the caller, once the caller is a member
+// of the topic.
+func (h *Handlers) analyst(ctx context.Context, topicID string) (store.Analyses, string, *server.Error) {
+	as, aerr := h.analysisStore()
+	if aerr != nil {
+		return nil, "", aerr
+	}
+	caller, merr := h.member(ctx, topicID)
+	if merr != nil {
+		return nil, "", merr
+	}
+	return as, caller, nil
+}

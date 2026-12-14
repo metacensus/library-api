@@ -64,6 +64,19 @@ const (
 
 	// ReasonOmitted: a reason is set where its criterion's reason is Omitted.
 	ReasonOmitted Kind = "reason_omitted"
+
+	// StaleRevision: a write's revision is not the one the record's latest
+	// admits.
+	StaleRevision Kind = "stale_revision"
+
+	// Unconfirmed: no member has confirmed the spec revision.
+	Unconfirmed Kind = "unconfirmed"
+
+	// NotRunner: the caller is not the worker running the analysis.
+	NotRunner Kind = "not_runner"
+
+	// Finished: the analysis is no longer running.
+	Finished Kind = "finished"
 )
 
 func (k Kind) Error() string { return string(k) }
