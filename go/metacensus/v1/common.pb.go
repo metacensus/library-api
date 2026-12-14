@@ -86,6 +86,69 @@ func (Form_Kind) EnumDescriptor() ([]byte, []int) {
 	return file_metacensus_v1_common_proto_rawDescGZIP(), []int{6, 0}
 }
 
+// What an act did to the datum; the one part read the same across
+// producers.
+type Provenance_Act int32
+
+const (
+	Provenance_Unspecified Provenance_Act = 0
+	// Gave the datum its value, or placed one of its anchors: an extraction,
+	// a match, a selected, located or drawn passage. The only act an anchor
+	// carries.
+	Provenance_Produced Provenance_Act = 1
+	// Checked the value and kept it.
+	Provenance_Confirmed Provenance_Act = 2
+	// Replaced the value; the datum holds the new one.
+	Provenance_Corrected Provenance_Act = 3
+	// Found the value unsupported; the datum holds none.
+	Provenance_Rejected Provenance_Act = 4
+)
+
+// Enum value maps for Provenance_Act.
+var (
+	Provenance_Act_name = map[int32]string{
+		0: "Unspecified",
+		1: "Produced",
+		2: "Confirmed",
+		3: "Corrected",
+		4: "Rejected",
+	}
+	Provenance_Act_value = map[string]int32{
+		"Unspecified": 0,
+		"Produced":    1,
+		"Confirmed":   2,
+		"Corrected":   3,
+		"Rejected":    4,
+	}
+)
+
+func (x Provenance_Act) Enum() *Provenance_Act {
+	p := new(Provenance_Act)
+	*p = x
+	return p
+}
+
+func (x Provenance_Act) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (Provenance_Act) Descriptor() protoreflect.EnumDescriptor {
+	return file_metacensus_v1_common_proto_enumTypes[1].Descriptor()
+}
+
+func (Provenance_Act) Type() protoreflect.EnumType {
+	return &file_metacensus_v1_common_proto_enumTypes[1]
+}
+
+func (x Provenance_Act) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use Provenance_Act.Descriptor instead.
+func (Provenance_Act) EnumDescriptor() ([]byte, []int) {
+	return file_metacensus_v1_common_proto_rawDescGZIP(), []int{8, 0}
+}
+
 // Pagination envelope for list responses; no route paginates yet.
 type ListMetadata struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -534,6 +597,466 @@ func (x *Removal) GetRecorded() *timestamppb.Timestamp {
 	return nil
 }
 
+// One act in a datum's provenance: who or what acted, what the act did, how,
+// and how sure its producer was. A datum, such as an extracted value or a
+// run's result, carries the acts on its value beside its anchors, oldest
+// first, as `repeated Provenance acts`; an `Anchor` carries in its own `acts`
+// only those that placed it. Signed or not: a signature vouches for a whole
+// record and names only its signer.
+//
+// A write adds only acts whose `producer.user_id` is its caller, and carries
+// every stored act unchanged. A run's acts are written only with the run's
+// results, which are stored apart from what people write (#232).
+type Provenance struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Who or what acted; always set.
+	Producer *Producer `protobuf:"bytes,1,opt,name=producer,proto3" json:"producer,omitempty"`
+	// Never `Unspecified`.
+	Act Provenance_Act `protobuf:"varint,2,opt,name=act,proto3,enum=metacensus.v1.Provenance_Act" json:"act,omitempty"`
+	// How the producer acted, in the vocabulary the producer enforces:
+	// "select", "locate" or "draw" for placing an anchor; "verbatim", "derived"
+	// or "inferred" for an extracted value. Read against `producer`.
+	Method string `protobuf:"bytes,3,opt,name=method,proto3" json:"method,omitempty"`
+	// How sure the producer was; unset when the producer asserts the act, as a
+	// person does. Unset, it adds nothing to the signed bytes, as
+	// `Prop.subject` does.
+	Confidence *Confidence `protobuf:"bytes,4,opt,name=confidence,proto3" json:"confidence,omitempty"`
+	// The producer's claim; always set. Acts are ordered by their place in the
+	// list, never by this.
+	Time *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=time,proto3" json:"time,omitempty"`
+	// The producer's reason, in its own words.
+	Note          string `protobuf:"bytes,6,opt,name=note,proto3" json:"note,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Provenance) Reset() {
+	*x = Provenance{}
+	mi := &file_metacensus_v1_common_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Provenance) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Provenance) ProtoMessage() {}
+
+func (x *Provenance) ProtoReflect() protoreflect.Message {
+	mi := &file_metacensus_v1_common_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Provenance.ProtoReflect.Descriptor instead.
+func (*Provenance) Descriptor() ([]byte, []int) {
+	return file_metacensus_v1_common_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *Provenance) GetProducer() *Producer {
+	if x != nil {
+		return x.Producer
+	}
+	return nil
+}
+
+func (x *Provenance) GetAct() Provenance_Act {
+	if x != nil {
+		return x.Act
+	}
+	return Provenance_Unspecified
+}
+
+func (x *Provenance) GetMethod() string {
+	if x != nil {
+		return x.Method
+	}
+	return ""
+}
+
+func (x *Provenance) GetConfidence() *Confidence {
+	if x != nil {
+		return x.Confidence
+	}
+	return nil
+}
+
+func (x *Provenance) GetTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.Time
+	}
+	return nil
+}
+
+func (x *Provenance) GetNote() string {
+	if x != nil {
+		return x.Note
+	}
+	return ""
+}
+
+// Who or what acted, in one of four combinations; a store refuses any other:
+//
+//   - `user_id` alone: a person.
+//   - `user_id` and `model`: a model acting for that person, outside a run.
+//   - `user_id` and `tool`: software acting for that person, outside a run.
+//   - `run_id` and `role`: one agent of a run.
+type Producer struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The person who acted, or for whom a model or tool acted. An act a write
+	// adds names its caller here; the store refuses any other, as it refuses a
+	// `Vote.user_id` unlike the signer.
+	UserId string `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	// The run that acted, as the id of the run's record, which #232 defines.
+	// That record names the model and code behind each role, so an act of a
+	// run names neither.
+	RunId string `protobuf:"bytes,2,opt,name=run_id,json=runId,proto3" json:"run_id,omitempty"`
+	// The run's role that acted, as the run names it ("extractor",
+	// "normalizer"): one agent of the run.
+	Role string `protobuf:"bytes,3,opt,name=role,proto3" json:"role,omitempty"`
+	// The model that acted for `user_id`. Unset, it adds nothing to the signed
+	// bytes, as `Prop.subject` does.
+	Model *Model `protobuf:"bytes,4,opt,name=model,proto3" json:"model,omitempty"`
+	// The software that acted for `user_id`, with its version ("library-ui
+	// locate 0.14.2").
+	Tool          string `protobuf:"bytes,5,opt,name=tool,proto3" json:"tool,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Producer) Reset() {
+	*x = Producer{}
+	mi := &file_metacensus_v1_common_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Producer) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Producer) ProtoMessage() {}
+
+func (x *Producer) ProtoReflect() protoreflect.Message {
+	mi := &file_metacensus_v1_common_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Producer.ProtoReflect.Descriptor instead.
+func (*Producer) Descriptor() ([]byte, []int) {
+	return file_metacensus_v1_common_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *Producer) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *Producer) GetRunId() string {
+	if x != nil {
+		return x.RunId
+	}
+	return ""
+}
+
+func (x *Producer) GetRole() string {
+	if x != nil {
+		return x.Role
+	}
+	return ""
+}
+
+func (x *Producer) GetModel() *Model {
+	if x != nil {
+		return x.Model
+	}
+	return nil
+}
+
+func (x *Producer) GetTool() string {
+	if x != nil {
+		return x.Tool
+	}
+	return ""
+}
+
+// A model, as its provider serves it. A store refuses one without `provider`
+// and `name`.
+type Model struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Who serves it ("anthropic").
+	Provider string `protobuf:"bytes,1,opt,name=provider,proto3" json:"provider,omitempty"`
+	// The provider's id for it ("claude-sonnet-5-5").
+	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// The reasoning effort it ran at ("medium"); empty where the model has none.
+	Effort        string `protobuf:"bytes,3,opt,name=effort,proto3" json:"effort,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Model) Reset() {
+	*x = Model{}
+	mi := &file_metacensus_v1_common_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Model) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Model) ProtoMessage() {}
+
+func (x *Model) ProtoReflect() protoreflect.Message {
+	mi := &file_metacensus_v1_common_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Model.ProtoReflect.Descriptor instead.
+func (*Model) Descriptor() ([]byte, []int) {
+	return file_metacensus_v1_common_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *Model) GetProvider() string {
+	if x != nil {
+		return x.Provider
+	}
+	return ""
+}
+
+func (x *Model) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *Model) GetEffort() string {
+	if x != nil {
+		return x.Effort
+	}
+	return ""
+}
+
+// How sure a producer is of its act, on its own scale: comparable between one
+// producer's acts by one method, never across producers. A grade or a score,
+// never both: beside a grade, `score` is 0; with `grade` empty, `score` is the
+// confidence, 0 included.
+type Confidence struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The producer's grade, from the set it enforces: "clean" or "ambiguous"
+	// for an extracted value, "high", "medium" or "low" for a table read.
+	Grade string `protobuf:"bytes,1,opt,name=grade,proto3" json:"grade,omitempty"`
+	// Ten-thousandths, 0 to 10000, where the producer computes a number: a
+	// normalizer's match, a located passage's share of its matches.
+	Score         uint32 `protobuf:"varint,2,opt,name=score,proto3" json:"score,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Confidence) Reset() {
+	*x = Confidence{}
+	mi := &file_metacensus_v1_common_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Confidence) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Confidence) ProtoMessage() {}
+
+func (x *Confidence) ProtoReflect() protoreflect.Message {
+	mi := &file_metacensus_v1_common_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Confidence.ProtoReflect.Descriptor instead.
+func (*Confidence) Descriptor() ([]byte, []int) {
+	return file_metacensus_v1_common_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *Confidence) GetGrade() string {
+	if x != nil {
+		return x.Grade
+	}
+	return ""
+}
+
+func (x *Confidence) GetScore() uint32 {
+	if x != nil {
+		return x.Score
+	}
+	return 0
+}
+
+// Where a datum lies in one version of a publication, as precisely as it is
+// known: the passage's quads, else its page, with the words it quotes and,
+// for a region its words do not name, what it shows. The contract assumes
+// every file of one version pages identically, so `page` and each quad's page
+// hold on all of them. A quad's coordinates hold only on the file they were
+// measured on; on another file of the version, the quote finds the passage
+// again.
+//
+// A store refuses an anchor that sets none of `page`, `quads` and `exact`,
+// that sets both `page` and `quads`, or that carries no act.
+type Anchor struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The version it lies in, as `PublicationVersion.id`: a version of the
+	// publication of the paper the datum belongs to.
+	PublicationVersionId string `protobuf:"bytes,1,opt,name=publication_version_id,json=publicationVersionId,proto3" json:"publication_version_id,omitempty"`
+	// The file its quads were measured on, as `PublicationFileSigned.id`: a
+	// file of `publication_version_id`. Empty until measured, and set whenever
+	// `quads` holds one.
+	PublicationFileId string `protobuf:"bytes,9,opt,name=publication_file_id,json=publicationFileId,proto3" json:"publication_file_id,omitempty"`
+	// 1-based: the page it lies on, when no quad is measured; 0 once `quads`
+	// name their own.
+	Page uint32 `protobuf:"varint,2,opt,name=page,proto3" json:"page,omitempty"`
+	// Its outline in reading order, a quad per line or run of text it covers;
+	// empty until measured.
+	Quads []*Anchor_Quad `protobuf:"bytes,3,rep,name=quads,proto3" json:"quads,omitempty"`
+	// The words it quotes, as the file's text gives them; empty for a region
+	// with no text, such as a figure's panel.
+	Exact string `protobuf:"bytes,4,opt,name=exact,proto3" json:"exact,omitempty"`
+	// At most 32 UTF-16 code units of the text just before `exact`, which tell
+	// apart a quote printed more than once.
+	Prefix string `protobuf:"bytes,5,opt,name=prefix,proto3" json:"prefix,omitempty"`
+	// At most 32 UTF-16 code units of the text just after `exact`.
+	Suffix string `protobuf:"bytes,6,opt,name=suffix,proto3" json:"suffix,omitempty"`
+	// What it shows, in words, where `exact` alone does not say: "Table 2, row
+	// 4, N", "Figure 1, panel B".
+	Describes string `protobuf:"bytes,7,opt,name=describes,proto3" json:"describes,omitempty"`
+	// Who or what placed it, oldest first, each act `Produced`. The acts on the
+	// datum's value sit on the value.
+	Acts          []*Provenance `protobuf:"bytes,8,rep,name=acts,proto3" json:"acts,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Anchor) Reset() {
+	*x = Anchor{}
+	mi := &file_metacensus_v1_common_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Anchor) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Anchor) ProtoMessage() {}
+
+func (x *Anchor) ProtoReflect() protoreflect.Message {
+	mi := &file_metacensus_v1_common_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Anchor.ProtoReflect.Descriptor instead.
+func (*Anchor) Descriptor() ([]byte, []int) {
+	return file_metacensus_v1_common_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *Anchor) GetPublicationVersionId() string {
+	if x != nil {
+		return x.PublicationVersionId
+	}
+	return ""
+}
+
+func (x *Anchor) GetPublicationFileId() string {
+	if x != nil {
+		return x.PublicationFileId
+	}
+	return ""
+}
+
+func (x *Anchor) GetPage() uint32 {
+	if x != nil {
+		return x.Page
+	}
+	return 0
+}
+
+func (x *Anchor) GetQuads() []*Anchor_Quad {
+	if x != nil {
+		return x.Quads
+	}
+	return nil
+}
+
+func (x *Anchor) GetExact() string {
+	if x != nil {
+		return x.Exact
+	}
+	return ""
+}
+
+func (x *Anchor) GetPrefix() string {
+	if x != nil {
+		return x.Prefix
+	}
+	return ""
+}
+
+func (x *Anchor) GetSuffix() string {
+	if x != nil {
+		return x.Suffix
+	}
+	return ""
+}
+
+func (x *Anchor) GetDescribes() string {
+	if x != nil {
+		return x.Describes
+	}
+	return ""
+}
+
+func (x *Anchor) GetActs() []*Provenance {
+	if x != nil {
+		return x.Acts
+	}
+	return nil
+}
+
 // What navigator.credentials.get() returns for a passkey, and what a headless
 // signer emits in the identical shape. WebAuthn does not sign arbitrary bytes:
 // it signs authenticator_data ‖ SHA-256(client_data_json), with the content
@@ -561,7 +1084,7 @@ type Signature_Assertion struct {
 
 func (x *Signature_Assertion) Reset() {
 	*x = Signature_Assertion{}
-	mi := &file_metacensus_v1_common_proto_msgTypes[8]
+	mi := &file_metacensus_v1_common_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -573,7 +1096,7 @@ func (x *Signature_Assertion) String() string {
 func (*Signature_Assertion) ProtoMessage() {}
 
 func (x *Signature_Assertion) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_common_proto_msgTypes[8]
+	mi := &file_metacensus_v1_common_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -608,6 +1131,63 @@ func (x *Signature_Assertion) GetSignature() string {
 		return x.Signature
 	}
 	return ""
+}
+
+// One quadrilateral on one page, around one line or run of glyphs.
+type Anchor_Quad struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 1-based.
+	Page uint32 `protobuf:"varint,1,opt,name=page,proto3" json:"page,omitempty"`
+	// Eight integers, x then y of each corner, in hundredths of a unit of the
+	// page's PDF default user space, counter-clockwise from the text's
+	// start-bottom: start-bottom, end-bottom, end-top, start-top.
+	Centipoints   []int32 `protobuf:"varint,2,rep,packed,name=centipoints,proto3" json:"centipoints,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Anchor_Quad) Reset() {
+	*x = Anchor_Quad{}
+	mi := &file_metacensus_v1_common_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Anchor_Quad) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Anchor_Quad) ProtoMessage() {}
+
+func (x *Anchor_Quad) ProtoReflect() protoreflect.Message {
+	mi := &file_metacensus_v1_common_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Anchor_Quad.ProtoReflect.Descriptor instead.
+func (*Anchor_Quad) Descriptor() ([]byte, []int) {
+	return file_metacensus_v1_common_proto_rawDescGZIP(), []int{12, 0}
+}
+
+func (x *Anchor_Quad) GetPage() uint32 {
+	if x != nil {
+		return x.Page
+	}
+	return 0
+}
+
+func (x *Anchor_Quad) GetCentipoints() []int32 {
+	if x != nil {
+		return x.Centipoints
+	}
+	return nil
 }
 
 var file_metacensus_v1_common_proto_extTypes = []protoimpl.ExtensionInfo{
@@ -667,7 +1247,50 @@ const file_metacensus_v1_common_proto_rawDesc = "" +
 	"\bAnchored\x10\x03\"Z\n" +
 	"\aRemoval\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x126\n" +
-	"\brecorded\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\brecorded2z\n" +
+	"\brecorded\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\brecorded\"\xdb\x02\n" +
+	"\n" +
+	"Provenance\x123\n" +
+	"\bproducer\x18\x01 \x01(\v2\x17.metacensus.v1.ProducerR\bproducer\x12/\n" +
+	"\x03act\x18\x02 \x01(\x0e2\x1d.metacensus.v1.Provenance.ActR\x03act\x12\x16\n" +
+	"\x06method\x18\x03 \x01(\tR\x06method\x129\n" +
+	"\n" +
+	"confidence\x18\x04 \x01(\v2\x19.metacensus.v1.ConfidenceR\n" +
+	"confidence\x12.\n" +
+	"\x04time\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\x04time\x12\x12\n" +
+	"\x04note\x18\x06 \x01(\tR\x04note\"P\n" +
+	"\x03Act\x12\x0f\n" +
+	"\vUnspecified\x10\x00\x12\f\n" +
+	"\bProduced\x10\x01\x12\r\n" +
+	"\tConfirmed\x10\x02\x12\r\n" +
+	"\tCorrected\x10\x03\x12\f\n" +
+	"\bRejected\x10\x04\"\x8e\x01\n" +
+	"\bProducer\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x15\n" +
+	"\x06run_id\x18\x02 \x01(\tR\x05runId\x12\x12\n" +
+	"\x04role\x18\x03 \x01(\tR\x04role\x12*\n" +
+	"\x05model\x18\x04 \x01(\v2\x14.metacensus.v1.ModelR\x05model\x12\x12\n" +
+	"\x04tool\x18\x05 \x01(\tR\x04tool\"O\n" +
+	"\x05Model\x12\x1a\n" +
+	"\bprovider\x18\x01 \x01(\tR\bprovider\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x16\n" +
+	"\x06effort\x18\x03 \x01(\tR\x06effort\"8\n" +
+	"\n" +
+	"Confidence\x12\x14\n" +
+	"\x05grade\x18\x01 \x01(\tR\x05grade\x12\x14\n" +
+	"\x05score\x18\x02 \x01(\rR\x05score\"\x85\x03\n" +
+	"\x06Anchor\x124\n" +
+	"\x16publication_version_id\x18\x01 \x01(\tR\x14publicationVersionId\x12.\n" +
+	"\x13publication_file_id\x18\t \x01(\tR\x11publicationFileId\x12\x12\n" +
+	"\x04page\x18\x02 \x01(\rR\x04page\x120\n" +
+	"\x05quads\x18\x03 \x03(\v2\x1a.metacensus.v1.Anchor.QuadR\x05quads\x12\x14\n" +
+	"\x05exact\x18\x04 \x01(\tR\x05exact\x12\x16\n" +
+	"\x06prefix\x18\x05 \x01(\tR\x06prefix\x12\x16\n" +
+	"\x06suffix\x18\x06 \x01(\tR\x06suffix\x12\x1c\n" +
+	"\tdescribes\x18\a \x01(\tR\tdescribes\x12-\n" +
+	"\x04acts\x18\b \x03(\v2\x19.metacensus.v1.ProvenanceR\x04acts\x1a<\n" +
+	"\x04Quad\x12\x12\n" +
+	"\x04page\x18\x01 \x01(\rR\x04page\x12 \n" +
+	"\vcentipoints\x18\x02 \x03(\x05R\vcentipoints2z\n" +
 	"\fHealthRoutes\x12j\n" +
 	"\vHealthcheck\x12!.metacensus.v1.HealthcheckRequest\x1a\".metacensus.v1.HealthcheckResponse\"\x14\x82\xd3\xe4\x93\x02\x0e\x12\f/healthcheck:O\n" +
 	"\x04form\x12\x1f.google.protobuf.MessageOptions\x18І\x03 \x01(\x0e2\x18.metacensus.v1.Form.KindR\x04formBAZ?github.com/metacensus/library-api/go/metacensus/v1;metacensusv1b\x06proto3"
@@ -684,35 +1307,49 @@ func file_metacensus_v1_common_proto_rawDescGZIP() []byte {
 	return file_metacensus_v1_common_proto_rawDescData
 }
 
-var file_metacensus_v1_common_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_metacensus_v1_common_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_metacensus_v1_common_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
+var file_metacensus_v1_common_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
 var file_metacensus_v1_common_proto_goTypes = []any{
 	(Form_Kind)(0),                      // 0: metacensus.v1.Form.Kind
-	(*ListMetadata)(nil),                // 1: metacensus.v1.ListMetadata
-	(*HealthcheckRequest)(nil),          // 2: metacensus.v1.HealthcheckRequest
-	(*HealthcheckResponse)(nil),         // 3: metacensus.v1.HealthcheckResponse
-	(*Interpretation)(nil),              // 4: metacensus.v1.Interpretation
-	(*Signature)(nil),                   // 5: metacensus.v1.Signature
-	(*User)(nil),                        // 6: metacensus.v1.User
-	(*Form)(nil),                        // 7: metacensus.v1.Form
-	(*Removal)(nil),                     // 8: metacensus.v1.Removal
-	(*Signature_Assertion)(nil),         // 9: metacensus.v1.Signature.Assertion
-	(*timestamppb.Timestamp)(nil),       // 10: google.protobuf.Timestamp
-	(*descriptorpb.MessageOptions)(nil), // 11: google.protobuf.MessageOptions
+	(Provenance_Act)(0),                 // 1: metacensus.v1.Provenance.Act
+	(*ListMetadata)(nil),                // 2: metacensus.v1.ListMetadata
+	(*HealthcheckRequest)(nil),          // 3: metacensus.v1.HealthcheckRequest
+	(*HealthcheckResponse)(nil),         // 4: metacensus.v1.HealthcheckResponse
+	(*Interpretation)(nil),              // 5: metacensus.v1.Interpretation
+	(*Signature)(nil),                   // 6: metacensus.v1.Signature
+	(*User)(nil),                        // 7: metacensus.v1.User
+	(*Form)(nil),                        // 8: metacensus.v1.Form
+	(*Removal)(nil),                     // 9: metacensus.v1.Removal
+	(*Provenance)(nil),                  // 10: metacensus.v1.Provenance
+	(*Producer)(nil),                    // 11: metacensus.v1.Producer
+	(*Model)(nil),                       // 12: metacensus.v1.Model
+	(*Confidence)(nil),                  // 13: metacensus.v1.Confidence
+	(*Anchor)(nil),                      // 14: metacensus.v1.Anchor
+	(*Signature_Assertion)(nil),         // 15: metacensus.v1.Signature.Assertion
+	(*Anchor_Quad)(nil),                 // 16: metacensus.v1.Anchor.Quad
+	(*timestamppb.Timestamp)(nil),       // 17: google.protobuf.Timestamp
+	(*descriptorpb.MessageOptions)(nil), // 18: google.protobuf.MessageOptions
 }
 var file_metacensus_v1_common_proto_depIdxs = []int32{
-	10, // 0: metacensus.v1.Signature.time:type_name -> google.protobuf.Timestamp
-	9,  // 1: metacensus.v1.Signature.assertion:type_name -> metacensus.v1.Signature.Assertion
-	10, // 2: metacensus.v1.Removal.recorded:type_name -> google.protobuf.Timestamp
-	11, // 3: metacensus.v1.form:extendee -> google.protobuf.MessageOptions
-	0,  // 4: metacensus.v1.form:type_name -> metacensus.v1.Form.Kind
-	2,  // 5: metacensus.v1.HealthRoutes.Healthcheck:input_type -> metacensus.v1.HealthcheckRequest
-	3,  // 6: metacensus.v1.HealthRoutes.Healthcheck:output_type -> metacensus.v1.HealthcheckResponse
-	6,  // [6:7] is the sub-list for method output_type
-	5,  // [5:6] is the sub-list for method input_type
-	4,  // [4:5] is the sub-list for extension type_name
-	3,  // [3:4] is the sub-list for extension extendee
-	0,  // [0:3] is the sub-list for field type_name
+	17, // 0: metacensus.v1.Signature.time:type_name -> google.protobuf.Timestamp
+	15, // 1: metacensus.v1.Signature.assertion:type_name -> metacensus.v1.Signature.Assertion
+	17, // 2: metacensus.v1.Removal.recorded:type_name -> google.protobuf.Timestamp
+	11, // 3: metacensus.v1.Provenance.producer:type_name -> metacensus.v1.Producer
+	1,  // 4: metacensus.v1.Provenance.act:type_name -> metacensus.v1.Provenance.Act
+	13, // 5: metacensus.v1.Provenance.confidence:type_name -> metacensus.v1.Confidence
+	17, // 6: metacensus.v1.Provenance.time:type_name -> google.protobuf.Timestamp
+	12, // 7: metacensus.v1.Producer.model:type_name -> metacensus.v1.Model
+	16, // 8: metacensus.v1.Anchor.quads:type_name -> metacensus.v1.Anchor.Quad
+	10, // 9: metacensus.v1.Anchor.acts:type_name -> metacensus.v1.Provenance
+	18, // 10: metacensus.v1.form:extendee -> google.protobuf.MessageOptions
+	0,  // 11: metacensus.v1.form:type_name -> metacensus.v1.Form.Kind
+	3,  // 12: metacensus.v1.HealthRoutes.Healthcheck:input_type -> metacensus.v1.HealthcheckRequest
+	4,  // 13: metacensus.v1.HealthRoutes.Healthcheck:output_type -> metacensus.v1.HealthcheckResponse
+	13, // [13:14] is the sub-list for method output_type
+	12, // [12:13] is the sub-list for method input_type
+	11, // [11:12] is the sub-list for extension type_name
+	10, // [10:11] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_metacensus_v1_common_proto_init() }
@@ -725,8 +1362,8 @@ func file_metacensus_v1_common_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_metacensus_v1_common_proto_rawDesc), len(file_metacensus_v1_common_proto_rawDesc)),
-			NumEnums:      1,
-			NumMessages:   9,
+			NumEnums:      2,
+			NumMessages:   15,
 			NumExtensions: 1,
 			NumServices:   1,
 		},
