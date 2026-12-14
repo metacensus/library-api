@@ -33,9 +33,10 @@ client to reach for. Construct it with:
 - `credentials?` — the fetch credentials mode; set `"include"` in a browser so
   the `HttpOnly` refresh cookie rides `refresh()` and `logout`. See "Auth", below.
 
-A non-2xx response throws `ApiError` (`method`, `url`, `status`, and the raw
-`body` — parse it defensively, since a 404 or 405 comes from the router, not a
-handler). Every scalar is required, which is what makes Go's `EmitDefaultValues`
+A non-2xx response throws `ApiError` (`method`, `url`, `status`, the raw
+`body`, and `failure`, the body decoded as a `Failure`, `{ error, code }`, which
+a handler's refusal carries: switch on `failure.code`. A 404 or 405 comes from
+the router, not a handler, so its `failure` is `undefined`). Every scalar is required, which is what makes Go's `EmitDefaultValues`
 and these types describe the same document: `client.createTopic({ content: { name } })`
 does not type-check, `{ content: { name, description: "" } }` does.
 

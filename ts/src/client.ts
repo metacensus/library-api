@@ -4,7 +4,7 @@
 // "The generated client", and ts/README.md.
 
 import type { LoginRequest, LogoutRequest, LogoutResponse, RefreshRequest, Session, SignUpRequest } from "./metacensus/v1/auth.js";
-import type { HealthcheckRequest, HealthcheckResponse, Interpretation, Signature, User } from "./metacensus/v1/common.js";
+import type { Failure, HealthcheckRequest, HealthcheckResponse, Interpretation, Signature, User } from "./metacensus/v1/common.js";
 import type { Methodology, MethodologyGetRequest, MethodologyList, MethodologyListRequest } from "./metacensus/v1/methodology.js";
 import type { Paper, PaperCreateRequest, PaperGetRequest, PaperList, PaperListRequest, PaperSigned } from "./metacensus/v1/paper.js";
 import type { Prop, PropCreateRequest, PropGetRequest, PropList, PropListRequest, PropSigned, TopicVoteListRequest, Vote, VoteList, VoteListRequest, VoteSetRequest, VoteSigned } from "./metacensus/v1/prop.js";
@@ -16,9 +16,13 @@ import type { SelfGetRequest, UserGetRequest, UserList, UserListRequest, UserSig
 import { apiPrefix } from "./route-manifest.js";
 import { encodeBase64 } from "./base64.js";
 
-// ApiError is any non-2xx response. body is the response text, unparsed: a 404
-// or 405 comes from the router, not a handler, so parse it defensively.
+// ApiError is any non-2xx response. body is the response text. failure is that
+// text decoded as a Failure, {error, code}, which a handler's refusal carries and
+// is how a caller tells refusals that share a status apart; it is undefined when
+// the body is not one, as a 404 or 405 from the router is not.
 export class ApiError extends Error {
+  readonly failure: Failure | undefined;
+
   constructor(
     readonly method: string,
     readonly url: string,
@@ -27,7 +31,20 @@ export class ApiError extends Error {
   ) {
     super(`${method} ${url}: HTTP ${status}`);
     this.name = "ApiError";
+    this.failure = decodeFailure(body);
   }
+}
+
+function decodeFailure(body: string): Failure | undefined {
+  try {
+    const v: unknown = JSON.parse(body);
+    if (typeof v === "object" && v !== null && "error" in v && "code" in v && typeof v.error === "string" && typeof v.code === "string") {
+      return { error: v.error, code: v.code };
+    }
+  } catch {
+    // Not JSON.
+  }
+  return undefined;
 }
 
 // What a signer returns: the record's Interpretation, the Signature over it,

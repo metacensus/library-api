@@ -436,6 +436,9 @@ func Render(routes []model.Route) ([]byte, error) {
 	}
 	sort.Slice(records, func(i, j int) bool { return records[i].Name < records[j].Name })
 
+	// ApiError decodes a refusal's body as Failure.
+	refs = append(refs, tsRef{Name: "Failure", File: "./metacensus/v1/common.js"})
+
 	var b bytes.Buffer
 	if err := execute(&b, "header", nil); err != nil {
 		return nil, err

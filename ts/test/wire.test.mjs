@@ -171,9 +171,7 @@ test("a handler error arrives as ApiError carrying the envelope", async () => {
   await assert.rejects(client.getTopicSigned({ topicId: "missing" }), (e) => {
     assert.ok(e instanceof ApiError);
     assert.equal(e.status, 404);
-    // ApiError.body is raw text on purpose; this is what a caller parsing it
-    // defensively finds.
-    assert.deepEqual(JSON.parse(e.body), { code: "topic_not_found", error: 'no topic "missing"' });
+    assert.deepEqual(e.failure, { code: "topic_not_found", error: 'no topic "missing"' });
     return true;
   });
 });
@@ -181,7 +179,7 @@ test("a handler error arrives as ApiError carrying the envelope", async () => {
 test("an unimplemented route is 501, not 404", async () => {
   await assert.rejects(client.getUserSigned({ userId: "u1" }), (e) => {
     assert.equal(e.status, 501);
-    assert.equal(JSON.parse(e.body).code, "unimplemented");
+    assert.equal(e.failure.code, "unimplemented");
     return true;
   });
 });
