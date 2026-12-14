@@ -150,6 +150,23 @@ test("a signature Go made verifies in TypeScript", async () => {
   );
 });
 
+// A prop's target is in the bytes its signature covers: Go signed a UserAdmit
+// naming a user, and TypeScript verifies it, and refuses the same prop with the
+// target changed or dropped. The case follows thavelin's check on
+// https://github.com/metacensus/library-api/issues/199.
+test("a UserAdmit's target is signed: Go signs it, TypeScript verifies it", async () => {
+  const prop = await client.getPropSigned({ topicId: "t1", propId: "p1" });
+  assert.equal(prop.content.target.userId, "user:bob");
+  const pub = await decodePublicKey(serverPublicKey);
+  const policy = participantPolicy(serverOrigin);
+  const verifies = (content) => verifyUser(pub, content, prop.interpretation, prop.userSignature, policy);
+
+  assert.ok(await verifies(prop.content));
+  assert.ok(!(await verifies({ ...prop.content, target: { userId: "user:eve" } })), "a changed target verified");
+  const { target, ...without } = prop.content;
+  assert.ok(!(await verifies(without)), "a dropped target verified");
+});
+
 test("a handler error arrives as ApiError carrying the envelope", async () => {
   await assert.rejects(client.getTopicSigned({ topicId: "missing" }), (e) => {
     assert.ok(e instanceof ApiError);

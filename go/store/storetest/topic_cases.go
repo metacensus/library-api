@@ -222,6 +222,19 @@ var listMemberTopicsCases = []storeCase{
 		call:    listBobsTopics,
 		then:    []step{listsNoTopics},
 	},
+	{
+		name:    "an empty userID",
+		promise: "none for an empty userID",
+		given:   []step{adaEnrolled, adasTopicExists},
+		call:    listNoOnesTopics,
+		then:    []step{listsNoTopics},
+	},
+}
+
+func listNoOnesTopics(sc *scene) (err error) {
+	list, err := sc.s.ListMemberTopics(sc.ctx, "")
+	sc.gotList = messages(list)
+	return err
 }
 
 func bobsTopicExists(sc *scene) {

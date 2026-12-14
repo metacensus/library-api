@@ -87,6 +87,24 @@ test("a list flattens per item; the signed list keeps the envelopes", async () =
   assert.deepEqual(await c.listTopicsSigned({}), items);
 });
 
+test("listTopics puts memberId in the query, and leaves it off when unset", async () => {
+  const { calls, fetch } = fetcher(json({ items: [] }));
+  const c = new Client({ baseUrl: BASE, fetch });
+  await c.listTopics({ memberId: "u 1" });
+  await c.listTopics({});
+  assert.equal(calls[0].url, `${BASE}/metacensus/api/v1/topic?memberId=u+1`);
+  assert.equal(calls[1].url, `${BASE}/metacensus/api/v1/topic`);
+});
+
+test("listTopicVotes puts userId in the query, and leaves it off when unset", async () => {
+  const { calls, fetch } = fetcher(json({ items: [] }));
+  const c = new Client({ baseUrl: BASE, fetch });
+  await c.listTopicVotes({ topicId: "t1", userId: "u1" });
+  await c.listTopicVotes({ topicId: "t1" });
+  assert.equal(calls[0].url, `${BASE}/metacensus/api/v1/topic/t1/vote?userId=u1`);
+  assert.equal(calls[1].url, `${BASE}/metacensus/api/v1/topic/t1/vote`);
+});
+
 // --- writes: flat content in, signer drives the envelope ----------------
 
 // A fake signer, standing in for a passkey ceremony: it returns the record's
