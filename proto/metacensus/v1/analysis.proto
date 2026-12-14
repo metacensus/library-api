@@ -1,8 +1,9 @@
-// Analyses: a member's statistical question over a topic's extracted rows. An
-// `AnalysisSpec` says which rows, how they become one comparable row per study,
-// and the plan that combines them; a member confirms a revision of it before
-// any number exists, and an `Analysis` runs from that confirmed revision in the
-// sandbox the member picked.
+// Analyses: a member's own exploration of a topic's extracted rows, keyed by
+// the topic alone. An `AnalysisSpec` says which rows, how they become one
+// comparable row per study, and the plan that combines them; a member confirms
+// a revision of it before any number exists, and an `Analysis` runs from that
+// confirmed revision in the sandbox the member picked. Nothing here is
+// published as the topic's result.
 //
 // Every route answers 403 `not_member` when the caller is not the topic's
 // member, and 404 for an unknown topic, spec, revision or analysis.
@@ -28,8 +29,9 @@ service AnalysisRoutes {
   }
 
   // Mints the id and revision 1. 400 `spec_invalid` for content the spec
-  // cannot hold; 422 `invalid_content` for a run, paper or row the topic does
-  // not hold.
+  // cannot hold, a missing outcome, exposure, comparator or measure among
+  // them; 422 `invalid_content` for a run, schema version, field, paper or row
+  // the topic does not hold.
   rpc CreateAnalysisSpec(AnalysisSpecCreateRequest) returns (AnalysisSpec) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/analysis-spec"
@@ -75,7 +77,7 @@ service AnalysisRoutes {
     };
   }
 
-  // The run's draft or its failure, posted once by the worker that runs it.
+  // The run's findings or its failure, posted once by the worker that runs it.
   // 403 `not_runner` when the caller is not that worker; 409 `finished` once
   // the analysis is no longer `Running`; 400 `analysis_invalid` for a finding
   // without its kind's message, a reference `receipt.values` does not hold, or
@@ -89,10 +91,11 @@ service AnalysisRoutes {
   }
 }
 
-// One revision of a topic's statistical question: which rows, how they become
-// one comparable row per study, and how the studies are combined. A revision
-// is never edited; a change is the next revision, and an analysis names the
-// revision it ran from.
+// One revision of a member's statistical question over a topic: which rows,
+// how they become one comparable row per study, and how the studies are
+// combined. A revision is never edited; a change is the next revision, and an
+// analysis names the revision it ran from. The agent proposes a change to the
+// same content in the chat, and the member's write of it is the revision.
 message AnalysisSpec {
   option (form) = Unsigned;
 
@@ -113,46 +116,42 @@ message AnalysisSpec {
   // The member's question, in their words.
   string question = 6;
 
-  // The Comparanda run whose rows it selects from, as its record's id (#232).
-  string run_id = 7;
-
-  // The rows that are candidates: each filter keeps a row whose field holds
-  // one of its values, and a row is a candidate when every filter keeps it.
-  repeated AnalysisFilter filters = 8;
-
-  // Never Unspecified.
-  AnalysisMeasure.Kind measure = 9;
+  // The candidate rows; always set.
+  AnalysisSelection selection = 7;
 
   // How the candidates become one comparable row per study.
-  AnalysisComparability comparability = 10;
+  AnalysisComparability comparability = 8;
 
   // The steps the runner executes, in order.
-  repeated AnalysisStep plan = 11;
+  repeated AnalysisStep plan = 9;
 
   // What this revision selects, filled by the server from the run's rows.
-  AnalysisPreview preview = 12;
+  AnalysisPreview preview = 10;
 
   // What this revision changed from the one before it, filled by the server;
   // empty for revision 1.
-  repeated Change changes = 13;
+  repeated Change changes = 11;
 
   // This revision's confirmation, filled by the server; unset until a member
   // confirms it. A new revision starts unconfirmed.
-  AnalysisConfirmation confirmation = 14;
+  AnalysisConfirmation confirmation = 12;
 
   // A part of the content.
   enum Part {
     Unspecified = 0;
     Question = 1;
     Run = 2;
-    Filter = 3;
-    Measure = 4;
-    Variant = 5;
-    Study = 6;
-    Overlap = 7;
-    Exclusion = 8;
-    Source = 9;
-    Step = 10;
+    Outcome = 3;
+    Exposure = 4;
+    Comparator = 5;
+    Measure = 6;
+    Derived = 7;
+    Filter = 8;
+    Variant = 9;
+    Study = 10;
+    Overlap = 11;
+    Exclusion = 12;
+    Step = 13;
   }
 
   // One part of the content a revision added, removed or changed.
@@ -170,7 +169,7 @@ message AnalysisSpec {
 
     // The part's key: a filter's `field`, a variant's `name`, a study's or
     // exclusion's `paper_id`, an overlap's `dropped_paper_id`, a step's
-    // `step`; empty for a part the spec holds once.
+    // `step`; empty for a part the spec holds once, a clause among them.
     string key = 2;
 
     // Never Unspecified.
@@ -187,13 +186,59 @@ message AnalysisMeasure {
   }
 }
 
-// Keeps a row whose `field` holds one of `values`.
+// The rows a revision draws from: a run's rows under one extraction schema,
+// kept by its question's clauses and its filters. A row is a candidate when
+// every clause and every filter keeps it.
+message AnalysisSelection {
+  // The topic's Comparanda run, as its record's id (#232).
+  string run_id = 1;
+
+  // The run's extraction schema version, which names the fields the clauses
+  // and filters read.
+  string schema_version = 2;
+
+  // The question's required clauses; each always set.
+  AnalysisFilter outcome = 3;
+
+  AnalysisFilter exposure = 4;
+
+  AnalysisFilter comparator = 5;
+
+  // Never Unspecified.
+  AnalysisMeasure.Kind measure = 6;
+
+  // False keeps only values the papers report; true also keeps values the
+  // run derived from them.
+  bool include_derived = 7;
+
+  // Any further filters, a field in at most one of them.
+  repeated AnalysisFilter filters = 8;
+}
+
+// Keeps a row by one field of the schema.
 message AnalysisFilter {
-  // A field of the run's rows, as Comparanda names it.
+  // How the field's value is tested.
+  enum Operator {
+    Unspecified = 0;
+
+    // Keeps a row whose field holds one of `values`.
+    In = 1;
+
+    // Keeps a row whose field holds none of `values`.
+    NotIn = 2;
+  }
+
+  // A field of the schema, as Comparanda names it.
   string field = 1;
 
+  // Never Unspecified.
+  Operator operator = 2;
+
   // At least one, each in the field's vocabulary.
-  repeated string values = 2;
+  repeated string values = 3;
+
+  // Oldest first: a write adds only acts naming its caller.
+  repeated Provenance acts = 4;
 }
 
 // The decisions that make the candidates comparable. Each carries the acts on
@@ -210,24 +255,6 @@ message AnalysisComparability {
 
   // Papers left out, each with its reason.
   repeated Exclusion exclusions = 4;
-
-  // Never Unspecified.
-  Source source = 5;
-
-  // Where a study's effect comes from.
-  enum Source {
-    Unspecified = 0;
-
-    // Rebuilt from event counts where both groups report them, otherwise the
-    // ratio the paper reports with its interval.
-    CountsElseReported = 1;
-
-    // Only event counts.
-    Counts = 2;
-
-    // Only reported ratios with their interval.
-    Reported = 3;
-  }
 
   message Variant {
     // The one name the spellings stand for: "DPYD*2A".
@@ -335,11 +362,14 @@ message AnalysisDrop {
     // Its paper is excluded.
     Excluded = 4;
 
-    // It holds no effect the `source` accepts.
+    // It holds no effect with its interval or its counts.
     NoEffect = 5;
 
     // Its ratio is not the spec's measure.
     OtherMeasure = 6;
+
+    // Its effect is derived, and the selection keeps only reported values.
+    Derived = 7;
   }
 
   string paper_id = 1;
@@ -410,11 +440,11 @@ message Analysis {
   enum Status {
     Unspecified = 0;
 
-    // Started; no draft yet.
+    // Started; no findings yet.
     Running = 1;
 
     // The worker posted findings that passed its gates.
-    Draft = 2;
+    Complete = 2;
 
     // The worker posted no findings.
     Failed = 3;
@@ -465,7 +495,7 @@ message AnalysisReceipt {
   }
 }
 
-// One finding of a draft: its kind, and that kind's message alone.
+// One finding of an analysis: its kind, and that kind's message alone.
 message AnalysisFinding {
   enum Kind {
     Unspecified = 0;
@@ -670,11 +700,9 @@ message AnalysisSpecGetRequest {
 message AnalysisSpecCreateRequest {
   string topic_id = 1;
   string question = 2;
-  string run_id = 3;
-  repeated AnalysisFilter filters = 4;
-  AnalysisMeasure.Kind measure = 5;
-  AnalysisComparability comparability = 6;
-  repeated AnalysisStep plan = 7;
+  AnalysisSelection selection = 3;
+  AnalysisComparability comparability = 4;
+  repeated AnalysisStep plan = 5;
 }
 
 // The content whole, checked against the revision last read.
@@ -686,11 +714,9 @@ message AnalysisSpecUpdateRequest {
   uint32 expected_revision = 3;
 
   string question = 4;
-  string run_id = 5;
-  repeated AnalysisFilter filters = 6;
-  AnalysisMeasure.Kind measure = 7;
-  AnalysisComparability comparability = 8;
-  repeated AnalysisStep plan = 9;
+  AnalysisSelection selection = 5;
+  AnalysisComparability comparability = 6;
+  repeated AnalysisStep plan = 7;
 }
 
 message AnalysisConfirmationSetRequest {
@@ -721,7 +747,7 @@ message AnalysisCreateRequest {
   AnalysisSandbox.Kind sandbox = 4;
 }
 
-// `Draft` with a receipt and findings, or `Failed` with an error.
+// `Complete` with a receipt and findings, or `Failed` with an error.
 message AnalysisUpdateRequest {
   string topic_id = 1;
   string analysis_id = 2;

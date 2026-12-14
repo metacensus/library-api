@@ -10,21 +10,23 @@ import type { Provenance } from "./common.js";
 export const protobufPackage = "metacensus.v1";
 
 /**
- * Analyses: a member's statistical question over a topic's extracted rows. An
- * `AnalysisSpec` says which rows, how they become one comparable row per study,
- * and the plan that combines them; a member confirms a revision of it before
- * any number exists, and an `Analysis` runs from that confirmed revision in the
- * sandbox the member picked.
+ * Analyses: a member's own exploration of a topic's extracted rows, keyed by
+ * the topic alone. An `AnalysisSpec` says which rows, how they become one
+ * comparable row per study, and the plan that combines them; a member confirms
+ * a revision of it before any number exists, and an `Analysis` runs from that
+ * confirmed revision in the sandbox the member picked. Nothing here is
+ * published as the topic's result.
  *
  * Every route answers 403 `not_member` when the caller is not the topic's
  * member, and 404 for an unknown topic, spec, revision or analysis.
  */
 
 /**
- * One revision of a topic's statistical question: which rows, how they become
- * one comparable row per study, and how the studies are combined. A revision
- * is never edited; a change is the next revision, and an analysis names the
- * revision it ran from.
+ * One revision of a member's statistical question over a topic: which rows,
+ * how they become one comparable row per study, and how the studies are
+ * combined. A revision is never edited; a change is the next revision, and an
+ * analysis names the revision it ran from. The agent proposes a change to the
+ * same content in the chat, and the member's write of it is the revision.
  */
 export interface AnalysisSpec {
   /** Minted by the server; the same across the spec's revisions. */
@@ -38,15 +40,10 @@ export interface AnalysisSpec {
   userId: string;
   /** The member's question, in their words. */
   question: string;
-  /** The Comparanda run whose rows it selects from, as its record's id (#232). */
-  runId: string;
-  /**
-   * The rows that are candidates: each filter keeps a row whose field holds
-   * one of its values, and a row is a candidate when every filter keeps it.
-   */
-  filters: AnalysisFilter[];
-  /** Never Unspecified. */
-  measure: AnalysisMeasure_Kind;
+  /** The candidate rows; always set. */
+  selection?:
+    | AnalysisSelection
+    | undefined;
   /** How the candidates become one comparable row per study. */
   comparability?:
     | AnalysisComparability
@@ -74,13 +71,16 @@ export enum AnalysisSpec_Part {
   Unspecified = "Unspecified",
   Question = "Question",
   Run = "Run",
-  Filter = "Filter",
+  Outcome = "Outcome",
+  Exposure = "Exposure",
+  Comparator = "Comparator",
   Measure = "Measure",
+  Derived = "Derived",
+  Filter = "Filter",
   Variant = "Variant",
   Study = "Study",
   Overlap = "Overlap",
   Exclusion = "Exclusion",
-  Source = "Source",
   Step = "Step",
 }
 
@@ -91,7 +91,7 @@ export interface AnalysisSpec_Change {
   /**
    * The part's key: a filter's `field`, a variant's `name`, a study's or
    * exclusion's `paper_id`, an overlap's `dropped_paper_id`, a step's
-   * `step`; empty for a part the spec holds once.
+   * `step`; empty for a part the spec holds once, a clause among them.
    */
   key: string;
   /** Never Unspecified. */
@@ -116,12 +116,55 @@ export enum AnalysisMeasure_Kind {
   RiskRatio = "RiskRatio",
 }
 
-/** Keeps a row whose `field` holds one of `values`. */
+/**
+ * The rows a revision draws from: a run's rows under one extraction schema,
+ * kept by its question's clauses and its filters. A row is a candidate when
+ * every clause and every filter keeps it.
+ */
+export interface AnalysisSelection {
+  /** The topic's Comparanda run, as its record's id (#232). */
+  runId: string;
+  /**
+   * The run's extraction schema version, which names the fields the clauses
+   * and filters read.
+   */
+  schemaVersion: string;
+  /** The question's required clauses; each always set. */
+  outcome?: AnalysisFilter | undefined;
+  exposure?: AnalysisFilter | undefined;
+  comparator?:
+    | AnalysisFilter
+    | undefined;
+  /** Never Unspecified. */
+  measure: AnalysisMeasure_Kind;
+  /**
+   * False keeps only values the papers report; true also keeps values the
+   * run derived from them.
+   */
+  includeDerived: boolean;
+  /** Any further filters, a field in at most one of them. */
+  filters: AnalysisFilter[];
+}
+
+/** Keeps a row by one field of the schema. */
 export interface AnalysisFilter {
-  /** A field of the run's rows, as Comparanda names it. */
+  /** A field of the schema, as Comparanda names it. */
   field: string;
+  /** Never Unspecified. */
+  operator: AnalysisFilter_Operator;
   /** At least one, each in the field's vocabulary. */
   values: string[];
+  /** Oldest first: a write adds only acts naming its caller. */
+  acts: Provenance[];
+}
+
+/** How the field's value is tested. */
+export enum AnalysisFilter_Operator {
+  Unspecified = "Unspecified",
+  /** In - Keeps a row whose field holds one of `values`. */
+  In = "In",
+  /** NotIn - Keeps a row whose field holds none of `values`. */
+  NotIn = "NotIn",
 }
 
 /**
@@ -137,22 +180,6 @@ export interface AnalysisComparability {
   overlaps: AnalysisComparability_Overlap[];
   /** Papers left out, each with its reason. */
   exclusions: AnalysisComparability_Exclusion[];
-  /** Never Unspecified. */
-  source: AnalysisComparability_Source;
-}
-
-/** Where a study's effect comes from. */
-export enum AnalysisComparability_Source {
-  Unspecified = "Unspecified",
-  /**
-   * CountsElseReported - Rebuilt from event counts where both groups report them, otherwise the
-   * ratio the paper reports with its interval.
-   */
-  CountsElseReported = "CountsElseReported",
-  /** Counts - Only event counts. */
-  Counts = "Counts",
-  /** Reported - Only reported ratios with their interval. */
-  Reported = "Reported",
 }
 
 export interface AnalysisComparability_Variant {
@@ -244,10 +271,12 @@ export enum AnalysisDrop_Reason {
   OverlapsIncluded = "OverlapsIncluded",
   /** Excluded - Its paper is excluded. */
   Excluded = "Excluded",
-  /** NoEffect - It holds no effect the `source` accepts. */
+  /** NoEffect - It holds no effect with its interval or its counts. */
   NoEffect = "NoEffect",
   /** OtherMeasure - Its ratio is not the spec's measure. */
   OtherMeasure = "OtherMeasure",
+  /** Derived - Its effect is derived, and the selection keeps only reported values. */
+  Derived = "Derived",
 }
 
 /**
@@ -293,10 +322,10 @@ export interface Analysis {
 
 export enum Analysis_Status {
   Unspecified = "Unspecified",
-  /** Running - Started; no draft yet. */
+  /** Running - Started; no findings yet. */
   Running = "Running",
-  /** Draft - The worker posted findings that passed its gates. */
-  Draft = "Draft",
+  /** Complete - The worker posted findings that passed its gates. */
+  Complete = "Complete",
   /** Failed - The worker posted no findings. */
   Failed = "Failed",
 }
@@ -344,7 +373,7 @@ export interface AnalysisReceipt_Value {
   value: string;
 }
 
-/** One finding of a draft: its kind, and that kind's message alone. */
+/** One finding of an analysis: its kind, and that kind's message alone. */
 export interface AnalysisFinding {
   /** Never Unspecified. */
   kind: AnalysisFinding_Kind;
@@ -522,9 +551,7 @@ export interface AnalysisSpecGetRequest {
 export interface AnalysisSpecCreateRequest {
   topicId: string;
   question: string;
-  runId: string;
-  filters: AnalysisFilter[];
-  measure: AnalysisMeasure_Kind;
+  selection?: AnalysisSelection | undefined;
   comparability?: AnalysisComparability | undefined;
   plan: AnalysisStep[];
 }
@@ -536,9 +563,7 @@ export interface AnalysisSpecUpdateRequest {
   /** The revision the content was read at. */
   expectedRevision: number;
   question: string;
-  runId: string;
-  filters: AnalysisFilter[];
-  measure: AnalysisMeasure_Kind;
+  selection?: AnalysisSelection | undefined;
   comparability?: AnalysisComparability | undefined;
   plan: AnalysisStep[];
 }
@@ -570,7 +595,7 @@ export interface AnalysisCreateRequest {
   sandbox: AnalysisSandbox_Kind;
 }
 
-/** `Draft` with a receipt and findings, or `Failed` with an error. */
+/** `Complete` with a receipt and findings, or `Failed` with an error. */
 export interface AnalysisUpdateRequest {
   topicId: string;
   analysisId: string;

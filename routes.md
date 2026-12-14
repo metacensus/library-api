@@ -111,16 +111,134 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "revision": 1,
       "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
       "question": "<question>",
-      "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
-      "filters": [
-        {
+      "selection": {
+        "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+        "schemaVersion": "<schema_version>",
+        "outcome": {
           "field": "<field>",
+          "operator": "In",
           "values": [
             "<values>"
+          ],
+          "acts": [
+            {
+              "producer": {
+                "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+                "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+                "role": "<role>",
+                "model": {
+                  "provider": "<provider>",
+                  "name": "<name>",
+                  "effort": "<effort>"
+                },
+                "tool": "<tool>"
+              },
+              "act": "Produced",
+              "method": "<method>",
+              "confidence": {
+                "grade": "<grade>",
+                "score": 1
+              },
+              "time": "2026-12-14T16:00:00Z",
+              "note": "<note>"
+            }
           ]
-        }
-      ],
-      "measure": "OddsRatio",
+        },
+        "exposure": {
+          "field": "<field>",
+          "operator": "In",
+          "values": [
+            "<values>"
+          ],
+          "acts": [
+            {
+              "producer": {
+                "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+                "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+                "role": "<role>",
+                "model": {
+                  "provider": "<provider>",
+                  "name": "<name>",
+                  "effort": "<effort>"
+                },
+                "tool": "<tool>"
+              },
+              "act": "Produced",
+              "method": "<method>",
+              "confidence": {
+                "grade": "<grade>",
+                "score": 1
+              },
+              "time": "2026-12-14T16:00:00Z",
+              "note": "<note>"
+            }
+          ]
+        },
+        "comparator": {
+          "field": "<field>",
+          "operator": "In",
+          "values": [
+            "<values>"
+          ],
+          "acts": [
+            {
+              "producer": {
+                "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+                "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+                "role": "<role>",
+                "model": {
+                  "provider": "<provider>",
+                  "name": "<name>",
+                  "effort": "<effort>"
+                },
+                "tool": "<tool>"
+              },
+              "act": "Produced",
+              "method": "<method>",
+              "confidence": {
+                "grade": "<grade>",
+                "score": 1
+              },
+              "time": "2026-12-14T16:00:00Z",
+              "note": "<note>"
+            }
+          ]
+        },
+        "measure": "OddsRatio",
+        "includeDerived": true,
+        "filters": [
+          {
+            "field": "<field>",
+            "operator": "In",
+            "values": [
+              "<values>"
+            ],
+            "acts": [
+              {
+                "producer": {
+                  "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+                  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+                  "role": "<role>",
+                  "model": {
+                    "provider": "<provider>",
+                    "name": "<name>",
+                    "effort": "<effort>"
+                  },
+                  "tool": "<tool>"
+                },
+                "act": "Produced",
+                "method": "<method>",
+                "confidence": {
+                  "grade": "<grade>",
+                  "score": 1
+                },
+                "time": "2026-12-14T16:00:00Z",
+                "note": "<note>"
+              }
+            ]
+          }
+        ]
+      },
       "comparability": {
         "variants": [
           {
@@ -242,8 +360,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
               }
             ]
           }
-        ],
-        "source": "CountsElseReported"
+        ]
       },
       "plan": [
         {
@@ -306,16 +423,134 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "revision": 1,
       "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
       "question": "<question>",
-      "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
-      "filters": [
-        {
+      "selection": {
+        "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+        "schemaVersion": "<schema_version>",
+        "outcome": {
           "field": "<field>",
+          "operator": "NotIn",
           "values": [
             "<values>"
+          ],
+          "acts": [
+            {
+              "producer": {
+                "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+                "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+                "role": "<role>",
+                "model": {
+                  "provider": "<provider>",
+                  "name": "<name>",
+                  "effort": "<effort>"
+                },
+                "tool": "<tool>"
+              },
+              "act": "Confirmed",
+              "method": "<method>",
+              "confidence": {
+                "grade": "<grade>",
+                "score": 1
+              },
+              "time": "2026-12-14T16:00:00Z",
+              "note": "<note>"
+            }
           ]
-        }
-      ],
-      "measure": "RiskRatio",
+        },
+        "exposure": {
+          "field": "<field>",
+          "operator": "NotIn",
+          "values": [
+            "<values>"
+          ],
+          "acts": [
+            {
+              "producer": {
+                "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+                "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+                "role": "<role>",
+                "model": {
+                  "provider": "<provider>",
+                  "name": "<name>",
+                  "effort": "<effort>"
+                },
+                "tool": "<tool>"
+              },
+              "act": "Confirmed",
+              "method": "<method>",
+              "confidence": {
+                "grade": "<grade>",
+                "score": 1
+              },
+              "time": "2026-12-14T16:00:00Z",
+              "note": "<note>"
+            }
+          ]
+        },
+        "comparator": {
+          "field": "<field>",
+          "operator": "NotIn",
+          "values": [
+            "<values>"
+          ],
+          "acts": [
+            {
+              "producer": {
+                "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+                "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+                "role": "<role>",
+                "model": {
+                  "provider": "<provider>",
+                  "name": "<name>",
+                  "effort": "<effort>"
+                },
+                "tool": "<tool>"
+              },
+              "act": "Confirmed",
+              "method": "<method>",
+              "confidence": {
+                "grade": "<grade>",
+                "score": 1
+              },
+              "time": "2026-12-14T16:00:00Z",
+              "note": "<note>"
+            }
+          ]
+        },
+        "measure": "RiskRatio",
+        "includeDerived": true,
+        "filters": [
+          {
+            "field": "<field>",
+            "operator": "NotIn",
+            "values": [
+              "<values>"
+            ],
+            "acts": [
+              {
+                "producer": {
+                  "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+                  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+                  "role": "<role>",
+                  "model": {
+                    "provider": "<provider>",
+                    "name": "<name>",
+                    "effort": "<effort>"
+                  },
+                  "tool": "<tool>"
+                },
+                "act": "Confirmed",
+                "method": "<method>",
+                "confidence": {
+                  "grade": "<grade>",
+                  "score": 1
+                },
+                "time": "2026-12-14T16:00:00Z",
+                "note": "<note>"
+              }
+            ]
+          }
+        ]
+      },
       "comparability": {
         "variants": [
           {
@@ -437,8 +672,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
               }
             ]
           }
-        ],
-        "source": "Counts"
+        ]
       },
       "plan": [
         {
@@ -523,16 +757,134 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "revision": 1,
   "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
   "question": "<question>",
-  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
-  "filters": [
-    {
+  "selection": {
+    "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+    "schemaVersion": "<schema_version>",
+    "outcome": {
       "field": "<field>",
+      "operator": "In",
       "values": [
         "<values>"
+      ],
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+            "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Produced",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
       ]
-    }
-  ],
-  "measure": "OddsRatio",
+    },
+    "exposure": {
+      "field": "<field>",
+      "operator": "In",
+      "values": [
+        "<values>"
+      ],
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+            "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Produced",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
+      ]
+    },
+    "comparator": {
+      "field": "<field>",
+      "operator": "In",
+      "values": [
+        "<values>"
+      ],
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+            "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Produced",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
+      ]
+    },
+    "measure": "OddsRatio",
+    "includeDerived": true,
+    "filters": [
+      {
+        "field": "<field>",
+        "operator": "In",
+        "values": [
+          "<values>"
+        ],
+        "acts": [
+          {
+            "producer": {
+              "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+              "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+              "role": "<role>",
+              "model": {
+                "provider": "<provider>",
+                "name": "<name>",
+                "effort": "<effort>"
+              },
+              "tool": "<tool>"
+            },
+            "act": "Produced",
+            "method": "<method>",
+            "confidence": {
+              "grade": "<grade>",
+              "score": 1
+            },
+            "time": "2026-12-14T16:00:00Z",
+            "note": "<note>"
+          }
+        ]
+      }
+    ]
+  },
   "comparability": {
     "variants": [
       {
@@ -654,8 +1006,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
           }
         ]
       }
-    ],
-    "source": "CountsElseReported"
+    ]
   },
   "plan": [
     {
@@ -714,16 +1065,134 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "revision": 1,
   "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
   "question": "<question>",
-  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
-  "filters": [
-    {
+  "selection": {
+    "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+    "schemaVersion": "<schema_version>",
+    "outcome": {
       "field": "<field>",
+      "operator": "NotIn",
       "values": [
         "<values>"
+      ],
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+            "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Confirmed",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
       ]
-    }
-  ],
-  "measure": "RiskRatio",
+    },
+    "exposure": {
+      "field": "<field>",
+      "operator": "NotIn",
+      "values": [
+        "<values>"
+      ],
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+            "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Confirmed",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
+      ]
+    },
+    "comparator": {
+      "field": "<field>",
+      "operator": "NotIn",
+      "values": [
+        "<values>"
+      ],
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+            "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Confirmed",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
+      ]
+    },
+    "measure": "RiskRatio",
+    "includeDerived": true,
+    "filters": [
+      {
+        "field": "<field>",
+        "operator": "NotIn",
+        "values": [
+          "<values>"
+        ],
+        "acts": [
+          {
+            "producer": {
+              "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+              "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+              "role": "<role>",
+              "model": {
+                "provider": "<provider>",
+                "name": "<name>",
+                "effort": "<effort>"
+              },
+              "tool": "<tool>"
+            },
+            "act": "Confirmed",
+            "method": "<method>",
+            "confidence": {
+              "grade": "<grade>",
+              "score": 1
+            },
+            "time": "2026-12-14T16:00:00Z",
+            "note": "<note>"
+          }
+        ]
+      }
+    ]
+  },
   "comparability": {
     "variants": [
       {
@@ -845,8 +1314,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
           }
         ]
       }
-    ],
-    "source": "Counts"
+    ]
   },
   "plan": [
     {
@@ -903,16 +1371,134 @@ Session and health routes carry no record, and a route serving bytes answers wit
 {
   "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
   "question": "<question>",
-  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
-  "filters": [
-    {
+  "selection": {
+    "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+    "schemaVersion": "<schema_version>",
+    "outcome": {
       "field": "<field>",
+      "operator": "In",
       "values": [
         "<values>"
+      ],
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+            "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Produced",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
       ]
-    }
-  ],
-  "measure": "OddsRatio",
+    },
+    "exposure": {
+      "field": "<field>",
+      "operator": "In",
+      "values": [
+        "<values>"
+      ],
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+            "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Produced",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
+      ]
+    },
+    "comparator": {
+      "field": "<field>",
+      "operator": "In",
+      "values": [
+        "<values>"
+      ],
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+            "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Produced",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
+      ]
+    },
+    "measure": "OddsRatio",
+    "includeDerived": true,
+    "filters": [
+      {
+        "field": "<field>",
+        "operator": "In",
+        "values": [
+          "<values>"
+        ],
+        "acts": [
+          {
+            "producer": {
+              "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+              "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+              "role": "<role>",
+              "model": {
+                "provider": "<provider>",
+                "name": "<name>",
+                "effort": "<effort>"
+              },
+              "tool": "<tool>"
+            },
+            "act": "Produced",
+            "method": "<method>",
+            "confidence": {
+              "grade": "<grade>",
+              "score": 1
+            },
+            "time": "2026-12-14T16:00:00Z",
+            "note": "<note>"
+          }
+        ]
+      }
+    ]
+  },
   "comparability": {
     "variants": [
       {
@@ -1034,8 +1620,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
           }
         ]
       }
-    ],
-    "source": "CountsElseReported"
+    ]
   },
   "plan": [
     {
@@ -1059,16 +1644,134 @@ Session and health routes carry no record, and a route serving bytes answers wit
 {
   "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
   "question": "<question>",
-  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
-  "filters": [
-    {
+  "selection": {
+    "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+    "schemaVersion": "<schema_version>",
+    "outcome": {
       "field": "<field>",
+      "operator": "NotIn",
       "values": [
         "<values>"
+      ],
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+            "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Confirmed",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
       ]
-    }
-  ],
-  "measure": "RiskRatio",
+    },
+    "exposure": {
+      "field": "<field>",
+      "operator": "NotIn",
+      "values": [
+        "<values>"
+      ],
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+            "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Confirmed",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
+      ]
+    },
+    "comparator": {
+      "field": "<field>",
+      "operator": "NotIn",
+      "values": [
+        "<values>"
+      ],
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+            "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Confirmed",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
+      ]
+    },
+    "measure": "RiskRatio",
+    "includeDerived": true,
+    "filters": [
+      {
+        "field": "<field>",
+        "operator": "NotIn",
+        "values": [
+          "<values>"
+        ],
+        "acts": [
+          {
+            "producer": {
+              "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+              "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+              "role": "<role>",
+              "model": {
+                "provider": "<provider>",
+                "name": "<name>",
+                "effort": "<effort>"
+              },
+              "tool": "<tool>"
+            },
+            "act": "Confirmed",
+            "method": "<method>",
+            "confidence": {
+              "grade": "<grade>",
+              "score": 1
+            },
+            "time": "2026-12-14T16:00:00Z",
+            "note": "<note>"
+          }
+        ]
+      }
+    ]
+  },
   "comparability": {
     "variants": [
       {
@@ -1190,8 +1893,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
           }
         ]
       }
-    ],
-    "source": "Counts"
+    ]
   },
   "plan": [
     {
@@ -1219,16 +1921,134 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "analysisSpecId": "analysis_spec:01a27548-4400-7782-9843-54511a9a52f8",
   "expectedRevision": 1,
   "question": "<question>",
-  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
-  "filters": [
-    {
+  "selection": {
+    "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+    "schemaVersion": "<schema_version>",
+    "outcome": {
       "field": "<field>",
+      "operator": "In",
       "values": [
         "<values>"
+      ],
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+            "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Produced",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
       ]
-    }
-  ],
-  "measure": "OddsRatio",
+    },
+    "exposure": {
+      "field": "<field>",
+      "operator": "In",
+      "values": [
+        "<values>"
+      ],
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+            "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Produced",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
+      ]
+    },
+    "comparator": {
+      "field": "<field>",
+      "operator": "In",
+      "values": [
+        "<values>"
+      ],
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+            "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Produced",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
+      ]
+    },
+    "measure": "OddsRatio",
+    "includeDerived": true,
+    "filters": [
+      {
+        "field": "<field>",
+        "operator": "In",
+        "values": [
+          "<values>"
+        ],
+        "acts": [
+          {
+            "producer": {
+              "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+              "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+              "role": "<role>",
+              "model": {
+                "provider": "<provider>",
+                "name": "<name>",
+                "effort": "<effort>"
+              },
+              "tool": "<tool>"
+            },
+            "act": "Produced",
+            "method": "<method>",
+            "confidence": {
+              "grade": "<grade>",
+              "score": 1
+            },
+            "time": "2026-12-14T16:00:00Z",
+            "note": "<note>"
+          }
+        ]
+      }
+    ]
+  },
   "comparability": {
     "variants": [
       {
@@ -1350,8 +2170,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
           }
         ]
       }
-    ],
-    "source": "CountsElseReported"
+    ]
   },
   "plan": [
     {
@@ -1377,16 +2196,134 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "analysisSpecId": "analysis_spec:01a27548-4400-7f19-be87-39ab2f4854d6",
   "expectedRevision": 1,
   "question": "<question>",
-  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
-  "filters": [
-    {
+  "selection": {
+    "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+    "schemaVersion": "<schema_version>",
+    "outcome": {
       "field": "<field>",
+      "operator": "NotIn",
       "values": [
         "<values>"
+      ],
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+            "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Confirmed",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
       ]
-    }
-  ],
-  "measure": "RiskRatio",
+    },
+    "exposure": {
+      "field": "<field>",
+      "operator": "NotIn",
+      "values": [
+        "<values>"
+      ],
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+            "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Confirmed",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
+      ]
+    },
+    "comparator": {
+      "field": "<field>",
+      "operator": "NotIn",
+      "values": [
+        "<values>"
+      ],
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+            "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Confirmed",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
+      ]
+    },
+    "measure": "RiskRatio",
+    "includeDerived": true,
+    "filters": [
+      {
+        "field": "<field>",
+        "operator": "NotIn",
+        "values": [
+          "<values>"
+        ],
+        "acts": [
+          {
+            "producer": {
+              "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+              "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+              "role": "<role>",
+              "model": {
+                "provider": "<provider>",
+                "name": "<name>",
+                "effort": "<effort>"
+              },
+              "tool": "<tool>"
+            },
+            "act": "Confirmed",
+            "method": "<method>",
+            "confidence": {
+              "grade": "<grade>",
+              "score": 1
+            },
+            "time": "2026-12-14T16:00:00Z",
+            "note": "<note>"
+          }
+        ]
+      }
+    ]
+  },
   "comparability": {
     "variants": [
       {
@@ -1508,8 +2445,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
           }
         ]
       }
-    ],
-    "source": "Counts"
+    ]
   },
   "plan": [
     {
@@ -1740,7 +2676,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "specRevision": 1,
       "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
       "sandbox": "StatsR",
-      "status": "Draft",
+      "status": "Complete",
       "error": "<error>",
       "receipt": {
         "manifest": "<manifest>",
@@ -2020,7 +2956,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "specRevision": 1,
   "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
   "sandbox": "StatsR",
-  "status": "Draft",
+  "status": "Complete",
   "error": "<error>",
   "receipt": {
     "manifest": "<manifest>",
@@ -2292,7 +3228,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 {
   "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
   "analysisId": "analysis:01a27548-4400-79f4-a767-3f367f643387",
-  "status": "Draft",
+  "status": "Complete",
   "error": "<error>",
   "receipt": {
     "manifest": "<manifest>",

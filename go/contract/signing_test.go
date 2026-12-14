@@ -44,7 +44,7 @@ var unsignedWrites = map[string]string{
 	"POST /metacensus/api/v1/topic/{topicId}/analysis-spec/{analysisSpecId}":              "as creating a spec",
 	"POST /metacensus/api/v1/topic/{topicId}/analysis-spec/{analysisSpecId}/confirmation": "as a spec: a member's confirmation of one revision",
 	"POST /metacensus/api/v1/topic/{topicId}/analysis":                                    "an analysis is Unsigned (library-api#280): a member starts it, and nobody signs it",
-	"POST /metacensus/api/v1/topic/{topicId}/analysis/{analysisId}":                       "as starting one: the worker's draft",
+	"POST /metacensus/api/v1/topic/{topicId}/analysis/{analysisId}":                       "as starting one: the worker's findings or failure",
 }
 
 // TestEveryWriteCarriesASignature: a login token says who is connected, not
