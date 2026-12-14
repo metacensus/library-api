@@ -7,9 +7,10 @@
 package memstore
 
 import (
-	"bytes"
 	"context"
 	"crypto/ecdsa"
+	"encoding/base64"
+	"encoding/json"
 	"fmt"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
@@ -36,8 +37,6 @@ type Store struct {
 	pubByPMID    map[string]string                     // pmid -> publicationID
 	papers       map[string]map[string]*v1.PaperSigned // topicID -> paperID -> paper
 	paperByPub   map[string]map[string]string          // topicID -> publicationID -> paperID
-
-	digests map[string][]byte // anchored record's key -> its store.Digest
 }
 
 type enrolledKey struct {
@@ -63,8 +62,6 @@ func New(verify *signing.Policy) *Store {
 		pubByPMID:    map[string]string{},
 		papers:       map[string]map[string]*v1.PaperSigned{},
 		paperByPub:   map[string]map[string]string{},
-
-		digests: map[string][]byte{},
 	}
 }
 
@@ -94,31 +91,47 @@ func (s *Store) stands(pub *ecdsa.PublicKey, content proto.Message, interp *v1.I
 // clone: a write after the call must not reach what was stored.
 func clone[M proto.Message](m M) M { return proto.Clone(m).(M) }
 
-// voteKey is a vote's key among the anchored records; every other one is keyed
-// by its id, which its kind prefixes.
-func voteKey(c *v1.Vote) string {
-	return "vote:" + c.GetTopicId() + "/" + c.GetPropId() + "/" + c.GetUserId()
-}
-
-// read returns a copy of the anchored record stored under key, once its
-// content, unless removed, still yields the digest it was written with.
-func read[M proto.Message](s *Store, key string, m M) (M, error) {
+// read returns a copy of the anchored record m, once its content, unless
+// removed, still yields the challenge its user signature carries.
+func read[M proto.Message](m M) (M, error) {
 	r := m.ProtoReflect()
 	if !r.Has(r.Descriptor().Fields().ByName("removal")) {
-		d, err := store.Digest(m)
-		if err != nil || !bytes.Equal(d, s.digests[key]) {
+		if err := yieldsChallenge(m); err != nil {
 			var zero M
-			return zero, fmt.Errorf("memstore: %s no longer yields its digest", key)
+			return zero, err
 		}
 	}
 	return clone(m), nil
 }
 
-// readAll reads every record of byKey, each stored under key(its map key).
-func readAll[M proto.Message](s *Store, byKey map[string]M, key func(string) string) ([]M, error) {
+// yieldsChallenge checks that m's content recomputes the challenge in its user
+// signature's clientDataJSON.
+func yieldsChallenge(m proto.Message) error {
+	d, err := store.Digest(m)
+	if err != nil {
+		return err
+	}
+	r := m.ProtoReflect()
+	name := r.Descriptor().FullName()
+	sig := r.Get(r.Descriptor().Fields().ByName("user_signature")).Message().Interface().(*v1.Signature)
+	cdj, err := base64.RawURLEncoding.DecodeString(sig.GetAssertion().GetClientDataJson())
+	if err != nil {
+		return fmt.Errorf("memstore: %s: clientDataJSON is not base64url: %w", name, err)
+	}
+	var cd struct {
+		Challenge string `json:"challenge"`
+	}
+	if err := json.Unmarshal(cdj, &cd); err != nil || cd.Challenge != base64.RawURLEncoding.EncodeToString(d) {
+		return fmt.Errorf("memstore: %s no longer yields its signature's challenge", name)
+	}
+	return nil
+}
+
+// readAll reads every record of byKey.
+func readAll[M proto.Message](byKey map[string]M) ([]M, error) {
 	out := make([]M, 0, len(byKey))
-	for k, m := range byKey {
-		r, err := read(s, key(k), m)
+	for _, m := range byKey {
+		r, err := read(m)
 		if err != nil {
 			return nil, err
 		}
@@ -126,8 +139,6 @@ func readAll[M proto.Message](s *Store, byKey map[string]M, key func(string) str
 	}
 	return out, nil
 }
-
-func byID(id string) string { return id }
 
 func (s *Store) EnrollUser(_ context.Context, record *v1.UserSigned, publicKey, passwordHash string) error {
 	if _, err := store.ParseID(store.UserID, record.GetId()); err != nil {
@@ -150,11 +161,9 @@ func (s *Store) EnrollUser(_ context.Context, record *v1.UserSigned, publicKey, 
 	if _, taken := s.keys[sig.GetKeyId()]; taken {
 		return store.AlreadyExists
 	}
-	digest, err := store.Digest(record)
-	if err != nil {
+	if _, err := store.Digest(record); err != nil {
 		return err
 	}
-	s.digests[record.GetId()] = digest
 	s.usersByID[record.GetId()] = clone(record)
 	s.idByEmail[record.GetContent().GetEmail()] = record.GetId()
 	s.hashByID[record.GetId()] = passwordHash
@@ -175,11 +184,11 @@ func (s *Store) GetUser(_ context.Context, id string) (*v1.UserSigned, error) {
 	if !ok {
 		return nil, store.NotFound
 	}
-	return read(s, id, u)
+	return read(u)
 }
 
 func (s *Store) ListUsers(_ context.Context) ([]*v1.UserSigned, error) {
-	return readAll(s, s.usersByID, byID)
+	return readAll(s.usersByID)
 }
 
 func (s *Store) CreateTopic(_ context.Context, callerID string, record *v1.TopicSigned) error {
@@ -192,11 +201,9 @@ func (s *Store) CreateTopic(_ context.Context, callerID string, record *v1.Topic
 	if _, taken := s.topics[record.GetId()]; taken {
 		return store.AlreadyExists
 	}
-	digest, err := store.Digest(record)
-	if err != nil {
+	if _, err := store.Digest(record); err != nil {
 		return err
 	}
-	s.digests[record.GetId()] = digest
 	s.topics[record.GetId()] = clone(record)
 	return nil
 }
@@ -206,11 +213,11 @@ func (s *Store) GetTopic(_ context.Context, id string) (*v1.TopicSigned, error) 
 	if !ok {
 		return nil, store.NotFound
 	}
-	return read(s, id, t)
+	return read(t)
 }
 
 func (s *Store) ListTopics(_ context.Context) ([]*v1.TopicSigned, error) {
-	return readAll(s, s.topics, byID)
+	return readAll(s.topics)
 }
 
 func (s *Store) CreateProp(_ context.Context, callerID string, record *v1.PropSigned) error {
@@ -230,11 +237,9 @@ func (s *Store) CreateProp(_ context.Context, callerID string, record *v1.PropSi
 	if _, taken := s.props[topicID][record.GetId()]; taken {
 		return store.AlreadyExists
 	}
-	digest, err := store.Digest(record)
-	if err != nil {
+	if _, err := store.Digest(record); err != nil {
 		return err
 	}
-	s.digests[record.GetId()] = digest
 	s.props[topicID][record.GetId()] = clone(record)
 	return nil
 }
@@ -244,11 +249,11 @@ func (s *Store) GetProp(_ context.Context, topicID, propID string) (*v1.PropSign
 	if !ok {
 		return nil, store.NotFound
 	}
-	return read(s, propID, p)
+	return read(p)
 }
 
 func (s *Store) ListProps(_ context.Context, topicID string) ([]*v1.PropSigned, error) {
-	return readAll(s, s.props[topicID], byID)
+	return readAll(s.props[topicID])
 }
 
 func (s *Store) SetVote(_ context.Context, callerID string, record *v1.VoteSigned) error {
@@ -264,8 +269,7 @@ func (s *Store) SetVote(_ context.Context, callerID string, record *v1.VoteSigne
 	if _, ok := s.props[c.GetTopicId()][c.GetPropId()]; !ok {
 		return store.InvalidContent
 	}
-	digest, err := store.Digest(record)
-	if err != nil {
+	if _, err := store.Digest(record); err != nil {
 		return err
 	}
 	if s.votes[c.GetTopicId()] == nil {
@@ -274,15 +278,12 @@ func (s *Store) SetVote(_ context.Context, callerID string, record *v1.VoteSigne
 	if s.votes[c.GetTopicId()][c.GetPropId()] == nil {
 		s.votes[c.GetTopicId()][c.GetPropId()] = map[string]*v1.VoteSigned{}
 	}
-	s.digests[voteKey(c)] = digest
 	s.votes[c.GetTopicId()][c.GetPropId()][c.GetUserId()] = clone(record)
 	return nil
 }
 
 func (s *Store) ListVotes(_ context.Context, topicID, propID string) ([]*v1.VoteSigned, error) {
-	return readAll(s, s.votes[topicID][propID], func(userID string) string {
-		return voteKey(&v1.Vote{TopicId: topicID, PropId: propID, UserId: userID})
-	})
+	return readAll(s.votes[topicID][propID])
 }
 
 func (s *Store) CreatePublication(_ context.Context, record *v1.Publication) error {
@@ -354,11 +355,9 @@ func (s *Store) CreatePaper(_ context.Context, callerID string, record *v1.Paper
 	if _, taken := s.paperByPub[topicID][pubID]; taken {
 		return store.AlreadyExists
 	}
-	digest, err := store.Digest(record)
-	if err != nil {
+	if _, err := store.Digest(record); err != nil {
 		return err
 	}
-	s.digests[record.GetId()] = digest
 	s.papers[topicID][record.GetId()] = clone(record)
 	s.paperByPub[topicID][pubID] = record.GetId()
 	return nil
@@ -369,11 +368,11 @@ func (s *Store) GetPaper(_ context.Context, topicID, paperID string) (*v1.PaperS
 	if !ok {
 		return nil, store.NotFound
 	}
-	return read(s, paperID, p)
+	return read(p)
 }
 
 func (s *Store) ListPapers(_ context.Context, topicID string) ([]*v1.PaperSigned, error) {
-	return readAll(s, s.papers[topicID], byID)
+	return readAll(s.papers[topicID])
 }
 
 func (s *Store) FindPaper(ctx context.Context, topicID, publicationID string) (*v1.PaperSigned, error) {
@@ -403,7 +402,7 @@ func (s *Store) RemoveContent(_ context.Context, record proto.Message, removal *
 }
 
 // Tamper clears the stored content of record, an anchored record the store
-// holds, so that it no longer yields the digest it was written with, and
+// holds, so that it no longer yields its signature's challenge, and
 // returns the function that puts it back. It is storetest.Harness.Tamper's
 // hook for this store.
 func (s *Store) Tamper(record proto.Message) (restore func()) {

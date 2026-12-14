@@ -85,7 +85,7 @@ type Harness struct {
 	Signatures Verification
 
 	// Tamper alters the stored content of record, an anchored record s holds,
-	// so that it no longer yields the digest it was written with. Optional: a
+	// so that it no longer yields its user signature's challenge. Optional: a
 	// store that sets it is held to failing a read of the record; without it
 	// those cases are skipped by name. Cases run one at a time. restore must
 	// be non-nil: it undoes the tamper when the case ends, so a shared store is

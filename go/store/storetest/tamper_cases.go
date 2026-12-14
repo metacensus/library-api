@@ -46,7 +46,7 @@ func failsOnTampered(name string, given []step, target func(*scene) proto.Messag
 		then: []step{func(sc *scene) {
 			sc.t.Helper()
 			if err := read(sc); err == nil {
-				sc.t.Fatalf("a read returned content that no longer yields its digest\n  promise: %s", sc.c.promise)
+				sc.t.Fatalf("a read returned content that no longer yields its signature's challenge\n  promise: %s", sc.c.promise)
 			}
 		}},
 	}
