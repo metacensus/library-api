@@ -59,7 +59,7 @@ func Render(routes []model.Route) ([]byte, error) {
 	seen := map[string]bool{}
 	for _, g := range groups {
 		for _, r := range g.Routes {
-			for _, md := range []protoreflect.MessageDescriptor{r.Descriptor.Input(), r.Descriptor.Output()} {
+			for _, md := range shown(r) {
 				if seen[string(md.Name())] {
 					continue
 				}
@@ -88,4 +88,13 @@ func Render(routes []model.Route) ([]byte, error) {
 		Messages []message
 	}{model.Packages, groups, messages})
 	return b.Bytes(), err
+}
+
+// shown is the messages a route's row links to: its request and response, but
+// the bytes a route serves, which have no example on the wire.
+func shown(r model.Route) []protoreflect.MessageDescriptor {
+	if r.Raw() {
+		return []protoreflect.MessageDescriptor{r.Descriptor.Input()}
+	}
+	return []protoreflect.MessageDescriptor{r.Descriptor.Input(), r.Descriptor.Output()}
 }

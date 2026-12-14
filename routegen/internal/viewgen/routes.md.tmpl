@@ -8,13 +8,13 @@ Each message links to two examples of it on the wire: a case, and another with o
 {{range .Groups}}
 ## {{.Form}}
 {{if eq .Form "None"}}
-Session and health routes carry no record; `Member` is derived from its topic's record and never written ([strategy#1044 § 2](https://github.com/metacensus/strategy/issues/1044#issuecomment-7682154398)).
+Session and health routes carry no record, and a route serving bytes answers with the file itself; `Member` is derived from its topic's record and never written ([strategy#1044 § 2](https://github.com/metacensus/strategy/issues/1044#issuecomment-7682154398)).
 {{end}}
 {{- if .Routes}}
 | Method | Path | RPC | Signed | Request | Response |
 |---|---|---|---|---|---|
 {{- range .Routes}}
-| {{.Method}} | `{{.Path}}` | {{.RPC}} | {{if .Signed}}✅{{else}}·{{end}} | [{{.Request}}](#{{lower .Request}}) | [{{.Response}}](#{{lower .Response}}) |
+| {{.Method}} | `{{.Path}}` | {{.RPC}} | {{if .Signed}}✅{{else}}·{{end}} | [{{.Request}}](#{{lower .Request}}) | {{if .Raw}}`{{.Response}}`{{else}}[{{.Response}}](#{{lower .Response}}){{end}} |
 {{- end}}
 {{else}}
 No route.

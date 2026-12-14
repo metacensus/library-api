@@ -8,7 +8,6 @@ import (
 	"github.com/metacensus/library-api/go/contract"
 	"github.com/metacensus/library-api/go/store"
 	"github.com/metacensus/library-api/routegen/internal/model"
-	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/types/dynamicpb"
 )
 
@@ -22,7 +21,7 @@ func TestExamplesAreWire(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, r := range routes {
-		for _, md := range []protoreflect.MessageDescriptor{r.Descriptor.Input(), r.Descriptor.Output()} {
+		for _, md := range shown(r) {
 			for _, second := range []bool{false, true} {
 				t.Run(fmt.Sprintf("%s/second=%t", md.Name(), second), func(t *testing.T) {
 					b, err := example(md.FullName(), second)

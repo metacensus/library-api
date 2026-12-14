@@ -177,6 +177,37 @@ test("setVote binds both path ids and signs under Vote", async () => {
   assert.equal(view.position, "Against");
 });
 
+test("createPublicationFile signs the file and sends its bytes in base64 beside it", async () => {
+  let contentType;
+  const signer = async (c, ct) => {
+    contentType = ct;
+    return fakeSigner()(c, ct);
+  };
+  const content = { publicationVersionId: "v1", sha256: "ab" };
+  const { calls, fetch } = fetcher(json({ id: "f1", recorded: "r", content, userSignature: {} }));
+
+  const view = await new Client({ baseUrl: BASE, fetch, signer }).createPublicationFile({
+    publicationVersionId: "v1",
+    content,
+    bytes: new TextEncoder().encode("%PDF-1.7"),
+  });
+
+  assert.equal(contentType, "metacensus.v1.PublicationFile");
+  assert.equal(calls[0].url, `${BASE}/metacensus/api/v1/publication-version/v1/file`);
+  const body = JSON.parse(calls[0].body);
+  assert.equal(body.bytes, "JVBERi0xLjc=");
+  assert.deepEqual(body.content, content);
+  assert.deepEqual(view, { id: "f1", recorded: "r", ...content });
+});
+
+test("a route that serves bytes answers its URL and fetches nothing", () => {
+  const { calls, fetch } = fetcher();
+  const url = new Client({ baseUrl: BASE, fetch }).getPublicationFile({ publicationId: "p/1", publicationFileId: "f1" });
+
+  assert.equal(url, `${BASE}/metacensus/api/v1/publication/p%2F1/file/f1`);
+  assert.equal(calls.length, 0);
+});
+
 test("a write with no signer throws, naming the fix", async () => {
   const { fetch } = fetcher(json({}));
   await assert.rejects(

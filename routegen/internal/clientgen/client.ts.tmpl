@@ -111,6 +111,11 @@ export class Transport {
     this.token = options.token;
   }
 
+  // The URL a path is served at, for a route whose bytes the caller fetches.
+  url(path: string): string {
+    return this.#baseUrl + this.#prefix + path;
+  }
+
   call<T>(method: string, path: string, body?: string): Promise<T> {
     return request<T>(this.#fetch, this.#baseUrl + this.#prefix + path, method, body, this.token, this.#credentials);
   }
@@ -169,6 +174,13 @@ export class {{.Class}} {
     return this.#request<{{.Return}}>({{printf "%q" .HTTP}}, {{.PathExpr}}, {{.BodyArg}});
   }
 {{end}}
+{{define "m_url"}}
+  // {{.Service}}.{{.RPC}}: {{.HTTP}} {{.Path}}
+  // The URL its bytes are served at; fetch it with this client's token.
+  {{.Name}}(req: {{.Req}}): {{.Return}} {
+    return this.#transport.url({{.PathExpr}});
+  }
+{{end}}
 {{define "m_list"}}
   // {{.Service}}.{{.RPC}}: {{.HTTP}} {{.Path}}
   {{.Name}}(req: {{.Req}}): Promise<{{.Return}}> {
@@ -214,9 +226,9 @@ export class {{.Class}} {
   async {{.Name}}(req: {{.Req}}): Promise<{{.Return}}> {
 {{if .Params}}    const { {{join ", " .Params}}, ...rest } = req;
     const { interpretation, signature } = await this.#sign(rest.content, {{printf "%q" .CType}});
-    return {{.Flatten}}(await this.#request<{{.Envelope}}>({{printf "%q" .HTTP}}, {{.PathExpr}}, JSON.stringify({ ...rest, interpretation, userSignature: signature })));
+    return {{.Flatten}}(await this.#request<{{.Envelope}}>({{printf "%q" .HTTP}}, {{.PathExpr}}, JSON.stringify({ ...rest, {{if .Upload}}{{.Upload}}: rest.{{.Upload}}.toBase64(), {{end}}interpretation, userSignature: signature })));
 {{else}}    const { interpretation, signature } = await this.#sign(req.content, {{printf "%q" .CType}});
-    return {{.Flatten}}(await this.#request<{{.Envelope}}>({{printf "%q" .HTTP}}, {{.PathExpr}}, JSON.stringify({ ...req, interpretation, userSignature: signature })));
+    return {{.Flatten}}(await this.#request<{{.Envelope}}>({{printf "%q" .HTTP}}, {{.PathExpr}}, JSON.stringify({ ...req, {{if .Upload}}{{.Upload}}: req.{{.Upload}}.toBase64(), {{end}}interpretation, userSignature: signature })));
 {{end}}  }
 {{end}}
 {{define "m_signup"}}

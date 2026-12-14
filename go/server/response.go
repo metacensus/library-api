@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	contract "github.com/metacensus/library-api/go/contract"
+	"google.golang.org/genproto/googleapis/api/httpbody"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/structpb"
 )
@@ -28,6 +29,26 @@ func (rt *Runtime) respond(w http.ResponseWriter, resp proto.Message, err error)
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(body)
+}
+
+// respondBytes writes a route's bytes as they are, under their content type,
+// or err through the error model.
+func (rt *Runtime) respondBytes(w http.ResponseWriter, resp *httpbody.HttpBody, err error) {
+	if err != nil {
+		rt.writeError(w, err)
+		return
+	}
+	if resp == nil {
+		rt.writeError(w, errors.New("handler returned neither a response nor an error"))
+		return
+	}
+	if resp.GetContentType() == "" {
+		rt.writeError(w, errors.New("handler returned bytes without a content type"))
+		return
+	}
+	w.Header().Set("Content-Type", resp.GetContentType())
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(resp.GetData())
 }
 
 // WriteError writes err as {"error": message, "code": code}. An error that is

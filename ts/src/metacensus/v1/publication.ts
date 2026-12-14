@@ -180,6 +180,47 @@ export interface Author {
   orcid: string;
 }
 
+export interface PublicationVersionListRequest {
+  publicationId: string;
+}
+
+export interface PublicationVersionList {
+  items: PublicationVersion[];
+}
+
+/** The version to find or create, named as `PublicationVersion` names it. */
+export interface PublicationVersionCreateRequest {
+  publicationId: string;
+  stage: PublicationVersion_Stage;
+  identifiers: Identifier[];
+  published: string;
+}
+
+export interface PublicationFileListRequest {
+  publicationId: string;
+}
+
+export interface PublicationFileList {
+  items: PublicationFileSigned[];
+}
+
+/** A signed `PublicationFile` and the bytes it names. */
+export interface PublicationFileCreateRequest {
+  publicationVersionId: string;
+  content?: PublicationFile | undefined;
+  interpretation?: Interpretation | undefined;
+  userSignature?:
+    | Signature
+    | undefined;
+  /** The PDF, at most 32 MiB; base64 on the wire, as protojson writes bytes. */
+  bytes: Uint8Array;
+}
+
+export interface PublicationFileGetRequest {
+  publicationId: string;
+  publicationFileId: string;
+}
+
 export interface PublicationGetRequest {
   publicationId: string;
 }
