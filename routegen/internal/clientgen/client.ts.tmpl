@@ -226,9 +226,9 @@ export class {{.Class}} {
   async {{.Name}}(req: {{.Req}}): Promise<{{.Return}}> {
 {{if .Params}}    const { {{join ", " .Params}}, ...rest } = req;
     const { interpretation, signature } = await this.#sign(rest.content, {{printf "%q" .CType}});
-    return {{.Flatten}}(await this.#request<{{.Envelope}}>({{printf "%q" .HTTP}}, {{.PathExpr}}, JSON.stringify({ ...rest, {{if .Upload}}{{.Upload}}: rest.{{.Upload}}.toBase64(), {{end}}interpretation, userSignature: signature })));
+    return {{.Flatten}}(await this.#request<{{.Envelope}}>({{printf "%q" .HTTP}}, {{.PathExpr}}, JSON.stringify({ ...rest, {{if .Upload}}{{.Upload}}: encodeBase64(rest.{{.Upload}}), {{end}}interpretation, userSignature: signature })));
 {{else}}    const { interpretation, signature } = await this.#sign(req.content, {{printf "%q" .CType}});
-    return {{.Flatten}}(await this.#request<{{.Envelope}}>({{printf "%q" .HTTP}}, {{.PathExpr}}, JSON.stringify({ ...req, {{if .Upload}}{{.Upload}}: req.{{.Upload}}.toBase64(), {{end}}interpretation, userSignature: signature })));
+    return {{.Flatten}}(await this.#request<{{.Envelope}}>({{printf "%q" .HTTP}}, {{.PathExpr}}, JSON.stringify({ ...req, {{if .Upload}}{{.Upload}}: encodeBase64(req.{{.Upload}}), {{end}}interpretation, userSignature: signature })));
 {{end}}  }
 {{end}}
 {{define "m_signup"}}
