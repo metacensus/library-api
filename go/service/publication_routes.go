@@ -217,15 +217,21 @@ func postedIdentifiers(req *v1.PublicationCreateRequest) ([]*v1.Identifier, *ser
 }
 
 // normalizeIdentifier writes id as its scheme's comment says: a DOI
-// lowercased and stripped of a resolver or `doi:` prefix, a PMID as bare
-// digits, a PMCID as "PMC" and digits, any other scheme trimmed.
+// lowercased and stripped of every resolver or `doi:` prefix and the space
+// after it, a PMID as bare digits, a PMCID as "PMC" and digits, any other
+// scheme trimmed.
 func normalizeIdentifier(id *v1.Identifier) (*v1.Identifier, *server.Error) {
 	v := strings.TrimSpace(id.GetValue())
 	switch id.GetScheme() {
 	case v1.Identifier_Doi:
 		v = strings.ToLower(v)
-		for _, p := range doiPrefixes {
-			v = strings.TrimPrefix(v, p)
+		for stripped := true; stripped; {
+			stripped = false
+			for _, p := range doiPrefixes {
+				if rest, ok := strings.CutPrefix(v, p); ok {
+					v, stripped = strings.TrimSpace(rest), true
+				}
+			}
 		}
 		if !doiShape.MatchString(v) {
 			return nil, badRequest("doi_invalid", "the DOI is not of the form 10.<registrant>/<suffix>")
