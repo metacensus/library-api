@@ -1564,7 +1564,7 @@ func RegisterRunRoutes(mux Mux, rt *Runtime, impl RunRoutes) {
 	mux.Method("GET", rt.Prefix+"/topic/{topicId}/run/{runId}/review-set", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		req := new(v1.ReviewSetListRequest)
 		var err error
-		if err := rt.bindQuery(r, req, nil); err != nil {
+		if err := rt.bindQuery(r, req, []string{"paperId"}); err != nil {
 			rt.writeError(w, err)
 			return
 		}

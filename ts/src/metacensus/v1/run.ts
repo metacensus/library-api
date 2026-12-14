@@ -5,7 +5,7 @@
 // source: metacensus/v1/run.proto
 
 /* eslint-disable */
-import type { Model, Provenance } from "./common.js";
+import type { Model, Provenance, Value } from "./common.js";
 
 export const protobufPackage = "metacensus.v1";
 
@@ -21,14 +21,17 @@ export const protobufFileName = "metacensus/v1/run.proto";
  * or copies a run's value: their work is a judgment beside it.
  *
  * The run itself is presupposed: it was triggered and ran outside the
- * contract, and its recorder posts its finished output here. Revisit: starting
- * a run from the app (#84) may give `Run` a `Running` status and an update
- * its worker posts once, as `Analysis` has.
+ * contract. A member records it with `CreateRun`, and its recorder posts its
+ * output: each paper's result and review set, each vocabulary, and last the
+ * run-wide review set, after which the run is complete and takes no more
+ * writes. The run's recorder is the member who created it, or a worker the
+ * service bound to it; the record names no worker. Revisit: how the service
+ * binds a worker is #84's, with starting a run from the app, which may also
+ * give `Run` a `Running` status.
  *
  * Every record here is written once and never updated or removed. Revisit:
  * `Form.Unsigned` says removing a record is free; these are Unsigned until
- * sealing is designed, and the store's tests, not the form, hold them
- * write-once.
+ * sealing is designed, and the store's tests will hold them write-once.
  *
  * Identity is local to a run unless it is a digest: a row key, an evidence
  * key, a review item key, a schema version and a vocabulary version each mean
@@ -42,19 +45,25 @@ export const protobufFileName = "metacensus/v1/run.proto";
  * here; `AnalysisComparability.exclusions` holds a spec's today.
  *
  * Revisit: the formal layer (readings, routes, rules, conflicts and the
- * certificate) is pinned by digest on the `Run`, not typed. Only the review
- * items a person acts on are typed.
+ * certificate) is pinned by digest, not typed. Only the review items a
+ * person acts on are typed.
  *
- * Every route answers 403 `not_member` when the caller is not the topic's
- * member, and 404 for an unknown topic, run or result. A member reads every
- * run of their topic.
+ * Revisit: these shapes were drawn from the engine's code and its public,
+ * synthetic bundle (`f4-ir-v1`), as no output of a real run on the current
+ * format can be published. Check them against a real run's output on the
+ * current format before a store is built behind them.
+ *
+ * Every route answers 403 `not_member` when the caller is neither the
+ * topic's member nor, on a write its recorder makes, the worker bound to the
+ * run; and 404 for an unknown topic, run or result. A member reads every run
+ * of their topic.
  */
 
 /**
- * One finished run of an extraction engine over a topic's papers: the
- * engine, the models and prompts behind its roles, what it read from each
- * paper, the frames its results are rows of, and the digests of what it
- * wrote. A result, vocabulary, review set and judgment name it, and
+ * One run of an extraction engine over a topic's papers: the engine, the
+ * models and prompts behind its roles, what it read from each paper, the
+ * frames its results are rows of, and the digests of what it wrote. A
+ * result, vocabulary, review set and judgment name it, and
  * `AnalysisSelection.run_id` names the one a spec reads.
  *
  * Revisit: which run is the topic's is not recorded; a spec names its run,
@@ -67,9 +76,8 @@ export interface Run {
   recorded?: string | undefined;
   topicId: string;
   /**
-   * The caller who recorded it, set by the server; only they write its
-   * results, vocabularies and review set. The engine's every claim rests on
-   * this member.
+   * The member who recorded it, set by the server. The engine's every claim
+   * rests on this member.
    */
   userId: string;
   /** The engine's own name for the run ("pi-v3-PLUGS2-r1"). */
@@ -83,9 +91,8 @@ export interface Run {
   /** Each of the topic's papers the run read, each once. */
   papers: RunPaper[];
   /**
-   * The digests of what the run read and wrote that no record here holds:
-   * its formal record, its certificate, its rules, its seeds and authority
-   * tables, and each vocabulary and schema file.
+   * The digests of the run-wide files no record here holds: its rules, seeds
+   * and authority tables. A schema's and a vocabulary's are their records'.
    */
   pins: RunPin[];
   /**
@@ -108,9 +115,9 @@ export interface RunEngine {
   modified: boolean;
 }
 
-/** One agent of a run, as an act's `Producer.role` would name it. */
+/** One agent of a run, as the engine names it. */
 export interface RunRole {
-  /** As the engine names it ("extractor", "curator"). */
+  /** "extractor", "curator". */
   name: string;
   /** Unset for a role that is code alone. */
   model?:
@@ -138,31 +145,37 @@ export interface RunPaper {
   outcome: RunPaper_Outcome;
   /** The engine's reason, in its words; empty unless `Failed`. */
   reason: string;
+  /**
+   * The digests of what the run wrote for this paper: its formal record
+   * ("ir"), its certificate ("certificate"), its tables ("tables"). None for
+   * a `Failed` paper.
+   */
+  pins: RunPin[];
 }
 
 /** Whether the run extracted the paper. */
 export enum RunPaper_Outcome {
   Unspecified = "Unspecified",
-  /** Extracted - The run holds, or will hold, a `Result` for it. */
+  /** Extracted - The run holds, or will hold, a `Result` and a `ReviewSet` for it. */
   Extracted = "Extracted",
   /**
-   * Failed - The paper failed the engine's gate; it has no result, and `reason`
-   * says why.
+   * Failed - The paper failed the engine's gate; it has neither, and `reason` says
+   * why.
    */
   Failed = "Failed",
 }
 
 /**
- * The digest of one artifact of a run, in the shape a certificate lists its
+ * The digest of one file of a run, in the shape a certificate lists its
  * inputs.
  */
 export interface RunPin {
   /**
-   * What the artifact is to the run, in the engine's words: "ir",
-   * "certificate", "rules", "schema", "vocabulary", "authority", "seed".
+   * What the file is to the run, in the engine's words: "ir",
+   * "certificate", "tables", "rules", "seed", "authority".
    */
   role: string;
-  /** The artifact's name or path within the run: "ir.json", "vocab/material.yaml". */
+  /** Its name or path within the run: "ir.json", "rules.yaml". */
   name: string;
   sha256: string;
 }
@@ -204,8 +217,10 @@ export interface RunFrame_Field {
   /** What the field holds, in the engine's words. */
   description: string;
   /**
-   * How the engine fills it: "free", "stated", "computed". A value the
-   * papers report and one the run derived differ here, and only here.
+   * Where the field's value comes from, in the engine's words: "free",
+   * the extractor's choice; "stated", printed in the paper; "read", a
+   * reading of the paper's words; "computed", derived by a rule. Whether
+   * a value is reported or derived is read here, and only here.
    */
   mode: string;
   required: boolean;
@@ -218,6 +233,16 @@ export interface RunFrame_Field {
   printedField: string;
   /** The reasons a `Missing` value of this field may give. */
   missingReasons: string[];
+  /** Set for a field code fills from another field's vocabulary entry. */
+  computed?: RunFrame_Computed | undefined;
+}
+
+/** A field filled from an attribute of another field's entry. */
+export interface RunFrame_Computed {
+  /** The field whose entry is read: "material". */
+  fromField: string;
+  /** The entry's attribute that gives the value: "family". */
+  via: string;
 }
 
 /**
@@ -225,8 +250,8 @@ export interface RunFrame_Field {
  * paper's evidence, once each, and the rows whose cells cite it.
  *
  * Revisit: no row key survives a re-run. The honest join across runs is by
- * evidence and by a vocabulary entry's `code`, until the engine emits a claim
- * key of its own.
+ * evidence and by a vocabulary entry's authority, until the engine emits a
+ * claim key of its own.
  */
 export interface Result {
   /** Minted by the server. */
@@ -243,6 +268,22 @@ export interface Result {
   evidence: ResultEvidence[];
   /** Parents before their children. */
   rows: ResultRow[];
+}
+
+/** A result as `ListResults` reads it, without its evidence and rows. */
+export interface ResultSummary {
+  /** As `Result.id`, which `GetResult` reads. */
+  id: string;
+  /** As `Result.recorded`. */
+  recorded?:
+    | string
+    | undefined;
+  /** As `Result.paper_id`. */
+  paperId: string;
+  /** As `Result.schema_version`. */
+  schemaVersion: string;
+  /** How many rows it holds. */
+  rows: number;
 }
 
 /**
@@ -294,86 +335,25 @@ export interface ResultCell {
   values: Value[];
   /**
    * The evidence the values rest on, as `ResultEvidence.key`; empty for a
-   * computed field, whose derivation is in the run's pinned formal record.
+   * computed field, whose derivation is in the paper's pinned formal record.
    */
   evidenceKeys: string[];
 }
 
 /**
- * One value, as a run gives it: its kind, and that kind's field alone. Shared
- * by every record that holds an extracted value.
- */
-export interface Value {
-  /** Never Unspecified. */
-  kind: Value_Kind;
-  text: string;
-  /** A decimal: "2". */
-  number: string;
-  flag: boolean;
-  term?: ValueTerm | undefined;
-  quantity?:
-    | ValueQuantity
-    | undefined;
-  /**
-   * Why there is no value: one of the field's `missing_reasons`
-   * ("not_reported").
-   */
-  missing: string;
-}
-
-/** Which field holds the value. */
-export enum Value_Kind {
-  Unspecified = "Unspecified",
-  Text = "Text",
-  Number = "Number",
-  Flag = "Flag",
-  Term = "Term",
-  Quantity = "Quantity",
-  Missing = "Missing",
-}
-
-/** An entry of a vocabulary, or a request for one. */
-export interface ValueTerm {
-  /** As `Vocabulary.name`. */
-  vocabulary: string;
-  /**
-   * As `VocabularyEntry.id`; empty for a pending request, which `printed`
-   * names.
-   */
-  id: string;
-  /** The label as the paper printed it. */
-  printed: string;
-}
-
-/**
- * A number as the paper printed it, with its scale: one value, or a printed
- * range's two bounds. A comparator stays inside `as_printed`. An estimate's
- * interval is two other fields, never a quantity's bounds.
- */
-export interface ValueQuantity {
-  /** The paper's spelling: "33.3%", "1.2-3.4". */
-  asPrinted: string;
-  /** As the number is printed, in the engine's words: "percent", "count". */
-  scale: string;
-  /** A decimal; empty when `lower` and `upper` are set. */
-  value: string;
-  lower?: ValueBound | undefined;
-  upper?: ValueBound | undefined;
-}
-
-/** One end of a printed range. */
-export interface ValueBound {
-  asPrinted: string;
-  /** A decimal. */
-  value: string;
-}
-
-/**
- * One vocabulary of a run, as the run ended. Entries are never deleted, so it
- * resolves every id the run's results hold, under any version.
+ * One vocabulary of a run, as the run ended. Retired ids are never reused,
+ * and each points to what replaced it, so it resolves every id the run's
+ * results hold, under any version.
+ *
+ * Revisit: an entry's `defined_from` (its definition's own provenance),
+ * `introduced_in` (the version that added it) and `history` are not carried;
+ * they are in the vocabulary's pinned file.
  */
 export interface Vocabulary {
-  /** Minted by the server. */
+  /**
+   * Minted by the server, for a list's identity only; the run and `name`
+   * address it.
+   */
   id: string;
   /** Server's observation. */
   recorded?: string | undefined;
@@ -387,16 +367,33 @@ export interface Vocabulary {
   sha256: string;
   /** True when values off the list are refused rather than requested. */
   closed: boolean;
-  /**
-   * The standard its entries' codes come from ("CTCAE v6.0"); empty for
-   * none.
-   */
+  /** The standard its entries are bound to ("CTCAE v6.0"); empty for none. */
   authority: string;
-  /** Retired entries included. */
+  /** The live entries. */
   entries: VocabularyEntry[];
+  /** Each id retired from it, never reused. */
+  retired: Vocabulary_Retired[];
 }
 
-/** One concept of a vocabulary. */
+/** An id taken out of use. */
+export interface Vocabulary_Retired {
+  /** The id as the run's earlier values hold it. */
+  oldId: string;
+  /** The engine's: "duplicate", "split", "moved_to_field", "erroneous". */
+  reason: string;
+  /** The vocabulary version that retired it. */
+  version: string;
+  /** The entry that replaces it exactly; empty for none. */
+  replacedBy: string;
+  /** Entries that may replace it, where none does exactly. */
+  consider: string[];
+  /** The field its values moved to, when its reason is "moved_to_field". */
+  targetField: string;
+  /** How its values are migrated, in the engine's words. */
+  migrationRule: string;
+}
+
+/** One live concept of a vocabulary. */
 export interface VocabularyEntry {
   /** The engine's id, unique in the vocabulary. */
   id: string;
@@ -408,8 +405,8 @@ export interface VocabularyEntry {
   /** What it does not cover, in words. */
   excludes: string;
   /** Unset where no standard holds the concept. */
-  code?:
-    | VocabularyEntry_Code
+  authority?:
+    | VocabularyEntry_Authority
     | undefined;
   /** Spellings that resolve to it. */
   aliases: string[];
@@ -417,30 +414,27 @@ export interface VocabularyEntry {
   broader: string;
   /** A composite's parts, as entry ids. */
   components: string[];
-  /** The entry that replaced a retired one; empty for none. */
-  replacedBy: string;
-  /** Why it was retired, in the engine's words. */
-  retiredReason: string;
   /** What computed fields read from it: "family" = "metal". */
   attributes: VocabularyEntry_Attribute[];
 }
 
-/** Whether the entry is in use. */
+/** Whether the entry is settled. */
 export enum VocabularyEntry_Status {
   Unspecified = "Unspecified",
   Active = "Active",
   /** Provisional - Added by the run, and not yet confirmed. */
   Provisional = "Provisional",
-  /** Retired - No longer used; `replaced_by` names its successor where one exists. */
-  Retired = "Retired",
 }
 
-/** The concept's identifier in a standard. */
-export interface VocabularyEntry_Code {
-  /** "CTCAE", "dbSNP". */
+/** The concept in a standard, as the engine maps it. */
+export interface VocabularyEntry_Authority {
+  /** The standard and its version: "CTCAE v6.0", "dbSNP". */
   source: string;
-  /** "rs3918290". */
-  id: string;
+  /**
+   * The standard's own fields for it, as the engine names them: "id" =
+   * "rs3918290", "term", "soc".
+   */
+  attributes: VocabularyEntry_Attribute[];
 }
 
 export interface VocabularyEntry_Attribute {
@@ -449,20 +443,30 @@ export interface VocabularyEntry_Attribute {
 }
 
 /**
- * What a person must judge for a run's values to be trusted: each a premise
- * judged once, which may support many values.
+ * What a person must judge for one paper's values to be trusted, or, with
+ * `paper_id` empty, for the run's: each item a premise judged once, which
+ * may support many values.
  *
- * Revisit: one per run, written once. A person settling a disputed reading
- * makes the engine recompute the set, which will need revisions.
+ * Revisit: written once per paper and once for the run. A person settling
+ * a disputed reading makes the engine recompute the set, which will need
+ * revisions.
  */
 export interface ReviewSet {
-  /** Minted by the server. */
+  /**
+   * Minted by the server, for a list's identity only; the run and
+   * `paper_id` address it.
+   */
   id: string;
   /** Server's observation. */
   recorded?: string | undefined;
   topicId: string;
   runId: string;
-  /** Each key once; the order the engine would show them. */
+  /**
+   * A paper the run extracted; empty for the run-wide set, which holds the
+   * items that span papers, such as a rule or a vocabulary entry.
+   */
+  paperId: string;
+  /** Each key once in the run; in the order the engine would show them. */
   reviewItems: ReviewItem[];
 }
 
@@ -483,17 +487,17 @@ export interface ReviewItem {
    */
   kind: string;
   /**
-   * The paper it is about; empty for one that spans papers, such as a rule
-   * or a vocabulary entry.
+   * True when the engine chose it for the smallest set of judgments that
+   * covers every value; the others are candidates it did not choose.
    */
-  paperId: string;
+  selected: boolean;
   /**
    * The digest of what is judged, by content, which another run can share.
    * Revisit: empty until the engine emits one, and until then a judgment
    * holds for its own run only.
    */
   contentSha256: string;
-  /** True when the run's values cannot be trusted until it is judged. */
+  /** True when the paper's values cannot be trusted until it is judged. */
   mandatory: boolean;
   /** A conflict's tier, as the engine names it; empty for any other kind. */
   tier: string;
@@ -501,9 +505,18 @@ export interface ReviewItem {
   seconds: number;
   /** What is to be judged, for a person. */
   summary: string;
-  /** The evidence it shows, as `ResultEvidence.key` in `paper_id`'s result. */
+  /**
+   * The evidence it shows, as `ResultEvidence.key` in its set's paper's
+   * result; empty in the run-wide set.
+   */
   evidenceKeys: string[];
-  /** The cells whose values it supports. */
+  /**
+   * The cells whose values it supports.
+   *
+   * Revisit: this flattens the engine's routes. A value stands when every
+   * premise of one of its routes is judged, all of a route's and any of its
+   * routes; the routes themselves are in the pinned formal record.
+   */
   covers: ReviewItem_Claim[];
 }
 
@@ -522,12 +535,16 @@ export interface ReviewItem_Claim {
  * a member's own extraction (#198) waits for that to be decided, and would
  * hold the same `Value`.
  *
- * Revisit: unsigned. It records its actor through `act.producer`, which says
- * when a model or tool acted for the member. It is not expected ever to be
- * signed directly, though that may prove wrong.
+ * Revisit: unsigned. It records its actor through its act's producer, which
+ * says when a model or tool acted for the member. It is not expected ever to
+ * be signed directly; if it is, signing replaces this route's shape with a
+ * signed record's.
+ *
+ * Revisit: only a value item is corrected; a correction to a reading or a
+ * vocabulary entry would need a shape of its own.
  */
 export interface Judgment {
-  /** Minted by the server. */
+  /** Minted by the server, for a list's identity only. */
   id: string;
   /** Server's observation. */
   recorded?: string | undefined;
@@ -540,17 +557,15 @@ export interface Judgment {
   /** Copied by the server from the item, so the judgment outlives its run. */
   contentSha256: string;
   /**
-   * `Confirmed`, `Corrected` or `Rejected`, whose producer's `user_id` is
-   * the caller.
+   * Exactly one: `Confirmed`, `Corrected` or `Rejected`, whose producer's
+   * `user_id` is the caller, and whose method is "read" or "recomputed".
    */
-  act?:
-    | Provenance
-    | undefined;
+  acts: Provenance[];
   /**
-   * The value the member gives in place of the item's; set exactly when the
-   * act is `Corrected`.
+   * The values the member gives in place of the item's, one or several as
+   * the field holds; given exactly when the act is `Corrected`.
    */
-  corrected?: Value | undefined;
+  corrected: Value[];
 }
 
 export interface RunListRequest {
@@ -584,7 +599,7 @@ export interface ResultListRequest {
 }
 
 export interface ResultList {
-  items: Result[];
+  items: ResultSummary[];
 }
 
 export interface ResultGetRequest {
@@ -622,11 +637,14 @@ export interface VocabularyCreateRequest {
   closed: boolean;
   authority: string;
   entries: VocabularyEntry[];
+  retired: Vocabulary_Retired[];
 }
 
 export interface ReviewSetListRequest {
   topicId: string;
   runId: string;
+  /** Empty keeps every set, the run-wide one included. */
+  paperId: string;
 }
 
 export interface ReviewSetList {
@@ -636,6 +654,8 @@ export interface ReviewSetList {
 export interface ReviewSetCreateRequest {
   topicId: string;
   runId: string;
+  /** Empty for the run-wide set. */
+  paperId: string;
   reviewItems: ReviewItem[];
 }
 
@@ -656,6 +676,6 @@ export interface JudgmentCreateRequest {
   topicId: string;
   runId: string;
   itemKey: string;
-  act?: Provenance | undefined;
-  corrected?: Value | undefined;
+  acts: Provenance[];
+  corrected: Value[];
 }

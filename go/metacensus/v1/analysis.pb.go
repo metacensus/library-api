@@ -872,15 +872,20 @@ func (*AnalysisMeasure) Descriptor() ([]byte, []int) {
 	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{1}
 }
 
-// The rows a revision draws from: a run's rows under one extraction schema,
-// kept by its question's clauses and its filters. A row is a candidate when
-// every clause and every filter keeps it.
+// The rows a revision draws from: a run's rows under one version of its
+// schema, kept by its question's clauses and its filters. A row is a
+// candidate when every clause and every filter keeps it.
+//
+// Only results of `schema_version` are read; a paper whose result is of
+// another version has no candidates. Revisit: a run amends its schema
+// forward only, so a later version could read an earlier version's results
+// through its frame.
 type AnalysisSelection struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The topic's Comparanda run, as its record's id (#232).
+	// The run the spec reads, as `Run.id`.
 	RunId string `protobuf:"bytes,1,opt,name=run_id,json=runId,proto3" json:"run_id,omitempty"`
-	// The run's extraction schema version, which names the fields the clauses
-	// and filters read.
+	// A `RunFrame.version` of the run, which names the fields the clauses and
+	// filters read.
 	SchemaVersion string `protobuf:"bytes,2,opt,name=schema_version,json=schemaVersion,proto3" json:"schema_version,omitempty"`
 	// The question's required clauses; each always set.
 	Outcome    *AnalysisFilter `protobuf:"bytes,3,opt,name=outcome,proto3" json:"outcome,omitempty"`
@@ -986,11 +991,12 @@ func (x *AnalysisSelection) GetFilters() []*AnalysisFilter {
 // Keeps a row by one field of the schema.
 type AnalysisFilter struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// A field of the schema, as Comparanda names it.
+	// A field of the frame, as `RunFrame.Field.name`.
 	Field string `protobuf:"bytes,1,opt,name=field,proto3" json:"field,omitempty"`
 	// Never Unspecified.
 	Operator AnalysisFilter_Operator `protobuf:"varint,2,opt,name=operator,proto3,enum=metacensus.v1.AnalysisFilter_Operator" json:"operator,omitempty"`
-	// At least one, each in the field's vocabulary.
+	// At least one, each a `VocabularyEntry.id` of the field's vocabulary, as
+	// `ValueTerm.id` holds it.
 	Values        []string      `protobuf:"bytes,3,rep,name=values,proto3" json:"values,omitempty"`
 	Acts          []*Provenance `protobuf:"bytes,4,rep,name=acts,proto3" json:"acts,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -1955,7 +1961,7 @@ type AnalysisStudyEstimate struct {
 	Ci95Lower string `protobuf:"bytes,4,opt,name=ci95_lower,json=ci95Lower,proto3" json:"ci95_lower,omitempty"`
 	Ci95Upper string `protobuf:"bytes,5,opt,name=ci95_upper,json=ci95Upper,proto3" json:"ci95_upper,omitempty"`
 	Weight    string `protobuf:"bytes,6,opt,name=weight,proto3" json:"weight,omitempty"`
-	// The extraction cells it rests on, whose anchors open their passages.
+	// The result cells it rests on, whose evidence opens their passages.
 	From          []*AnalysisCell `protobuf:"bytes,7,rep,name=from,proto3" json:"from,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -2043,8 +2049,9 @@ func (x *AnalysisStudyEstimate) GetFrom() []*AnalysisCell {
 // One cell of a run's row.
 type AnalysisCell struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	RowId string                 `protobuf:"bytes,1,opt,name=row_id,json=rowId,proto3" json:"row_id,omitempty"`
-	// As Comparanda names it: "n_events".
+	// As `ResultRow.key`.
+	RowId string `protobuf:"bytes,1,opt,name=row_id,json=rowId,proto3" json:"row_id,omitempty"`
+	// As `ResultCell.field`: "n_events".
 	Field         string `protobuf:"bytes,2,opt,name=field,proto3" json:"field,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -3154,7 +3161,8 @@ type AnalysisComparability_Study struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// As `ListPapers`'s ids.
 	PaperId string `protobuf:"bytes,1,opt,name=paper_id,json=paperId,proto3" json:"paper_id,omitempty"`
-	// A row of the run that the filters keep, from this paper.
+	// A row of the run that the filters keep, from this paper, as
+	// `ResultRow.key`.
 	RowId         string        `protobuf:"bytes,2,opt,name=row_id,json=rowId,proto3" json:"row_id,omitempty"`
 	Why           string        `protobuf:"bytes,3,opt,name=why,proto3" json:"why,omitempty"`
 	Acts          []*Provenance `protobuf:"bytes,4,rep,name=acts,proto3" json:"acts,omitempty"`

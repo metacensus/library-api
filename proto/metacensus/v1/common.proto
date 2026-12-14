@@ -154,13 +154,13 @@ message Removal {
   google.protobuf.Timestamp recorded = 2;
 }
 
-// One act on a datum. A datum, such as an extracted value or a run's result,
-// carries the acts on its value as `repeated Provenance acts`; every list of
-// acts is oldest first.
+// One act on a datum. A datum, such as an answer's value or a judgment,
+// carries its acts as `repeated Provenance acts`; every list of acts is
+// oldest first.
 //
 // A write adds only acts whose `producer.user_id` is its caller, as it adds
 // only a `Vote` whose `user_id` is its signer, and carries every stored act
-// unchanged. A run's acts are written only with the run's results (#232).
+// unchanged.
 message Provenance {
   // What an act did to the datum.
   enum Act {
@@ -187,7 +187,9 @@ message Provenance {
 
   // How the producer acted, in the vocabulary it enforces: "select", "locate",
   // "draw" or "quote" for placing an anchor; "verbatim", "derived" or
-  // "inferred" for an extracted value.
+  // "inferred" for an extracted value; "read" or "recomputed" for a
+  // `Judgment`, the item checked against its evidence or its value derived
+  // again.
   string method = 3;
 
   // Unset when the producer asserts the act, as a person does. Unset, it adds
@@ -211,8 +213,10 @@ message Producer {
   // The person who acted, or for whom a model or tool acted.
   string user_id = 1;
 
-  // The run that acted, as its record's id (#232), which names the model and
-  // code behind each role.
+  // The run that acted, as `Run.id`, which names the model and code behind
+  // each role. Revisit: no record holds a run's acts today, since a run's
+  // values carry none; `run_id` and `role` stay for an engine whose acts are
+  // recorded.
   string run_id = 2;
 
   // The run's role that acted, as the run names it ("extractor").
@@ -249,6 +253,78 @@ message Confidence {
 
   // Ten-thousandths, 0 to 10000.
   uint32 score = 2;
+}
+
+// One extracted value: its kind, and that kind's field alone. A run's cell
+// holds it, and so does a member's correction of one.
+message Value {
+  // Which field holds the value.
+  enum Kind {
+    Unspecified = 0;
+    Text = 1;
+    Number = 2;
+    Flag = 3;
+    Term = 4;
+    Quantity = 5;
+    Missing = 6;
+  }
+
+  // Never Unspecified.
+  Kind kind = 1;
+
+  string text = 2;
+
+  // A decimal: "2".
+  string number = 3;
+
+  bool flag = 4;
+
+  ValueTerm term = 5;
+
+  ValueQuantity quantity = 6;
+
+  // Why there is no value: one of the field's `missing_reasons`
+  // ("not_reported").
+  string missing = 7;
+}
+
+// An entry of a vocabulary, or a request for one.
+message ValueTerm {
+  // As `Vocabulary.name`.
+  string vocabulary = 1;
+
+  // As `VocabularyEntry.id`; empty for a pending request, which `printed`
+  // names.
+  string id = 2;
+
+  // The label as the paper printed it.
+  string printed = 3;
+}
+
+// A number as the paper printed it, with its scale: one value, or a printed
+// range's two bounds. A comparator stays inside `as_printed`. An estimate's
+// interval is two other fields, never a quantity's bounds.
+message ValueQuantity {
+  // The paper's spelling: "33.3%", "1.2-3.4".
+  string as_printed = 1;
+
+  // As the number is printed, in the engine's words: "percent", "count".
+  string scale = 2;
+
+  // A decimal; empty when `lower` and `upper` are set.
+  string value = 3;
+
+  ValueBound lower = 4;
+
+  ValueBound upper = 5;
+}
+
+// One end of a printed range.
+message ValueBound {
+  string as_printed = 1;
+
+  // A decimal.
+  string value = 2;
 }
 
 // Where a datum lies in one version of a publication. The contract assumes
@@ -318,17 +394,19 @@ message Anchor {
 //   - `not_member` (403): the caller is not the topic's member.
 //   - `not_holder` (403): the caller does not hold the question.
 //   - `not_runner` (403): the caller is not the worker running the analysis.
-//   - `not_recorder` (403): the caller did not record the run.
+//   - `not_recorder` (403): the caller is not the run's recorder.
 //   - `not_found` (404): no record has the id, or no provider knows the
 //     identifier.
 //   - `submitted` (409): the caller has submitted their review of the
 //     question.
 //   - `stale_revision` (409): a write's revision is not the record's latest.
 //   - `unconfirmed` (409): no member has confirmed the spec revision.
-//   - `finished` (409): the analysis is no longer running.
+//   - `finished` (409): the analysis is no longer running, or the run is
+//     complete.
 //   - `already_exists` (409): a create over an existing record.
 //   - `incomplete` (400): a submission lacks the grade, a required answer or
-//     a required reason.
+//     a required reason; (422) a run's run-wide review set while an
+//     extracted paper lacks its result or its review set.
 //   - `reason_omitted` (400): a reason where the methodology omits one.
 //   - `field_invalid` (400): a sign-up without the enrolling public key.
 //   - `identifier_missing`, `identifier_invalid`, `doi_invalid`,

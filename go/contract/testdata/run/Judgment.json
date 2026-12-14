@@ -1,0 +1,24 @@
+{
+  "id": "judgment:019b1d02-1a40-7c3b-8e90-6f2d4a7b9c01",
+  "recorded": "2026-12-14T18:20:44.006120Z",
+  "topicId": "topc:019a9b70-1c2d-7e44-9a3b-5f0e1d2c3b4a",
+  "runId": "run:019b1b90-4c2e-7e01-a3f5-9d0c2b7e4a16",
+  "userId": "user:019a9c11-2f60-7b3d-8c41-0e5a7d9b3f22",
+  "itemKey": "[\"reading\",\"disjoint\"]",
+  "contentSha256": "",
+  "acts": [
+    {
+      "producer": {
+        "userId": "user:019a9c11-2f60-7b3d-8c41-0e5a7d9b3f22",
+        "runId": "",
+        "role": "",
+        "tool": ""
+      },
+      "act": "Confirmed",
+      "method": "read",
+      "time": "2026-12-14T18:20:41Z",
+      "note": "The two lots do not share widgets."
+    }
+  ],
+  "corrected": []
+}

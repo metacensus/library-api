@@ -12,7 +12,7 @@ import type { Prop, PropCreateRequest, PropGetRequest, PropList, PropListRequest
 import type { Protocol, ProtocolCreateRequest, ProtocolGetRequest, ProtocolUpdateRequest } from "./metacensus/v1/protocol.js";
 import type { Hit, HitList, HitListRequest, Publication, PublicationCreateRequest, PublicationFile, PublicationFileCreateRequest, PublicationFileGetRequest, PublicationFileList, PublicationFileListRequest, PublicationFileSigned, PublicationGetRequest, PublicationVersion, PublicationVersionCreateRequest, PublicationVersionList, PublicationVersionListRequest } from "./metacensus/v1/publication.js";
 import type { Answer, AnswerList, AnswerListRequest, AnswerSetRequest, Grade, GradeList, GradeListRequest, GradeSetRequest, Hold, HoldSetRequest, Question, QuestionGetRequest, QuestionList, QuestionListRequest } from "./metacensus/v1/question.js";
-import type { Judgment, JudgmentCreateRequest, JudgmentList, JudgmentListRequest, Result, ResultCreateRequest, ResultGetRequest, ResultList, ResultListRequest, ReviewSet, ReviewSetCreateRequest, ReviewSetList, ReviewSetListRequest, Run, RunCreateRequest, RunGetRequest, RunList, RunListRequest, Vocabulary, VocabularyCreateRequest, VocabularyList, VocabularyListRequest } from "./metacensus/v1/run.js";
+import type { Judgment, JudgmentCreateRequest, JudgmentList, JudgmentListRequest, Result, ResultCreateRequest, ResultGetRequest, ResultList, ResultListRequest, ResultSummary, ReviewSet, ReviewSetCreateRequest, ReviewSetList, ReviewSetListRequest, Run, RunCreateRequest, RunGetRequest, RunList, RunListRequest, Vocabulary, VocabularyCreateRequest, VocabularyList, VocabularyListRequest } from "./metacensus/v1/run.js";
 import type { Member, MemberGetRequest, MemberList, MemberListRequest, Topic, TopicCreateRequest, TopicGetRequest, TopicList, TopicListRequest, TopicSigned } from "./metacensus/v1/topic.js";
 import type { SelfGetRequest, UserGetRequest, UserList, UserListRequest, UserSigned } from "./metacensus/v1/user.js";
 import { apiPrefix } from "./route-manifest.js";
@@ -325,11 +325,6 @@ export class UnsignedClient {
     return this.#request<Run>("POST", `/topic/${param(req.topicId)}/run`, JSON.stringify(req));
   }
 
-  // RunRoutes.ListResults: GET /topic/{topicId}/run/{runId}/result
-  listResults(req: Omit<ResultListRequest, "paperId"> & Partial<Pick<ResultListRequest, "paperId">>): Promise<Result[]> {
-    return this.#request<ResultList>("GET", `/topic/${param(req.topicId)}/run/${param(req.runId)}/result` + query({ paperId: req.paperId }), undefined).then((r) => r.items);
-  }
-
   // RunRoutes.GetResult: GET /topic/{topicId}/run/{runId}/result/{resultId}
   getResult(req: ResultGetRequest): Promise<Result> {
     return this.#request<Result>("GET", `/topic/${param(req.topicId)}/run/${param(req.runId)}/result/${param(req.resultId)}`, undefined);
@@ -351,8 +346,8 @@ export class UnsignedClient {
   }
 
   // RunRoutes.ListReviewSets: GET /topic/{topicId}/run/{runId}/review-set
-  listReviewSets(req: ReviewSetListRequest): Promise<ReviewSet[]> {
-    return this.#request<ReviewSetList>("GET", `/topic/${param(req.topicId)}/run/${param(req.runId)}/review-set`, undefined).then((r) => r.items);
+  listReviewSets(req: Omit<ReviewSetListRequest, "paperId"> & Partial<Pick<ReviewSetListRequest, "paperId">>): Promise<ReviewSet[]> {
+    return this.#request<ReviewSetList>("GET", `/topic/${param(req.topicId)}/run/${param(req.runId)}/review-set` + query({ paperId: req.paperId }), undefined).then((r) => r.items);
   }
 
   // RunRoutes.CreateReviewSet: POST /topic/{topicId}/run/{runId}/review-set
@@ -540,6 +535,11 @@ export class Client {
   // The URL its bytes are served at; fetch it with this client's token.
   getPublicationFile(req: PublicationFileGetRequest): string {
     return this.#transport.url(`/publication/${param(req.publicationId)}/file/${param(req.publicationFileId)}`);
+  }
+
+  // RunRoutes.ListResults: GET /topic/{topicId}/run/{runId}/result
+  listResults(req: Omit<ResultListRequest, "paperId"> & Partial<Pick<ResultListRequest, "paperId">>): Promise<ResultSummary[]> {
+    return this.#request<ResultList>("GET", `/topic/${param(req.topicId)}/run/${param(req.runId)}/result` + query({ paperId: req.paperId }), undefined).then((r) => r.items);
   }
 
   // TopicRoutes.ListTopics: GET /topic
