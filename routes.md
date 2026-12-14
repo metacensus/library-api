@@ -138,11 +138,26 @@ Session and health routes carry no record; `Member` is derived from its topic's 
 ```json
 {
   "doi": "10.1200/jco.21.01234",
-  "pmid": "34567890"
+  "pmid": "34567890",
+  "identifier": {
+    "scheme": "Doi",
+    "value": "10.1200/jco.21.01234"
+  }
 }
 ```
 
-**2 ·** as 1: nothing in it varies.
+**2 · another case**
+
+```json
+{
+  "doi": "10.1200/jco.21.01234",
+  "pmid": "34567890",
+  "identifier": {
+    "scheme": "Pmid",
+    "value": "34567890"
+  }
+}
+```
 
 ### HitListRequest
 

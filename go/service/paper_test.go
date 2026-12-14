@@ -21,13 +21,13 @@ type fakeResolver struct {
 	asked int
 }
 
-func (f *fakeResolver) Resolve(_ context.Context, doi, pmid string) (*v1.Publication, error) {
+func (f *fakeResolver) Resolve(_ context.Context, id *v1.Identifier) (*v1.Publication, error) {
 	f.asked++
 	if f.err != nil {
 		return nil, f.err
 	}
 	for _, w := range f.works {
-		if doi != "" && w.GetDoi() == doi || pmid != "" && w.GetPmid() == pmid {
+		if holds(w, id) {
 			return w, nil
 		}
 	}
@@ -197,20 +197,25 @@ func TestCreatePublicationRefuses(t *testing.T) {
 		name       string
 		res        Resolver
 		doi, pmid  string
+		identifier *v1.Identifier
 		wantStatus int
 		wantCode   string
 	}{
 		{name: "neither id", res: &fakeResolver{}, wantStatus: http.StatusBadRequest, wantCode: "external_id_missing"},
 		{name: "not a DOI", res: &fakeResolver{}, doi: "jco.2018", wantStatus: http.StatusBadRequest, wantCode: "doi_invalid"},
 		{name: "not a PMID", res: &fakeResolver{}, pmid: "PMC123", wantStatus: http.StatusBadRequest, wantCode: "pmid_invalid"},
-		{name: "unknown to the provider", res: &fakeResolver{}, pmid: "42", wantStatus: http.StatusUnprocessableEntity, wantCode: "invalid_content"},
+		{name: "unknown to the provider", res: &fakeResolver{}, pmid: "42", wantStatus: http.StatusNotFound, wantCode: "not_found"},
+		{name: "a scheme no provider resolves", res: &fakeResolver{}, identifier: &v1.Identifier{Scheme: v1.Identifier_Arxiv, Value: "2101.00001"}, wantStatus: http.StatusNotFound, wantCode: "not_found"},
+		{name: "no scheme", res: &fakeResolver{}, identifier: &v1.Identifier{Value: "42"}, wantStatus: http.StatusBadRequest, wantCode: "identifier_invalid"},
+		{name: "an empty value", res: &fakeResolver{}, identifier: &v1.Identifier{Scheme: v1.Identifier_Handle, Value: " "}, wantStatus: http.StatusBadRequest, wantCode: "identifier_invalid"},
+		{name: "not a PMCID", res: &fakeResolver{}, identifier: &v1.Identifier{Scheme: v1.Identifier_Pmcid, Value: "PMCx"}, wantStatus: http.StatusBadRequest, wantCode: "pmcid_invalid"},
 		{name: "DOI and PMID of different works", res: &fakeResolver{works: []*v1.Publication{dpyd, ugt}}, doi: dpyd.GetDoi(), pmid: ugt.GetPmid(), wantStatus: http.StatusUnprocessableEntity, wantCode: "invalid_content"},
 		{name: "provider unreachable", res: &fakeResolver{err: errors.New("dial tcp: timeout")}, pmid: "42", wantStatus: http.StatusServiceUnavailable, wantCode: "unavailable"},
 		{name: "no provider configured", pmid: "42", wantStatus: http.StatusServiceUnavailable, wantCode: "unavailable"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			c := signedUp(t, tt.res)
-			rec := c.do("POST", "/publication", &v1.PublicationCreateRequest{Doi: tt.doi, Pmid: tt.pmid})
+			rec := c.do("POST", "/publication", &v1.PublicationCreateRequest{Doi: tt.doi, Pmid: tt.pmid, Identifier: tt.identifier})
 			if rec.Code != tt.wantStatus {
 				t.Fatalf("status %d, want %d; body %s", rec.Code, tt.wantStatus, rec.Body.String())
 			}
@@ -218,6 +223,108 @@ func TestCreatePublicationRefuses(t *testing.T) {
 				t.Errorf("code %q, want %q", code, tt.wantCode)
 			}
 		})
+	}
+}
+
+// TestCreatePublicationFromAnIdentifier holds that a posted identifier is
+// normalized, resolved by its scheme and stored under every identifier the
+// provider knows, and that posted ids must name one work.
+func TestCreatePublicationFromAnIdentifier(t *testing.T) {
+	withPMC := &v1.Publication{Doi: "10.1000/pmc", Pmid: "22222222", Title: "PMC", Identifiers: []*v1.Identifier{
+		{Scheme: v1.Identifier_Doi, Value: "10.1000/pmc"},
+		{Scheme: v1.Identifier_Pmid, Value: "22222222"},
+		{Scheme: v1.Identifier_Pmcid, Value: "PMC123"},
+	}}
+	preprint := &v1.Publication{Doi: "10.48550/arxiv.2101.00001", Title: "A preprint", Identifiers: []*v1.Identifier{{Scheme: v1.Identifier_Doi, Value: "10.48550/arxiv.2101.00001"}, {Scheme: v1.Identifier_Arxiv, Value: "2101.00001"}}}
+	res := &fakeResolver{works: []*v1.Publication{dpyd, ugt, withPMC, preprint}}
+	c := signedUp(t, res)
+	create := func(req *v1.PublicationCreateRequest) *httptest.ResponseRecorder {
+		return c.do("POST", "/publication", req)
+	}
+
+	var got v1.Publication
+	decode(t, create(&v1.PublicationCreateRequest{Identifier: &v1.Identifier{Scheme: v1.Identifier_Pmcid, Value: " 123 "}}), &got)
+	if got.GetTitle() != "PMC" || len(got.GetIdentifiers()) != 3 {
+		t.Errorf("by PMCID: %v, want the work with its three identifiers", &got)
+	}
+
+	var again v1.Publication
+	decode(t, create(&v1.PublicationCreateRequest{Identifier: &v1.Identifier{Scheme: v1.Identifier_Doi, Value: "DOI:10.1000/PMC"}}), &again)
+	if again.GetId() != got.GetId() || res.asked != 1 {
+		t.Errorf("by its DOI: id %q after %d lookups, want %q after 1", again.GetId(), res.asked, got.GetId())
+	}
+
+	var arxiv v1.Publication
+	decode(t, create(&v1.PublicationCreateRequest{Identifier: &v1.Identifier{Scheme: v1.Identifier_Arxiv, Value: "2101.00001"}}), &arxiv)
+	if arxiv.GetTitle() != "A preprint" || arxiv.GetId() == "" {
+		t.Errorf("by arXiv id: %v, want the stored preprint", &arxiv)
+	}
+
+	decode(t, create(&v1.PublicationCreateRequest{Pmid: dpyd.GetPmid(), Identifier: &v1.Identifier{Scheme: v1.Identifier_Doi, Value: dpyd.GetDoi()}}), &got)
+	if got.GetTitle() != dpyd.GetTitle() {
+		t.Errorf("a PMID and its DOI: %v, want DPYD", &got)
+	}
+
+	rec := create(&v1.PublicationCreateRequest{Pmid: ugt.GetPmid(), Identifier: &v1.Identifier{Scheme: v1.Identifier_Pmcid, Value: "PMC123"}})
+	if rec.Code != http.StatusUnprocessableEntity {
+		t.Errorf("a PMID and another work's PMCID: status %d, want 422", rec.Code)
+	}
+}
+
+// TestResolversOrder holds that Resolvers asks in order, moves on only past
+// ErrUnresolved, and never skips a provider that cannot be reached.
+func TestResolversOrder(t *testing.T) {
+	id := &v1.Identifier{Scheme: v1.Identifier_Doi, Value: dpyd.GetDoi()}
+	down := errors.New("dial tcp: timeout")
+	for _, tt := range []struct {
+		name      string
+		rs        func() (Resolvers, []*fakeResolver)
+		want      *v1.Publication
+		wantErr   error
+		wantAsked []int
+	}{
+		{name: "the first that knows answers", want: dpyd, wantAsked: []int{1, 0}, rs: func() (Resolvers, []*fakeResolver) {
+			a, b := &fakeResolver{works: []*v1.Publication{dpyd}}, &fakeResolver{works: []*v1.Publication{ugt}}
+			return Resolvers{a, b}, []*fakeResolver{a, b}
+		}},
+		{name: "unresolved moves on", want: dpyd, wantAsked: []int{1, 1}, rs: func() (Resolvers, []*fakeResolver) {
+			a, b := &fakeResolver{}, &fakeResolver{works: []*v1.Publication{dpyd}}
+			return Resolvers{a, b}, []*fakeResolver{a, b}
+		}},
+		{name: "an outage is never skipped", wantErr: down, wantAsked: []int{1, 0}, rs: func() (Resolvers, []*fakeResolver) {
+			a, b := &fakeResolver{err: down}, &fakeResolver{works: []*v1.Publication{dpyd}}
+			return Resolvers{a, b}, []*fakeResolver{a, b}
+		}},
+		{name: "none knows it", wantErr: ErrUnresolved, wantAsked: []int{1, 1}, rs: func() (Resolvers, []*fakeResolver) {
+			a, b := &fakeResolver{}, &fakeResolver{}
+			return Resolvers{a, b}, []*fakeResolver{a, b}
+		}},
+		{name: "no providers", wantErr: ErrUnresolved, rs: func() (Resolvers, []*fakeResolver) { return nil, nil }},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			rs, fakes := tt.rs()
+			got, err := rs.Resolve(t.Context(), id)
+			if !errors.Is(err, tt.wantErr) || got != tt.want {
+				t.Errorf("Resolve = %v, %v; want %v, %v", got, err, tt.want, tt.wantErr)
+			}
+			for i, f := range fakes {
+				if f.asked != tt.wantAsked[i] {
+					t.Errorf("provider %d asked %d times, want %d", i, f.asked, tt.wantAsked[i])
+				}
+			}
+		})
+	}
+}
+
+// An outage at the first provider answers 503 and creates nothing, though a
+// later one knows the work.
+func TestCreatePublicationOutageIsNotSkipped(t *testing.T) {
+	down := &fakeResolver{err: errors.New("dial tcp: timeout")}
+	later := &fakeResolver{works: []*v1.Publication{dpyd}}
+	c := signedUp(t, Resolvers{down, later})
+	rec := c.do("POST", "/publication", &v1.PublicationCreateRequest{Doi: dpyd.GetDoi()})
+	if rec.Code != http.StatusServiceUnavailable || later.asked != 0 {
+		t.Errorf("status %d, later asked %d times; want 503 and 0", rec.Code, later.asked)
 	}
 }
 

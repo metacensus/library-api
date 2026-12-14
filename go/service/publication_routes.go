@@ -3,25 +3,48 @@ package service
 import (
 	"context"
 	"errors"
+	"net/http"
 	"regexp"
+	"slices"
 	"strings"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
+	"github.com/metacensus/library-api/go/server"
 	"github.com/metacensus/library-api/go/store"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-// Resolver looks a work up at the bibliographic provider (PubMed): the key,
-// rate limits and caching are the backend's. Resolve returns the publication
-// that doi or pmid (either may be empty, never both) names, with every id the
-// provider knows normalized as the service normalizes posted ones, and id and
-// recorded unset.
+// Resolver looks a work up at a bibliographic provider (PubMed, doi.org): the
+// key, rate limits and caching are the backend's. Resolve returns the
+// publication that id, normalized as the service normalizes posted ones,
+// names, with every identifier the provider knows normalized the same way and
+// id and recorded unset.
 //
-// ErrUnresolved if the provider knows no such work. Any other error means it
-// could not be reached, and the request creates nothing.
+// ErrUnresolved if the provider knows no such work, a scheme it does not
+// resolve included. Any other error means it could not be reached, and the
+// request creates nothing.
 type Resolver interface {
-	Resolve(ctx context.Context, doi, pmid string) (*v1.Publication, error)
+	Resolve(ctx context.Context, id *v1.Identifier) (*v1.Publication, error)
+}
+
+// Resolvers is a Resolver over several providers, tried in order: the first
+// that knows the work answers, and ErrUnresolved moves to the next. Any other
+// error ends the resolution at once, never skipping an unreachable provider,
+// so a work is never recorded thinner than the preferred provider would
+// record it. ErrUnresolved if none knows it.
+type Resolvers []Resolver
+
+// Resolve implements Resolver.
+func (rs Resolvers) Resolve(ctx context.Context, id *v1.Identifier) (*v1.Publication, error) {
+	for _, r := range rs {
+		pub, err := r.Resolve(ctx, id)
+		if errors.Is(err, ErrUnresolved) {
+			continue
+		}
+		return pub, err
+	}
+	return nil, ErrUnresolved
 }
 
 // ErrUnresolved is the Resolver's answer for an id the provider does not know.
@@ -39,16 +62,17 @@ func (h *Handlers) GetPublication(ctx context.Context, req *v1.PublicationGetReq
 	return withIdentifiers(pub), nil
 }
 
-// CreatePublication answers with the publication a posted DOI or PMID names.
-// A publication already holding a posted id is returned without asking the
-// provider; otherwise the provider resolves the work, and a publication
-// holding one of the ids it resolved to (a DOI posted for a work first added
-// by its PMID) is returned instead of a second one.
+// CreatePublication answers with the publication the posted identifiers name.
+// A publication already holding a posted DOI or PMID is returned without
+// asking a provider; otherwise the provider resolves the work, which must hold
+// every posted identifier, and a publication holding the DOI or PMID it
+// resolved to (a DOI posted for a work first added by its PMID) is returned
+// instead of a second one.
 func (h *Handlers) CreatePublication(ctx context.Context, req *v1.PublicationCreateRequest) (*v1.Publication, error) {
 	if _, cerr := h.caller(ctx); cerr != nil {
 		return nil, cerr
 	}
-	doi, pmid, berr := externalIDs(req)
+	posted, berr := postedIdentifiers(req)
 	if berr != nil {
 		return nil, berr
 	}
@@ -56,21 +80,32 @@ func (h *Handlers) CreatePublication(ctx context.Context, req *v1.PublicationCre
 	if uerr != nil {
 		return nil, uerr
 	}
+	var doi, pmid string
+	for _, id := range posted {
+		switch id.GetScheme() {
+		case v1.Identifier_Doi:
+			doi = id.GetValue()
+		case v1.Identifier_Pmid:
+			pmid = id.GetValue()
+		}
+	}
 	if pub, err := h.findPublication(ctx, u, doi, pmid); pub != nil || err != nil {
 		return pub, err
 	}
 	if h.resolver == nil {
 		return nil, unavailable("no bibliographic provider is configured", nil)
 	}
-	resolved, err := h.resolver.Resolve(ctx, doi, pmid)
+	resolved, err := h.resolveAny(ctx, posted)
 	if errors.Is(err, ErrUnresolved) {
-		return nil, invalidContent("the provider knows no such work")
+		return nil, &server.Error{Status: http.StatusNotFound, Code: "not_found", Message: "no provider knows the identifier"}
 	}
 	if err != nil {
 		return nil, unavailable("the bibliographic provider is unavailable", err)
 	}
-	if doi != "" && resolved.GetDoi() != doi || pmid != "" && resolved.GetPmid() != pmid {
-		return nil, invalidContent("the DOI and the PMID name different works")
+	for _, id := range posted {
+		if !holds(resolved, id) {
+			return nil, invalidContent("the identifiers name different works")
+		}
 	}
 	if pub, err := h.findPublication(ctx, u, resolved.GetDoi(), resolved.GetPmid()); pub != nil || err != nil {
 		return pub, err
@@ -88,6 +123,30 @@ func (h *Handlers) CreatePublication(ctx context.Context, req *v1.PublicationCre
 		return nil, mapErr(err)
 	}
 	return record, nil
+}
+
+// resolveAny resolves the first of ids the resolver knows; ErrUnresolved if it
+// knows none, and any other error at once.
+func (h *Handlers) resolveAny(ctx context.Context, ids []*v1.Identifier) (*v1.Publication, error) {
+	for _, id := range ids {
+		pub, err := h.resolver.Resolve(ctx, id)
+		if errors.Is(err, ErrUnresolved) {
+			continue
+		}
+		return pub, err
+	}
+	return nil, ErrUnresolved
+}
+
+// holds reports whether pub is known by id.
+func holds(pub *v1.Publication, id *v1.Identifier) bool {
+	for _, have := range withIdentifiers(pub).GetIdentifiers() {
+		if have.GetScheme() == id.GetScheme() && have.GetValue() == id.GetValue() {
+			return true
+		}
+	}
+	return id.GetScheme() == v1.Identifier_Doi && pub.GetDoi() == id.GetValue() ||
+		id.GetScheme() == v1.Identifier_Pmid && pub.GetPmid() == id.GetValue()
 }
 
 // findPublication is u's FindPublication with NotFound as (nil, nil).
@@ -122,23 +181,73 @@ var (
 	doiPrefixes = []string{"https://doi.org/", "http://doi.org/", "https://dx.doi.org/", "http://dx.doi.org/", "doi:"}
 	doiShape    = regexp.MustCompile(`^10\.[0-9]{4,9}/\S+$`)
 	pmidShape   = regexp.MustCompile(`^[1-9][0-9]{0,9}$`)
+	pmcidShape  = regexp.MustCompile(`^PMC[0-9]+$`)
+	digitsOnly  = regexp.MustCompile(`^[0-9]+$`)
 )
 
-// externalIDs normalizes the posted ids — a DOI lowercased and stripped of a
-// resolver or `doi:` prefix, a PMID as bare digits — or answers 400.
-func externalIDs(req *v1.PublicationCreateRequest) (doi, pmid string, _ error) {
-	doi = strings.ToLower(strings.TrimSpace(req.GetDoi()))
-	for _, p := range doiPrefixes {
-		doi = strings.TrimPrefix(doi, p)
+// postedIdentifiers is the request's identifiers, normalized and without
+// repeats, in the order they are tried: PMID, DOI, then the identifier. A
+// posted `doi` or `pmid` reads as an identifier of that scheme. 400 if there
+// are none or one is malformed.
+func postedIdentifiers(req *v1.PublicationCreateRequest) ([]*v1.Identifier, *server.Error) {
+	var posted []*v1.Identifier
+	if req.GetPmid() != "" {
+		posted = append(posted, &v1.Identifier{Scheme: v1.Identifier_Pmid, Value: req.GetPmid()})
 	}
-	pmid = strings.TrimSpace(req.GetPmid())
-	switch {
-	case doi == "" && pmid == "":
-		return "", "", badRequest("external_id_missing", "a publication is created from a DOI or a PMID")
-	case doi != "" && !doiShape.MatchString(doi):
-		return "", "", badRequest("doi_invalid", "the DOI is not of the form 10.<registrant>/<suffix>")
-	case pmid != "" && !pmidShape.MatchString(pmid):
-		return "", "", badRequest("pmid_invalid", "the PMID is not a positive integer")
+	if req.GetDoi() != "" {
+		posted = append(posted, &v1.Identifier{Scheme: v1.Identifier_Doi, Value: req.GetDoi()})
 	}
-	return doi, pmid, nil
+	if req.GetIdentifier() != nil {
+		posted = append(posted, req.GetIdentifier())
+	}
+	if len(posted) == 0 {
+		return nil, badRequest("external_id_missing", "a publication is created from an identifier")
+	}
+	var ids []*v1.Identifier
+	for _, id := range posted {
+		id, err := normalizeIdentifier(id)
+		if err != nil {
+			return nil, err
+		}
+		if !slices.ContainsFunc(ids, func(have *v1.Identifier) bool { return proto.Equal(have, id) }) {
+			ids = append(ids, id)
+		}
+	}
+	return ids, nil
+}
+
+// normalizeIdentifier writes id as its scheme's comment says: a DOI
+// lowercased and stripped of a resolver or `doi:` prefix, a PMID as bare
+// digits, a PMCID as "PMC" and digits, any other scheme trimmed.
+func normalizeIdentifier(id *v1.Identifier) (*v1.Identifier, *server.Error) {
+	v := strings.TrimSpace(id.GetValue())
+	switch id.GetScheme() {
+	case v1.Identifier_Doi:
+		v = strings.ToLower(v)
+		for _, p := range doiPrefixes {
+			v = strings.TrimPrefix(v, p)
+		}
+		if !doiShape.MatchString(v) {
+			return nil, badRequest("doi_invalid", "the DOI is not of the form 10.<registrant>/<suffix>")
+		}
+	case v1.Identifier_Pmid:
+		if !pmidShape.MatchString(v) {
+			return nil, badRequest("pmid_invalid", "the PMID is not a positive integer")
+		}
+	case v1.Identifier_Pmcid:
+		v = strings.ToUpper(v)
+		if digitsOnly.MatchString(v) {
+			v = "PMC" + v
+		}
+		if !pmcidShape.MatchString(v) {
+			return nil, badRequest("pmcid_invalid", "the PMCID is not \"PMC\" and digits")
+		}
+	case v1.Identifier_Unspecified:
+		return nil, badRequest("identifier_invalid", "the identifier names no scheme")
+	default:
+		if v == "" {
+			return nil, badRequest("identifier_invalid", "the identifier is empty")
+		}
+	}
+	return &v1.Identifier{Scheme: id.GetScheme(), Value: v}, nil
 }

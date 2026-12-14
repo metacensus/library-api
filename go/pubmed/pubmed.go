@@ -89,12 +89,19 @@ func New(cfg Config) *Client {
 	return &Client{cfg: cfg, base: strings.TrimSuffix(base, "/") + "/"}
 }
 
-// Resolve implements service.Resolver. With a PMID it fetches that record and
-// ignores doi (the service checks the two agree); with only a DOI it searches
-// for it and keeps the record carrying exactly that DOI.
-func (c *Client) Resolve(ctx context.Context, doi, pmid string) (*v1.Publication, error) {
-	doi = normalizeDOI(doi)
-	pmid = strings.TrimSpace(pmid)
+// Resolve implements service.Resolver. A PMID is fetched; a DOI is searched
+// for, keeping the record carrying exactly that DOI. PubMed resolves no other
+// scheme, so those are service.ErrUnresolved.
+func (c *Client) Resolve(ctx context.Context, id *v1.Identifier) (*v1.Publication, error) {
+	var doi, pmid string
+	switch id.GetScheme() {
+	case v1.Identifier_Pmid:
+		pmid = strings.TrimSpace(id.GetValue())
+	case v1.Identifier_Doi:
+		doi = normalizeDOI(id.GetValue())
+	default:
+		return nil, service.ErrUnresolved
+	}
 	key := "pmid:" + pmid
 	if pmid == "" {
 		key = "doi:" + doi
@@ -115,8 +122,6 @@ func (c *Client) Resolve(ctx context.Context, doi, pmid string) (*v1.Publication
 		if ids, err = c.search(ctx, doi); err == nil {
 			pub, err = c.fetch(ctx, ids, func(p *v1.Publication) bool { return p.GetDoi() == doi })
 		}
-	default:
-		return nil, fmt.Errorf("pubmed: no DOI or PMID to resolve")
 	}
 	if err != nil {
 		return nil, err

@@ -15,9 +15,10 @@ service PublicationRoutes {
     option (google.api.http) = {get: "/publication/{publication_id}"};
   }
 
-  // Answers with the publication the posted id resolves to, creating it only
-  // if no publication holds any of its ids. 400 without a DOI or PMID; 503
-  // when the provider cannot be reached, and nothing is created.
+  // Answers with the publication the posted identifiers resolve to, creating
+  // it only if no publication holds any of them. 400 for a malformed or
+  // missing identifier; 404 when no provider knows it; 503 when a provider
+  // cannot be reached, and nothing is created.
   rpc CreatePublication(PublicationCreateRequest) returns (Publication) {
     option (google.api.http) = {
       post: "/publication"
@@ -207,11 +208,13 @@ message PublicationGetRequest {
   string publication_id = 1;
 }
 
-// One external id is enough; the server resolves the other. With both, they
-// must name the same work.
+// One identifier is enough; the server resolves the rest. Posted together,
+// they must name the same work. A posted `doi` or `pmid` reads as an
+// `identifier` of that scheme.
 message PublicationCreateRequest {
   string doi = 1;
   string pmid = 2;
+  Identifier identifier = 3;
 }
 
 // `term` travels in the query string, in PubMed's own query syntax

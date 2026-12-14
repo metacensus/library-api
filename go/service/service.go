@@ -78,7 +78,8 @@ type Config struct {
 	// "mc_refresh".
 	RefreshCookieName string
 
-	// Resolver looks a posted DOI or PMID up at the bibliographic provider.
+	// Resolver looks a posted identifier up at the bibliographic providers,
+	// Resolvers{pubmed.New(...), doi.New(...)} for several.
 	// Optional: without one, creating a publication no store holds answers 503.
 	Resolver Resolver
 
