@@ -7,6 +7,7 @@ package metacensus.v1;
 import "google/api/annotations.proto";
 import "google/api/httpbody.proto";
 import "google/protobuf/timestamp.proto";
+import "google/protobuf/wrappers.proto";
 import "metacensus/v1/common.proto";
 
 option go_package = "github.com/metacensus/library-api/go/metacensus/v1;metacensusv1";
@@ -242,6 +243,15 @@ message PublicationFileSigned {
 
   // Set once the content is removed, which leaves `content` unset.
   Removal removal = 8;
+
+  // Set by the server to the caller who first uploaded these bytes to the
+  // version, outside every signature, beside `id` and `recorded`. A later
+  // upload of the same bytes answers the existing file, so it keeps its
+  // uploader.
+  //
+  // Revisit: a list of uploads, each with a name, an uploader and a time, if
+  // the app needs more than the first.
+  string author_id = 9;
 }
 
 // What the member signs: these bytes are a copy of this version.
@@ -252,6 +262,20 @@ message PublicationFile {
   // intact and names nothing; the server refuses bytes whose digest differs,
   // and answers the existing file when this version already holds them.
   string sha256 = 2;
+
+  // The file's own name as the uploader's device gave it, such as
+  // "Smith 2021 accepted.pdf"; the server reads none from the request, so the
+  // uploader signs it. It names this upload: the existing file keeps the name
+  // of the first when the same bytes are uploaded again.
+  //
+  // A message, so a file signed before the field existed keeps its signature:
+  // an absent name is left out of the signed form, an empty string is not.
+  //
+  // Revisit: the name is the uploader's, untrusted. Bound its length and
+  // characters (no path separators, no control or bidirectional characters)
+  // where it is accepted, and decide whether a display form differs from the
+  // stored one.
+  google.protobuf.StringValue name = 3;
 }
 
 // A name as its parts, after CSL-JSON's name model, the one citation tools use

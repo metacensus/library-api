@@ -11,6 +11,7 @@ import (
 	"github.com/metacensus/library-api/go/store"
 	"github.com/metacensus/library-api/internal/memstore"
 	"google.golang.org/protobuf/types/known/timestamppb"
+	"google.golang.org/protobuf/types/known/wrapperspb"
 )
 
 var aPDF = []byte("%PDF-1.7\n1 0 obj << >> endobj\n%%EOF\n")
@@ -48,7 +49,7 @@ func (c *client) upload(versionID string, body []byte, sha string) *httptest.Res
 
 func (c *client) file(versionID string, body []byte) *v1.PublicationFileSigned {
 	c.t.Helper()
-	content := &v1.PublicationFile{PublicationVersionId: versionID, Sha256: digestOf(body)}
+	content := &v1.PublicationFile{PublicationVersionId: versionID, Sha256: digestOf(body), Name: wrapperspb.String("paper.pdf")}
 	interp, sig := c.sign(content)
 	var f v1.PublicationFileSigned
 	decode(c.t, c.do("POST", "/publication-version/"+versionID+"/file", &v1.PublicationFileCreateRequest{
@@ -86,6 +87,9 @@ func TestPublicationFileJourney(t *testing.T) {
 	}
 	if again := c.file(v.GetId(), aPDF); again.GetId() != f.GetId() {
 		t.Fatalf("uploading the bytes twice made a second file: %s, want %s", again.GetId(), f.GetId())
+	}
+	if f.GetAuthorId() == "" || f.GetContent().GetName().GetValue() != "paper.pdf" {
+		t.Fatalf("file = author %q, name %v, want its uploader and \"paper.pdf\"", f.GetAuthorId(), f.GetContent().GetName())
 	}
 	var files v1.PublicationFileList
 	decode(t, c.do("GET", "/publication/"+pub.GetId()+"/file", nil), &files)

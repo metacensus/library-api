@@ -10,6 +10,7 @@ import (
 	"github.com/metacensus/library-api/go/store"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
+	"google.golang.org/protobuf/types/known/wrapperspb"
 )
 
 var createPublicationFileCases = []storeCase{
@@ -177,11 +178,11 @@ func newSHA256() string {
 func (sc *scene) fileBy(p *participant, content *v1.PublicationFile) *v1.PublicationFileSigned {
 	sc.t.Helper()
 	interp, sig := sc.sign(p.key, p.keyID, content)
-	return &v1.PublicationFileSigned{Id: store.NewID(store.PublicationFileID), Recorded: timestamppb.New(recordedAt), Content: content, Interpretation: interp, UserSignature: sig}
+	return &v1.PublicationFileSigned{Id: store.NewID(store.PublicationFileID), Recorded: timestamppb.New(recordedAt), AuthorId: p.user.GetId(), Content: content, Interpretation: interp, UserSignature: sig}
 }
 
 func aFileOf(version *v1.PublicationVersion) *v1.PublicationFile {
-	return &v1.PublicationFile{PublicationVersionId: version.GetId(), Sha256: newSHA256()}
+	return &v1.PublicationFile{PublicationVersionId: version.GetId(), Sha256: newSHA256(), Name: wrapperspb.String("paper.pdf")}
 }
 
 func adaDraftsFile(sc *scene) { sc.file = sc.fileBy(sc.ada, aFileOf(sc.version)) }

@@ -148,6 +148,7 @@ func (h *Handlers) CreatePublicationFile(ctx context.Context, req *v1.Publicatio
 		Content:        req.GetContent(),
 		Interpretation: req.GetInterpretation(),
 		UserSignature:  req.GetUserSignature(),
+		AuthorId:       id,
 	}
 	err = h.store.CreatePublicationFile(ctx, id, record)
 	if store.KindOf(err) == store.AlreadyExists {

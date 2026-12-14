@@ -7605,7 +7605,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "recorded": "2026-12-14T16:00:00Z",
       "content": {
         "publicationVersionId": "publication_version:01a27548-4400-7e03-9ac2-d79eb5dfc355",
-        "sha256": "<sha256>"
+        "sha256": "<sha256>",
+        "name": "<value>"
       },
       "interpretation": {
         "spec": "metacensus.sig/2",
@@ -7628,7 +7629,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
           "clientDataJson": "B4z9McKVZQfjpucIPD3xkQAWko223puCEJ3--ICR1N6U_3ia6EX3JMKmn1mAmq-221dxRU0uMMn1lWHjyp6zhHY7AGW7on4iBRPcKCK4l3noNbQulENccqG-b3Bj1n2BAc3UwYqfuR9jwx0Ax21X_JNxd_IoImZI",
           "signature": "d-BVp1re9iAK0x3hsif8ftIDuB12oTgha8ORu0j3vKCKuaPO57T8pVKIu-6N1Kds3lAuQHZ_xzGbtgC8LA7I04FV99Bl4-4"
         }
-      }
+      },
+      "authorId": "user:01a27548-4400-74f8-996d-a763b7a969b1"
     }
   ]
 }
@@ -7667,7 +7669,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "removal": {
         "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
         "recorded": "2026-12-14T16:00:00Z"
-      }
+      },
+      "authorId": "user:01a27548-4400-7bec-9d99-53a597f0b0da"
     }
   ]
 }
@@ -7682,7 +7685,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "publicationVersionId": "publication_version:01a27548-4400-7e03-9ac2-d79eb5dfc355",
   "content": {
     "publicationVersionId": "publication_version:01a27548-4400-7e03-9ac2-d79eb5dfc355",
-    "sha256": "<sha256>"
+    "sha256": "<sha256>",
+    "name": "<value>"
   },
   "interpretation": {
     "spec": "metacensus.sig/2",
@@ -7708,7 +7712,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "publicationVersionId": "publication_version:01a27548-4400-7fb0-a2ee-46b6026c8977",
   "content": {
     "publicationVersionId": "publication_version:01a27548-4400-7fb0-a2ee-46b6026c8977",
-    "sha256": "<sha256>"
+    "sha256": "<sha256>",
+    "name": "<value>"
   },
   "interpretation": {
     "spec": "metacensus.sig/2",
@@ -7737,7 +7742,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "recorded": "2026-12-14T16:00:00Z",
   "content": {
     "publicationVersionId": "publication_version:01a27548-4400-7e03-9ac2-d79eb5dfc355",
-    "sha256": "<sha256>"
+    "sha256": "<sha256>",
+    "name": "<value>"
   },
   "interpretation": {
     "spec": "metacensus.sig/2",
@@ -7760,7 +7766,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "clientDataJson": "B4z9McKVZQfjpucIPD3xkQAWko223puCEJ3--ICR1N6U_3ia6EX3JMKmn1mAmq-221dxRU0uMMn1lWHjyp6zhHY7AGW7on4iBRPcKCK4l3noNbQulENccqG-b3Bj1n2BAc3UwYqfuR9jwx0Ax21X_JNxd_IoImZI",
       "signature": "d-BVp1re9iAK0x3hsif8ftIDuB12oTgha8ORu0j3vKCKuaPO57T8pVKIu-6N1Kds3lAuQHZ_xzGbtgC8LA7I04FV99Bl4-4"
     }
-  }
+  },
+  "authorId": "user:01a27548-4400-74f8-996d-a763b7a969b1"
 }
 ```
 
@@ -7795,7 +7802,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "removal": {
     "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
     "recorded": "2026-12-14T16:00:00Z"
-  }
+  },
+  "authorId": "user:01a27548-4400-7bec-9d99-53a597f0b0da"
 }
 ```
 
