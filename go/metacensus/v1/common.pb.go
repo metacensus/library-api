@@ -1410,14 +1410,16 @@ func (x *Anchor) GetActs() []*Provenance {
 // route's comment names the codes it answers; these are all of them:
 //
 //   - `unauthenticated` (401): no session, a token that does not resolve, a
-//     wrong email or password, or a write whose signer is not the session's
-//     caller. Every route but `Healthcheck`, `Login`, `SignUp`, `Refresh` and
-//     `Logout` requires a session.
+//     wrong email or password, a write whose signer is not the session's
+//     caller, a worker's token that does not verify, or a worker on a route
+//     outside the analysis and run routes. Every route but `Healthcheck`,
+//     `Login`, `SignUp`, `Refresh` and `Logout` requires a session.
 //   - `signature_invalid` (400): the user's signature on a signed write does
 //     not stand.
-//   - `not_member` (403): the caller is not the topic's member.
+//   - `not_member` (403): the caller is neither the topic's member nor a
+//     worker bound to what the route reads.
 //   - `not_holder` (403): the caller does not hold the question.
-//   - `not_runner` (403): the caller is not the worker running the analysis.
+//   - `not_runner` (403): the caller is not the worker bound to the write.
 //   - `not_recorder` (403): the caller is not the run's recorder.
 //   - `not_found` (404): no record has the id, or no provider knows the
 //     identifier.
@@ -1425,6 +1427,9 @@ func (x *Anchor) GetActs() []*Provenance {
 //     question.
 //   - `stale_revision` (409): a write's revision is not the record's latest.
 //   - `unconfirmed` (409): no member has confirmed the spec revision.
+//   - `sandbox_required` (409): no sandbox is named where one is needed.
+//   - `sandbox_changed` (409): a write whose sandbox is `Unspecified` or a
+//     named kind other than its spec's session's.
 //   - `finished` (409): the analysis is no longer running, or the run is
 //     complete.
 //   - `already_exists` (409): a create over an existing record.
@@ -1448,6 +1453,7 @@ func (x *Anchor) GetActs() []*Provenance {
 //   - `spec_invalid` (400): content an analysis spec cannot hold.
 //   - `analysis_invalid` (400): a sandbox, revision, status, receipt or
 //     finding an analysis cannot hold.
+//   - `message_invalid` (400): a message an analysis conversation cannot hold.
 //   - `run_invalid` (400): content a run, result, vocabulary, review set or
 //     judgment cannot hold.
 //   - `invalid_content` (422): the request cannot be satisfied against

@@ -72,7 +72,7 @@ const (
 	// Unconfirmed: no member has confirmed the spec revision.
 	Unconfirmed Kind = "unconfirmed"
 
-	// NotRunner: the caller is not the worker running the analysis.
+	// NotRunner: the caller is not the worker bound to the write.
 	NotRunner Kind = "not_runner"
 
 	// Finished: the analysis is no longer running, or the run is complete and

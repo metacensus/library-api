@@ -30,6 +30,9 @@ func checkSpec(spec *v1.AnalysisSpec) error {
 		filters = append(filters, c.filter)
 	}
 	filters = append(filters, sel.GetFilters()...)
+	if sb := spec.GetSandbox(); sb != v1.AnalysisSandbox_Unspecified && !known(sb) {
+		return errors.New("the sandbox is not one the contract names")
+	}
 	if !known(sel.GetMeasure()) {
 		return errors.New("the selection has no measure")
 	}
@@ -101,6 +104,7 @@ func changes(was, now *v1.AnalysisSpec) []*v1.AnalysisSpec_Change {
 	out = append(out, keyed(v1.AnalysisSpec_Overlap, wc.GetOverlaps(), nc.GetOverlaps(), (*v1.AnalysisComparability_Overlap).GetDroppedPaperId)...)
 	out = append(out, keyed(v1.AnalysisSpec_Exclusion, wc.GetExclusions(), nc.GetExclusions(), (*v1.AnalysisComparability_Exclusion).GetPaperId)...)
 	out = append(out, keyed(v1.AnalysisSpec_Step, was.GetPlan(), now.GetPlan(), (*v1.AnalysisStep).GetStep)...)
+	single(v1.AnalysisSpec_Sandbox, was.GetSandbox() == now.GetSandbox())
 	return out
 }
 
