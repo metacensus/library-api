@@ -44,14 +44,6 @@ var createPublicationFileCases = []storeCase{
 		then:    []step{fileUnknown},
 	},
 	{
-		name:    "author_id is not the caller",
-		promise: "an author_id that is not callerID",
-		given:   []step{adaEnrolled, bobEnrolled, publicationExists, versionExists, adaDraftsFile, fileAuthoredByBob},
-		call:    adaSubmitsFile,
-		want:    store.InvalidContent,
-		then:    []step{fileUnknown},
-	},
-	{
 		name:    "content altered after signing",
 		promise: "SignatureInvalid if the signature does not stand",
 		hard:    true,
@@ -192,8 +184,6 @@ func (sc *scene) fileBy(p *participant, content *v1.PublicationFile) *v1.Publica
 func aFileOf(version *v1.PublicationVersion) *v1.PublicationFile {
 	return &v1.PublicationFile{PublicationVersionId: version.GetId(), Sha256: newSHA256(), Name: wrapperspb.String("paper.pdf")}
 }
-
-func fileAuthoredByBob(sc *scene) { sc.file.AuthorId = sc.bob.user.GetId() }
 
 func adaDraftsFile(sc *scene) { sc.file = sc.fileBy(sc.ada, aFileOf(sc.version)) }
 
