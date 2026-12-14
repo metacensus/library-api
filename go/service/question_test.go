@@ -160,7 +160,7 @@ func anchor(version, userID string) *v1.Anchor {
 	return &v1.Anchor{
 		PublicationVersionId: version,
 		Page:                 1,
-		Acts:                 []*v1.Provenance{{Producer: &v1.Producer{UserId: userID}, Act: v1.Provenance_Produced}},
+		Acts:                 []*v1.Provenance{{Producer: &v1.Producer{UserId: userID}, Act: v1.Provenance_Produced, Time: timestamppb.Now()}},
 	}
 }
 
