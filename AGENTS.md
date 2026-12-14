@@ -31,13 +31,21 @@ Every route in `metacensus.v1` is measured against this table. It stands with th
 | Lists are `{ items: [...] }`. No route paginates; `ListMetadata` stays unused until one does, and then that route uses it. | `TestListResponsesWrapItems`, `TestNoPaginationFields`, `TestListMetadataIsUnreferenced` |
 | Server-minted ids are `<kind>:<UUIDv7>` (`go/store`). | `TestJourney` |
 | A path-bound id repeated in `content` equals the one in the path. | `TestPathAndSignedContentMustAgree` |
-| A composite key, like `Vote`'s `(propId, userId)`, addresses one live value per parent and actor, written with `Set*`; any other writable record gets a minted id. | review |
-| Fields the server owns (`id`, `recorded`) never go in the object the client posts. | `TestContentHasNoServerOwnedFields` |
+| A composite key, like `Vote`'s `(propId, userId)` or `Answer`'s `(questionId, paperId, criterionId, userId)`, addresses one live value per key, written with `Set*`: the parent's id travels in the path, the rest of the key in the body, and the actor is the caller. Any other writable record gets a minted id. | review |
+| A read's filter is a scalar query field whose zero value means no filter (`GET /topic?memberId=`, `GET /topic/{topicId}/vote?userId=`). | review |
+| A read of one record across a parent names that scope (`ListTopicVotes`, `TopicVoteListRequest`) and answers the record's list (`VoteList`). | `TestRecordMessageNames` |
+| Fields the server owns (`id`, `recorded`, `authorId`) never go in the object the client posts. | `TestContentHasNoServerOwnedFields` |
+| An unsigned record edited part by part (`Protocol`) names each part by a server-minted `<kind>Id`; an edit echoes the ids of the parts it keeps and posts new parts with an empty id. | `go/service`'s protocol tests |
 | Handlers resolve the caller through `go/auth.Sessions`, never inline. | review |
 | Record messages are `{Resource}`, `{Resource}Signed`, `{Resource}{Action}Request` and `{Resource}List`; the session and health routes are the exceptions. | `TestRecordMessageNames` |
+| Every record a route answers with declares its form, `option (form) = …;` (common.proto's `Form`), and only a record does; `Member`, derived, is the exception. The manifest carries each route's. | `TestEveryRecordNamesAForm`, `TestManifestCarriesEachRecordsForm` |
+| An unsigned record carries no `Signature`; a signed or anchored one is `{Resource}Signed`; only an anchored one carries `removal`. | `TestRecordsKeepTheirForm` |
+| A route that serves bytes returns `google.api.HttpBody` over a bodiless `GET`, and its client method returns the URL. | `TestDescribeRejects` (routegen), `every manifest route is sent by its flat method` (ts) |
+| An unsigned record with revisions (`AnalysisSpec`) carries a server-owned `revision`, 1 and then one more per write; an update posts the content whole with `expected_revision`, refused 409 `stale_revision` when it is not the latest; its `Get*` reads an earlier revision by a `revision` query field, 0 the latest. | review |
+| Work that runs after its request (`Analysis`) is created `Running`; the worker the service bound to it posts its result once, through the record's update route, refused 403 `not_runner` for any other caller and 409 `finished` once it has. | review |
 | A search at an external provider is a `List*` read of hits nested under the resource it is matched against (`GET /topic/{topicId}/hit?term=`), its input scalar query fields. It is typed, never a passthrough, records nothing, and answers a capped list, not a page; each hit names the stored records it matches. | review |
 
-**Extending it.** A shape with no precedent here — bulk writes, filtering, async work — starts from the closest existing pattern and adds no structure until a second consumer needs it. The same PR adds the rule to this table, with a test where one is possible. Uploads are outside it: file transfer may be a surface of its own rather than a place in `metacensus.v1` ([#98](https://github.com/metacensus/library-api/issues/98)).
+**Extending it.** A shape with no precedent here — bulk writes, filtering, async work — starts from the closest existing pattern and adds no structure until a second consumer needs it. The same PR adds the rule to this table, with a test where one is possible. A file travels in `metacensus.v1`: an upload carries its bytes as the request's one `bytes` field, base64 in the JSON body beside the signed record, and the bytes are read back from a route that serves them.
 
 ## Why /healthz is not in the contract
 
@@ -45,9 +53,7 @@ Every route in `metacensus.v1` is measured against this table. It stands with th
 
 ## Errors
 
-The contract does not type its failures: the HTTP status is the machine-readable signal, and the body around it is not in the contract — free text buys a client nothing the status doesn't.
-
-**The trigger for typing failures is an implementation emitting a `code`** — a stable discriminator the status doesn't carry. When one does, the contract gains a message for it: call it **`Failure`, not `Error`** (`Error` shadows the TS global and breaks `throw new Error(...)` in an importing module), and `ok` is not part of it.
+A refusal a handler returns has a **`Failure`** body (common.proto), `{"error": "<text for a person>", "code": "<snake_case>"}`, which `go/server`'s `WriteError` marshals. The HTTP status is the machine-readable signal; `code` is what a client branches on where refusals share a status, such as 403 `not_member` and `not_holder`. `Failure` lists those codes, and a route's comment names the ones it answers with. It is `Failure`, not `Error`: `Error` shadows the TS global and breaks `throw new Error(...)` in an importing module.
 
 ## Dependencies
 

@@ -17,6 +17,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strings"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
@@ -88,12 +89,19 @@ func New(cfg Config) *Client {
 	return &Client{cfg: cfg, base: strings.TrimSuffix(base, "/") + "/"}
 }
 
-// Resolve implements service.Resolver. With a PMID it fetches that record and
-// ignores doi (the service checks the two agree); with only a DOI it searches
-// for it and keeps the record carrying exactly that DOI.
-func (c *Client) Resolve(ctx context.Context, doi, pmid string) (*v1.Publication, error) {
-	doi = normalizeDOI(doi)
-	pmid = strings.TrimSpace(pmid)
+// Resolve implements service.Resolver. A PMID is fetched; a DOI is searched
+// for, keeping the record carrying exactly that DOI. PubMed resolves no other
+// scheme, so those are service.ErrUnresolved.
+func (c *Client) Resolve(ctx context.Context, id *v1.Identifier) (*v1.Publication, error) {
+	var doi, pmid string
+	switch id.GetScheme() {
+	case v1.Identifier_Pmid:
+		pmid = strings.TrimSpace(id.GetValue())
+	case v1.Identifier_Doi:
+		doi = normalizeDOI(id.GetValue())
+	default:
+		return nil, service.ErrUnresolved
+	}
 	key := "pmid:" + pmid
 	if pmid == "" {
 		key = "doi:" + doi
@@ -108,14 +116,12 @@ func (c *Client) Resolve(ctx context.Context, doi, pmid string) (*v1.Publication
 	var err error
 	switch {
 	case pmid != "":
-		pub, err = c.fetch(ctx, []string{pmid}, func(p *v1.Publication) bool { return p.GetPmid() == pmid })
+		pub, err = c.fetch(ctx, []string{pmid}, func(p *v1.Publication) bool { return valueOf(p, v1.Identifier_Pmid) == pmid })
 	case doi != "":
 		var ids []string
 		if ids, err = c.search(ctx, doi); err == nil {
-			pub, err = c.fetch(ctx, ids, func(p *v1.Publication) bool { return p.GetDoi() == doi })
+			pub, err = c.fetch(ctx, ids, func(p *v1.Publication) bool { return valueOf(p, v1.Identifier_Doi) == doi })
 		}
-	default:
-		return nil, fmt.Errorf("pubmed: no DOI or PMID to resolve")
 	}
 	if err != nil {
 		return nil, err
@@ -141,7 +147,7 @@ func (c *Client) Search(ctx context.Context, term string, max int) ([]*v1.Public
 	byPMID := make(map[string]*v1.Publication, len(set.Articles))
 	for _, a := range set.Articles {
 		pub := a.publication()
-		byPMID[pub.GetPmid()] = pub
+		byPMID[valueOf(pub, v1.Identifier_Pmid)] = pub
 	}
 	pubs := make([]*v1.Publication, 0, len(ids))
 	for _, id := range ids {
@@ -158,10 +164,20 @@ func (c *Client) put(ctx context.Context, pub *v1.Publication) {
 	if c.cfg.Cache == nil {
 		return
 	}
-	if pub.GetDoi() != "" {
-		c.cfg.Cache.Put(ctx, "doi:"+pub.GetDoi(), pub)
+	if doi := valueOf(pub, v1.Identifier_Doi); doi != "" {
+		c.cfg.Cache.Put(ctx, "doi:"+doi, pub)
 	}
-	c.cfg.Cache.Put(ctx, "pmid:"+pub.GetPmid(), pub)
+	c.cfg.Cache.Put(ctx, "pmid:"+valueOf(pub, v1.Identifier_Pmid), pub)
+}
+
+// valueOf is the value of pub's first identifier of scheme, "" if it has none.
+func valueOf(pub *v1.Publication, scheme v1.Identifier_Scheme) string {
+	for _, id := range pub.GetIdentifiers() {
+		if id.GetScheme() == scheme {
+			return id.GetValue()
+		}
+	}
+	return ""
 }
 
 // search returns the PMIDs whose record carries doi, or ErrUnresolved.
@@ -333,23 +349,9 @@ type article struct {
 // structured abstract's sections as "LABEL: text" paragraphs.
 func (a article) publication() *v1.Publication {
 	pub := &v1.Publication{
-		Pmid:    strings.TrimSpace(a.PMID),
-		Title:   string(a.Title),
-		Journal: strings.TrimSpace(a.Journal),
-	}
-	for _, id := range a.ArticleIDs {
-		if id.Type == "doi" {
-			pub.Doi = normalizeDOI(id.Value)
-			break
-		}
-	}
-	if pub.Doi == "" {
-		for _, id := range a.ELocationIDs {
-			if id.Type == "doi" && id.Valid != "N" {
-				pub.Doi = normalizeDOI(id.Value)
-				break
-			}
-		}
+		Title:       string(a.Title),
+		Journal:     strings.TrimSpace(a.Journal),
+		Identifiers: a.identifiers(),
 	}
 	for _, au := range a.Authors {
 		name := &v1.Author{Family: strings.TrimSpace(au.LastName)}
@@ -429,4 +431,42 @@ func (a *abstractText) UnmarshalXML(d *xml.Decoder, start xml.StartElement) erro
 	}
 	a.Text = string(t)
 	return nil
+}
+
+// pmcid is a PubMed Central id as Identifier_Pmcid holds it.
+var pmcid = regexp.MustCompile(`^PMC[0-9]+$`)
+
+// identifiers lists the work's persistent identifiers: its DOI, its PMID and
+// its PMCID, each when PubMed lists it.
+func (a article) identifiers() []*v1.Identifier {
+	var ids []*v1.Identifier
+	if doi := a.doi(); doi != "" {
+		ids = append(ids, &v1.Identifier{Scheme: v1.Identifier_Doi, Value: doi})
+	}
+	if pmid := strings.TrimSpace(a.PMID); pmid != "" {
+		ids = append(ids, &v1.Identifier{Scheme: v1.Identifier_Pmid, Value: pmid})
+	}
+	for _, id := range a.ArticleIDs {
+		if v := strings.ToUpper(strings.TrimSpace(id.Value)); id.Type == "pmc" && pmcid.MatchString(v) {
+			ids = append(ids, &v1.Identifier{Scheme: v1.Identifier_Pmcid, Value: v})
+			break
+		}
+	}
+	return ids
+}
+
+// doi is the work's DOI as its article ids list it, else as a valid
+// ELocationID does; "" if PubMed lists none.
+func (a article) doi() string {
+	for _, id := range a.ArticleIDs {
+		if id.Type == "doi" {
+			return normalizeDOI(id.Value)
+		}
+	}
+	for _, id := range a.ELocationIDs {
+		if id.Type == "doi" && id.Valid != "N" {
+			return normalizeDOI(id.Value)
+		}
+	}
+	return ""
 }

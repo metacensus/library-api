@@ -20,6 +20,9 @@ type storeCase struct {
 	name    string
 	promise string // the clause of store.go/errors.go/doc.go this enforces, verbatim
 	hard    bool   // runs only against a Hard store
+	remover bool   // runs only against a store.Remover
+	tamper  bool   // runs only against a store whose Harness sets Tamper
+	alter   bool   // runs only against a store whose Harness sets Alter
 
 	given []step             // state built through the interface; each must succeed
 	call  func(*scene) error // the one call under test
@@ -28,6 +31,9 @@ type storeCase struct {
 }
 
 func (c storeCase) title() string {
+	if c.tamper || c.alter {
+		return c.name
+	}
 	if c.want == "" {
 		return "success - " + c.name
 	}
@@ -41,18 +47,45 @@ type scene struct {
 	t      *testing.T
 	ctx    context.Context
 	s      store.Store
+	u      store.Unsigned
+	tamper func(*testing.T, store.Store, proto.Message) func()
 	emails *emails
 	c      *storeCase
 
 	ada, bob *participant
 
 	// The draft the call under test submits, and what earlier steps stored.
-	topic, storedTopic, otherTopic *v1.TopicSigned
-	prop, storedProp, secondProp   *v1.PropSigned
-	vote, standingVote, otherVote  *v1.VoteSigned
+	topic, storedTopic, otherTopic, secondTopic *v1.TopicSigned
+	prop, storedProp, secondProp                *v1.PropSigned
+	vote, standingVote, otherVote               *v1.VoteSigned
+	secondVote                                  *v1.VoteSigned
 
 	publication, storedPublication, otherPublication *v1.Publication
 	paper, storedPaper, secondPaper                  *v1.PaperSigned
+
+	version, storedVersion, secondVersion, otherVersion *v1.PublicationVersion
+	file, storedFile, secondFile                        *v1.PublicationFileSigned
+
+	// The bytes store a RunBytes case runs against, and the body it puts.
+	b      store.Bytes
+	sha256 string
+	body   []byte
+
+	gotBytes []byte
+
+	// The protocols store a RunProtocols case runs against, the protocol the
+	// call under test writes, and what earlier steps stored.
+	ps                     store.Protocols
+	protocol, heldProtocol *v1.Protocol
+
+	// The reviews store a RunReviews case runs against, and what it drafts and
+	// stores there.
+	rs store.Reviews
+	rv reviewScene
+
+	// The record the call under test removes the content of, and the removal.
+	target  proto.Message
+	removal *v1.Removal
 
 	got            proto.Message
 	gotList        []proto.Message
@@ -64,6 +97,40 @@ func (c *storeCase) run(t *testing.T, h Harness, emails *emails) {
 		t.Skipf("runs only against a Hard store; this one declares %v", h.Signatures)
 	}
 	sc := &scene{t: t, ctx: t.Context(), s: h.Open(t), emails: emails, c: c}
+	if _, ok := sc.s.(store.Remover); c.remover && !ok {
+		t.Skip("runs only against a store.Remover; this one is not")
+	}
+	if c.tamper && h.Tamper == nil {
+		t.Skip("runs only against a store whose Harness sets Tamper; this one sets none")
+	}
+	sc.tamper = h.Tamper
+	if c.alter {
+		if h.Alter == nil {
+			t.Skip("runs only against a store whose Harness sets Alter; this one sets none")
+		}
+		sc.tamper = h.Alter
+	}
+	sc.u = h.unsigned(t, sc.s)
+	c.play(sc)
+}
+
+func (c *storeCase) runUnsigned(t *testing.T, h UnsignedHarness) {
+	c.play(&scene{t: t, ctx: t.Context(), u: h.Open(t), c: c})
+}
+
+func (c *storeCase) runBytes(t *testing.T, h BytesHarness) {
+	c.play(&scene{t: t, ctx: t.Context(), b: h.Open(t), c: c})
+}
+
+func (c *storeCase) runProtocols(t *testing.T, h ProtocolsHarness) {
+	c.play(&scene{t: t, ctx: t.Context(), ps: h.Open(t), c: c})
+}
+
+func (c *storeCase) runReviews(t *testing.T, h ReviewsHarness) {
+	c.play(&scene{t: t, ctx: t.Context(), rs: h.Open(t), c: c})
+}
+
+func (c *storeCase) play(sc *scene) {
 	for _, given := range c.given {
 		given(sc)
 	}
@@ -71,6 +138,15 @@ func (c *storeCase) run(t *testing.T, h Harness, emails *emails) {
 	for _, then := range c.then {
 		then(sc)
 	}
+}
+
+// unsigned is the unsigned store the case creates and reads publications in.
+func (sc *scene) unsigned() store.Unsigned {
+	sc.t.Helper()
+	if sc.u == nil {
+		sc.t.Fatal("setup: the case needs a publication, but Harness.Unsigned is nil and Open's store is no store.Unsigned")
+	}
+	return sc.u
 }
 
 func (sc *scene) must(err error, what string) {
@@ -143,4 +219,16 @@ func messages[M proto.Message](list []M) []proto.Message {
 		out[i] = m
 	}
 	return out
+}
+
+// assertInOrder holds a list the case owns entirely to exactly want, in that
+// order.
+func assertInOrder(sc *scene, list []proto.Message, want ...proto.Message) {
+	sc.t.Helper()
+	if len(list) != len(want) {
+		sc.t.Fatalf("listed %d record(s), want %d: %v\n  promise: %s", len(list), len(want), list, sc.c.promise)
+	}
+	for i, w := range want {
+		assertRecord(sc, list[i], w)
+	}
 }

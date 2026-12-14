@@ -10,35 +10,148 @@ import (
 	"github.com/metacensus/library-api/go/signing"
 	"github.com/metacensus/library-api/go/store"
 	"github.com/metacensus/library-api/internal/memstore"
+	"google.golang.org/protobuf/proto"
 )
 
-// The suite proves itself on the in-memory store four ways. Fresh and shared
+// The suite proves itself on the in-memory store six ways. Fresh and shared
 // show no case leans on an empty store; Soft and Hard show the Hard-only cases
-// are sound where they run, so a Soft store's skip hides nothing untested.
+// are sound where they run, so a Soft store's skip hides nothing untested; one
+// that is no store.Remover passes with the Remover cases skipped; and one that
+// is no store.Unsigned reaches its publications through Harness.Unsigned.
 func TestRun_Memstore(t *testing.T) {
 	hard := signing.ParticipantPolicy(Origin)
 	for _, tt := range []struct {
-		name   string
-		policy *signing.Policy
-		verify Verification
-		shared bool
+		name       string
+		policy     *signing.Policy
+		verify     Verification
+		shared     bool
+		noRemover  bool
+		noUnsigned bool
 	}{
 		{name: "soft, fresh per case", verify: Soft},
 		{name: "soft, one shared store", verify: Soft, shared: true},
 		{name: "hard, fresh per case", policy: &hard, verify: Hard},
 		{name: "hard, one shared store", policy: &hard, verify: Hard, shared: true},
+		{name: "hard, no Remover", policy: &hard, verify: Hard, noRemover: true},
+		{name: "hard, no Unsigned", policy: &hard, verify: Hard, shared: true, noUnsigned: true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			shared := memstore.New(tt.policy)
-			Run(t, Harness{
+			h := Harness{
 				Open: func(*testing.T) store.Store {
-					if tt.shared {
+					switch {
+					case tt.noUnsigned:
+						return struct {
+							store.Store
+							store.Remover
+						}{shared, shared}
+					case tt.shared:
 						return shared
+					case tt.noRemover:
+						m := memstore.New(tt.policy)
+						return struct {
+							store.Store
+							store.Unsigned
+						}{m, m}
 					}
 					return memstore.New(tt.policy)
 				},
 				Signatures: tt.verify,
-			})
+			}
+			// Tamper reaches into memstore's own maps, so only the plain memstore
+			// variants set it; the wrapped ones hide the concrete *memstore.Store.
+			if !tt.noUnsigned && !tt.noRemover {
+				h.Tamper = func(_ *testing.T, s store.Store, record proto.Message) func() {
+					return s.(*memstore.Store).Tamper(record)
+				}
+				h.Alter = func(_ *testing.T, s store.Store, record proto.Message) func() {
+					return s.(*memstore.Store).Alter(record)
+				}
+			}
+			if tt.noUnsigned {
+				h.Unsigned = func(*testing.T) store.Unsigned { return shared }
+			}
+			Run(t, h)
+		})
+	}
+}
+
+func TestRunUnsigned_Memstore(t *testing.T) {
+	for _, tt := range []struct {
+		name   string
+		shared bool
+	}{
+		{name: "fresh per case"},
+		{name: "one shared store", shared: true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			shared := memstore.New(nil)
+			RunUnsigned(t, UnsignedHarness{Open: func(*testing.T) store.Unsigned {
+				if tt.shared {
+					return shared
+				}
+				return memstore.New(nil)
+			}})
+		})
+	}
+}
+
+func TestRunBytes_Memstore(t *testing.T) {
+	for _, tt := range []struct {
+		name   string
+		shared bool
+	}{
+		{name: "fresh per case"},
+		{name: "one shared store", shared: true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			shared := memstore.New(nil)
+			RunBytes(t, BytesHarness{Open: func(*testing.T) store.Bytes {
+				if tt.shared {
+					return shared
+				}
+				return memstore.New(nil)
+			}})
+		})
+	}
+}
+
+func TestRunProtocols_Memstore(t *testing.T) {
+	for _, tt := range []struct {
+		name   string
+		shared bool
+	}{
+		{name: "fresh per case"},
+		{name: "one shared store", shared: true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			shared := memstore.New(nil)
+			RunProtocols(t, ProtocolsHarness{Open: func(*testing.T) store.Protocols {
+				if tt.shared {
+					return shared
+				}
+				return memstore.New(nil)
+			}})
+		})
+	}
+}
+
+func TestRunReviews_Memstore(t *testing.T) {
+	for _, tt := range []struct {
+		name   string
+		shared bool
+	}{
+		{name: "fresh per case"},
+		{name: "one shared store", shared: true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			shared := memstore.New(nil)
+			RunReviews(t, ReviewsHarness{Open: func(*testing.T) store.Reviews {
+				if tt.shared {
+					return shared
+				}
+				return memstore.New(nil)
+			}})
 		})
 	}
 }
@@ -64,25 +177,39 @@ func TestHarness_Validate(t *testing.T) {
 	}
 }
 
-// A store.Store method with no cases would land unchecked; a table keyed by a
+// A store.Store, store.Remover, store.Unsigned, store.Bytes, store.Protocols or
+// store.Reviews method with no cases would land unchecked; a table keyed by a
 // method that no longer exists would never run.
 func TestSuiteCoversEveryStoreMethod(t *testing.T) {
-	methods := storeMethods()
-	for _, m := range methods {
-		if len(suite[m]) == 0 {
-			t.Errorf("store.Store.%s has no conformance cases", m)
-		}
-	}
-	for m := range suite {
-		if !slices.Contains(methods, m) {
-			t.Errorf("suite has cases for %s, which store.Store does not declare", m)
-		}
+	for _, tt := range []struct {
+		name    string
+		methods []string
+		suite   map[string][]storeCase
+	}{
+		{name: "Run", methods: storeMethods(), suite: suite},
+		{name: "RunUnsigned", methods: unsignedMethods(), suite: unsignedSuite},
+		{name: "RunBytes", methods: bytesMethods(), suite: bytesSuite},
+		{name: "RunProtocols", methods: protocolsMethods(), suite: protocolsSuite},
+		{name: "RunReviews", methods: reviewsMethods(), suite: reviewsSuite},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			for _, m := range tt.methods {
+				if len(tt.suite[m]) == 0 {
+					t.Errorf("%s has no conformance cases", m)
+				}
+			}
+			for m := range tt.suite {
+				if !slices.Contains(tt.methods, m) {
+					t.Errorf("the suite has cases for %s, which the interfaces it runs do not declare", m)
+				}
+			}
+		})
 	}
 }
 
 func TestEveryPromiseIsQuoted(t *testing.T) {
 	var doc strings.Builder
-	for _, f := range []string{"doc.go", "store.go", "errors.go"} {
+	for _, f := range []string{"doc.go", "store.go", "unsigned.go", "bytes.go", "protocols.go", "reviews.go", "errors.go", "form.go"} {
 		b, err := os.ReadFile(filepath.Join("..", f))
 		if err != nil {
 			t.Fatal(err)
@@ -96,9 +223,11 @@ func TestEveryPromiseIsQuoted(t *testing.T) {
 	quoted := normalize(doc.String())
 
 	var promises []string
-	for _, cases := range suite {
-		for _, c := range cases {
-			promises = append(promises, c.promise)
+	for _, s := range []map[string][]storeCase{suite, unsignedSuite, bytesSuite, protocolsSuite, reviewsSuite} {
+		for _, cases := range s {
+			for _, c := range cases {
+				promises = append(promises, c.promise)
+			}
 		}
 	}
 	for _, p := range promises {

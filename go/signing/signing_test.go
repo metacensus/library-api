@@ -5,6 +5,7 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
+	"encoding/base64"
 	"encoding/json"
 	"strings"
 	"testing"
@@ -153,6 +154,38 @@ func TestVerifyRejectsAlteredContent(t *testing.T) {
 	content.Description = "e"
 	if err := VerifyUser(&priv.PublicKey, content, interp, sig, ParticipantPolicy(origin)); err == nil {
 		t.Error("an altered description verified")
+	}
+}
+
+func TestCarriesChallenge(t *testing.T) {
+	priv := key(t)
+	content := &v1.Topic{Name: "n", Description: "d"}
+	interp := Interpretation(content)
+	sig := signUser(t, priv, content, interp, origin)
+	challenge, err := UserChallenge(content, interp, sig.GetKeyId(), sig.GetTime())
+	if err != nil {
+		t.Fatal(err)
+	}
+	notBase64 := &v1.Signature_Assertion{ClientDataJson: "!"}
+	notJSON := &v1.Signature_Assertion{ClientDataJson: base64.RawURLEncoding.EncodeToString([]byte("x"))}
+
+	for _, tt := range []struct {
+		name      string
+		assertion *v1.Signature_Assertion
+		challenge []byte
+		wantErr   bool
+	}{
+		{name: "success - the challenge it was signed over", assertion: sig.GetAssertion(), challenge: challenge},
+		{name: "error - another challenge", assertion: sig.GetAssertion(), challenge: []byte("other"), wantErr: true},
+		{name: "error - no assertion", challenge: challenge, wantErr: true},
+		{name: "error - clientDataJSON not base64url", assertion: notBase64, challenge: challenge, wantErr: true},
+		{name: "error - clientDataJSON not JSON", assertion: notJSON, challenge: challenge, wantErr: true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			if err := CarriesChallenge(tt.assertion, tt.challenge); (err != nil) != tt.wantErr {
+				t.Errorf("CarriesChallenge = %v, wantErr %v", err, tt.wantErr)
+			}
+		})
 	}
 }
 
@@ -378,5 +411,42 @@ func TestUserSigningInputIsTheDocumentBothLanguagesBuild(t *testing.T) {
 	want := `{"content":{"description":"d","name":"n"},"interpretation":{"contentType":"metacensus.v1.Topic","spec":"` + Spec + `"},"keyId":"KID","time":"2023-11-14T22:13:20Z"}`
 	if got != want {
 		t.Errorf("got  %s\nwant %s", got, want)
+	}
+}
+
+// A prop with no target signs the bytes it signed before the field existed: an
+// unset message is no key in the canonical JSON.
+func TestUnsetPropTargetAddsNothingToTheSignedBytes(t *testing.T) {
+	got, err := Canonical(&v1.Prop{TopicId: "topic:1", Type: v1.Prop_Statement, Description: "d"})
+	if err != nil {
+		t.Fatalf("Canonical: %v", err)
+	}
+	if want := `{"description":"d","topicId":"topic:1","type":"Statement"}`; string(got) != want {
+		t.Fatalf("canonical = %s, want %s", got, want)
+	}
+	got, err = Canonical(&v1.Prop{TopicId: "topic:1", Type: v1.Prop_UserAdmit, Target: &v1.PropTarget{UserId: "user:2"}})
+	if err != nil {
+		t.Fatalf("Canonical: %v", err)
+	}
+	if want := `{"description":"","target":{"userId":"user:2"},"topicId":"topic:1","type":"UserAdmit"}`; string(got) != want {
+		t.Fatalf("canonical = %s, want %s", got, want)
+	}
+}
+
+// A prop with no subject signs the bytes it signed before the field existed.
+func TestUnsetPropSubjectAddsNothingToTheSignedBytes(t *testing.T) {
+	got, err := Canonical(&v1.Prop{TopicId: "topic:1", Type: v1.Prop_PaperExtractionComplete})
+	if err != nil {
+		t.Fatalf("Canonical: %v", err)
+	}
+	if want := `{"description":"","topicId":"topic:1","type":"PaperExtractionComplete"}`; string(got) != want {
+		t.Fatalf("canonical = %s, want %s", got, want)
+	}
+	got, err = Canonical(&v1.Prop{TopicId: "topic:1", Type: v1.Prop_PaperScreen, Subject: &v1.PropSubject{PaperId: "paper:2"}})
+	if err != nil {
+		t.Fatalf("Canonical: %v", err)
+	}
+	if want := `{"description":"","subject":{"paperId":"paper:2"},"topicId":"topic:1","type":"PaperScreen"}`; string(got) != want {
+		t.Fatalf("canonical = %s, want %s", got, want)
 	}
 }

@@ -5,7 +5,9 @@ syntax = "proto3";
 package metacensus.v1;
 
 import "google/api/annotations.proto";
+import "google/api/httpbody.proto";
 import "google/protobuf/timestamp.proto";
+import "metacensus/v1/common.proto";
 
 option go_package = "github.com/metacensus/library-api/go/metacensus/v1;metacensusv1";
 
@@ -14,9 +16,11 @@ service PublicationRoutes {
     option (google.api.http) = {get: "/publication/{publication_id}"};
   }
 
-  // Answers with the publication the posted id resolves to, creating it only
-  // if no publication holds any of its ids. 400 without a DOI or PMID; 503
-  // when the provider cannot be reached, and nothing is created.
+  // Answers with the publication the posted identifier names: one holding it,
+  // else one holding any identifier the provider gives the work, created only
+  // if none does. 400 for a malformed or missing identifier; 404 when no
+  // provider knows it; 503 when a provider cannot be reached, and nothing is
+  // created.
   rpc CreatePublication(PublicationCreateRequest) returns (Publication) {
     option (google.api.http) = {
       post: "/publication"
@@ -31,25 +35,66 @@ service PublicationRoutes {
   rpc ListHits(HitListRequest) returns (HitList) {
     option (google.api.http) = {get: "/topic/{topic_id}/hit"};
   }
+
+  // Every version of the publication. 404 for an unknown publication.
+  rpc ListPublicationVersions(PublicationVersionListRequest) returns (PublicationVersionList) {
+    option (google.api.http) = {get: "/publication/{publication_id}/version"};
+  }
+
+  // Answers with the publication's version holding a posted identifier, or
+  // else the one at the same stage and `published`, creating it if there is
+  // none. A posted identifier the publication holds is not the version's. 400
+  // for an Unspecified stage or a malformed identifier; 404 for an unknown
+  // publication; 409 when another publication or version holds a posted
+  // identifier.
+  rpc CreatePublicationVersion(PublicationVersionCreateRequest) returns (PublicationVersion) {
+    option (google.api.http) = {
+      post: "/publication/{publication_id}/version"
+      body: "*"
+    };
+  }
+
+  // Every file of every version of the publication. 404 for an unknown
+  // publication.
+  rpc ListPublicationFiles(PublicationFileListRequest) returns (PublicationFileList) {
+    option (google.api.http) = {get: "/publication/{publication_id}/file"};
+  }
+
+  // Stores `bytes` as a file of the version, or answers the version's
+  // existing file when it already holds those bytes. 400 when the bytes' SHA-256
+  // differs from `content.sha256` or they are not a PDF; 404 for an unknown
+  // version; 413 past the server's file cap, 32 MiB by default; 503 when the
+  // server holds no files' bytes.
+  rpc CreatePublicationFile(PublicationFileCreateRequest) returns (PublicationFileSigned) {
+    option (google.api.http) = {
+      post: "/publication-version/{publication_version_id}/file"
+      body: "*"
+    };
+  }
+
+  // The file's bytes, as `application/pdf`. 404 for an unknown publication,
+  // a file of none of its versions, or a file whose content was removed; 503
+  // when the server holds no files' bytes.
+  rpc GetPublicationFile(PublicationFileGetRequest) returns (google.api.HttpBody) {
+    option (google.api.http) = {get: "/publication/{publication_id}/file/{publication_file_id}"};
+  }
 }
 
 // One work, shared by every topic. Nobody signs it: the server fills it in
 // from the provider (PubMed), so its metadata stays correctable; what a member
-// signs is the Paper that takes it up. Each of `doi` and `pmid` is held by at
-// most one publication.
+// signs is the Paper that takes it up. It is known by its `identifiers`, and
+// each identifier is held by one publication or version at most.
 message Publication {
+  option (form) = Unsigned;
+
   // Minted by the server.
   string id = 1;
 
   // Server's observation.
   google.protobuf.Timestamp recorded = 2;
 
-  // Lowercased, without a `doi:` or resolver prefix; empty if the provider
-  // knows none.
-  string doi = 3;
-
-  // Digits only; empty if the provider knows none.
-  string pmid = 4;
+  reserved 3, 4;
+  reserved "doi", "pmid";
 
   string title = 5;
 
@@ -67,6 +112,123 @@ message Publication {
 
   // As the provider lists them, in order.
   repeated Author authors = 10;
+
+  // Every identifier the work is known by, as the provider resolves them.
+  repeated Identifier identifiers = 11;
+}
+
+// A persistent identifier a publication or one of its versions is known by,
+// as the scheme that issued it writes it.
+message Identifier {
+  // The schemes the contract recognizes, named as DataCite's
+  // relatedIdentifierType names them; one is added when a publication needs it.
+  enum Scheme {
+    Unspecified = 0;
+
+    // "10.1016/s1470-2045(18)30686-7": lowercased, without a `doi:` or
+    // resolver prefix.
+    Doi = 1;
+
+    // Digits only.
+    Pmid = 2;
+
+    // "PMC" and digits.
+    Pmcid = 3;
+
+    // "2101.00001"; a version's carries its suffix, "2101.00001v2".
+    Arxiv = 4;
+
+    // Thirteen digits, without hyphens.
+    Isbn = 5;
+
+    // A repository's handle, "1887/65463", without a resolver prefix.
+    Handle = 6;
+  }
+
+  Scheme scheme = 1;
+
+  string value = 2;
+}
+
+// One version of a publication: the article at one stage of its publishing,
+// in NISO's Journal Article Versions terms (RP-8-2008). A version is never
+// one copy of it: every scan, export or re-OCR of the version of record is the
+// version of record. Nobody signs it; a member names it when they upload a
+// file of it, and it is found again by its own identifiers, else by its
+// publication, stage and date.
+message PublicationVersion {
+  option (form) = Unsigned;
+
+  // The article's status, never its bytes, as JAV defines each.
+  enum Stage {
+    Unspecified = 0;
+    AuthorsOriginal = 1;
+    SubmittedManuscriptUnderReview = 2;
+    AcceptedManuscript = 3;
+    Proof = 4;
+    VersionOfRecord = 5;
+    CorrectedVersionOfRecord = 6;
+    EnhancedVersionOfRecord = 7;
+  }
+
+  // Minted by the server.
+  string id = 1;
+
+  // Server's observation.
+  google.protobuf.Timestamp recorded = 2;
+
+  string publication_id = 3;
+
+  Stage stage = 4;
+
+  // The identifiers this version alone holds, such as a preprint's DOI or an
+  // arXiv id with its suffix; empty when the publication's name it, as they
+  // name its version of record.
+  repeated Identifier identifiers = 5;
+
+  // As its publisher or repository dates it, like `Publication.published`;
+  // it tells apart two versions at one stage, such as two corrections.
+  string published = 6;
+}
+
+// One copy of a version that a member uploaded, as a signed record. Its bytes
+// travel apart from this record.
+message PublicationFileSigned {
+  option (form) = Anchored;
+
+  // Minted by the server, outside every signature.
+  string id = 1;
+
+  // Server's observation; see Signature.time for the author's claim.
+  google.protobuf.Timestamp recorded = 2;
+
+  PublicationFile content = 3;
+
+  // How to read this record; sealed by both signatures below.
+  Interpretation interpretation = 4;
+
+  // The participant vouches for `content`.
+  Signature user_signature = 5;
+
+  // The institution vouches for `user_signature`; see UserSigned.
+  Signature institutional_signature = 6;
+
+  // Held for the next signature layer — see the reserve-the-next-field rule in
+  // go/contract/signing_test.go.
+  reserved 7;
+
+  // Set once the content is removed, which leaves `content` unset.
+  Removal removal = 8;
+}
+
+// What the member signs: these bytes are a copy of this version.
+message PublicationFile {
+  string publication_version_id = 1;
+
+  // Lowercase hex SHA-256 of the bytes. It checks the stored bytes are
+  // intact and names nothing; the server refuses bytes whose digest differs,
+  // and answers the existing file when this version already holds them.
+  string sha256 = 2;
 }
 
 // A name as its parts, after CSL-JSON's name model, the one citation tools use
@@ -86,15 +248,64 @@ message Author {
   string orcid = 4;
 }
 
+message PublicationVersionListRequest {
+  string publication_id = 1;
+}
+
+message PublicationVersionList {
+  repeated PublicationVersion items = 1;
+}
+
+// The version to find or create, named as `PublicationVersion` names it.
+message PublicationVersionCreateRequest {
+  string publication_id = 1;
+
+  PublicationVersion.Stage stage = 2;
+
+  repeated Identifier identifiers = 3;
+
+  string published = 4;
+}
+
+message PublicationFileListRequest {
+  string publication_id = 1;
+}
+
+message PublicationFileList {
+  repeated PublicationFileSigned items = 1;
+}
+
+// A signed `PublicationFile` and the bytes it names.
+message PublicationFileCreateRequest {
+  string publication_version_id = 1;
+
+  PublicationFile content = 2;
+
+  Interpretation interpretation = 3;
+
+  Signature user_signature = 4;
+
+  // The PDF, up to the server's file cap, 32 MiB by default; base64 on the
+  // wire, as protojson writes bytes.
+  bytes bytes = 5;
+}
+
+message PublicationFileGetRequest {
+  string publication_id = 1;
+
+  string publication_file_id = 2;
+}
+
 message PublicationGetRequest {
   string publication_id = 1;
 }
 
-// One external id is enough; the server resolves the other. With both, they
-// must name the same work.
+// One identifier is enough; the server resolves the rest.
 message PublicationCreateRequest {
-  string doi = 1;
-  string pmid = 2;
+  reserved 1, 2;
+  reserved "doi", "pmid";
+
+  Identifier identifier = 3;
 }
 
 // `term` travels in the query string, in PubMed's own query syntax
@@ -109,8 +320,10 @@ message HitList {
 }
 
 // One work the provider found, and what the topic already holds of it,
-// matched as a posted id is: by DOI, then by PMID.
+// matched to a stored publication by any identifier the two share.
 message Hit {
+  option (form) = Unsigned;
+
   // The stored publication when one holds the work, its `id` set; otherwise
   // the provider's record, `id` and `recorded` unset, which
   // CreatePublication would store.

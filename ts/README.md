@@ -28,16 +28,37 @@ client to reach for. Construct it with:
 - `baseUrl` — the origin; the client adds `/metacensus/api/v1` and the route.
 - `fetch?` — a `fetch` to use instead of the global, for tests or instrumentation
   (wrap the global to add retries, a 401 policy, or logging).
-- `signer?` — signs writes; see "Writes", below. Omit it for a read-only client.
+- `signer?` — signs writes; see "Writes", below. Omit it for a read-only client. (`UnsignedClient` has no such option.)
 - `token?` — an initial bearer token, to resume a session without logging in.
 - `credentials?` — the fetch credentials mode; set `"include"` in a browser so
   the `HttpOnly` refresh cookie rides `refresh()` and `logout`. See "Auth", below.
 
-A non-2xx response throws `ApiError` (`method`, `url`, `status`, and the raw
-`body` — parse it defensively, since a 404 or 405 comes from the router, not a
-handler). Every scalar is required, which is what makes Go's `EmitDefaultValues`
+A non-2xx response throws `ApiError` (`method`, `url`, `status`, the raw
+`body`, and `failure`, the body decoded as a `Failure`, `{ error, code }`, which
+a handler's refusal carries: switch on `failure.code`. A 404 or 405 comes from
+the router, not a handler, so its `failure` is `undefined`).
+
+Every scalar is required, which is what makes Go's `EmitDefaultValues`
 and these types describe the same document: `client.createTopic({ content: { name } })`
 does not type-check, `{ content: { name, description: "" } }` does.
+
+## Which client for which record
+
+A record has a form (`Anchored` or `Unsigned`; see the repository README), and the form says which client carries it:
+
+| Client | Records | Signs |
+| --- | --- | --- |
+| `Client` | the auth, health and member routes, a publication file's bytes, and every anchored record: topic, paper, prop, vote, user, publication file | writes, through `signer` |
+| `UnsignedClient` | every unsigned record: publication (`createPublication`, `getPublication`), its versions (`listPublicationVersions`, `createPublicationVersion`) and the search hits matched against a topic (`listHits`) | never; it takes no `signer` |
+
+`client.unsigned` is an `UnsignedClient` over the same session as `client`, so a `login` or `logout` on `client` is already in effect for it. `new UnsignedClient({ baseUrl, fetch?, prefix?, token?, credentials? })` also stands alone, for a caller that writes only unsigned records.
+
+```ts
+import { Identifier_Scheme } from "@metacensus/library-api";
+
+const publication = await client.unsigned.createPublication({ identifier: { scheme: Identifier_Scheme.Pmid, value: pmid } });
+const hits = await client.unsigned.listHits({ topicId, term });
+```
 
 ## Reads: flat record or signed envelope
 
@@ -69,7 +90,7 @@ const pub = await resolveEnrolledKey(signed.userSignature.keyId); // your key di
 await verifyUser(pub, signed.content, signed.interpretation, signed.userSignature, participantPolicy(origin));
 ```
 
-`getXSigned` exists only where there's a signature to see; `Member` has none.
+`getXSigned` exists only where there's a signature to see; `Member` has none. A user read answers `email` empty, so only the caller's own record, through `/self`, verifies.
 
 ## Writes and the signer
 
@@ -123,6 +144,25 @@ and the assertion. A headless signer (a server or a test) builds the same shape
 with `assert()` instead of a browser ceremony — one format, both layers. A write
 on a client built without a signer throws. **The browser ceremony above is a
 sketch; the package ships none.**
+
+## Files
+
+A file is uploaded with its signed record: `createPublicationFile` takes the
+PDF's bytes as a `Uint8Array` and sends them in base64 beside the content it
+signs. A route that serves bytes answers no record: its method returns the URL,
+and the caller fetches it with the session's token.
+
+```ts
+import { PublicationVersion_Stage } from "@metacensus/library-api";
+
+const bytes = new Uint8Array(await pdf.arrayBuffer());
+const sha256 = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)).toHex();
+const version = await client.unsigned.createPublicationVersion({ publicationId, stage: PublicationVersion_Stage.VersionOfRecord, identifiers: [], published: "2018 Nov" });
+const file = await client.createPublicationFile({ publicationVersionId: version.id, content: { publicationVersionId: version.id, sha256 }, bytes });
+
+const url = client.getPublicationFile({ publicationId, publicationFileId: file.id });
+const res = await fetch(url, { headers: { Authorization: `Bearer ${client.token}` } });
+```
 
 ## Auth and the session token
 

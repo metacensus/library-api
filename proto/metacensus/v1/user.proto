@@ -27,6 +27,8 @@ service UserRoutes {
 // the SignUpRequest that created them) is how a verifier resolves a `key_id` to
 // its trust anchor.
 message UserSigned {
+  option (form) = Anchored;
+
   // Minted by the server, outside every signature.
   string id = 1;
 
@@ -48,6 +50,9 @@ message UserSigned {
   // stops the number being reused; see the reserve-the-next-field rule in
   // go/contract/signing_test.go.
   reserved 7;
+
+  // Set once the content is removed, which leaves `content` unset.
+  Removal removal = 8;
 }
 
 message UserListRequest {}

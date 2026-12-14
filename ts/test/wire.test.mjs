@@ -150,13 +150,28 @@ test("a signature Go made verifies in TypeScript", async () => {
   );
 });
 
+// A prop's target is in the bytes its signature covers: Go signed a UserAdmit
+// naming a user, and TypeScript verifies it, and refuses the same prop with the
+// target changed or dropped. The case follows thavelin's check on
+// https://github.com/metacensus/library-api/issues/199.
+test("a UserAdmit's target is signed: Go signs it, TypeScript verifies it", async () => {
+  const prop = await client.getPropSigned({ topicId: "t1", propId: "p1" });
+  assert.equal(prop.content.target.userId, "user:bob");
+  const pub = await decodePublicKey(serverPublicKey);
+  const policy = participantPolicy(serverOrigin);
+  const verifies = (content) => verifyUser(pub, content, prop.interpretation, prop.userSignature, policy);
+
+  assert.ok(await verifies(prop.content));
+  assert.ok(!(await verifies({ ...prop.content, target: { userId: "user:eve" } })), "a changed target verified");
+  const { target, ...without } = prop.content;
+  assert.ok(!(await verifies(without)), "a dropped target verified");
+});
+
 test("a handler error arrives as ApiError carrying the envelope", async () => {
   await assert.rejects(client.getTopicSigned({ topicId: "missing" }), (e) => {
     assert.ok(e instanceof ApiError);
     assert.equal(e.status, 404);
-    // ApiError.body is raw text on purpose; this is what a caller parsing it
-    // defensively finds.
-    assert.deepEqual(JSON.parse(e.body), { code: "topic_not_found", error: 'no topic "missing"' });
+    assert.deepEqual(e.failure, { code: "topic_not_found", error: 'no topic "missing"' });
     return true;
   });
 });
@@ -164,7 +179,7 @@ test("a handler error arrives as ApiError carrying the envelope", async () => {
 test("an unimplemented route is 501, not 404", async () => {
   await assert.rejects(client.getUserSigned({ userId: "u1" }), (e) => {
     assert.equal(e.status, 501);
-    assert.equal(JSON.parse(e.body).code, "unimplemented");
+    assert.equal(e.failure.code, "unimplemented");
     return true;
   });
 });

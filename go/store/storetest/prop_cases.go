@@ -1,6 +1,7 @@
 package storetest
 
 import (
+	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/store"
 	"google.golang.org/protobuf/proto"
 )
@@ -38,6 +39,170 @@ var createPropCases = []storeCase{
 		given:   []step{adaEnrolled, adasTopicExists, adaDraftsProp},
 		call:    adaSubmitsProp,
 		then:    []step{propReadsBack},
+	},
+
+	{
+		name:    "author_id is not the caller",
+		promise: "an author_id that is not callerID",
+		given:   []step{adaEnrolled, bobEnrolled, adasTopicExists, adaDraftsProp, propAuthoredByBob},
+		call:    adaSubmitsProp,
+		want:    store.InvalidContent,
+		then:    []step{propUnknown},
+	},
+	{
+		name:    "a UserAdmit with no target",
+		promise: "a UserAdmit whose target is unset or has an empty user_id",
+		given:   []step{adaEnrolled, adasTopicExists, adaDraftsAdmitWithoutTarget},
+		call:    adaSubmitsProp,
+		want:    store.InvalidContent,
+		then:    []step{propUnknown},
+	},
+	{
+		name:    "a UserAdmit with an empty user_id",
+		promise: "a UserAdmit whose target is unset or has an empty user_id",
+		given:   []step{adaEnrolled, adasTopicExists, adaDraftsAdmitOfNobody},
+		call:    adaSubmitsProp,
+		want:    store.InvalidContent,
+		then:    []step{propUnknown},
+	},
+	{
+		name:    "a UserAdmit naming no enrolled user",
+		promise: "names no enrolled user",
+		given:   []step{adaEnrolled, adasTopicExists, adaDraftsAdmitOfStranger},
+		call:    adaSubmitsProp,
+		want:    store.InvalidContent,
+		then:    []step{propUnknown},
+	},
+	{
+		name:    "a UserAdmit naming a member",
+		promise: "names a current member of content.topic_id",
+		given:   []step{adaEnrolled, adasTopicExists, adaDraftsAdmitOfAda},
+		call:    adaSubmitsProp,
+		want:    store.InvalidContent,
+		then:    []step{propUnknown},
+	},
+	{
+		name:    "a UserAdmit naming an enrolled non-member",
+		promise: "CreateProp persists a new prop under its content.topic_id",
+		given:   []step{adaEnrolled, bobEnrolled, adasTopicExists, adaDraftsAdmitOfBob},
+		call:    adaSubmitsProp,
+		then:    []step{propReadsBack},
+	},
+	{
+		name:    "a UserExpulse with no target",
+		promise: "a UserExpulse whose target is unset or has an empty user_id",
+		given:   []step{adaEnrolled, adasTopicExists, adaDraftsExpulseWithoutTarget},
+		call:    adaSubmitsProp,
+		want:    store.InvalidContent,
+		then:    []step{propUnknown},
+	},
+	{
+		name:    "a UserExpulse with an empty user_id",
+		promise: "a UserExpulse whose target is unset or has an empty user_id",
+		given:   []step{adaEnrolled, adasTopicExists, adaDraftsExpulseOfNobody},
+		call:    adaSubmitsProp,
+		want:    store.InvalidContent,
+		then:    []step{propUnknown},
+	},
+	{
+		name:    "a UserExpulse naming a non-member",
+		promise: "names no current member of the topic",
+		given:   []step{adaEnrolled, bobEnrolled, adasTopicExists, adaDraftsExpulseOfBob},
+		call:    adaSubmitsProp,
+		want:    store.InvalidContent,
+		then:    []step{propUnknown},
+	},
+	{
+		name:    "a UserExpulse naming a member",
+		promise: "CreateProp persists a new prop under its content.topic_id",
+		given:   []step{adaEnrolled, adasTopicExists, adaDraftsExpulseOfAda},
+		call:    adaSubmitsProp,
+		then:    []step{propReadsBack},
+	},
+	{
+		name:    "a Statement with a target",
+		promise: "any other type with target set",
+		given:   []step{adaEnrolled, bobEnrolled, adasTopicExists, adaDraftsStatementWithTarget},
+		call:    adaSubmitsProp,
+		want:    store.InvalidContent,
+		then:    []step{propUnknown},
+	},
+
+	{
+		name:    "a PaperScreen with no subject",
+		promise: "a PaperScreen, PaperEligible, PaperExtractionComplete or PaperIncludeMetaAnalysis whose subject is unset or has an empty paper_id",
+		given:   []step{adaEnrolled, adasTopicExists, adaDraftsPropAbout(v1.Prop_PaperScreen, noPaper)},
+		call:    adaSubmitsProp,
+		want:    store.InvalidContent,
+		then:    []step{propUnknown},
+	},
+	{
+		name:    "a PaperEligible with an empty paper_id",
+		promise: "a PaperScreen, PaperEligible, PaperExtractionComplete or PaperIncludeMetaAnalysis whose subject is unset or has an empty paper_id",
+		given:   []step{adaEnrolled, adasTopicExists, adaDraftsPropAbout(v1.Prop_PaperEligible, noPaperID)},
+		call:    adaSubmitsProp,
+		want:    store.InvalidContent,
+		then:    []step{propUnknown},
+	},
+	{
+		name:    "a PaperExtractionComplete naming no paper",
+		promise: "or names no paper of content.topic_id",
+		given:   []step{adaEnrolled, adasTopicExists, adaDraftsPropAbout(v1.Prop_PaperExtractionComplete, aStrangePaper)},
+		call:    adaSubmitsProp,
+		want:    store.InvalidContent,
+		then:    []step{propUnknown},
+	},
+	{
+		name:    "a PaperIncludeMetaAnalysis naming another topic's paper",
+		promise: "or names no paper of content.topic_id",
+		given:   []step{adaEnrolled, adasTopicExists, publicationExists, adasPaperElsewhereExists, adaDraftsPropAbout(v1.Prop_PaperIncludeMetaAnalysis, thePaperElsewhere)},
+		call:    adaSubmitsProp,
+		want:    store.InvalidContent,
+		then:    []step{propUnknown},
+	},
+	{
+		name:    "a PaperScreen naming a paper of its topic",
+		promise: "CreateProp persists a new prop under its content.topic_id",
+		given:   []step{adaEnrolled, adasTopicExists, publicationExists, adasPaperExists, adaDraftsPropAbout(v1.Prop_PaperScreen, herPaper)},
+		call:    adaSubmitsProp,
+		then:    []step{propReadsBack},
+	},
+	{
+		name:    "a PaperEligible naming a paper of its topic",
+		promise: "CreateProp persists a new prop under its content.topic_id",
+		given:   []step{adaEnrolled, adasTopicExists, publicationExists, adasPaperExists, adaDraftsPropAbout(v1.Prop_PaperEligible, herPaper)},
+		call:    adaSubmitsProp,
+		then:    []step{propReadsBack},
+	},
+	{
+		name:    "a PaperExtractionComplete naming a paper of its topic",
+		promise: "CreateProp persists a new prop under its content.topic_id",
+		given:   []step{adaEnrolled, adasTopicExists, publicationExists, adasPaperExists, adaDraftsPropAbout(v1.Prop_PaperExtractionComplete, herPaper)},
+		call:    adaSubmitsProp,
+		then:    []step{propReadsBack},
+	},
+	{
+		name:    "a PaperIncludeMetaAnalysis naming a paper of its topic",
+		promise: "CreateProp persists a new prop under its content.topic_id",
+		given:   []step{adaEnrolled, adasTopicExists, publicationExists, adasPaperExists, adaDraftsPropAbout(v1.Prop_PaperIncludeMetaAnalysis, herPaper)},
+		call:    adaSubmitsProp,
+		then:    []step{propReadsBack},
+	},
+	{
+		name:    "a PaperScreen naming a removed paper of its topic",
+		promise: "a paper whose content is removed is still one",
+		remover: true,
+		given:   []step{adaEnrolled, adasTopicExists, publicationExists, adasPaperExists, adasPaperRemoved, adaDraftsPropAbout(v1.Prop_PaperScreen, herPaper)},
+		call:    adaSubmitsProp,
+		then:    []step{propReadsBack},
+	},
+	{
+		name:    "a Statement with a subject",
+		promise: "any other type with subject set",
+		given:   []step{adaEnrolled, adasTopicExists, publicationExists, adasPaperExists, adaDraftsPropAbout(v1.Prop_Statement, herPaper)},
+		call:    adaSubmitsProp,
+		want:    store.InvalidContent,
+		then:    []step{propUnknown},
 	},
 
 	{
@@ -131,6 +296,43 @@ func adasPropElsewhereExists(sc *scene) {
 	sc.must(sc.s.CreateProp(sc.ctx, sc.ada.user.GetId(), elsewhere), "create a prop in Ada's other topic")
 }
 
+// adaDraftsPropOf drafts Ada's prop of the type in the stored topic, its
+// target the user, or unset where user is nil.
+func adaDraftsPropOf(typ v1.Prop_Type, user func(*scene) *v1.PropTarget) step {
+	return func(sc *scene) {
+		content := aPropIn(sc.storedTopic)
+		content.Type = typ
+		content.Target = user(sc)
+		sc.prop = sc.propBy(sc.ada, content)
+	}
+}
+
+func nobody(*scene) *v1.PropTarget { return nil }
+
+func theUser(id func(*scene) string) func(*scene) *v1.PropTarget {
+	return func(sc *scene) *v1.PropTarget { return &v1.PropTarget{UserId: id(sc)} }
+}
+
+var (
+	noUserID  = theUser(func(*scene) string { return "" })
+	aStranger = theUser(func(*scene) string { return store.NewID(store.UserID) })
+	ada       = theUser(func(sc *scene) string { return sc.ada.user.GetId() })
+	bob       = theUser(func(sc *scene) string { return sc.bob.user.GetId() })
+
+	adaDraftsAdmitWithoutTarget   = adaDraftsPropOf(v1.Prop_UserAdmit, nobody)
+	adaDraftsAdmitOfNobody        = adaDraftsPropOf(v1.Prop_UserAdmit, noUserID)
+	adaDraftsAdmitOfStranger      = adaDraftsPropOf(v1.Prop_UserAdmit, aStranger)
+	adaDraftsAdmitOfAda           = adaDraftsPropOf(v1.Prop_UserAdmit, ada)
+	adaDraftsAdmitOfBob           = adaDraftsPropOf(v1.Prop_UserAdmit, bob)
+	adaDraftsExpulseWithoutTarget = adaDraftsPropOf(v1.Prop_UserExpulse, nobody)
+	adaDraftsExpulseOfNobody      = adaDraftsPropOf(v1.Prop_UserExpulse, noUserID)
+	adaDraftsExpulseOfBob         = adaDraftsPropOf(v1.Prop_UserExpulse, bob)
+	adaDraftsExpulseOfAda         = adaDraftsPropOf(v1.Prop_UserExpulse, ada)
+	adaDraftsStatementWithTarget  = adaDraftsPropOf(v1.Prop_Statement, bob)
+)
+
+func propAuthoredByBob(sc *scene) { sc.prop.AuthorId = sc.bob.user.GetId() }
+
 func propIDIsATopicID(sc *scene) { sc.prop.Id = store.NewID(store.TopicID) }
 
 func adaRedraftsPropUnderSameID(sc *scene) {
@@ -191,3 +393,26 @@ func storedPropUnchanged(sc *scene) {
 		sc.t.Fatalf("a refused prop overwrote the stored one\n  got:  %v\n  want: %v\n  promise: %s", got, sc.storedProp, atomicity)
 	}
 }
+
+// adaDraftsPropAbout drafts Ada's prop of the type in the stored topic, its
+// subject the paper, or unset where paper is nil.
+func adaDraftsPropAbout(typ v1.Prop_Type, paper func(*scene) *v1.PropSubject) step {
+	return func(sc *scene) {
+		content := aPropIn(sc.storedTopic)
+		content.Type = typ
+		content.Subject = paper(sc)
+		sc.prop = sc.propBy(sc.ada, content)
+	}
+}
+
+func thePaper(id func(*scene) string) func(*scene) *v1.PropSubject {
+	return func(sc *scene) *v1.PropSubject { return &v1.PropSubject{PaperId: id(sc)} }
+}
+
+var (
+	noPaper           = func(*scene) *v1.PropSubject { return nil }
+	noPaperID         = thePaper(func(*scene) string { return "" })
+	aStrangePaper     = thePaper(func(*scene) string { return store.NewID(store.PaperID) })
+	herPaper          = thePaper(func(sc *scene) string { return sc.storedPaper.GetId() })
+	thePaperElsewhere = thePaper(func(sc *scene) string { return sc.paper.GetId() })
+)
