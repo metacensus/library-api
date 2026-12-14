@@ -534,6 +534,7 @@ func resultHeld(sc *scene) {
 
 func secondResultHeld(sc *scene) {
 	second := newResult(sc.rn.heldRun, sc.rn.heldRun.GetPapers()[1].GetPaperId())
+	second.Rows = append(second.Rows, &v1.ResultRow{Entity: "batch", Key: "batch/2"}) // two rows, so counts differ
 	sc.must(sc.runs.CreateResult(sc.ctx, proto.Clone(second).(*v1.Result)), "create a second result")
 	sc.rn.others = append(sc.rn.others, second)
 }
