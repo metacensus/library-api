@@ -62,6 +62,9 @@ func (s *Store) CreateMethodology(_ context.Context, record *v1.Methodology) err
 	known := func(scaleID string) bool {
 		return slices.ContainsFunc(record.GetScales(), func(sc *v1.MethodologyScale) bool { return sc.GetScaleId() == scaleID })
 	}
+	if !partsAreWellFormed(record) {
+		return store.InvalidContent
+	}
 	if record.GetStrengthScaleId() != "" && !known(record.GetStrengthScaleId()) {
 		return store.InvalidContent
 	}
@@ -90,6 +93,42 @@ func (s *Store) CreateMethodology(_ context.Context, record *v1.Methodology) err
 	}
 	s.methodologies = append(s.methodologies, clone(record))
 	return nil
+}
+
+// partsAreWellFormed reports whether m's scales, groups and criteria, the
+// grade criterion included, carry ids of their kind, each once, and whether
+// every scale holds an option, at most one not applicable, and every group a
+// criterion.
+func partsAreWellFormed(m *v1.Methodology) bool {
+	seen := map[string]bool{}
+	fresh := func(kind store.IDKind, id string) bool {
+		_, err := store.ParseID(kind, id)
+		ok := err == nil && !seen[id]
+		seen[id] = true
+		return ok
+	}
+	for _, sc := range m.GetScales() {
+		na := 0
+		for _, o := range sc.GetOptions() {
+			if o.GetNotApplicable() {
+				na++
+			}
+		}
+		if !fresh(store.MethodologyScaleID, sc.GetScaleId()) || len(sc.GetOptions()) == 0 || na > 1 {
+			return false
+		}
+	}
+	for _, g := range m.GetGroups() {
+		if !fresh(store.MethodologyGroupID, g.GetGroupId()) || len(g.GetCriteria()) == 0 {
+			return false
+		}
+		for _, c := range g.GetCriteria() {
+			if !fresh(store.MethodologyCriterionID, c.GetCriterionId()) {
+				return false
+			}
+		}
+	}
+	return m.GetGrade() == nil || fresh(store.MethodologyCriterionID, m.GetGrade().GetCriterionId())
 }
 
 func (s *Store) methodology(id string) *v1.Methodology {
@@ -276,15 +315,15 @@ func (s *Store) SetAnswer(_ context.Context, record *v1.Answer) error {
 }
 
 // readers are the users whose records callerID may read of q: the caller
-// alone until q is Submitted, then every holder.
+// alone until q is Submitted, then every holder and the caller.
 func (s *Store) readers(q *v1.Question, callerID string) []string {
 	holders := s.holders(q)
 	if s.state(q, holders) != v1.Question_Submitted {
 		return []string{callerID}
 	}
-	out := make([]string, len(holders))
-	for i, h := range holders {
-		out[i] = h.GetUserId()
+	out := []string{callerID}
+	for _, h := range holders {
+		out = append(out, h.GetUserId())
 	}
 	return out
 }

@@ -1,6 +1,6 @@
 // Package service is the middle of the MetaCensus API: it implements the
 // generated handler interfaces (go/server) in terms of the persistence ports
-// (go/store's Store, Unsigned, Protocols, Reviews and Bytes) and the session port (go/auth). A backend
+// (go/store's Store, Unsigned, Protocols and Bytes) and the session port (go/auth). A backend
 // supplies only its own stores and sessions, and either serves the handlers
 // (Serve) or mounts them on its own mux (Register).
 //
@@ -60,10 +60,6 @@ type Config struct {
 	// Protocols holds topics' protocols. Optional: without it, the protocol
 	// routes answer 503.
 	Protocols store.Protocols
-
-	// Reviews holds methodologies, evidence questions and their holds, answers
-	// and grades. Optional: the review routes answer 503 without it.
-	Reviews store.Reviews
 
 	// Sessions resolves a token to a caller. Defaults to
 	// auth.NewMemorySessions — a development placeholder, not a security

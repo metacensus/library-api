@@ -11,7 +11,9 @@ import (
 // beneath it verifies a signature, and a chain-backed Store does not implement
 // it. Every record is fully minted above this seam: ids, recorded, user_id as
 // the caller, and Grade.submitted as the caller sets it to submit. That the
-// caller is a member of the question's topic is checked there too. A backend
+// caller is a member of the question's topic is checked there too, and that
+// each anchor lies in a version of one of the question's papers, as ListPapers'
+// versions give them; the port checks only each act's producer. A backend
 // keys a question by its id under the topic_id it is given.
 //
 // A question's holders and state are derived on every read and never stored:
@@ -21,8 +23,8 @@ import (
 // min_reviewers hold it and every holder has submitted, and Held otherwise.
 //
 // Answers and grades unlock by that state. Until it is Submitted a caller
-// reads only their own; once it is, every holder's, and a member who left is
-// no holder, so theirs are read by nobody else.
+// reads only their own; once it is, every holder's and their own, and a member
+// who left is no holder, so theirs are read by nobody else.
 type Reviews interface {
 	// CreateMethodology persists a new methodology version; it is never
 	// updated.
@@ -31,8 +33,10 @@ type Reviews interface {
 	// criterion, if a criterion, the grade criterion's included, names a scale
 	// it does not hold, if a Paper group follows a Question group, if a
 	// group's scope or a criterion's reason is Unspecified, if min_reviewers
-	// is 0, or if strength_scale_id is set and names no scale. AlreadyExists
-	// on id collision.
+	// is 0, if strength_scale_id is set and names no scale, if a scale, group or
+	// criterion id, the grade criterion's included, is not of its kind or is
+	// held twice, if a scale holds no option or more than one not applicable,
+	// or if a group holds no criterion. AlreadyExists on id collision.
 	CreateMethodology(ctx context.Context, record *v1.Methodology) error
 
 	// GetMethodology returns one methodology by id. NotFound if absent.

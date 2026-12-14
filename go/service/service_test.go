@@ -463,20 +463,21 @@ func TestMapErr(t *testing.T) {
 	cases := []struct {
 		kind store.Kind
 		want int
+		code string
 	}{
-		{store.NotFound, http.StatusNotFound},
-		{store.AlreadyExists, http.StatusConflict},
-		{store.InvalidContent, http.StatusUnprocessableEntity},
-		{store.SignatureInvalid, http.StatusBadRequest},
-		{store.Unauthenticated, http.StatusUnauthorized},
-		{store.Unavailable, http.StatusServiceUnavailable},
-		{store.NotHolder, http.StatusForbidden},
-		{store.Submitted, http.StatusConflict},
-		{store.Incomplete, http.StatusBadRequest},
+		{store.NotFound, http.StatusNotFound, "not_found"},
+		{store.AlreadyExists, http.StatusConflict, "already_exists"},
+		{store.InvalidContent, http.StatusUnprocessableEntity, "invalid_content"},
+		{store.SignatureInvalid, http.StatusBadRequest, "signature_invalid"},
+		{store.Unauthenticated, http.StatusUnauthorized, "unauthenticated"},
+		{store.Unavailable, http.StatusServiceUnavailable, "unavailable"},
+		{store.NotHolder, http.StatusForbidden, "not_holder"},
+		{store.Submitted, http.StatusConflict, "submitted"},
+		{store.Incomplete, http.StatusBadRequest, "incomplete"},
 	}
 	for _, tc := range cases {
-		if got := mapErr(tc.kind).Status; got != tc.want {
-			t.Errorf("mapErr(%s).Status = %d, want %d", tc.kind, got, tc.want)
+		if got := mapErr(tc.kind); got.Status != tc.want || got.Code != tc.code {
+			t.Errorf("mapErr(%s) = %d %q, want %d %q", tc.kind, got.Status, got.Code, tc.want, tc.code)
 		}
 	}
 	// An error carrying no Kind is an internal 500.

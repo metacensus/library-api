@@ -57,10 +57,20 @@ type reviewScene struct {
 	paperFilter string
 	userFilter  string
 
+	// The topic a list reads under, where not the question's own.
+	readTopic string
+
 	// The second record a case lists beside the held one.
 	second proto.Message
 
 	clock int
+}
+
+func (rv *reviewScene) readsUnder() string {
+	if rv.readTopic != "" {
+		return rv.readTopic
+	}
+	return rv.topic
 }
 
 // tick is a recorded later than every one before it, so a replacement reads
@@ -150,17 +160,94 @@ var createMethodologyCases = []storeCase{
 	},
 	{
 		name:    "strength_scale_id names no scale",
-		promise: "or if strength_scale_id is set and names no scale",
+		promise: "if strength_scale_id is set and names no scale",
 		given:   []step{reviewDrafted, strengthOnUnknownScale},
 		call:    createMethodology,
 		want:    store.InvalidContent,
 	},
 	{
 		name:    "strength_scale_id names a scale",
-		promise: "or if strength_scale_id is set and names no scale",
+		promise: "if strength_scale_id is set and names no scale",
 		given:   []step{reviewDrafted, strengthOnJudgement},
 		call:    createMethodology,
 		then:    []step{methodologyReadsBack},
+	},
+	{
+		name:    "a scale id of another kind",
+		promise: "if a scale, group or criterion id, the grade criterion's included, is not of its kind or is held twice",
+		given:   []step{reviewDrafted, scaleOfAnotherIDKind},
+		call:    createMethodology,
+		want:    store.InvalidContent,
+	},
+	{
+		name:    "a group id of another kind",
+		promise: "if a scale, group or criterion id, the grade criterion's included, is not of its kind or is held twice",
+		given:   []step{reviewDrafted, groupOfAnotherIDKind},
+		call:    createMethodology,
+		want:    store.InvalidContent,
+	},
+	{
+		name:    "a criterion id of another kind",
+		promise: "if a scale, group or criterion id, the grade criterion's included, is not of its kind or is held twice",
+		given:   []step{reviewDrafted, criterionOfAnotherIDKind},
+		call:    createMethodology,
+		want:    store.InvalidContent,
+	},
+	{
+		name:    "the grade criterion's id of another kind",
+		promise: "if a scale, group or criterion id, the grade criterion's included, is not of its kind or is held twice",
+		given:   []step{reviewDrafted, gradeOfAnotherIDKind},
+		call:    createMethodology,
+		want:    store.InvalidContent,
+	},
+	{
+		name:    "a scale id held twice",
+		promise: "if a scale, group or criterion id, the grade criterion's included, is not of its kind or is held twice",
+		given:   []step{reviewDrafted, scaleIDHeldTwice},
+		call:    createMethodology,
+		want:    store.InvalidContent,
+	},
+	{
+		name:    "a group id held twice",
+		promise: "if a scale, group or criterion id, the grade criterion's included, is not of its kind or is held twice",
+		given:   []step{reviewDrafted, groupIDHeldTwice},
+		call:    createMethodology,
+		want:    store.InvalidContent,
+	},
+	{
+		name:    "a criterion id held twice",
+		promise: "if a scale, group or criterion id, the grade criterion's included, is not of its kind or is held twice",
+		given:   []step{reviewDrafted, criterionIDHeldTwice},
+		call:    createMethodology,
+		want:    store.InvalidContent,
+	},
+	{
+		name:    "the grade criterion's id held by a group's criterion",
+		promise: "if a scale, group or criterion id, the grade criterion's included, is not of its kind or is held twice",
+		given:   []step{reviewDrafted, gradeIDHeldByDesign},
+		call:    createMethodology,
+		want:    store.InvalidContent,
+	},
+	{
+		name:    "a scale with no option",
+		promise: "if a scale holds no option or more than one not applicable",
+		given:   []step{reviewDrafted, scaleWithoutOptions},
+		call:    createMethodology,
+		want:    store.InvalidContent,
+	},
+	{
+		name:    "a scale with two not applicable options",
+		promise: "if a scale holds no option or more than one not applicable",
+		given:   []step{reviewDrafted, scaleWithTwoNotApplicable},
+		call:    createMethodology,
+		want:    store.InvalidContent,
+	},
+	{
+		name:    "a group with no criterion",
+		promise: "or if a group holds no criterion.",
+		given:   []step{reviewDrafted, groupWithoutCriteria},
+		call:    createMethodology,
+		want:    store.InvalidContent,
 	},
 	{
 		name:    "id collision",
@@ -386,6 +473,13 @@ var setHoldCases = []storeCase{
 		want:    store.NotFound,
 	},
 	{
+		name:    "under another topic",
+		promise: "NotFound if the topic holds no such question.",
+		given:   []step{questionHeld, holdDrafted(ana, true), holdOfAnotherTopic},
+		call:    setHold,
+		want:    store.NotFound,
+	},
+	{
 		name:    "a member who has submitted leaves",
 		promise: "Submitted if the member has submitted and sets held false.",
 		given:   []step{questionHeld, holding(ana), submitting(ana), holdDrafted(ana, false)},
@@ -460,6 +554,13 @@ var setAnswerCases = []storeCase{
 		want:    store.NotFound,
 	},
 	{
+		name:    "under another topic",
+		promise: "NotFound if the topic holds no such question.",
+		given:   []step{questionHeld, holding(ana), answerDrafted(ana, 0, critDesign, "high", "because"), answerOfAnotherTopic},
+		call:    setAnswer,
+		want:    store.NotFound,
+	},
+	{
 		name:    "the user never held the question",
 		promise: "NotHolder if the user does not hold the question.",
 		given:   []step{questionHeld, answerDrafted(ana, 0, critDesign, "high", "because")},
@@ -473,6 +574,7 @@ var setAnswerCases = []storeCase{
 		given:   []step{questionHeld, holding(ana), leaving(ana), answerDrafted(ana, 0, critDesign, "high", "because")},
 		call:    setAnswer,
 		want:    store.NotHolder,
+		then:    []step{holding(ana), ownAnswersAre(ana, 0)},
 	},
 	{
 		name:    "the user has submitted",
@@ -488,6 +590,7 @@ var setAnswerCases = []storeCase{
 		given:   []step{questionHeld, answerDrafted(ana, 0, critDesign, "unheard-of", "because")},
 		call:    setAnswer,
 		want:    store.NotHolder,
+		then:    []step{holding(ana), ownAnswersAre(ana, 0)},
 	},
 	{
 		name:    "having submitted is refused before an invalid answer",
@@ -502,6 +605,7 @@ var setAnswerCases = []storeCase{
 		given:   []step{questionHeld, holding(ana), answerDrafted(ana, 0, critDesign, "high", "because"), answerOfUnknownPaper},
 		call:    setAnswer,
 		want:    store.InvalidContent,
+		then:    []step{ownAnswersAre(ana, 0)},
 	},
 	{
 		name:    "a criterion the methodology does not hold",
@@ -509,6 +613,7 @@ var setAnswerCases = []storeCase{
 		given:   []step{questionHeld, holding(ana), answerDrafted(ana, 0, critDesign, "high", "because"), answerOfUnknownCriterion},
 		call:    setAnswer,
 		want:    store.InvalidContent,
+		then:    []step{ownAnswersAre(ana, 0)},
 	},
 	{
 		name:    "a paper set on a Question criterion",
@@ -516,6 +621,7 @@ var setAnswerCases = []storeCase{
 		given:   []step{questionHeld, holding(ana), answerDrafted(ana, 0, critOverall, "low", "")},
 		call:    setAnswer,
 		want:    store.InvalidContent,
+		then:    []step{ownAnswersAre(ana, 0)},
 	},
 	{
 		name:    "no paper on a Paper criterion",
@@ -523,6 +629,7 @@ var setAnswerCases = []storeCase{
 		given:   []step{questionHeld, holding(ana), answerDrafted(ana, noPaper, critDesign, "high", "because")},
 		call:    setAnswer,
 		want:    store.InvalidContent,
+		then:    []step{ownAnswersAre(ana, 0)},
 	},
 	{
 		name:    "a value not on the criterion's scale",
@@ -530,6 +637,7 @@ var setAnswerCases = []storeCase{
 		given:   []step{questionHeld, holding(ana), answerDrafted(ana, 0, critDesign, "A", "because")},
 		call:    setAnswer,
 		want:    store.InvalidContent,
+		then:    []step{ownAnswersAre(ana, 0)},
 	},
 	{
 		name:    "a reason where the criterion asks none",
@@ -537,6 +645,7 @@ var setAnswerCases = []storeCase{
 		given:   []step{questionHeld, holding(ana), answerDrafted(ana, noPaper, critOverall, "low", "because")},
 		call:    setAnswer,
 		want:    store.InvalidContent,
+		then:    []step{ownAnswersAre(ana, 0)},
 	},
 	{
 		name:    "an anchor whose act names another user",
@@ -544,6 +653,7 @@ var setAnswerCases = []storeCase{
 		given:   []step{questionHeld, holding(ana), answerDrafted(ana, 0, critDesign, "high", "because"), anchoredBy(ben)},
 		call:    setAnswer,
 		want:    store.InvalidContent,
+		then:    []step{ownAnswersAre(ana, 0)},
 	},
 }
 
@@ -633,10 +743,31 @@ var listAnswersCases = []storeCase{
 		then:    []step{listedAnswerIsWritten},
 	},
 	{
+		name:    "a leaver reads their own before it is Submitted",
+		promise: "Until it is Submitted a caller reads only their own",
+		given:   []step{questionHeld, holding(ana), answering(ana, 0, critDesign, "high", "r"), leaving(ana), listsAs(ana)},
+		call:    listAnswers,
+		then:    []step{listedUsersAre(ana)},
+	},
+	{
+		name:    "a leaver reads their own once it is Submitted",
+		promise: "once it is, every holder's and their own",
+		given:   []step{questionHeld, holding(ana), holding(ben), holding(cai), answering(cai, 0, critDesign, "low", "r"), leaving(cai), submitting(ana), submitting(ben), listsAs(cai)},
+		call:    listAnswers,
+		then:    []step{listedUsersAre(cai, ana, ana, ben, ben)},
+	},
+	{
 		name:    "an unknown question",
 		promise: "NotFound if the topic holds no such question.",
 		given:   []step{questionHeld, listsAs(ana)},
 		call:    listAnswersOfUnknownQuestion,
+		want:    store.NotFound,
+	},
+	{
+		name:    "under another topic",
+		promise: "NotFound if the topic holds no such question.",
+		given:   []step{questionHeld, listsAs(ana), underAnotherTopic},
+		call:    listAnswers,
 		want:    store.NotFound,
 	},
 }
@@ -681,6 +812,13 @@ var setGradeCases = []storeCase{
 		name:    "an unknown question",
 		promise: "NotFound if the topic holds no such question.",
 		given:   []step{questionHeld, holding(ana), gradeDrafted(ana, "A", "because", false), gradeOfUnknownQuestion},
+		call:    setGrade,
+		want:    store.NotFound,
+	},
+	{
+		name:    "under another topic",
+		promise: "NotFound if the topic holds no such question.",
+		given:   []step{questionHeld, holding(ana), gradeDrafted(ana, "A", "because", false), gradeOfAnotherTopic},
 		call:    setGrade,
 		want:    store.NotFound,
 	},
@@ -734,6 +872,15 @@ var setGradeCases = []storeCase{
 		given:   []step{questionHeld, holding(ana), gradeDrafted(ana, "high", "because", false)},
 		call:    setGrade,
 		want:    store.InvalidContent,
+		then:    []step{ownGradesAre(ana, 0)},
+	},
+	{
+		name:    "an off-scale grade submitted with incomplete answers",
+		promise: "if a grade is set and is no value of the grade criterion's scale.",
+		given:   []step{questionHeld, holding(ana), gradeDrafted(ana, "high", "because", true)},
+		call:    setGrade,
+		want:    store.InvalidContent,
+		then:    []step{ownGradesAre(ana, 0)},
 	},
 	{
 		name:    "a submission with no grade",
@@ -877,10 +1024,31 @@ var listGradesCases = []storeCase{
 		then:    []step{listedGradeIsWritten},
 	},
 	{
+		name:    "a leaver reads their own before it is Submitted",
+		promise: "Until it is Submitted a caller reads only their own",
+		given:   []step{questionHeld, holding(ana), grading(ana, "A", "r"), leaving(ana), listsAs(ana)},
+		call:    listGrades,
+		then:    []step{listedUsersAre(ana)},
+	},
+	{
+		name:    "a leaver reads their own once it is Submitted",
+		promise: "once it is, every holder's and their own",
+		given:   []step{questionHeld, holding(ana), holding(ben), holding(cai), grading(cai, "C", "r"), leaving(cai), submitting(ana), submitting(ben), listsAs(cai)},
+		call:    listGrades,
+		then:    []step{listedUsersAre(cai, ana, ben)},
+	},
+	{
 		name:    "an unknown question",
 		promise: "NotFound if the topic holds no such question.",
 		given:   []step{questionHeld, listsAs(ana)},
 		call:    listGradesOfUnknownQuestion,
+		want:    store.NotFound,
+	},
+	{
+		name:    "under another topic",
+		promise: "NotFound if the topic holds no such question.",
+		given:   []step{questionHeld, listsAs(ana), underAnotherTopic},
+		call:    listGrades,
 		want:    store.NotFound,
 	},
 }
@@ -1012,6 +1180,45 @@ func designWithoutReason(sc *scene) {
 	sc.rv.methodology.Groups[0].Criteria[critDesign].Reason = v1.MethodologyCriterion_Unspecified
 }
 
+func scaleOfAnotherIDKind(sc *scene) {
+	sc.rv.methodology.Scales[1].ScaleId = store.NewID(store.TopicID)
+	sc.rv.methodology.Grade.ScaleId = sc.rv.methodology.Scales[1].ScaleId
+}
+
+func groupOfAnotherIDKind(sc *scene) {
+	sc.rv.methodology.Groups[0].GroupId = store.NewID(store.TopicID)
+}
+
+func criterionOfAnotherIDKind(sc *scene) {
+	sc.rv.methodology.Groups[0].Criteria[critNotes].CriterionId = store.NewID(store.TopicID)
+}
+
+func gradeOfAnotherIDKind(sc *scene) {
+	sc.rv.methodology.Grade.CriterionId = store.NewID(store.TopicID)
+}
+
+func scaleIDHeldTwice(sc *scene) {
+	sc.rv.methodology.Scales[1].ScaleId = sc.rv.methodology.Scales[0].ScaleId
+}
+
+func groupIDHeldTwice(sc *scene) {
+	sc.rv.methodology.Groups[1].GroupId = sc.rv.methodology.Groups[0].GroupId
+}
+
+func criterionIDHeldTwice(sc *scene) {
+	sc.rv.methodology.Groups[0].Criteria[critNotes].CriterionId = sc.rv.crits[critDesign]
+}
+
+func gradeIDHeldByDesign(sc *scene) { sc.rv.methodology.Grade.CriterionId = sc.rv.crits[critDesign] }
+
+func scaleWithoutOptions(sc *scene) { sc.rv.methodology.Scales[0].Options = nil }
+
+func scaleWithTwoNotApplicable(sc *scene) {
+	sc.rv.methodology.Scales[0].Options = append(sc.rv.methodology.Scales[0].Options, &v1.MethodologyOption{Value: "unknown", Label: "Unknown", NotApplicable: true})
+}
+
+func groupWithoutCriteria(sc *scene) { sc.rv.methodology.Groups[1].Criteria = nil }
+
 func gradeWithoutReason(sc *scene) {
 	sc.rv.methodology.Grade.Reason = v1.MethodologyCriterion_Unspecified
 }
@@ -1120,7 +1327,7 @@ func listAnswersOfUnknownQuestion(sc *scene) error {
 
 func listAnswersOf(sc *scene, questionID string) error {
 	rv := &sc.rv
-	list, err := sc.rs.ListAnswers(sc.ctx, rv.topic, questionID, rv.users[rv.caller], rv.paperFilter, rv.userFilter)
+	list, err := sc.rs.ListAnswers(sc.ctx, rv.readsUnder(), questionID, rv.users[rv.caller], rv.paperFilter, rv.userFilter)
 	sc.gotList = messages(list)
 	return err
 }
@@ -1135,7 +1342,7 @@ func listGradesOfUnknownQuestion(sc *scene) error {
 
 func listGradesOf(sc *scene, questionID string) error {
 	rv := &sc.rv
-	list, err := sc.rs.ListGrades(sc.ctx, rv.topic, questionID, rv.users[rv.caller], rv.userFilter)
+	list, err := sc.rs.ListGrades(sc.ctx, rv.readsUnder(), questionID, rv.users[rv.caller], rv.userFilter)
 	sc.gotList = messages(list)
 	return err
 }
@@ -1202,6 +1409,14 @@ func anchoredBy(w who) step {
 		}}
 	}
 }
+
+func answerOfAnotherTopic(sc *scene) { sc.rv.answer.TopicId = store.NewID(store.TopicID) }
+func holdOfAnotherTopic(sc *scene)   { sc.rv.hold.TopicId = store.NewID(store.TopicID) }
+func gradeOfAnotherTopic(sc *scene)  { sc.rv.grade.TopicId = store.NewID(store.TopicID) }
+
+// underAnotherTopic reads the held question's id under a topic that does not
+// hold it.
+func underAnotherTopic(sc *scene) { sc.rv.readTopic = store.NewID(store.TopicID) }
 
 func answerOfUnknownQuestion(sc *scene) { sc.rv.answer.QuestionId = store.NewID(store.QuestionID) }
 func answerOfUnknownPaper(sc *scene)    { sc.rv.answer.PaperId = store.NewID(store.PaperID) }
