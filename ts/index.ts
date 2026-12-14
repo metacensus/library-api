@@ -11,6 +11,10 @@ export * from "./src/metacensus/v1/topic.js";
 export * from "./src/metacensus/v1/user.js";
 export * from "./src/route-manifest.js";
 
+// Base64 with a fallback where Uint8Array lacks its own codec: the encoding
+// uploads and the signing chain use, for a caller that writes bytes itself.
+export { encodeBase64, decodeBase64 } from "./src/base64.js";
+
 // `export *` can't pick one file's `protobufPackage` over another's.
 export { protobufPackage } from "./src/metacensus/v1/common.js";
 

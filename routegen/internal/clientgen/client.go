@@ -479,6 +479,20 @@ func Render(routes []model.Route) ([]byte, error) {
 		return nil, err
 	}
 
+	// An upload sends its bytes through base64.ts, which falls back where the
+	// runtime lacks Uint8Array's own codec.
+	hasUpload := false
+	for _, s := range surfaces {
+		for _, m := range s.Methods {
+			hasUpload = hasUpload || m.Upload != ""
+		}
+	}
+	if hasUpload {
+		if err := execute(&b, "valueImport", fileImport{File: "./base64.js", Names: []string{"encodeBase64"}}); err != nil {
+			return nil, err
+		}
+	}
+
 	if err := execute(&b, "apiError", nil); err != nil {
 		return nil, err
 	}
