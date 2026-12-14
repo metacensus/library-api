@@ -55,10 +55,9 @@ func (rt *Runtime) respondBytes(w http.ResponseWriter, resp *httpbody.HttpBody, 
 // WriteError writes err as {"error": message, "code": code}. An error that is
 // not an *Error becomes a fixed-message 500 — its text stays server-side. The
 // envelope is a v1.Failure, encoded via the contract's MarshalOptions.
-// Exported for a
-// caller outside a generated handler — the auth middleware turns a failed
-// session into a 401 this way; inside a handler the error is returned, and
-// respond routes it here.
+// Exported for a caller outside a generated handler — the auth middleware
+// turns a failed session into a 401 this way; inside a handler the error is
+// returned, and respond routes it here.
 func WriteError(w http.ResponseWriter, err error) {
 	var e *Error
 	// A typed-nil *Error in a non-nil error interface reaches here as ok-and-nil.
