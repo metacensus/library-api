@@ -714,6 +714,17 @@ var setAnswerCases = []storeCase{
 		name:    "an anchor with a quad of two centipoints",
 		promise: "has a quad whose centipoints are not eight",
 		given: []step{questionHeld, holding(ana), answerDrafted(ana, 0, critDesign, "high", "because"), anchoredBy(ana), anchorShaped(func(a *v1.Anchor) {
+			a.Page, a.Quads = 0, []*v1.Anchor_Quad{{Page: 1, Centipoints: []int32{1, 2}}}
+			a.PublicationFileId = store.NewID(store.PublicationFileID)
+		})},
+		call: setAnswer,
+		want: store.InvalidContent,
+		then: []step{ownAnswersAre(ana, 0)},
+	},
+	{
+		name:    "an anchor with a quad of nine centipoints",
+		promise: "has a quad whose centipoints are not eight",
+		given: []step{questionHeld, holding(ana), answerDrafted(ana, 0, critDesign, "high", "because"), anchoredBy(ana), anchorShaped(func(a *v1.Anchor) {
 			a.Page, a.Quads = 0, []*v1.Anchor_Quad{{Page: 1, Centipoints: make([]int32, 9)}}
 			a.PublicationFileId = store.NewID(store.PublicationFileID)
 		})},
@@ -812,6 +823,20 @@ var setAnswerCases = []storeCase{
 		given:   []step{questionHeld, answerDrafted(ana, 0, critDesign, "high", "because"), answerOfUnknownCriterion},
 		call:    setAnswer,
 		want:    store.NotHolder,
+	},
+	{
+		name:    "a submitted member with an unknown criterion",
+		promise: "each before any refusal of the answer's content",
+		given:   []step{questionHeld, holding(ana), submitting(ana), answerDrafted(ana, 0, critDesign, "high", "because"), answerOfUnknownCriterion},
+		call:    setAnswer,
+		want:    store.Submitted,
+	},
+	{
+		name:    "a submitted member with a reason where the criterion asks none",
+		promise: "each before any refusal of the answer's content",
+		given:   []step{questionHeld, holding(ana), submitting(ana), answerDrafted(ana, onTheQuestion, critOverall, "low", "because")},
+		call:    setAnswer,
+		want:    store.Submitted,
 	},
 	{
 		name:    "a non-holder with a reason where the criterion asks none",
@@ -978,6 +1003,13 @@ var setGradeCases = []storeCase{
 		name:    "an unknown question",
 		promise: "NotFound if the topic holds no such question.",
 		given:   []step{questionHeld, holding(ana), gradeDrafted(ana, "A", "because", false), gradeOfUnknownQuestion},
+		call:    setGrade,
+		want:    store.NotFound,
+	},
+	{
+		name:    "an unknown question with an off-scale grade",
+		promise: "each before any refusal of the grade's content",
+		given:   []step{questionHeld, holding(ana), gradeDrafted(ana, "Z", "because", false), gradeOfUnknownQuestion},
 		call:    setGrade,
 		want:    store.NotFound,
 	},
