@@ -63,6 +63,16 @@ type scene struct {
 	publication, storedPublication, otherPublication *v1.Publication
 	paper, storedPaper, secondPaper                  *v1.PaperSigned
 
+	version, storedVersion, secondVersion, otherVersion *v1.PublicationVersion
+	file, storedFile, secondFile                        *v1.PublicationFileSigned
+
+	// The bytes store a RunBytes case runs against, and the body it puts.
+	b      store.Bytes
+	sha256 string
+	body   []byte
+
+	gotBytes []byte
+
 	// The record the call under test removes the content of, and the removal.
 	target  proto.Message
 	removal *v1.Removal
@@ -96,6 +106,10 @@ func (c *storeCase) run(t *testing.T, h Harness, emails *emails) {
 
 func (c *storeCase) runUnsigned(t *testing.T, h UnsignedHarness) {
 	c.play(&scene{t: t, ctx: t.Context(), u: h.Open(t), c: c})
+}
+
+func (c *storeCase) runBytes(t *testing.T, h BytesHarness) {
+	c.play(&scene{t: t, ctx: t.Context(), b: h.Open(t), c: c})
 }
 
 func (c *storeCase) play(sc *scene) {

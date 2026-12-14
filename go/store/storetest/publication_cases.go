@@ -52,7 +52,7 @@ var createPublicationCases = []storeCase{
 	},
 	{
 		name:    "another publication holds its DOI",
-		promise: "or if another publication already holds its DOI or its PMID",
+		promise: "or if any publication or version already holds one of its identifiers",
 		given:   []step{publicationExists, publicationRedraftedWithSameDOI},
 		call:    submitPublication,
 		want:    store.AlreadyExists,
@@ -60,11 +60,34 @@ var createPublicationCases = []storeCase{
 	},
 	{
 		name:    "another publication holds its PMID",
-		promise: "or if another publication already holds its DOI or its PMID",
+		promise: "or if any publication or version already holds one of its identifiers",
 		given:   []step{publicationExists, publicationRedraftedWithSamePMID},
 		call:    submitPublication,
 		want:    store.AlreadyExists,
 		then:    []step{publicationUnknown, storedPublicationUnchanged},
+	},
+	{
+		name:    "another publication holds an entry of its identifiers",
+		promise: "or if any publication or version already holds one of its identifiers",
+		given:   []step{publicationExists, publicationRedraftedWithSamePMCID},
+		call:    submitPublication,
+		want:    store.AlreadyExists,
+		then:    []step{publicationUnknown, storedPublicationUnchanged},
+	},
+	{
+		name:    "a version holds its DOI",
+		promise: "or if any publication or version already holds one of its identifiers",
+		given:   []step{publicationExists, versionExists, publicationRedraftedWithVersionsDOI},
+		call:    submitPublication,
+		want:    store.AlreadyExists,
+		then:    []step{publicationUnknown, storedVersionUnchanged},
+	},
+	{
+		name:    "a DOI held in other case is another DOI",
+		promise: "identifiers are compared byte-exact, by scheme and value",
+		given:   []step{publicationExists, publicationRedraftedWithUppercasedDOI},
+		call:    submitPublication,
+		then:    []step{publicationReadsBack, storedPublicationUnchanged},
 	},
 }
 
@@ -145,6 +168,7 @@ func aPublication() *v1.Publication {
 		Identifiers: []*v1.Identifier{
 			{Scheme: v1.Identifier_Doi, Value: doi},
 			{Scheme: v1.Identifier_Pmid, Value: pmid},
+			{Scheme: v1.Identifier_Pmcid, Value: "PMC" + newPMID()},
 		},
 		Title:     "A publication the conformance suite drafted",
 		Authors:   []*v1.Author{{Family: "Lovelace", Given: "Ada"}, {Literal: "Analytical Society"}},
@@ -183,6 +207,25 @@ func publicationRedraftedUnderSameID(sc *scene) {
 func publicationRedraftedWithSameDOI(sc *scene) {
 	sc.publication = aPublication()
 	sc.publication.Doi = sc.storedPublication.GetDoi()
+}
+
+// publicationRedraftedWithSamePMCID holds the stored publication's PMCID
+// among its identifiers, its DOI and PMID its own.
+func publicationRedraftedWithSamePMCID(sc *scene) {
+	sc.publication = aPublication()
+	sc.publication.Identifiers[2] = proto.Clone(sc.storedPublication.GetIdentifiers()[2]).(*v1.Identifier)
+}
+
+func publicationRedraftedWithVersionsDOI(sc *scene) {
+	sc.publication = aPublication()
+	sc.publication.Doi = sc.storedVersion.GetIdentifiers()[0].GetValue()
+	sc.publication.Identifiers[0].Value = sc.publication.Doi
+}
+
+func publicationRedraftedWithUppercasedDOI(sc *scene) {
+	sc.publication = aPublication()
+	sc.publication.Doi = strings.ToUpper(sc.storedPublication.GetDoi())
+	sc.publication.Identifiers[0].Value = sc.publication.Doi
 }
 
 func publicationRedraftedWithSamePMID(sc *scene) {

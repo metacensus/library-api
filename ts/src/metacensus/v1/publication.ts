@@ -17,8 +17,8 @@ export const protobufPackage = "metacensus.v1";
 /**
  * One work, shared by every topic. Nobody signs it: the server fills it in
  * from the provider (PubMed), so its metadata stays correctable; what a member
- * signs is the Paper that takes it up. Each of `doi` and `pmid` is held by at
- * most one publication.
+ * signs is the Paper that takes it up. Each identifier, its `doi` and `pmid`
+ * among them, is held by one publication or version at most.
  */
 export interface Publication {
   /** Minted by the server. */
@@ -212,7 +212,10 @@ export interface PublicationFileCreateRequest {
   userSignature?:
     | Signature
     | undefined;
-  /** The PDF, at most 32 MiB; base64 on the wire, as protojson writes bytes. */
+  /**
+   * The PDF, up to the server's file cap, 32 MiB by default; base64 on the
+   * wire, as protojson writes bytes.
+   */
   bytes: Uint8Array;
 }
 

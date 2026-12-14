@@ -1,6 +1,6 @@
 // Package service is the middle of the MetaCensus API: it implements the
 // generated handler interfaces (go/server) in terms of the persistence ports
-// (go/store's Store and Unsigned) and the session port (go/auth). A backend
+// (go/store's Store, Unsigned and Bytes) and the session port (go/auth). A backend
 // supplies only its own stores and sessions, and either serves the handlers
 // (Serve) or mounts them on its own mux (Register).
 //
@@ -52,6 +52,10 @@ type Config struct {
 	// them if it is a store.Unsigned, and otherwise the publication routes,
 	// and a search's lookup of what is held, answer 503.
 	Unsigned store.Unsigned
+
+	// Bytes holds files' bytes. Optional: without it, uploading and reading a
+	// file answer 503.
+	Bytes store.Bytes
 
 	// Sessions resolves a token to a caller. Defaults to
 	// auth.NewMemorySessions — a development placeholder, not a security
@@ -106,6 +110,7 @@ type Handlers struct {
 
 	store        store.Store
 	unsigned     store.Unsigned // nil if no backend holds unsigned records
+	bytes        store.Bytes    // nil if no backend holds files' bytes
 	resolver     Resolver
 	searcher     Searcher
 	sessions     auth.Sessions
@@ -162,6 +167,7 @@ func New(cfg Config) *Handlers {
 	return &Handlers{
 		store:        cfg.Store,
 		unsigned:     unsigned,
+		bytes:        cfg.Bytes,
 		resolver:     cfg.Resolver,
 		searcher:     cfg.Searcher,
 		sessions:     sessions,

@@ -42,8 +42,10 @@ service PublicationRoutes {
 
   // Answers with the publication's version holding a posted identifier, or
   // else the one at the same stage and `published`, creating it if there is
-  // none. 400 for an Unspecified stage; 404 for an unknown publication; 409
-  // when another publication or version holds a posted identifier.
+  // none. A posted identifier the publication holds is not the version's. 400
+  // for an Unspecified stage or a malformed identifier; 404 for an unknown
+  // publication; 409 when another publication or version holds a posted
+  // identifier.
   rpc CreatePublicationVersion(PublicationVersionCreateRequest) returns (PublicationVersion) {
     option (google.api.http) = {
       post: "/publication/{publication_id}/version"
@@ -60,7 +62,8 @@ service PublicationRoutes {
   // Stores `bytes` as a file of the version, or answers the version's
   // existing file when it already holds those bytes. 400 when the bytes' SHA-256
   // differs from `content.sha256` or they are not a PDF; 404 for an unknown
-  // version; 413 past 32 MiB.
+  // version; 413 past the server's file cap, 32 MiB by default; 503 when the
+  // server holds no files' bytes.
   rpc CreatePublicationFile(PublicationFileCreateRequest) returns (PublicationFileSigned) {
     option (google.api.http) = {
       post: "/publication-version/{publication_version_id}/file"
@@ -69,7 +72,8 @@ service PublicationRoutes {
   }
 
   // The file's bytes, as `application/pdf`. 404 for an unknown publication,
-  // or a file of none of its versions.
+  // a file of none of its versions, or a file whose content was removed; 503
+  // when the server holds no files' bytes.
   rpc GetPublicationFile(PublicationFileGetRequest) returns (google.api.HttpBody) {
     option (google.api.http) = {get: "/publication/{publication_id}/file/{publication_file_id}"};
   }
@@ -77,8 +81,8 @@ service PublicationRoutes {
 
 // One work, shared by every topic. Nobody signs it: the server fills it in
 // from the provider (PubMed), so its metadata stays correctable; what a member
-// signs is the Paper that takes it up. Each of `doi` and `pmid` is held by at
-// most one publication.
+// signs is the Paper that takes it up. Each identifier, its `doi` and `pmid`
+// among them, is held by one publication or version at most.
 message Publication {
   option (form) = Unsigned;
 
@@ -285,7 +289,8 @@ message PublicationFileCreateRequest {
 
   Signature user_signature = 4;
 
-  // The PDF, at most 32 MiB; base64 on the wire, as protojson writes bytes.
+  // The PDF, up to the server's file cap, 32 MiB by default; base64 on the
+  // wire, as protojson writes bytes.
   bytes bytes = 5;
 }
 

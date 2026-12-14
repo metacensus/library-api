@@ -164,8 +164,8 @@ func (PublicationVersion_Stage) EnumDescriptor() ([]byte, []int) {
 
 // One work, shared by every topic. Nobody signs it: the server fills it in
 // from the provider (PubMed), so its metadata stays correctable; what a member
-// signs is the Paper that takes it up. Each of `doi` and `pmid` is held by at
-// most one publication.
+// signs is the Paper that takes it up. Each identifier, its `doi` and `pmid`
+// among them, is held by one publication or version at most.
 type Publication struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Minted by the server.
@@ -926,7 +926,8 @@ type PublicationFileCreateRequest struct {
 	Content              *PublicationFile       `protobuf:"bytes,2,opt,name=content,proto3" json:"content,omitempty"`
 	Interpretation       *Interpretation        `protobuf:"bytes,3,opt,name=interpretation,proto3" json:"interpretation,omitempty"`
 	UserSignature        *Signature             `protobuf:"bytes,4,opt,name=user_signature,json=userSignature,proto3" json:"user_signature,omitempty"`
-	// The PDF, at most 32 MiB; base64 on the wire, as protojson writes bytes.
+	// The PDF, up to the server's file cap, 32 MiB by default; base64 on the
+	// wire, as protojson writes bytes.
 	Bytes         []byte `protobuf:"bytes,5,opt,name=bytes,proto3" json:"bytes,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

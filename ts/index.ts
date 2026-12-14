@@ -28,4 +28,5 @@ export {
   type PropRecord,
   type VoteRecord,
   type UserRecord,
+  type PublicationFileRecord,
 } from "./src/client.js";

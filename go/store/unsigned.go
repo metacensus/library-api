@@ -17,12 +17,14 @@ type Unsigned interface {
 	// CreatePublication persists a new publication; the record is fully
 	// minted, its ids already normalized and resolved through the provider
 	// above this seam. It is unsigned, so it takes no callerID: nobody authors
-	// a publication, and a member signs the Paper that takes one up. Ids are
-	// compared byte-exact.
+	// a publication, and a member signs the Paper that takes one up. Its
+	// identifiers are its DOI, its PMID and each entry of identifiers;
+	// identifiers are compared byte-exact, by scheme and value, and one is
+	// held by at most one publication or version.
 	//
 	// InvalidContent if the id is not a publication id, or if the record has
-	// neither a DOI nor a PMID. AlreadyExists on id collision, or if another
-	// publication already holds its DOI or its PMID.
+	// neither a DOI nor a PMID. AlreadyExists on id collision, or if any
+	// publication or version already holds one of its identifiers.
 	CreatePublication(ctx context.Context, record *v1.Publication) error
 
 	// GetPublication returns one publication by id. NotFound if absent.
@@ -32,4 +34,24 @@ type Unsigned interface {
 	// the one holding pmid; an empty argument matches nothing. NotFound if
 	// neither is held.
 	FindPublication(ctx context.Context, doi, pmid string) (*v1.Publication, error)
+
+	// CreatePublicationVersion persists a new version of a publication; the
+	// record is fully minted, its identifiers already normalized above this
+	// seam. Like a publication, it is unsigned and takes no callerID. Its
+	// identifiers are compared and held as a publication's are.
+	//
+	// InvalidContent if the id is not a version id, if publication_id names no
+	// publication, if the stage is Unspecified, or if an identifier has an
+	// Unspecified scheme or an empty value. AlreadyExists on id collision, if
+	// another version of the publication has the same stage and published, or
+	// if any publication or version already holds one of its identifiers, its
+	// own publication included.
+	CreatePublicationVersion(ctx context.Context, record *v1.PublicationVersion) error
+
+	// GetPublicationVersion returns one version by id. NotFound if absent.
+	GetPublicationVersion(ctx context.Context, id string) (*v1.PublicationVersion, error)
+
+	// ListPublicationVersions returns every version of one publication.
+	// NotFound for an unknown publication.
+	ListPublicationVersions(ctx context.Context, publicationID string) ([]*v1.PublicationVersion, error)
 }
