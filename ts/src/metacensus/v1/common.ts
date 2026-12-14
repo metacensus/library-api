@@ -431,9 +431,7 @@ export interface Anchor_Quad {
  *     bound to, or a route its binding does not allow. On the run routes, the
  *     caller is neither the topic's member nor the worker bound to the run.
  *   - `not_holder` (403): the caller does not hold the question.
- *   - `not_runner` (403): the caller is not the worker bound to the write: the
- *     analysis's on `UpdateAnalysis`, the spec's session on
- *     `ReplyAnalysisMessage`. A member is not.
+ *   - `not_runner` (403): the caller is not the worker bound to the write.
  *   - `not_recorder` (403): the caller is not the run's recorder.
  *   - `not_found` (404): no record has the id, or no provider knows the
  *     identifier.
@@ -441,12 +439,9 @@ export interface Anchor_Quad {
  *     question.
  *   - `stale_revision` (409): a write's revision is not the record's latest.
  *   - `unconfirmed` (409): no member has confirmed the spec revision.
- *   - `sandbox_required` (409): a first message to a spec whose latest
- *     revision names no sandbox, or an analysis started when neither it nor
- *     the revision names one.
- *   - `sandbox_changed` (409): the spec has a session and a revision, or a
- *     reply's proposal, names another sandbox; `Unspecified` counts as
- *     another.
+ *   - `sandbox_required` (409): no sandbox is named where one is needed.
+ *   - `sandbox_changed` (409): a sandbox other than the one the spec's
+ *     session runs in.
  *   - `finished` (409): the analysis is no longer running, or the run is
  *     complete.
  *   - `already_exists` (409): a create over an existing record.
@@ -470,9 +465,7 @@ export interface Anchor_Quad {
  *   - `spec_invalid` (400): content an analysis spec cannot hold.
  *   - `analysis_invalid` (400): a revision, status, receipt or finding an
  *     analysis cannot hold.
- *   - `message_invalid` (400): a message with no text, or an `about` that
- *     names no element, names a step or ref without its analysis, or a ref
- *     outside its step.
+ *   - `message_invalid` (400): a message an analysis conversation cannot hold.
  *   - `run_invalid` (400): content a run, result, vocabulary, review set or
  *     judgment cannot hold.
  *   - `invalid_content` (422): the request cannot be satisfied against

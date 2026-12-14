@@ -101,6 +101,7 @@ func changes(was, now *v1.AnalysisSpec) []*v1.AnalysisSpec_Change {
 	out = append(out, keyed(v1.AnalysisSpec_Overlap, wc.GetOverlaps(), nc.GetOverlaps(), (*v1.AnalysisComparability_Overlap).GetDroppedPaperId)...)
 	out = append(out, keyed(v1.AnalysisSpec_Exclusion, wc.GetExclusions(), nc.GetExclusions(), (*v1.AnalysisComparability_Exclusion).GetPaperId)...)
 	out = append(out, keyed(v1.AnalysisSpec_Step, was.GetPlan(), now.GetPlan(), (*v1.AnalysisStep).GetStep)...)
+	single(v1.AnalysisSpec_Sandbox, was.GetSandbox() == now.GetSandbox())
 	return out
 }
 

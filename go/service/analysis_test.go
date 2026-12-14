@@ -60,7 +60,7 @@ func (c *client) edit(spec *v1.AnalysisSpec, expected uint32, content *v1.Analys
 	c.t.Helper()
 	return c.do("POST", "/topic/"+spec.GetTopicId()+"/analysis-spec/"+spec.GetId(), &v1.AnalysisSpecUpdateRequest{
 		TopicId: spec.GetTopicId(), AnalysisSpecId: spec.GetId(), ExpectedRevision: expected,
-		Question: content.GetQuestion(), Selection: content.GetSelection(), Comparability: content.GetComparability(), Plan: content.GetPlan(),
+		Question: content.GetQuestion(), Selection: content.GetSelection(), Comparability: content.GetComparability(), Plan: content.GetPlan(), Sandbox: content.GetSandbox(),
 	})
 }
 
@@ -89,6 +89,7 @@ func TestAnalysisSpecJourney(t *testing.T) {
 	edited.Selection.Filters = nil
 	edited.Comparability.Studies[1].RowId = "row-3"
 	edited.Plan = append(edited.Plan, &v1.AnalysisStep{Step: "s2", Call: "heterogeneity"})
+	edited.Sandbox = v1.AnalysisSandbox_StatsR
 	var second v1.AnalysisSpec
 	decode(t, c.edit(created, 1, edited), &second)
 	want := []*v1.AnalysisSpec_Change{
@@ -96,6 +97,7 @@ func TestAnalysisSpecJourney(t *testing.T) {
 		{Part: v1.AnalysisSpec_Filter, Key: "design", Kind: v1.AnalysisSpec_Change_Removed},
 		{Part: v1.AnalysisSpec_Study, Key: "papr:b", Kind: v1.AnalysisSpec_Change_Changed},
 		{Part: v1.AnalysisSpec_Step, Key: "s2", Kind: v1.AnalysisSpec_Change_Added},
+		{Part: v1.AnalysisSpec_Sandbox, Kind: v1.AnalysisSpec_Change_Changed},
 	}
 	if second.GetRevision() != 2 || second.GetId() != created.GetId() ||
 		!slices.EqualFunc(second.GetChanges(), want, func(a, b *v1.AnalysisSpec_Change) bool { return proto.Equal(a, b) }) {
@@ -182,7 +184,7 @@ func TestCreateAnalysis(t *testing.T) {
 		sandbox  v1.AnalysisSandbox_Kind
 		want     int
 	}{
-		{"error - an Unspecified sandbox", 1, v1.AnalysisSandbox_Unspecified, http.StatusBadRequest},
+		{"error - no sandbox in the request or the revision", 1, v1.AnalysisSandbox_Unspecified, http.StatusConflict},
 		{"error - a revision of 0", 0, v1.AnalysisSandbox_StatsR, http.StatusBadRequest},
 		{"error - a revision the spec does not hold", 2, v1.AnalysisSandbox_StatsR, http.StatusNotFound},
 		{"error - an unknown sandbox", 1, v1.AnalysisSandbox_Kind(9), http.StatusBadRequest},
@@ -195,6 +197,28 @@ func TestCreateAnalysis(t *testing.T) {
 	c.confirm(spec, 1)
 	if got := post(1, v1.AnalysisSandbox_StatsPython); got != http.StatusServiceUnavailable {
 		t.Errorf("a confirmed revision with no runner = %d, want 503", got)
+	}
+	if got := post(1, v1.AnalysisSandbox_Unspecified); got != http.StatusConflict {
+		t.Errorf("a confirmed revision and a request with no sandbox = %d, want 409", got)
+	}
+
+	named := specContent(topicID)
+	named.Sandbox = v1.AnalysisSandbox_StatsPython
+	withSandbox := c.spec(named)
+	c.confirm(withSandbox, 1)
+	postTo := func(sandbox v1.AnalysisSandbox_Kind) int {
+		return c.do("POST", "/topic/"+topicID+"/analysis", &v1.AnalysisCreateRequest{
+			TopicId: topicID, AnalysisSpecId: withSandbox.GetId(), SpecRevision: 1, Sandbox: sandbox,
+		}).Code
+	}
+	if got := postTo(v1.AnalysisSandbox_Unspecified); got != http.StatusServiceUnavailable {
+		t.Errorf("a request reading the revision's sandbox = %d, want 503", got)
+	}
+	if got := postTo(v1.AnalysisSandbox_StatsPython); got != http.StatusServiceUnavailable {
+		t.Errorf("a request matching the revision's sandbox = %d, want 503", got)
+	}
+	if got := postTo(v1.AnalysisSandbox_StatsR); got != http.StatusUnprocessableEntity {
+		t.Errorf("a request differing from the revision's sandbox = %d, want 422", got)
 	}
 	var list v1.AnalysisList
 	decode(t, c.do("GET", "/topic/"+topicID+"/analysis", nil), &list)

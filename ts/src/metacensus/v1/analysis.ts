@@ -23,10 +23,9 @@ export const protobufFileName = "metacensus/v1/analysis.proto";
  * working for them, in `AnalysisMessage`s. It is not evidence.
  *
  * Every route but `UpdateAnalysis` and `ReplyAnalysisMessage` answers 403
- * `not_member` when the caller is neither the topic's member nor a worker
- * bound to what it reads, on a route its binding allows. Those two answer 403
- * `not_runner` to any caller but the worker the service bound for them. Every
- * route answers 404 for an unknown topic, spec, revision or analysis. A member
+ * `not_member` to a caller who is not the topic's member and not a worker
+ * bound to what it reads. Those two answer 403 `not_runner` to any caller but
+ * the worker the service bound for them. Every route answers 404 for an unknown topic, spec, revision or analysis. A member
  * reads every member's specs and analyses.
  */
 
@@ -326,7 +325,7 @@ export interface Analysis {
   specRevision: number;
   /** The member who started it, set by the server. */
   userId: string;
-  /** The spec revision's; never Unspecified. */
+  /** The request's, or else the spec revision's; never Unspecified. */
   sandbox: AnalysisSandbox_Kind;
   /** Never Unspecified. */
   status: Analysis_Status;
@@ -612,7 +611,7 @@ export interface AnalysisCreateRequest {
   topicId: string;
   analysisSpecId: string;
   specRevision: number;
-  /** `Unspecified` reads the revision's. */
+  /** Used when the revision names none; when both name one, they must match. */
   sandbox: AnalysisSandbox_Kind;
 }
 

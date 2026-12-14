@@ -50,6 +50,7 @@ func (h *Handlers) CreateAnalysisSpec(ctx context.Context, req *v1.AnalysisSpecC
 		Selection:     req.GetSelection(),
 		Comparability: req.GetComparability(),
 		Plan:          req.GetPlan(),
+		Sandbox:       req.GetSandbox(),
 	}
 	if err := checkSpec(record); err != nil {
 		return nil, badRequest("spec_invalid", err.Error())
@@ -82,6 +83,7 @@ func (h *Handlers) UpdateAnalysisSpec(ctx context.Context, req *v1.AnalysisSpecU
 		Selection:     req.GetSelection(),
 		Comparability: req.GetComparability(),
 		Plan:          req.GetPlan(),
+		Sandbox:       req.GetSandbox(),
 	}
 	if err := checkSpec(record); err != nil {
 		return nil, badRequest("spec_invalid", err.Error())
@@ -142,8 +144,11 @@ func (h *Handlers) CreateAnalysis(ctx context.Context, req *v1.AnalysisCreateReq
 	if aerr != nil {
 		return nil, aerr
 	}
-	if !known(req.GetSandbox()) || req.GetSpecRevision() == 0 {
-		return nil, badRequest("analysis_invalid", "an analysis needs a sandbox and a spec revision")
+	if req.GetSpecRevision() == 0 {
+		return nil, badRequest("analysis_invalid", "an analysis needs a spec revision")
+	}
+	if req.GetSandbox() != v1.AnalysisSandbox_Unspecified && !known(req.GetSandbox()) {
+		return nil, badRequest("analysis_invalid", "the sandbox is not one the contract names")
 	}
 	spec, err := as.GetAnalysisSpec(ctx, req.GetTopicId(), req.GetAnalysisSpecId(), req.GetSpecRevision())
 	if err != nil {
@@ -151,6 +156,13 @@ func (h *Handlers) CreateAnalysis(ctx context.Context, req *v1.AnalysisCreateReq
 	}
 	if spec.GetConfirmation() == nil {
 		return nil, mapErr(store.Unconfirmed)
+	}
+	want, have := req.GetSandbox(), spec.GetSandbox()
+	switch {
+	case want == v1.AnalysisSandbox_Unspecified && have == v1.AnalysisSandbox_Unspecified:
+		return nil, &server.Error{Status: http.StatusConflict, Code: "sandbox_required", Message: "neither the request nor the revision names a sandbox"}
+	case want != v1.AnalysisSandbox_Unspecified && have != v1.AnalysisSandbox_Unspecified && want != have:
+		return nil, invalidContent("the sandbox differs from the revision's")
 	}
 	return nil, unavailable("no runner for analyses is configured", nil)
 }

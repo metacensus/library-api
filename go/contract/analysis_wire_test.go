@@ -24,7 +24,6 @@ var analysisExamples = map[string]func() proto.Message{
 	"AnalysisUpdateRequest":       func() proto.Message { return new(v1.AnalysisUpdateRequest) },
 }
 
-// Each example decodes and encodes back to the same document.
 func TestAnalysisExamplesRoundTrip(t *testing.T) {
 	files, err := filepath.Glob("testdata/analysis/*.json")
 	if err != nil || len(files) == 0 {

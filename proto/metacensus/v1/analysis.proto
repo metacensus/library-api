@@ -9,10 +9,9 @@
 // working for them, in `AnalysisMessage`s. It is not evidence.
 //
 // Every route but `UpdateAnalysis` and `ReplyAnalysisMessage` answers 403
-// `not_member` when the caller is neither the topic's member nor a worker
-// bound to what it reads, on a route its binding allows. Those two answer 403
-// `not_runner` to any caller but the worker the service bound for them. Every
-// route answers 404 for an unknown topic, spec, revision or analysis. A member
+// `not_member` to a caller who is not the topic's member and not a worker
+// bound to what it reads. Those two answer 403 `not_runner` to any caller but
+// the worker the service bound for them. Every route answers 404 for an unknown topic, spec, revision or analysis. A member
 // reads every member's specs and analyses.
 syntax = "proto3";
 
@@ -103,9 +102,9 @@ service AnalysisRoutes {
 
   // Starts an analysis from a confirmed revision, `Running`. 400
   // `analysis_invalid` for a revision of 0; 409 `unconfirmed` for a revision no
-  // member has confirmed; 409 `sandbox_required` when neither the request nor
-  // the revision names a sandbox; 422 `invalid_content` for a sandbox that
-  // differs from the revision's.
+  // member has confirmed. The request's `sandbox` is used when the revision
+  // names none; when both name one and differ, 422 `invalid_content`; when
+  // neither names one, 409 `sandbox_required`.
   //
   // Answers 400 `analysis_invalid`, 401 `unauthenticated`, 403 `not_member`, 404
   // `not_found`, 409 `unconfirmed`, 409 `sandbox_required`, 422
@@ -524,7 +523,7 @@ message Analysis {
   // The member who started it, set by the server.
   string user_id = 6;
 
-  // The spec revision's; never Unspecified.
+  // The request's, or else the spec revision's; never Unspecified.
   AnalysisSandbox.Kind sandbox = 7;
 
   // Never Unspecified.
@@ -851,7 +850,7 @@ message AnalysisCreateRequest {
   string analysis_spec_id = 2;
   uint32 spec_revision = 3;
 
-  // `Unspecified` reads the revision's.
+  // Used when the revision names none; when both name one, they must match.
   AnalysisSandbox.Kind sandbox = 4;
 }
 
