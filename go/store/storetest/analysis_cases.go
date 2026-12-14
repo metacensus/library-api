@@ -114,6 +114,13 @@ var getAnalysisSpecCases = []storeCase{
 		then:    []step{func(sc *scene) { gotRevision(0, sc.an.confirmation)(sc) }},
 	},
 	{
+		name:    "the confirmed latest with its confirmation",
+		promise: "or at its latest when revision is 0, with confirmation set to that revision's",
+		given:   []step{specHeld, specUpdated, specConfirmed, readRevision(0)},
+		call:    getSpec,
+		then:    []step{func(sc *scene) { gotRevision(1, sc.an.confirmation)(sc) }},
+	},
+	{
 		name:    "an unconfirmed revision without one",
 		promise: "or unset when no member has confirmed it.",
 		given:   []step{specHeld, specConfirmed, specUpdated, readRevision(2)},
@@ -145,15 +152,20 @@ var getAnalysisSpecCases = []storeCase{
 
 var listAnalysisSpecsCases = []storeCase{
 	{
-		name:    "each at its latest, in creation order",
+		name:    "each at its latest, in creation order, of the topic alone",
 		promise: "ListAnalysisSpecs returns each of a topic's specs at its latest revision, as GetAnalysisSpec returns it, in creation order.",
-		given:   []step{specHeld, specConfirmed},
+		given:   []step{specHeld},
 		call: func(sc *scene) error {
-			first := sc.an.held[0]
-			first.Confirmation = sc.an.confirmation
+			firstHeld := sc.an.held
 			secondSpecHeld(sc)
+			second := sc.an.held[0]
+			sc.an.held = firstHeld
 			specUpdated(sc)
-			second := sc.an.held[1]
+			specConfirmed(sc)
+			first := proto.Clone(sc.an.held[1]).(*v1.AnalysisSpec)
+			first.Confirmation = sc.an.confirmation
+			specDrafted(sc)
+			sc.must(createSpec(sc), "create a spec of another topic")
 			list, err := sc.as.ListAnalysisSpecs(sc.ctx, first.GetTopicId())
 			sc.gotList = messages(list)
 			sc.wantList = []proto.Message{first, second}
@@ -187,6 +199,14 @@ var setAnalysisConfirmationCases = []storeCase{
 		given:   []step{specDrafted, confirmationDrafted},
 		call:    setConfirmation,
 		want:    store.NotFound,
+	},
+	{
+		name:    "another topic's spec",
+		promise: "NotFound if the topic holds no such spec. StaleRevision if revision is not the spec's latest.",
+		given:   []step{specHeld, confirmationDrafted, func(sc *scene) { sc.an.confirmation.TopicId = store.NewID(store.TopicID) }},
+		call:    setConfirmation,
+		want:    store.NotFound,
+		then:    []step{readRevision(1), func(sc *scene) { sc.must(getSpec(sc), "read revision 1"); gotRevision(0, nil)(sc) }},
 	},
 	{
 		name:    "a revision before the latest",
@@ -227,6 +247,21 @@ var createAnalysisCases = []storeCase{
 		name:    "an unknown spec",
 		promise: createAnalysisRefusals,
 		given:   []step{specHeld, specConfirmed, analysisDrafted, func(sc *scene) { sc.an.analysis.AnalysisSpecId = store.NewID(store.AnalysisSpecID) }},
+		call:    createAnalysis,
+		want:    store.NotFound,
+	},
+	{
+		name:    "another topic's spec",
+		promise: createAnalysisRefusals,
+		given:   []step{specHeld, specConfirmed, analysisDrafted, func(sc *scene) { sc.an.analysis.TopicId = store.NewID(store.TopicID) }},
+		call:    createAnalysis,
+		want:    store.NotFound,
+		then:    []step{analysisAbsent},
+	},
+	{
+		name:    "revision 0",
+		promise: createAnalysisRefusals,
+		given:   []step{specHeld, specConfirmed, analysisDrafted, func(sc *scene) { sc.an.analysis.SpecRevision = 0 }},
 		call:    createAnalysis,
 		want:    store.NotFound,
 	},
@@ -275,18 +310,49 @@ var getAnalysisCases = []storeCase{
 	},
 }
 
+var analysisRunnerCases = []storeCase{
+	{
+		name:    "the runner it was created with",
+		promise: "AnalysisRunner returns the runner an analysis was created with.",
+		given:   []step{analysisHeld},
+		call: func(sc *scene) error {
+			got, err := sc.as.AnalysisRunner(sc.ctx, sc.an.heldAnalysis.GetTopicId(), sc.an.heldAnalysis.GetId())
+			if err == nil && got != sc.an.runner {
+				sc.t.Fatalf("runner = %q, want %q\n  promise: %s", got, sc.an.runner, sc.c.promise)
+			}
+			return err
+		},
+	},
+	{
+		name:    "another topic's analysis",
+		promise: "NotFound if the topic holds no such analysis.",
+		given:   []step{analysisHeld},
+		call: func(sc *scene) error {
+			_, err := sc.as.AnalysisRunner(sc.ctx, store.NewID(store.TopicID), sc.an.heldAnalysis.GetId())
+			return err
+		},
+		want: store.NotFound,
+	},
+}
+
 var listAnalysesCases = []storeCase{
 	{
-		name:    "every analysis of the topic, in creation order",
+		name:    "every analysis of the topic, in creation order, of the topic alone",
 		promise: "ListAnalyses returns every analysis of a topic, in creation order.",
 		given:   []step{analysisHeld},
 		call: func(sc *scene) error {
-			first := sc.an.heldAnalysis
+			first, runner := sc.an.heldAnalysis, sc.an.runner
 			analysisDrafted(sc)
+			second := proto.Clone(sc.an.analysis).(*v1.Analysis)
 			sc.must(createAnalysis(sc), "create a second analysis")
+			sc.an.heldAnalysis, sc.an.caller = first, runner
+			analysisFinished(sc)
+			sc.must(updateAnalysis(sc), "finish the first analysis")
+			finished := sc.an.analysis
+			analysisHeld(sc)
 			list, err := sc.as.ListAnalyses(sc.ctx, first.GetTopicId())
 			sc.gotList = messages(list)
-			sc.wantList = []proto.Message{first, sc.an.analysis}
+			sc.wantList = []proto.Message{finished, second}
 			return err
 		},
 		then: []step{func(sc *scene) { assertInOrder(sc, sc.gotList, sc.wantList...) }},
@@ -327,6 +393,7 @@ var updateAnalysisCases = []storeCase{
 		}},
 		call: updateAnalysis,
 		want: store.NotRunner,
+		then: []step{heldAnalysisReadsBack},
 	},
 	{
 		name:    "the runner, once finished",

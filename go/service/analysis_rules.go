@@ -10,6 +10,7 @@ import (
 	"github.com/metacensus/library-api/go/server"
 	"github.com/metacensus/library-api/go/store"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
 // checkSpec refuses content a spec cannot hold, as CreateAnalysisSpec's
@@ -28,13 +29,13 @@ func checkSpec(spec *v1.AnalysisSpec) error {
 		filters = append(filters, c.filter)
 	}
 	filters = append(filters, sel.GetFilters()...)
-	if sel.GetMeasure() == v1.AnalysisMeasure_Unspecified {
+	if !known(sel.GetMeasure()) {
 		return errors.New("the selection has no measure")
 	}
 	fields := map[string]bool{}
 	for _, f := range filters {
 		switch {
-		case f.GetOperator() == v1.AnalysisFilter_Unspecified:
+		case !known(f.GetOperator()):
 			return fmt.Errorf("the filter on %q has no operator", f.GetField())
 		case len(f.GetValues()) == 0:
 			return fmt.Errorf("the filter on %q has no values", f.GetField())
@@ -68,6 +69,12 @@ func checkSpec(spec *v1.AnalysisSpec) error {
 	return nil
 }
 
+// known reports whether e is a value of its enum other than Unspecified.
+func known(e protoreflect.Enum) bool {
+	n := e.Number()
+	return n != 0 && e.Descriptor().Values().ByNumber(n) != nil
+}
+
 // changes is what now changed from was, part by part in the order Part lists
 // them; within a keyed part, now's parts in their order, then was's removed
 // ones in theirs.
@@ -96,7 +103,9 @@ func changes(was, now *v1.AnalysisSpec) []*v1.AnalysisSpec_Change {
 	return out
 }
 
-// keyed is what now changed from was among one part's keyed entries.
+// keyed is what now changed from was among one part's keyed entries, once per
+// key: a key held twice is compared by its last entry in was and its first in
+// now.
 func keyed[M proto.Message](part v1.AnalysisSpec_Part, was, now []M, key func(M) string) []*v1.AnalysisSpec_Change {
 	held := map[string]M{}
 	for _, m := range was {
@@ -109,6 +118,9 @@ func keyed[M proto.Message](part v1.AnalysisSpec_Part, was, now []M, key func(M)
 	}
 	for _, m := range now {
 		k := key(m)
+		if kept[k] {
+			continue
+		}
 		kept[k] = true
 		switch w, ok := held[k]; {
 		case !ok:
@@ -241,16 +253,17 @@ func references(f *v1.AnalysisFinding) []string {
 }
 
 // fewStudies is how many studies a pool needs before neither its estimate nor
-// its heterogeneity carries a caution.
+// the studies' heterogeneity carries a caution.
 const fewStudies = 5
 
 // caution replaces each finding's cautions with the server's: a pool of fewer
-// than five studies, and the heterogeneity of such a pool's step.
+// than five studies, and every heterogeneity finding of an analysis holding
+// such a pool.
 func caution(findings []*v1.AnalysisFinding) {
-	pooled := map[string]int{}
+	few := false
 	for _, f := range findings {
-		if p := f.GetPooledEstimate(); p != nil {
-			pooled[p.GetStep()] = len(p.GetRows())
+		if p := f.GetPooledEstimate(); p != nil && len(p.GetRows()) < fewStudies {
+			few = true
 		}
 	}
 	for _, f := range findings {
@@ -258,10 +271,8 @@ func caution(findings []*v1.AnalysisFinding) {
 		if p := f.GetPooledEstimate(); p != nil && len(p.GetRows()) < fewStudies {
 			f.Cautions = append(f.Cautions, v1.AnalysisCaution_FewerThanFiveStudies)
 		}
-		if h := f.GetHeterogeneity(); h != nil {
-			if n, ok := pooled[h.GetStep()]; ok && n < fewStudies {
-				f.Cautions = append(f.Cautions, v1.AnalysisCaution_HeterogeneityUnreliable)
-			}
+		if f.GetHeterogeneity() != nil && few {
+			f.Cautions = append(f.Cautions, v1.AnalysisCaution_HeterogeneityUnreliable)
 		}
 	}
 }

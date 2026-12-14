@@ -138,6 +138,7 @@ func TestCreateAnalysisSpecRefuses(t *testing.T) {
 		{"no selection", func(r *v1.AnalysisSpecCreateRequest) { r.Selection = nil }},
 		{"a missing measure", func(r *v1.AnalysisSpecCreateRequest) { r.Selection.Measure = v1.AnalysisMeasure_Unspecified }},
 		{"an Unspecified operator", func(r *v1.AnalysisSpecCreateRequest) { r.Selection.Filters[0].Operator = v1.AnalysisFilter_Unspecified }},
+		{"an unknown operator", func(r *v1.AnalysisSpecCreateRequest) { r.Selection.Filters[0].Operator = v1.AnalysisFilter_Operator(7) }},
 		{"a filter without values", func(r *v1.AnalysisSpecCreateRequest) { r.Selection.Outcome.Values = nil }},
 		{"a field in two clauses or filters", func(r *v1.AnalysisSpecCreateRequest) { r.Selection.Filters[0].Field = "genotype" }},
 		{"a variant without spellings", func(r *v1.AnalysisSpecCreateRequest) { r.Comparability.Variants[0].Raw = nil }},
@@ -184,6 +185,7 @@ func TestCreateAnalysis(t *testing.T) {
 		{"error - an Unspecified sandbox", 1, v1.AnalysisSandbox_Unspecified, http.StatusBadRequest},
 		{"error - a revision of 0", 0, v1.AnalysisSandbox_StatsR, http.StatusBadRequest},
 		{"error - a revision the spec does not hold", 2, v1.AnalysisSandbox_StatsR, http.StatusNotFound},
+		{"error - an unknown sandbox", 1, v1.AnalysisSandbox_Kind(9), http.StatusBadRequest},
 		{"error - an unconfirmed revision", 1, v1.AnalysisSandbox_StatsR, http.StatusConflict},
 	} {
 		if got := post(tt.revision, tt.sandbox); got != tt.want {
@@ -217,7 +219,7 @@ func running(t *testing.T, c *client, m *memstore.Store, spec *v1.AnalysisSpec, 
 }
 
 // complete is a Complete result of a pool of n studies under step s1, its
-// heterogeneity and a narrative, every reference in its receipt.
+// heterogeneity under s2 and a narrative, every reference in its receipt.
 func complete(a *v1.Analysis, n int) *v1.AnalysisUpdateRequest {
 	values := []*v1.AnalysisReceipt_Value{{Ref: "s1/estimate", Value: "3.2"}, {Ref: "s1/lower", Value: "1.1"}, {Ref: "s1/upper", Value: "9.0"}}
 	var rows []*v1.AnalysisStudyEstimate
@@ -233,7 +235,7 @@ func complete(a *v1.Analysis, n int) *v1.AnalysisUpdateRequest {
 			{Kind: v1.AnalysisFinding_PooledEstimate, Cautions: []v1.AnalysisCaution_Kind{v1.AnalysisCaution_ZeroCellsRepaired}, PooledEstimate: &v1.AnalysisPooledEstimate{
 				Step: "s1", Measure: v1.AnalysisMeasure_OddsRatio, Estimate: "s1/estimate", Ci95Lower: "s1/lower", Ci95Upper: "s1/upper", Rows: rows,
 			}},
-			{Kind: v1.AnalysisFinding_Heterogeneity, Heterogeneity: &v1.AnalysisHeterogeneity{Step: "s1"}},
+			{Kind: v1.AnalysisFinding_Heterogeneity, Heterogeneity: &v1.AnalysisHeterogeneity{Step: "s2"}},
 			{Kind: v1.AnalysisFinding_Narrative, Narrative: &v1.AnalysisNarrative{Text: "The pooled odds ratio is {s1/estimate}."}},
 		},
 	}
@@ -260,8 +262,10 @@ func TestUpdateAnalysis(t *testing.T) {
 			spec := c.spec(specContent(topicID))
 			a := running(t, c, m, spec, spec.GetUserId())
 			var got v1.Analysis
-			decode(t, c.post(complete(a, tt.studies)), &got)
-			if got.GetStatus() != v1.Analysis_Complete || got.GetSpecRevision() != 1 || got.GetSandbox() != v1.AnalysisSandbox_StatsPython {
+			req := complete(a, tt.studies)
+			req.Error = "ignored unless Failed"
+			decode(t, c.post(req), &got)
+			if got.GetStatus() != v1.Analysis_Complete || got.GetSpecRevision() != 1 || got.GetSandbox() != v1.AnalysisSandbox_StatsPython || got.GetError() != "" {
 				t.Fatalf("posted = %v", &got)
 			}
 			for i, f := range got.GetFindings() {
@@ -276,6 +280,11 @@ func TestUpdateAnalysis(t *testing.T) {
 			}
 			if rec := c.post(complete(a, tt.studies)); rec.Code != http.StatusConflict {
 				t.Errorf("a second post = %d, want 409", rec.Code)
+			}
+			invalid := complete(a, tt.studies)
+			invalid.Status = v1.Analysis_Running
+			if rec := c.post(invalid); rec.Code != http.StatusConflict {
+				t.Errorf("an invalid second post = %d, want 409", rec.Code)
 			}
 		})
 	}
@@ -310,6 +319,7 @@ func TestUpdateAnalysisRefuses(t *testing.T) {
 		{"error - a fit of a later revision", func(r *v1.AnalysisUpdateRequest) { r.Receipt.Fits[0].SpecRevision = 2 }, http.StatusBadRequest},
 		{"error - a fit of no revision", func(r *v1.AnalysisUpdateRequest) { r.Receipt.Fits[0].SpecRevision = 0 }, http.StatusBadRequest},
 		{"error - an unknown analysis", func(r *v1.AnalysisUpdateRequest) { r.AnalysisId = store.NewID(store.AnalysisID) }, http.StatusNotFound},
+		{"error - an unknown topic", func(r *v1.AnalysisUpdateRequest) { r.TopicId = store.NewID(store.TopicID) }, http.StatusNotFound},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			c, topicID, m := analysesUp(t)
@@ -337,6 +347,11 @@ func TestUpdateAnalysisNeedsTheRunner(t *testing.T) {
 	a := running(t, c, m, spec, store.NewID(store.UserID))
 	if rec := c.post(complete(a, 5)); rec.Code != http.StatusForbidden {
 		t.Errorf("a post by the member = %d, want 403", rec.Code)
+	}
+	invalid := complete(a, 5)
+	invalid.Findings[0].PooledEstimate.Measure = v1.AnalysisMeasure_RiskRatio
+	if rec := c.post(invalid); rec.Code != http.StatusForbidden {
+		t.Errorf("an invalid post by the member = %d, want 403", rec.Code)
 	}
 }
 
@@ -391,5 +406,18 @@ func TestAnalysisRoutesWithoutAStore(t *testing.T) {
 		if rec.Code != http.StatusNotImplemented {
 			t.Errorf("with no analyses store = %d, want 501", rec.Code)
 		}
+	}
+}
+
+// A key a spec holds twice changes once.
+func TestChangesOncePerKey(t *testing.T) {
+	was := &v1.AnalysisSpec{}
+	now := &v1.AnalysisSpec{Comparability: &v1.AnalysisComparability{Variants: []*v1.AnalysisComparability_Variant{
+		{Name: "X", Raw: []string{"a"}}, {Name: "X", Raw: []string{"b"}},
+	}}}
+	got := changes(was, now)
+	want := &v1.AnalysisSpec_Change{Part: v1.AnalysisSpec_Variant, Key: "X", Kind: v1.AnalysisSpec_Change_Added}
+	if len(got) != 1 || !proto.Equal(got[0], want) {
+		t.Errorf("changes = %v, want %v alone", got, want)
 	}
 }

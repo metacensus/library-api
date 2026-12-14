@@ -58,6 +58,10 @@ type Analyses interface {
 	// no such analysis.
 	GetAnalysis(ctx context.Context, topicID, analysisID string) (*v1.Analysis, error)
 
+	// AnalysisRunner returns the runner an analysis was created with. NotFound
+	// if the topic holds no such analysis.
+	AnalysisRunner(ctx context.Context, topicID, analysisID string) (string, error)
+
 	// ListAnalyses returns every analysis of a topic, in creation order.
 	ListAnalyses(ctx context.Context, topicID string) ([]*v1.Analysis, error)
 

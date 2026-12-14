@@ -150,6 +150,14 @@ func (s *Store) GetAnalysis(_ context.Context, topicID, analysisID string) (*v1.
 	return proto.Clone(a.record).(*v1.Analysis), nil
 }
 
+func (s *Store) AnalysisRunner(_ context.Context, topicID, analysisID string) (string, error) {
+	a := s.analysis(topicID, analysisID)
+	if a == nil {
+		return "", store.NotFound
+	}
+	return a.runner, nil
+}
+
 func (s *Store) ListAnalyses(_ context.Context, topicID string) ([]*v1.Analysis, error) {
 	var out []*v1.Analysis
 	for _, a := range s.analyses {

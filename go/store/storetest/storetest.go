@@ -343,6 +343,7 @@ var analysesSuite = map[string][]storeCase{
 	"SetAnalysisConfirmation": setAnalysisConfirmationCases,
 	"CreateAnalysis":          createAnalysisCases,
 	"GetAnalysis":             getAnalysisCases,
+	"AnalysisRunner":          analysisRunnerCases,
 	"ListAnalyses":            listAnalysesCases,
 	"UpdateAnalysis":          updateAnalysisCases,
 }

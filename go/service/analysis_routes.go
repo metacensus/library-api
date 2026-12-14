@@ -142,7 +142,7 @@ func (h *Handlers) CreateAnalysis(ctx context.Context, req *v1.AnalysisCreateReq
 	if aerr != nil {
 		return nil, aerr
 	}
-	if req.GetSandbox() == v1.AnalysisSandbox_Unspecified || req.GetSpecRevision() == 0 {
+	if !known(req.GetSandbox()) || req.GetSpecRevision() == 0 {
 		return nil, badRequest("analysis_invalid", "an analysis needs a sandbox and a spec revision")
 	}
 	spec, err := as.GetAnalysisSpec(ctx, req.GetTopicId(), req.GetAnalysisSpecId(), req.GetSpecRevision())
@@ -167,14 +167,26 @@ func (h *Handlers) UpdateAnalysis(ctx context.Context, req *v1.AnalysisUpdateReq
 	if _, err := h.store.GetTopic(ctx, req.GetTopicId()); err != nil {
 		return nil, mapErr(err)
 	}
+	runner, err := as.AnalysisRunner(ctx, req.GetTopicId(), req.GetAnalysisId())
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	if caller != runner {
+		return nil, mapErr(store.NotRunner)
+	}
 	held, err := as.GetAnalysis(ctx, req.GetTopicId(), req.GetAnalysisId())
 	if err != nil {
 		return nil, mapErr(err)
 	}
+	if held.GetStatus() != v1.Analysis_Running {
+		return nil, mapErr(store.Finished)
+	}
 	record := proto.Clone(held).(*v1.Analysis)
 	record.Recorded = timestamppb.New(h.now())
 	record.Status = req.GetStatus()
-	record.Error = req.GetError()
+	if record.GetStatus() == v1.Analysis_Failed {
+		record.Error = req.GetError()
+	}
 	record.Receipt = req.GetReceipt()
 	record.Findings = req.GetFindings()
 	if rerr := checkResult(ctx, as, record); rerr != nil {

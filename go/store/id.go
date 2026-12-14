@@ -30,7 +30,7 @@ const (
 	MethodologyID IDKind = "methodology"
 	QuestionID    IDKind = "question"
 
-	AnalysisSpecID IDKind = "spec"
+	AnalysisSpecID IDKind = "analysisspec"
 	AnalysisID     IDKind = "analysis"
 
 	// The parts of a methodology.
