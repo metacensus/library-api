@@ -156,12 +156,14 @@ func (f filler) fill(m protoreflect.Message) {
 		}
 	}
 
-	// A prop's target belongs to an admission alone.
+	// A prop's first instance admits a user and its second expels one, so its
+	// target is always set.
 	if md.FullName() == "metacensus.v1.Prop" {
-		typ := m.Get(fields.ByName("type")).Enum()
-		if typ != fields.ByName("type").Enum().Values().ByName("UserAdmit").Number() {
-			m.Clear(fields.ByName("target"))
+		typ := fields.ByName("type").Enum().Values().ByName("UserAdmit")
+		if f.second {
+			typ = fields.ByName("type").Enum().Values().ByName("UserExpulse")
 		}
+		m.Set(fields.ByName("type"), protoreflect.ValueOfEnum(typ.Number()))
 	}
 
 	// A signed message's interpretation names the message its content holds.
@@ -230,6 +232,9 @@ func (f filler) str(owner protoreflect.MessageDescriptor, field string) string {
 	instance := ""
 	if f.second {
 		instance = "/2"
+	}
+	if owner.Name() == "PropTarget" {
+		instance += "/target" // a user other than the prop's author
 	}
 	if n, ok := opaques[field]; ok {
 		return opaque(f.seed+"."+field+instance, n)
