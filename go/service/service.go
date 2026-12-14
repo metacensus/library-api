@@ -216,9 +216,9 @@ func New(cfg Config) *Handlers {
 		dummyHash:    dummy,
 		trustedHops:  cfg.RateLimits.TrustedProxyHops,
 		loginIP:      cfg.RateLimits.limiterFor(cfg.RateLimits.LoginPerIP, defaultRates.LoginPerIP, now),
-		loginEmail:   cfg.RateLimits.limiterFor(cfg.RateLimits.LoginFailsPerEmail, defaultRates.LoginFailsPerEmail, now),
+		loginEmail:   failingOpen(cfg.RateLimits.limiterFor(cfg.RateLimits.LoginFailsPerEmail, defaultRates.LoginFailsPerEmail, now)),
 		signUpIP:     cfg.RateLimits.limiterFor(cfg.RateLimits.SignUpPerIP, defaultRates.SignUpPerIP, now),
-		signUpEmail:  cfg.RateLimits.limiterFor(cfg.RateLimits.SignUpPerEmail, defaultRates.SignUpPerEmail, now),
+		signUpEmail:  failingOpen(cfg.RateLimits.limiterFor(cfg.RateLimits.SignUpPerEmail, defaultRates.SignUpPerEmail, now)),
 	}
 }
 

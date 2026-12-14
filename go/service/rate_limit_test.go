@@ -257,7 +257,7 @@ func TestRefundStaysInItsWindow(t *testing.T) {
 	}
 }
 
-// TestLimiterHoldsBoundedKeys: past maxKeys live keys a new key is refused,
+// TestLimiterHoldsBoundedKeys: past maxKeys live keys a new key is refused (an email limiter lets it through),
 // a key already counted is served by its own rate, and ended windows make room.
 func TestLimiterHoldsBoundedKeys(t *testing.T) {
 	now := time.Unix(1_700_000_000, 0).UTC()
@@ -301,5 +301,30 @@ func TestTakeIPKeysIPv6ByPrefix(t *testing.T) {
 func TestEmailKeyIsFixedSize(t *testing.T) {
 	if emailKey("Ada@Example.com") != emailKey("ada@example.com") || len(emailKey(strings.Repeat("a", 1<<20))) != 32 {
 		t.Error("emailKey is not a case-folded 32-byte digest")
+	}
+}
+
+// TestEmailLimiterFailsOpenWhenFull: a full email limiter serves a new key,
+// where an address limiter refuses it.
+func TestEmailLimiterFailsOpenWhenFull(t *testing.T) {
+	now := time.Unix(1_700_000_000, 0).UTC()
+	l := failingOpen(newLimiter(Rate{Max: 5, Window: time.Minute}, func() time.Time { return now }))
+	for i := range maxKeys {
+		l.take(fmt.Sprint(i))
+	}
+	if _, err := l.take("new"); err != nil {
+		t.Errorf("a new key at the bound: %v, want served", err)
+	}
+}
+
+// TestSeedLoadFitsTheDefaults: 25 users signing up from one address, as the
+// seed worker does on a fresh environment, all pass under the defaults.
+func TestSeedLoadFitsTheDefaults(t *testing.T) {
+	mux, _ := limitedServer(t)
+	for i := range 25 {
+		req := &v1.SignUpRequest{Content: &v1.User{Email: fmt.Sprintf("seed%d@example.com", i)}, UserSignature: &v1.Signature{KeyId: "k"}}
+		if rec := from(t, mux, "10.0.0.7", "/signup", req); rec.Code == http.StatusTooManyRequests {
+			t.Fatalf("sign-up %d refused: %s", i, rec.Body.String())
+		}
 	}
 }

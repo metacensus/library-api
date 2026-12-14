@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"crypto/sha256"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/netip"
@@ -31,7 +32,7 @@ type RateLimits struct {
 	// LoginFailsPerEmail counts only failed Logins per email. Default 10 in 15
 	// minutes.
 	LoginFailsPerEmail Rate
-	// SignUpPerIP counts every SignUp attempt per address. Default 10 an hour.
+	// SignUpPerIP counts every SignUp attempt per address. Default 60 an hour, so a seed loading a few dozen users from one address fits.
 	SignUpPerIP Rate
 	// SignUpPerEmail counts every SignUp attempt per email. Default 5 an hour.
 	SignUpPerEmail Rate
@@ -47,7 +48,7 @@ type RateLimits struct {
 var defaultRates = RateLimits{
 	LoginPerIP:         Rate{20, time.Minute},
 	LoginFailsPerEmail: Rate{10, 15 * time.Minute},
-	SignUpPerIP:        Rate{10, time.Hour},
+	SignUpPerIP:        Rate{60, time.Hour},
 	SignUpPerEmail:     Rate{5, time.Hour},
 }
 
@@ -62,8 +63,16 @@ func (c RateLimits) limiterFor(r, def Rate, now func() time.Time) *limiter {
 	return newLimiter(r, now)
 }
 
+// failingOpen sets l to let new keys through when its map is full; nil stays nil.
+func failingOpen(l *limiter) *limiter {
+	if l != nil {
+		l.failOpen = true
+	}
+	return l
+}
+
 // maxKeys bounds a limiter's map, so keys an attacker invents cannot grow it
-// without limit; at the bound a key not already counted is refused.
+// without limit; at the bound a key not already counted is refused, unless the limiter fails open.
 const maxKeys = 100_000
 
 // limiter counts hits per key in fixed windows. Counters live in memory, so a
@@ -77,6 +86,12 @@ type limiter struct {
 	nextSweep time.Time
 
 	lastFullSweep time.Time
+
+	// failOpen counts nothing, and refuses nothing, for a new key once the map
+	// is full of live ones: the email limiters, whose per-address limits still
+	// apply, so an attacker's invented emails cannot lock real ones out.
+	failOpen bool
+	lastWarn time.Time
 }
 
 type window struct {
@@ -89,7 +104,7 @@ func newLimiter(r Rate, now func() time.Time) *limiter {
 }
 
 // take counts a hit on key, or refuses it if key is at its rate or the map is
-// full of other live keys. The returned time identifies the window the hit
+// full of other live keys (a failOpen limiter lets the new key through). The returned time identifies the window the hit
 // fell in, for refund. A nil limiter refuses nothing.
 func (l *limiter) take(key string) (time.Time, *server.Error) {
 	if l == nil {
@@ -103,6 +118,13 @@ func (l *limiter) take(key string) (time.Time, *server.Error) {
 		if w == nil && len(l.windows) >= maxKeys {
 			l.sweep(now)
 			if len(l.windows) >= maxKeys {
+				if l.failOpen {
+					if !now.Before(l.lastWarn.Add(time.Minute)) {
+						l.lastWarn = now
+						slog.Warn("rate limiter full of live keys; letting new keys through", "keys", len(l.windows), "window", l.Window)
+					}
+					return time.Time{}, nil
+				}
 				return time.Time{}, rateLimited(l.Window)
 			}
 		}
