@@ -7,6 +7,7 @@ import type { LoginRequest, LogoutRequest, LogoutResponse, RefreshRequest, Sessi
 import type { HealthcheckRequest, HealthcheckResponse, Interpretation, Signature, User } from "./metacensus/v1/common.js";
 import type { Paper, PaperCreateRequest, PaperGetRequest, PaperList, PaperListRequest, PaperSigned } from "./metacensus/v1/paper.js";
 import type { Prop, PropCreateRequest, PropGetRequest, PropList, PropListRequest, PropSigned, TopicVoteListRequest, Vote, VoteList, VoteListRequest, VoteSetRequest, VoteSigned } from "./metacensus/v1/prop.js";
+import type { Protocol, ProtocolCreateRequest, ProtocolGetRequest, ProtocolUpdateRequest } from "./metacensus/v1/protocol.js";
 import type { Hit, HitList, HitListRequest, Publication, PublicationCreateRequest, PublicationFile, PublicationFileCreateRequest, PublicationFileGetRequest, PublicationFileList, PublicationFileListRequest, PublicationFileSigned, PublicationGetRequest, PublicationVersion, PublicationVersionCreateRequest, PublicationVersionList, PublicationVersionListRequest } from "./metacensus/v1/publication.js";
 import type { Member, MemberGetRequest, MemberList, MemberListRequest, Topic, TopicCreateRequest, TopicGetRequest, TopicList, TopicListRequest, TopicSigned } from "./metacensus/v1/topic.js";
 import type { SelfGetRequest, UserGetRequest, UserList, UserListRequest, UserSigned } from "./metacensus/v1/user.js";
@@ -158,6 +159,21 @@ export class UnsignedClient {
 
   #request<T>(method: string, path: string, body?: string): Promise<T> {
     return this.#transport.call<T>(method, path, body);
+  }
+
+  // ProtocolRoutes.GetProtocol: GET /topic/{topicId}/protocol
+  getProtocol(req: ProtocolGetRequest): Promise<Protocol> {
+    return this.#request<Protocol>("GET", `/topic/${param(req.topicId)}/protocol`, undefined);
+  }
+
+  // ProtocolRoutes.CreateProtocol: POST /topic/{topicId}/protocol
+  createProtocol(req: ProtocolCreateRequest): Promise<Protocol> {
+    return this.#request<Protocol>("POST", `/topic/${param(req.topicId)}/protocol`, JSON.stringify(req));
+  }
+
+  // ProtocolRoutes.UpdateProtocol: POST /topic/{topicId}/protocol/{protocolId}
+  updateProtocol(req: ProtocolUpdateRequest): Promise<Protocol> {
+    return this.#request<Protocol>("POST", `/topic/${param(req.topicId)}/protocol/${param(req.protocolId)}`, JSON.stringify(req));
   }
 
   // PublicationRoutes.GetPublication: GET /publication/{publicationId}

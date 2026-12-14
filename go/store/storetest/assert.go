@@ -73,6 +73,11 @@ type scene struct {
 
 	gotBytes []byte
 
+	// The protocols store a RunProtocols case runs against, the protocol the
+	// call under test writes, and what earlier steps stored.
+	ps                     store.Protocols
+	protocol, heldProtocol *v1.Protocol
+
 	// The record the call under test removes the content of, and the removal.
 	target  proto.Message
 	removal *v1.Removal
@@ -110,6 +115,10 @@ func (c *storeCase) runUnsigned(t *testing.T, h UnsignedHarness) {
 
 func (c *storeCase) runBytes(t *testing.T, h BytesHarness) {
 	c.play(&scene{t: t, ctx: t.Context(), b: h.Open(t), c: c})
+}
+
+func (c *storeCase) runProtocols(t *testing.T, h ProtocolsHarness) {
+	c.play(&scene{t: t, ctx: t.Context(), ps: h.Open(t), c: c})
 }
 
 func (c *storeCase) play(sc *scene) {

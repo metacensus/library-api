@@ -473,6 +473,104 @@ func RegisterPropRoutes(mux Mux, rt *Runtime, impl PropRoutes) {
 	}))
 }
 
+// ProtocolRoutes is what an implementation of the ProtocolRoutes service provides.
+// One method per route; the request carries path, query and body fields
+// already bound. Its routes hang off routes.Prefix.
+type ProtocolRoutes interface {
+	// GET /topic/{topicId}/protocol
+	GetProtocol(context.Context, *v1.ProtocolGetRequest) (*v1.Protocol, error)
+	// POST /topic/{topicId}/protocol
+	CreateProtocol(context.Context, *v1.ProtocolCreateRequest) (*v1.Protocol, error)
+	// POST /topic/{topicId}/protocol/{protocolId}
+	UpdateProtocol(context.Context, *v1.ProtocolUpdateRequest) (*v1.Protocol, error)
+}
+
+// UnimplementedProtocolRoutes answers every ProtocolRoutes route with 501. Embed it to
+// implement a service one route at a time.
+type UnimplementedProtocolRoutes struct{}
+
+func (UnimplementedProtocolRoutes) GetProtocol(context.Context, *v1.ProtocolGetRequest) (*v1.Protocol, error) {
+	return nil, errNotImplemented("ProtocolRoutes.GetProtocol")
+}
+
+func (UnimplementedProtocolRoutes) CreateProtocol(context.Context, *v1.ProtocolCreateRequest) (*v1.Protocol, error) {
+	return nil, errNotImplemented("ProtocolRoutes.CreateProtocol")
+}
+
+func (UnimplementedProtocolRoutes) UpdateProtocol(context.Context, *v1.ProtocolUpdateRequest) (*v1.Protocol, error) {
+	return nil, errNotImplemented("ProtocolRoutes.UpdateProtocol")
+}
+
+// RegisterProtocolRoutes registers every ProtocolRoutes route on mux, under rt.Prefix,
+// which for this service is routes.Prefix.
+//
+// How to mount: see [Mux], [Runtime.Prefix] and [Runtime.PathValue].
+func RegisterProtocolRoutes(mux Mux, rt *Runtime, impl ProtocolRoutes) {
+	rt.checkPathValue(mux)
+	mux.Method("GET", rt.Prefix+"/topic/{topicId}/protocol", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req := new(v1.ProtocolGetRequest)
+		var err error
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		resp, err := impl.GetProtocol(r.Context(), req)
+		rt.respond(w, resp, err)
+	}))
+	mux.Method("POST", rt.Prefix+"/topic/{topicId}/protocol", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req := new(v1.ProtocolCreateRequest)
+		raw, err := rt.readBody(w, r, rt.maxBody())
+		if err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.decodeBody(raw, req); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		resp, err := impl.CreateProtocol(r.Context(), req)
+		rt.respond(w, resp, err)
+	}))
+	mux.Method("POST", rt.Prefix+"/topic/{topicId}/protocol/{protocolId}", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req := new(v1.ProtocolUpdateRequest)
+		raw, err := rt.readBody(w, r, rt.maxBody())
+		if err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.decodeBody(raw, req); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.ProtocolId, err = rt.pathParam(r, "protocolId", req.ProtocolId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		resp, err := impl.UpdateProtocol(r.Context(), req)
+		rt.respond(w, resp, err)
+	}))
+}
+
 // PublicationRoutes is what an implementation of the PublicationRoutes service provides.
 // One method per route; the request carries path, query and body fields
 // already bound. Its routes hang off routes.Prefix.

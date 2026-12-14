@@ -22,6 +22,10 @@ const (
 	PublicationVersionID IDKind = "version"
 	PublicationFileID    IDKind = "file"
 	PaperID              IDKind = "papr"
+
+	ProtocolID        IDKind = "prtc"
+	ProtocolSectionID IDKind = "psec"
+	ProtocolElementID IDKind = "pelm"
 )
 
 // NewID mints a fresh id of kind k.

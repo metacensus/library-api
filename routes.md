@@ -9,6 +9,9 @@ Each message links to two examples of it on the wire: a case, and another with o
 
 | Method | Path | RPC | Signed | Request | Response |
 |---|---|---|---|---|---|
+| GET | `/topic/{topicId}/protocol` | GetProtocol | · | [ProtocolGetRequest](#protocolgetrequest) | [Protocol](#protocol) |
+| POST | `/topic/{topicId}/protocol` | CreateProtocol | · | [ProtocolCreateRequest](#protocolcreaterequest) | [Protocol](#protocol) |
+| POST | `/topic/{topicId}/protocol/{protocolId}` | UpdateProtocol | · | [ProtocolUpdateRequest](#protocolupdaterequest) | [Protocol](#protocol) |
 | GET | `/publication/{publicationId}` | GetPublication | · | [PublicationGetRequest](#publicationgetrequest) | [Publication](#publication) |
 | POST | `/publication` | CreatePublication | · | [PublicationCreateRequest](#publicationcreaterequest) | [Publication](#publication) |
 | GET | `/topic/{topicId}/hit` | ListHits | · | [HitListRequest](#hitlistrequest) | [HitList](#hitlist) |
@@ -57,6 +60,216 @@ Session and health routes carry no record, and a route serving bytes answers wit
 | GET | `/topic/{topicId}/member/{userId}` | GetMember | · | [MemberGetRequest](#membergetrequest) | [Member](#member) |
 
 ## Messages
+
+### ProtocolGetRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab"
+}
+```
+
+### Protocol
+
+**1 · a case**
+
+```json
+{
+  "id": "protocol:01a27548-4400-7ea8-8c7a-30351b12a4dc",
+  "recorded": "2026-12-14T16:00:00Z",
+  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+  "sections": [
+    {
+      "sectionId": "section:01a27548-4400-7fb4-9623-cb3075a8af9a",
+      "title": "<title>",
+      "elements": [
+        {
+          "elementId": "element:01a27548-4400-7459-a926-7209c034d1e3",
+          "type": "Text",
+          "name": "<name>",
+          "label": "<label>",
+          "placeholder": "<placeholder>",
+          "required": true,
+          "options": [
+            {
+              "value": "<value>",
+              "label": "<label>"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "id": "protocol:01a27548-4400-7994-b182-eae0dff73b3c",
+  "recorded": "2026-12-14T16:00:00Z",
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "sections": [
+    {
+      "sectionId": "section:01a27548-4400-7adb-9090-69651fd7d4af",
+      "title": "<title>",
+      "elements": [
+        {
+          "elementId": "element:01a27548-4400-74e7-9317-a2926a3cf889",
+          "type": "Textarea",
+          "name": "<name>",
+          "label": "<label>",
+          "placeholder": "<placeholder>",
+          "required": true,
+          "options": [
+            {
+              "value": "<value>",
+              "label": "<label>"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+### ProtocolCreateRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+  "sections": [
+    {
+      "sectionId": "section:01a27548-4400-7fb4-9623-cb3075a8af9a",
+      "title": "<title>",
+      "elements": [
+        {
+          "elementId": "element:01a27548-4400-7459-a926-7209c034d1e3",
+          "type": "Text",
+          "name": "<name>",
+          "label": "<label>",
+          "placeholder": "<placeholder>",
+          "required": true,
+          "options": [
+            {
+              "value": "<value>",
+              "label": "<label>"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "sections": [
+    {
+      "sectionId": "section:01a27548-4400-7adb-9090-69651fd7d4af",
+      "title": "<title>",
+      "elements": [
+        {
+          "elementId": "element:01a27548-4400-74e7-9317-a2926a3cf889",
+          "type": "Textarea",
+          "name": "<name>",
+          "label": "<label>",
+          "placeholder": "<placeholder>",
+          "required": true,
+          "options": [
+            {
+              "value": "<value>",
+              "label": "<label>"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+### ProtocolUpdateRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+  "protocolId": "protocol:01a27548-4400-7ea8-8c7a-30351b12a4dc",
+  "sections": [
+    {
+      "sectionId": "section:01a27548-4400-7fb4-9623-cb3075a8af9a",
+      "title": "<title>",
+      "elements": [
+        {
+          "elementId": "element:01a27548-4400-7459-a926-7209c034d1e3",
+          "type": "Text",
+          "name": "<name>",
+          "label": "<label>",
+          "placeholder": "<placeholder>",
+          "required": true,
+          "options": [
+            {
+              "value": "<value>",
+              "label": "<label>"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "protocolId": "protocol:01a27548-4400-7994-b182-eae0dff73b3c",
+  "sections": [
+    {
+      "sectionId": "section:01a27548-4400-7adb-9090-69651fd7d4af",
+      "title": "<title>",
+      "elements": [
+        {
+          "elementId": "element:01a27548-4400-74e7-9317-a2926a3cf889",
+          "type": "Textarea",
+          "name": "<name>",
+          "label": "<label>",
+          "placeholder": "<placeholder>",
+          "required": true,
+          "options": [
+            {
+              "value": "<value>",
+              "label": "<label>"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
 
 ### PublicationGetRequest
 

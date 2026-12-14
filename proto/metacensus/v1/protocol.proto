@@ -1,0 +1,125 @@
+// Protocols: the form a topic's extraction fills in for each paper.
+syntax = "proto3";
+
+package metacensus.v1;
+
+import "google/api/annotations.proto";
+import "google/protobuf/timestamp.proto";
+import "metacensus/v1/common.proto";
+
+option go_package = "github.com/metacensus/library-api/go/metacensus/v1;metacensusv1";
+
+service ProtocolRoutes {
+  // The topic's one protocol. 404 when it has none.
+  rpc GetProtocol(ProtocolGetRequest) returns (Protocol) {
+    option (google.api.http) = {get: "/topic/{topic_id}/protocol"};
+  }
+
+  // Mints every id. 400 for an element the protocol cannot hold; 403 when the
+  // caller is not the topic's member; 404 for an unknown topic; 409 when the
+  // topic already has a protocol.
+  rpc CreateProtocol(ProtocolCreateRequest) returns (Protocol) {
+    option (google.api.http) = {
+      post: "/topic/{topic_id}/protocol"
+      body: "*"
+    };
+  }
+
+  // Replaces the protocol's sections whole. 400 for an id the protocol does not
+  // hold, or an element it cannot hold; 403 when the caller is not the topic's
+  // member; 404 when `protocol_id` is not the topic's protocol.
+  rpc UpdateProtocol(ProtocolUpdateRequest) returns (Protocol) {
+    option (google.api.http) = {
+      post: "/topic/{topic_id}/protocol/{protocol_id}"
+      body: "*"
+    };
+  }
+}
+
+// A topic's one protocol.
+message Protocol {
+  option (form) = Unsigned;
+
+  // Minted by the server.
+  string id = 1;
+
+  // Server's observation, minted again by every edit.
+  google.protobuf.Timestamp recorded = 2;
+
+  string topic_id = 3;
+
+  // In display order.
+  repeated ProtocolSection sections = 4;
+}
+
+message ProtocolSection {
+  // Minted by the server for a section posted without one; a posted id names a
+  // section the protocol holds.
+  string section_id = 1;
+
+  string title = 2;
+
+  // In display order; an element may move between sections and keep its id.
+  repeated ProtocolElement elements = 3;
+}
+
+// One field an extractor fills in for each paper.
+message ProtocolElement {
+  // What the field asks for.
+  enum Type {
+    Unspecified = 0;
+    Text = 1;
+    Textarea = 2;
+    Number = 3;
+    Date = 4;
+    Radio = 5;
+    Checkbox = 6;
+  }
+
+  // Minted by the server for an element posted without one; a posted id names
+  // an element the protocol holds.
+  string element_id = 1;
+
+  // Never Unspecified.
+  Type type = 2;
+
+  // The field's key in an export.
+  string name = 3;
+
+  // What the extractor reads.
+  string label = 4;
+
+  // Shown in an empty Text, Textarea or Number field.
+  string placeholder = 5;
+
+  bool required = 6;
+
+  // A Radio's or Checkbox's choices, at least one; no other type has any.
+  repeated ProtocolOption options = 7;
+}
+
+// One choice of a Radio or Checkbox element.
+message ProtocolOption {
+  // What is stored when it is chosen.
+  string value = 1;
+
+  // What the extractor reads.
+  string label = 2;
+}
+
+message ProtocolGetRequest {
+  string topic_id = 1;
+}
+
+message ProtocolCreateRequest {
+  string topic_id = 1;
+  repeated ProtocolSection sections = 2;
+}
+
+// Sections and elements posted with the ids they were read with keep them;
+// new ones are posted with empty ids; those left out are deleted.
+message ProtocolUpdateRequest {
+  string topic_id = 1;
+  string protocol_id = 2;
+  repeated ProtocolSection sections = 3;
+}
