@@ -169,11 +169,12 @@ service AnalysisRoutes {
 
   // The agent's reply, posted by the worker the service bound to the spec's
   // session. 400 `message_invalid` and 422 `invalid_content` as
-  // `SendAnalysisMessage`, and for a proposal's content as
-  // `CreateAnalysisSpec`; 409 `stale_revision` for a proposal whose
-  // `base_revision` is not the spec's latest; 409 `sandbox_changed` for a
-  // proposal whose `sandbox` is `Unspecified` or a named kind other than the
-  // session's.
+  // `SendAnalysisMessage`; a proposal's content is checked as
+  // `CreateAnalysisSpec` checks a spec, and what that route refuses as 400
+  // `spec_invalid` answers 400 `message_invalid` here, its 422s as they are;
+  // 409 `stale_revision` for a proposal whose `base_revision` is not the
+  // spec's latest; 409 `sandbox_changed` for a proposal whose `sandbox` is
+  // `Unspecified` or a named kind other than the session's.
   //
   // Answers 400 `message_invalid`, 401 `unauthenticated`, 403 `not_runner`,
   // 404 `not_found`, 409 `sandbox_changed`, 409 `stale_revision`, 422
