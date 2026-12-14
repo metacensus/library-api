@@ -357,7 +357,7 @@ func mapErr(err error) *server.Error {
 	case store.Unconfirmed:
 		return &server.Error{Status: http.StatusConflict, Code: "unconfirmed", Message: "no member has confirmed the spec revision", Err: err}
 	case store.NotRunner:
-		return &server.Error{Status: http.StatusForbidden, Code: "not_runner", Message: "the caller is not the worker running the analysis", Err: err}
+		return &server.Error{Status: http.StatusForbidden, Code: "not_runner", Message: "the caller is not the worker bound to the write", Err: err}
 	case store.Finished:
 		return &server.Error{Status: http.StatusConflict, Code: "finished", Message: "the analysis is no longer running, or the run is complete", Err: err}
 	default:

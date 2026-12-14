@@ -175,68 +175,36 @@ func TestCreateAnalysisSpecRefuses(t *testing.T) {
 func TestCreateAnalysis(t *testing.T) {
 	c, topicID, _ := analysesUp(t)
 	spec := c.spec(specContent(topicID))
-	post := func(revision uint32, sandbox v1.AnalysisSandbox_Kind) int {
-		return c.do("POST", "/topic/"+topicID+"/analysis", &v1.AnalysisCreateRequest{
-			TopicId: topicID, AnalysisSpecId: spec.GetId(), SpecRevision: revision, Sandbox: sandbox,
-		}).Code
-	}
-	code := func(analysisSpecID string, sandbox v1.AnalysisSandbox_Kind) string {
-		rec := c.do("POST", "/topic/"+topicID+"/analysis", &v1.AnalysisCreateRequest{
-			TopicId: topicID, AnalysisSpecId: analysisSpecID, SpecRevision: 1, Sandbox: sandbox,
-		})
-		var body struct{ Code string }
-		if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
-			t.Fatalf("decode %s: %v", rec.Body.String(), err)
-		}
-		return body.Code
-	}
-	for _, tt := range []struct {
-		name     string
-		revision uint32
-		sandbox  v1.AnalysisSandbox_Kind
-		want     int
-	}{
-		{"error - a revision of 0", 0, v1.AnalysisSandbox_StatsR, http.StatusBadRequest},
-		{"error - a revision the spec does not hold", 2, v1.AnalysisSandbox_StatsR, http.StatusNotFound},
-		{"error - an unknown sandbox", 1, v1.AnalysisSandbox_Kind(9), http.StatusBadRequest},
-		{"error - an unconfirmed revision", 1, v1.AnalysisSandbox_StatsR, http.StatusConflict},
-	} {
-		if got := post(tt.revision, tt.sandbox); got != tt.want {
-			t.Errorf("%s: status = %d, want %d", tt.name, got, tt.want)
-		}
-	}
-	c.confirm(spec, 1)
-	if got := post(1, v1.AnalysisSandbox_StatsPython); got != http.StatusServiceUnavailable {
-		t.Errorf("a confirmed revision with no runner = %d, want 503", got)
-	}
-	if got := post(1, v1.AnalysisSandbox_Unspecified); got != http.StatusConflict {
-		t.Errorf("a confirmed revision and a request with no sandbox = %d, want 409", got)
-	}
-	if got := code(spec.GetId(), v1.AnalysisSandbox_Unspecified); got != "sandbox_required" {
-		t.Errorf("a confirmed revision and a request with no sandbox: code = %q, want sandbox_required", got)
-	}
-
 	named := specContent(topicID)
 	named.Sandbox = v1.AnalysisSandbox_StatsPython
 	withSandbox := c.spec(named)
+	post := func(spec *v1.AnalysisSpec, revision uint32, sandbox v1.AnalysisSandbox_Kind) (int, string) {
+		rec := c.do("POST", "/topic/"+topicID+"/analysis", &v1.AnalysisCreateRequest{
+			TopicId: topicID, AnalysisSpecId: spec.GetId(), SpecRevision: revision, Sandbox: sandbox,
+		})
+		var body struct{ Code string }
+		_ = json.Unmarshal(rec.Body.Bytes(), &body)
+		return rec.Code, body.Code
+	}
+	check := func(name string, spec *v1.AnalysisSpec, revision uint32, sandbox v1.AnalysisSandbox_Kind, status int, code string) {
+		t.Helper()
+		if gotStatus, gotCode := post(spec, revision, sandbox); gotStatus != status || gotCode != code {
+			t.Errorf("%s: %d %q, want %d %q", name, gotStatus, gotCode, status, code)
+		}
+	}
+	check("error - a revision of 0", spec, 0, v1.AnalysisSandbox_StatsR, http.StatusBadRequest, "analysis_invalid")
+	check("error - a revision the spec does not hold", spec, 2, v1.AnalysisSandbox_StatsR, http.StatusNotFound, "not_found")
+	check("error - an unknown sandbox", spec, 1, v1.AnalysisSandbox_Kind(9), http.StatusBadRequest, "analysis_invalid")
+	check("error - an unconfirmed revision", spec, 1, v1.AnalysisSandbox_StatsR, http.StatusConflict, "unconfirmed")
+
+	c.confirm(spec, 1)
 	c.confirm(withSandbox, 1)
-	postTo := func(sandbox v1.AnalysisSandbox_Kind) int {
-		return c.do("POST", "/topic/"+topicID+"/analysis", &v1.AnalysisCreateRequest{
-			TopicId: topicID, AnalysisSpecId: withSandbox.GetId(), SpecRevision: 1, Sandbox: sandbox,
-		}).Code
-	}
-	if got := postTo(v1.AnalysisSandbox_Unspecified); got != http.StatusServiceUnavailable {
-		t.Errorf("a request reading the revision's sandbox = %d, want 503", got)
-	}
-	if got := postTo(v1.AnalysisSandbox_StatsPython); got != http.StatusServiceUnavailable {
-		t.Errorf("a request matching the revision's sandbox = %d, want 503", got)
-	}
-	if got := postTo(v1.AnalysisSandbox_StatsR); got != http.StatusUnprocessableEntity {
-		t.Errorf("a request differing from the revision's sandbox = %d, want 422", got)
-	}
-	if got := code(withSandbox.GetId(), v1.AnalysisSandbox_StatsR); got != "invalid_content" {
-		t.Errorf("a request differing from the revision's sandbox: code = %q, want invalid_content", got)
-	}
+	check("a confirmed revision with no runner", spec, 1, v1.AnalysisSandbox_StatsPython, http.StatusServiceUnavailable, "unavailable")
+	check("error - no sandbox in the request or the revision", spec, 1, v1.AnalysisSandbox_Unspecified, http.StatusConflict, "sandbox_required")
+	check("a request reading the revision's sandbox", withSandbox, 1, v1.AnalysisSandbox_Unspecified, http.StatusServiceUnavailable, "unavailable")
+	check("a request matching the revision's sandbox", withSandbox, 1, v1.AnalysisSandbox_StatsPython, http.StatusServiceUnavailable, "unavailable")
+	check("error - a request differing from the revision's sandbox", withSandbox, 1, v1.AnalysisSandbox_StatsR, http.StatusUnprocessableEntity, "invalid_content")
+
 	var list v1.AnalysisList
 	decode(t, c.do("GET", "/topic/"+topicID+"/analysis", nil), &list)
 	if len(list.GetItems()) != 0 {

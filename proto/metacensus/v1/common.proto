@@ -391,8 +391,9 @@ message Anchor {
 //   - `unauthenticated` (401): no session, a token that does not resolve, a
 //     wrong email or password, a write whose signer is not the session's
 //     caller, a worker's token that does not verify, or a worker on a route
-//     it is not bound to. Every route but `Healthcheck`, `Login`, `SignUp`, `Refresh` and
-//     `Logout` requires a session.
+//     that takes a session outside the analysis and run routes. Every route
+//     but `Healthcheck`, `Login`, `SignUp`, `Refresh` and `Logout` requires a
+//     session.
 //   - `signature_invalid` (400): the user's signature on a signed write does
 //     not stand.
 //   - `not_member` (403): the caller is neither the topic's member nor a
