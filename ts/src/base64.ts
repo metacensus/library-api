@@ -1,7 +1,7 @@
 // Base64, standard or URL-safe, for the signing chain and the client's uploads.
 // Uint8Array's own codec (toBase64/fromBase64) is used where the runtime has
-// it; elsewhere, older browsers among them, btoa/atob over byte strings gives
-// the same text.
+// it; elsewhere, older browsers among them, btoa/atob over byte strings writes
+// the same text and reads what it reads.
 
 interface NativeCodec {
   toBase64?: (options?: { alphabet?: "base64" | "base64url"; omitPadding?: boolean }) => string;
@@ -28,11 +28,16 @@ export function encodeBase64(bytes: Uint8Array, url = false): string {
   return url ? s.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "") : s;
 }
 
-// decodeBase64 reads base64 in either alphabet, padded or not.
+// decodeBase64 reads base64 in the alphabet url selects, padded or not, and
+// refuses what Uint8Array.fromBase64 refuses: the other alphabet's characters
+// and padding short of a whole quantum (SyntaxError).
 export function decodeBase64(s: string, url = false): Uint8Array<ArrayBuffer> {
   const native = (Uint8Array as unknown as NativeDecoder).fromBase64;
   if (typeof native === "function") {
     return native.call(Uint8Array, s, url ? { alphabet: "base64url" } : undefined);
+  }
+  if ((url ? /[+/]/ : /[-_]/).test(s) || (s.includes("=") && s.length % 4 !== 0)) {
+    throw new SyntaxError("not base64 in the expected alphabet");
   }
   let std = url ? s.replace(/-/g, "+").replace(/_/g, "/") : s;
   std += "=".repeat((4 - (std.length % 4)) % 4);

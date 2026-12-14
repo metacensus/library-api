@@ -41,6 +41,13 @@ test("the fallback decodes what either codec writes", async () => {
   }
 });
 
+test("the fallback refuses what the native codec refuses", async () => {
+  for (const [text, url] of [["+/8", true], ["-_8", false], ["QQ=", false], ["QQ=", true]]) {
+    assert.throws(() => decodeBase64(text, url), SyntaxError, `native: ${text}, url ${url}`);
+    await assert.rejects(withoutNative(() => decodeBase64(text, url)), SyntaxError, `fallback: ${text}, url ${url}`);
+  }
+});
+
 test("an upload sends its bytes where the runtime has no toBase64", async () => {
   const calls = [];
   const fetch = async (url, init) => {
