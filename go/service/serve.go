@@ -17,9 +17,8 @@ import (
 const shutdownGrace = 10 * time.Second
 
 // Serve is a backend's whole HTTP process on port: the API under
-// routes.Prefix, GET /healthz outside it, request logging, panic recovery,
-// and timeouts. Cancelling ctx drains
-// in-flight requests for up to 10s.
+// routes.Prefix, GET /healthz outside it, request logging, panic recovery and
+// timeouts. Cancelling ctx drains in-flight requests for up to 10s.
 func (h *Handlers) Serve(ctx context.Context, port int, logger *slog.Logger) error {
 	addr := fmt.Sprintf(":%d", port)
 	listener, err := net.Listen("tcp", addr)
