@@ -353,8 +353,8 @@ export interface Anchor_Quad {
  *   - `guideline_invalid` (400): a guideline the prop's type or its own fields
  *     refuse.
  *   - `spec_invalid` (400): content an analysis spec cannot hold.
- *   - `analysis_invalid` (400): a sandbox, revision or draft an analysis
- *     cannot hold.
+ *   - `analysis_invalid` (400): a sandbox, revision, status, receipt or
+ *     finding an analysis cannot hold.
  *   - `invalid_content` (422): the request cannot be satisfied against
  *     stored state.
  *   - `unimplemented` (501): no backend serves the route.

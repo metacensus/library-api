@@ -5,8 +5,9 @@
 // confirmed revision in the sandbox the member picked. Nothing here is
 // published as the topic's result.
 //
-// Every route answers 403 `not_member` when the caller is not the topic's
-// member, and 404 for an unknown topic, spec, revision or analysis.
+// Every route but `UpdateAnalysis` answers 403 `not_member` when the caller is
+// not the topic's member; every route answers 404 for an unknown topic, spec,
+// revision or analysis. A member reads every member's specs and analyses.
 syntax = "proto3";
 
 package metacensus.v1;
@@ -29,9 +30,12 @@ service AnalysisRoutes {
   }
 
   // Mints the id and revision 1. 400 `spec_invalid` for content the spec
-  // cannot hold, a missing outcome, exposure, comparator or measure among
-  // them; 422 `invalid_content` for a run, schema version, field, paper or row
-  // the topic does not hold.
+  // cannot hold: a missing clause or measure, an `Unspecified` operator, a
+  // filter without values, a field in two clauses or filters, a variant
+  // without spellings, two studies of one paper, a step without a call or two
+  // steps of one key. 422 `invalid_content` for a run, schema version, field,
+  // value, paper or row the topic's run does not hold, or a study's row the
+  // selection does not keep.
   rpc CreateAnalysisSpec(AnalysisSpecCreateRequest) returns (AnalysisSpec) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/analysis-spec"
@@ -49,8 +53,9 @@ service AnalysisRoutes {
     };
   }
 
-  // Confirms the comparability of the spec's latest revision. 409
-  // `stale_revision` when `revision` is not the spec's latest.
+  // Confirms the comparability of the spec's latest revision; a second
+  // member's confirmation replaces the first. 409 `stale_revision` when
+  // `revision` is not the spec's latest.
   rpc SetAnalysisConfirmation(AnalysisConfirmationSetRequest) returns (AnalysisConfirmation) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/analysis-spec/{analysis_spec_id}/confirmation"
@@ -77,12 +82,16 @@ service AnalysisRoutes {
     };
   }
 
-  // The run's findings or its failure, posted once by the worker that runs it.
-  // 403 `not_runner` when the caller is not that worker; 409 `finished` once
-  // the analysis is no longer `Running`; 400 `analysis_invalid` for a finding
-  // without its kind's message, a reference `receipt.values` does not hold, or
-  // a digit in a narrative's text; 422 `invalid_content` for a cell outside the
-  // revision's rows.
+  // The run's findings or its failure, posted once by the worker the service
+  // bound to the analysis when it started; the service holds that binding,
+  // and the record names no worker. 403 `not_runner` for any other caller;
+  // 409 `finished` once the analysis is no longer `Running`. 400
+  // `analysis_invalid` for a status other than `Complete` or `Failed`, a
+  // `Complete` without a receipt or findings, a `Failed` with findings or
+  // without an error, a finding without its kind's message or with another
+  // kind's, a pooled measure not the selection's, a reference `receipt.values`
+  // does not hold, or a fit the rules on `AnalysisReceipt.Fit` refuse. 422
+  // `invalid_content` for a cell outside the revision's rows.
   rpc UpdateAnalysis(AnalysisUpdateRequest) returns (Analysis) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/analysis/{analysis_id}"
@@ -93,9 +102,7 @@ service AnalysisRoutes {
 
 // One revision of a member's statistical question over a topic: which rows,
 // how they become one comparable row per study, and how the studies are
-// combined. A revision is never edited; a change is the next revision, and an
-// analysis names the revision it ran from. The agent proposes a change to the
-// same content in the chat, and the member's write of it is the revision.
+// combined. An analysis names the revision it ran from.
 message AnalysisSpec {
   option (form) = Unsigned;
 
@@ -136,11 +143,12 @@ message AnalysisSpec {
   // confirms it. A new revision starts unconfirmed.
   AnalysisConfirmation confirmation = 12;
 
-  // A part of the content.
   enum Part {
     Unspecified = 0;
     Question = 1;
+    // The run or its schema version.
     Run = 2;
+
     Outcome = 3;
     Exposure = 4;
     Comparator = 5;
@@ -211,7 +219,7 @@ message AnalysisSelection {
   // run derived from them.
   bool include_derived = 7;
 
-  // Any further filters, a field in at most one of them.
+  // Any further filters; a field sits in at most one clause or filter.
   repeated AnalysisFilter filters = 8;
 }
 
@@ -237,12 +245,11 @@ message AnalysisFilter {
   // At least one, each in the field's vocabulary.
   repeated string values = 3;
 
-  // Oldest first: a write adds only acts naming its caller.
   repeated Provenance acts = 4;
 }
 
-// The decisions that make the candidates comparable. Each carries the acts on
-// it, oldest first: a write adds only acts naming its caller.
+// The decisions that make the candidates comparable, each with the acts on
+// it.
 message AnalysisComparability {
   // Raw variant spellings that are one variant.
   repeated Variant variants = 1;
@@ -380,9 +387,8 @@ message AnalysisDrop {
   Reason reason = 3;
 }
 
-// One member's confirmation of one revision's comparability, keyed by
-// `(analysisSpecId, revision)`: the papers, rows and decisions it pools, read
-// before any number exists.
+// One member's confirmation of one revision, keyed by
+// `(analysisSpecId, revision)`.
 message AnalysisConfirmation {
   option (form) = Unsigned;
 
@@ -416,7 +422,6 @@ message Analysis {
 
   string analysis_spec_id = 4;
 
-  // A confirmed revision of the spec.
   uint32 spec_revision = 5;
 
   // The member who started it, set by the server.
@@ -440,7 +445,6 @@ message Analysis {
   enum Status {
     Unspecified = 0;
 
-    // Started; no findings yet.
     Running = 1;
 
     // The worker posted findings that passed its gates.
@@ -475,6 +479,9 @@ message AnalysisReceipt {
   // to.
   repeated Value values = 4;
 
+  // Each names a revision a member confirmed, no later than
+  // `Analysis.spec_revision`; the last is that revision's, and the findings
+  // are its.
   message Fit {
     // The plan's revision of the spec.
     uint32 spec_revision = 1;
@@ -510,6 +517,8 @@ message AnalysisFinding {
   // Never Unspecified.
   Kind kind = 1;
 
+  // Set by the server from its rules; cautions posted with a finding are
+  // ignored.
   repeated AnalysisCaution.Kind cautions = 2;
 
   AnalysisPooledEstimate pooled_estimate = 3;
@@ -525,8 +534,7 @@ message AnalysisFinding {
   AnalysisNotPoolable not_poolable = 8;
 }
 
-// A warning a fixed rule in code puts on a finding; the agent cannot remove
-// one.
+// A warning a fixed rule in code puts on a finding.
 message AnalysisCaution {
   enum Kind {
     Unspecified = 0;
@@ -542,15 +550,15 @@ message AnalysisCaution {
   }
 }
 
-// The studies combined into one estimate. Every value is a reference into
-// `AnalysisReceipt.values`.
+// The studies combined into one estimate.
 message AnalysisPooledEstimate {
   // The plan step that pooled.
   string step = 1;
 
-  // Never Unspecified.
+  // The selection's.
   AnalysisMeasure.Kind measure = 2;
 
+  // Each a reference into `AnalysisReceipt.values`.
   string estimate = 3;
 
   string ci95_lower = 4;
@@ -567,8 +575,7 @@ message AnalysisStudyEstimate {
 
   string row_id = 2;
 
-  // References into `AnalysisReceipt.values`; `weight` is empty where no pool
-  // weighed it.
+  // References; `weight` is empty where no pool weighed it.
   string estimate = 3;
 
   string ci95_lower = 4;
@@ -589,11 +596,11 @@ message AnalysisCell {
   string field = 2;
 }
 
-// How much the studies disagree beyond chance. Every value is a reference into
-// `AnalysisReceipt.values`.
+// How much the studies disagree beyond chance.
 message AnalysisHeterogeneity {
   string step = 1;
 
+  // Each a reference into `AnalysisReceipt.values`.
   string i_squared = 2;
 
   string tau_squared = 3;
@@ -641,13 +648,13 @@ message AnalysisTable {
     // A `Label` column's text; empty in every other.
     string text = 1;
 
-    // A reference into `AnalysisReceipt.values`; empty in a `Label` column.
+    // A reference; empty in a `Label` column.
     string value = 2;
   }
 }
 
 // Prose around the findings. Its numbers are references in braces,
-// "{s2/estimate}", and it holds no digit outside them.
+// "{s2/estimate}", which the app formats.
 message AnalysisNarrative {
   string text = 1;
 }
@@ -705,7 +712,6 @@ message AnalysisSpecCreateRequest {
   repeated AnalysisStep plan = 5;
 }
 
-// The content whole, checked against the revision last read.
 message AnalysisSpecUpdateRequest {
   string topic_id = 1;
   string analysis_spec_id = 2;
@@ -747,7 +753,6 @@ message AnalysisCreateRequest {
   AnalysisSandbox.Kind sandbox = 4;
 }
 
-// `Complete` with a receipt and findings, or `Failed` with an error.
 message AnalysisUpdateRequest {
   string topic_id = 1;
   string analysis_id = 2;

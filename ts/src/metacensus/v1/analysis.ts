@@ -17,16 +17,15 @@ export const protobufPackage = "metacensus.v1";
  * confirmed revision in the sandbox the member picked. Nothing here is
  * published as the topic's result.
  *
- * Every route answers 403 `not_member` when the caller is not the topic's
- * member, and 404 for an unknown topic, spec, revision or analysis.
+ * Every route but `UpdateAnalysis` answers 403 `not_member` when the caller is
+ * not the topic's member; every route answers 404 for an unknown topic, spec,
+ * revision or analysis. A member reads every member's specs and analyses.
  */
 
 /**
  * One revision of a member's statistical question over a topic: which rows,
  * how they become one comparable row per study, and how the studies are
- * combined. A revision is never edited; a change is the next revision, and an
- * analysis names the revision it ran from. The agent proposes a change to the
- * same content in the chat, and the member's write of it is the revision.
+ * combined. An analysis names the revision it ran from.
  */
 export interface AnalysisSpec {
   /** Minted by the server; the same across the spec's revisions. */
@@ -66,10 +65,10 @@ export interface AnalysisSpec {
   confirmation?: AnalysisConfirmation | undefined;
 }
 
-/** A part of the content. */
 export enum AnalysisSpec_Part {
   Unspecified = "Unspecified",
   Question = "Question",
+  /** Run - The run or its schema version. */
   Run = "Run",
   Outcome = "Outcome",
   Exposure = "Exposure",
@@ -142,7 +141,7 @@ export interface AnalysisSelection {
    * run derived from them.
    */
   includeDerived: boolean;
-  /** Any further filters, a field in at most one of them. */
+  /** Any further filters; a field sits in at most one clause or filter. */
   filters: AnalysisFilter[];
 }
 
@@ -154,7 +153,6 @@ export interface AnalysisFilter {
   operator: AnalysisFilter_Operator;
   /** At least one, each in the field's vocabulary. */
   values: string[];
-  /** Oldest first: a write adds only acts naming its caller. */
   acts: Provenance[];
 }
 
@@ -168,8 +166,8 @@ export enum AnalysisFilter_Operator {
 }
 
 /**
- * The decisions that make the candidates comparable. Each carries the acts on
- * it, oldest first: a write adds only acts naming its caller.
+ * The decisions that make the candidates comparable, each with the acts on
+ * it.
  */
 export interface AnalysisComparability {
   /** Raw variant spellings that are one variant. */
@@ -280,9 +278,8 @@ export enum AnalysisDrop_Reason {
 }
 
 /**
- * One member's confirmation of one revision's comparability, keyed by
- * `(analysisSpecId, revision)`: the papers, rows and decisions it pools, read
- * before any number exists.
+ * One member's confirmation of one revision, keyed by
+ * `(analysisSpecId, revision)`.
  */
 export interface AnalysisConfirmation {
   /** Server's observation. */
@@ -302,7 +299,6 @@ export interface Analysis {
   recorded?: string | undefined;
   topicId: string;
   analysisSpecId: string;
-  /** A confirmed revision of the spec. */
   specRevision: number;
   /** The member who started it, set by the server. */
   userId: string;
@@ -322,7 +318,6 @@ export interface Analysis {
 
 export enum Analysis_Status {
   Unspecified = "Unspecified",
-  /** Running - Started; no findings yet. */
   Running = "Running",
   /** Complete - The worker posted findings that passed its gates. */
   Complete = "Complete",
@@ -355,6 +350,11 @@ export interface AnalysisReceipt {
   values: AnalysisReceipt_Value[];
 }
 
+/**
+ * Each names a revision a member confirmed, no later than
+ * `Analysis.spec_revision`; the last is that revision's, and the findings
+ * are its.
+ */
 export interface AnalysisReceipt_Fit {
   /** The plan's revision of the spec. */
   specRevision: number;
@@ -377,6 +377,10 @@ export interface AnalysisReceipt_Value {
 export interface AnalysisFinding {
   /** Never Unspecified. */
   kind: AnalysisFinding_Kind;
+  /**
+   * Set by the server from its rules; cautions posted with a finding are
+   * ignored.
+   */
   cautions: AnalysisCaution_Kind[];
   pooledEstimate?: AnalysisPooledEstimate | undefined;
   heterogeneity?: AnalysisHeterogeneity | undefined;
@@ -396,10 +400,7 @@ export enum AnalysisFinding_Kind {
   NotPoolable = "NotPoolable",
 }
 
-/**
- * A warning a fixed rule in code puts on a finding; the agent cannot remove
- * one.
- */
+/** A warning a fixed rule in code puts on a finding. */
 export interface AnalysisCaution {
 }
 
@@ -413,15 +414,13 @@ export enum AnalysisCaution_Kind {
   ZeroCellsRepaired = "ZeroCellsRepaired",
 }
 
-/**
- * The studies combined into one estimate. Every value is a reference into
- * `AnalysisReceipt.values`.
- */
+/** The studies combined into one estimate. */
 export interface AnalysisPooledEstimate {
   /** The plan step that pooled. */
   step: string;
-  /** Never Unspecified. */
+  /** The selection's. */
   measure: AnalysisMeasure_Kind;
+  /** Each a reference into `AnalysisReceipt.values`. */
   estimate: string;
   ci95Lower: string;
   ci95Upper: string;
@@ -433,10 +432,7 @@ export interface AnalysisPooledEstimate {
 export interface AnalysisStudyEstimate {
   paperId: string;
   rowId: string;
-  /**
-   * References into `AnalysisReceipt.values`; `weight` is empty where no pool
-   * weighed it.
-   */
+  /** References; `weight` is empty where no pool weighed it. */
   estimate: string;
   ci95Lower: string;
   ci95Upper: string;
@@ -452,12 +448,10 @@ export interface AnalysisCell {
   field: string;
 }
 
-/**
- * How much the studies disagree beyond chance. Every value is a reference into
- * `AnalysisReceipt.values`.
- */
+/** How much the studies disagree beyond chance. */
 export interface AnalysisHeterogeneity {
   step: string;
+  /** Each a reference into `AnalysisReceipt.values`. */
   iSquared: string;
   tauSquared: string;
   /** Cochran's Q test's. */
@@ -498,13 +492,13 @@ export interface AnalysisTable_Row {
 export interface AnalysisTable_Cell {
   /** A `Label` column's text; empty in every other. */
   text: string;
-  /** A reference into `AnalysisReceipt.values`; empty in a `Label` column. */
+  /** A reference; empty in a `Label` column. */
   value: string;
 }
 
 /**
  * Prose around the findings. Its numbers are references in braces,
- * "{s2/estimate}", and it holds no digit outside them.
+ * "{s2/estimate}", which the app formats.
  */
 export interface AnalysisNarrative {
   text: string;
@@ -556,7 +550,6 @@ export interface AnalysisSpecCreateRequest {
   plan: AnalysisStep[];
 }
 
-/** The content whole, checked against the revision last read. */
 export interface AnalysisSpecUpdateRequest {
   topicId: string;
   analysisSpecId: string;
@@ -595,7 +588,6 @@ export interface AnalysisCreateRequest {
   sandbox: AnalysisSandbox_Kind;
 }
 
-/** `Complete` with a receipt and findings, or `Failed` with an error. */
 export interface AnalysisUpdateRequest {
   topicId: string;
   analysisId: string;

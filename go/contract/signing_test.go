@@ -40,7 +40,7 @@ var unsignedWrites = map[string]string{
 	"POST /metacensus/api/v1/topic/{topicId}/question/{questionId}/hold":                  "a hold is Unsigned until the review's forms are decided (strategy#1044): a member claims or leaves a question, and nobody signs it",
 	"POST /metacensus/api/v1/topic/{topicId}/question/{questionId}/answer":                "as a hold: a member's answer to one criterion",
 	"POST /metacensus/api/v1/topic/{topicId}/question/{questionId}/grade":                 "as a hold: a member's overall answer, and its submission",
-	"POST /metacensus/api/v1/topic/{topicId}/analysis-spec":                               "an analysis spec is Unsigned (strategy#1044, library-api#280): a member or the agent acting for them revises it, and nobody signs it",
+	"POST /metacensus/api/v1/topic/{topicId}/analysis-spec":                               "an analysis spec is Unsigned (library-api#280, strategy#1052): a member or the agent acting for them revises it, and nobody signs it",
 	"POST /metacensus/api/v1/topic/{topicId}/analysis-spec/{analysisSpecId}":              "as creating a spec",
 	"POST /metacensus/api/v1/topic/{topicId}/analysis-spec/{analysisSpecId}/confirmation": "as a spec: a member's confirmation of one revision",
 	"POST /metacensus/api/v1/topic/{topicId}/analysis":                                    "an analysis is Unsigned (library-api#280): a member starts it, and nobody signs it",
