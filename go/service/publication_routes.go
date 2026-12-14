@@ -36,7 +36,7 @@ func (h *Handlers) GetPublication(ctx context.Context, req *v1.PublicationGetReq
 	if err != nil {
 		return nil, mapErr(err)
 	}
-	return pub, nil
+	return withIdentifiers(pub), nil
 }
 
 // CreatePublication answers with the publication a posted DOI or PMID names.
@@ -99,7 +99,23 @@ func (h *Handlers) findPublication(ctx context.Context, u store.Unsigned, doi, p
 	if err != nil {
 		return nil, mapErr(err)
 	}
-	return pub, nil
+	return withIdentifiers(pub), nil
+}
+
+// withIdentifiers is pub with its DOI and PMID listed in identifiers, which a
+// publication stored before identifiers existed lacks.
+func withIdentifiers(pub *v1.Publication) *v1.Publication {
+	if len(pub.GetIdentifiers()) > 0 || pub.GetDoi() == "" && pub.GetPmid() == "" {
+		return pub
+	}
+	pub = proto.Clone(pub).(*v1.Publication)
+	if pub.GetDoi() != "" {
+		pub.Identifiers = append(pub.Identifiers, &v1.Identifier{Scheme: v1.Identifier_Doi, Value: pub.GetDoi()})
+	}
+	if pub.GetPmid() != "" {
+		pub.Identifiers = append(pub.Identifiers, &v1.Identifier{Scheme: v1.Identifier_Pmid, Value: pub.GetPmid()})
+	}
+	return pub
 }
 
 var (

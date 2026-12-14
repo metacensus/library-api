@@ -346,3 +346,32 @@ func TestSearchFailing(t *testing.T) {
 		})
 	}
 }
+
+func TestIdentifiersListOnlyAWellFormedPMCID(t *testing.T) {
+	pub := &v1.Publication{Pmid: "34567890"}
+	pmid := &v1.Identifier{Scheme: v1.Identifier_Pmid, Value: "34567890"}
+	tests := map[string]struct {
+		pmc  string
+		want []*v1.Identifier
+	}{
+		"none":            {"", []*v1.Identifier{pmid}},
+		"prefix alone":    {"PMC", []*v1.Identifier{pmid}},
+		"letters after":   {"PMC12a", []*v1.Identifier{pmid}},
+		"lowercase, kept": {" pmc8123456 ", []*v1.Identifier{pmid, {Scheme: v1.Identifier_Pmcid, Value: "PMC8123456"}}},
+	}
+	for name, tc := range tests {
+		t.Run(name, func(t *testing.T) {
+			var a article
+			if tc.pmc != "" {
+				a.ArticleIDs = append(a.ArticleIDs, struct {
+					Type  string `xml:"IdType,attr"`
+					Value string `xml:",chardata"`
+				}{"pmc", tc.pmc})
+			}
+			got := &v1.Publication{Identifiers: identifiers(pub, a)}
+			if want := (&v1.Publication{Identifiers: tc.want}); !proto.Equal(got, want) {
+				t.Errorf("identifiers = %v, want %v", got.GetIdentifiers(), tc.want)
+			}
+		})
+	}
+}

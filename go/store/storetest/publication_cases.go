@@ -136,11 +136,16 @@ func newPMID() string {
 }
 
 func aPublication() *v1.Publication {
+	doi, pmid := newDOI(), newPMID()
 	return &v1.Publication{
-		Id:        store.NewID(store.PublicationID),
-		Recorded:  timestamppb.New(recordedAt),
-		Doi:       newDOI(),
-		Pmid:      newPMID(),
+		Id:       store.NewID(store.PublicationID),
+		Recorded: timestamppb.New(recordedAt),
+		Doi:      doi,
+		Pmid:     pmid,
+		Identifiers: []*v1.Identifier{
+			{Scheme: v1.Identifier_Doi, Value: doi},
+			{Scheme: v1.Identifier_Pmid, Value: pmid},
+		},
 		Title:     "A publication the conformance suite drafted",
 		Authors:   []*v1.Author{{Family: "Lovelace", Given: "Ada"}, {Literal: "Analytical Society"}},
 		Journal:   "Conformance",

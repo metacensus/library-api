@@ -96,7 +96,7 @@ Session and health routes carry no record; `Member` is derived from its topic's 
   "identifiers": [
     {
       "scheme": "Doi",
-      "value": "<value>"
+      "value": "10.1200/jco.21.01234"
     }
   ]
 }
@@ -125,7 +125,7 @@ Session and health routes carry no record; `Member` is derived from its topic's 
   "identifiers": [
     {
       "scheme": "Pmid",
-      "value": "<value>"
+      "value": "34567890"
     }
   ]
 }
@@ -192,7 +192,7 @@ Session and health routes carry no record; `Member` is derived from its topic's 
         "identifiers": [
           {
             "scheme": "Doi",
-            "value": "<value>"
+            "value": "10.1200/jco.21.01234"
           }
         ]
       },
@@ -228,7 +228,7 @@ Session and health routes carry no record; `Member` is derived from its topic's 
         "identifiers": [
           {
             "scheme": "Pmid",
-            "value": "<value>"
+            "value": "34567890"
           }
         ]
       },
