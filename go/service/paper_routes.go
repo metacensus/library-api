@@ -66,11 +66,12 @@ func (h *Handlers) CreatePaper(ctx context.Context, req *v1.PaperCreateRequest) 
 	if err != nil {
 		return nil, mapErr(err)
 	}
-	out, perr := h.withPublication(ctx, record)
-	if perr != nil {
-		return nil, mapErr(perr)
+	// The paper is written: a failed read of its publication answers the paper
+	// without one rather than an error for a write that succeeded.
+	if out, perr := h.withPublication(ctx, record); perr == nil {
+		return out, nil
 	}
-	return out, nil
+	return record, nil
 }
 
 // withPublication is a copy of paper carrying the publication its content

@@ -435,11 +435,11 @@ func TestUnsetPropTargetAddsNothingToTheSignedBytes(t *testing.T) {
 
 // A prop with no subject signs the bytes it signed before the field existed.
 func TestUnsetPropSubjectAddsNothingToTheSignedBytes(t *testing.T) {
-	got, err := Canonical(&v1.Prop{TopicId: "topic:1", Type: v1.Prop_UserAdmit, Target: &v1.PropTarget{UserId: "user:2"}})
+	got, err := Canonical(&v1.Prop{TopicId: "topic:1", Type: v1.Prop_PaperExtractionComplete})
 	if err != nil {
 		t.Fatalf("Canonical: %v", err)
 	}
-	if want := `{"description":"","target":{"userId":"user:2"},"topicId":"topic:1","type":"UserAdmit"}`; string(got) != want {
+	if want := `{"description":"","topicId":"topic:1","type":"PaperExtractionComplete"}`; string(got) != want {
 		t.Fatalf("canonical = %s, want %s", got, want)
 	}
 	got, err = Canonical(&v1.Prop{TopicId: "topic:1", Type: v1.Prop_PaperScreen, Subject: &v1.PropSubject{PaperId: "paper:2"}})

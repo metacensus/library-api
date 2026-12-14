@@ -496,28 +496,6 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "removal": {
         "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
         "recorded": "2026-12-14T16:00:00Z"
-      },
-      "publication": {
-        "id": "publ:01a27548-4400-7d24-9ba7-ebe7cbfcb59a",
-        "recorded": "2026-12-14T16:00:00Z",
-        "title": "DPYD genotype-guided dosing of fluoropyrimidines",
-        "journal": "Journal of Clinical Oncology",
-        "published": "2021 Mar 4",
-        "abstract": "A prospective study of genotype-guided fluoropyrimidine dosing.",
-        "authors": [
-          {
-            "family": "Henricks",
-            "given": "Linda M",
-            "literal": "",
-            "orcid": "0000-0002-1825-0097"
-          }
-        ],
-        "identifiers": [
-          {
-            "scheme": "Pmid",
-            "value": "34567890"
-          }
-        ]
       }
     }
   ]
@@ -634,28 +612,6 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "removal": {
     "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
     "recorded": "2026-12-14T16:00:00Z"
-  },
-  "publication": {
-    "id": "publ:01a27548-4400-7d24-9ba7-ebe7cbfcb59a",
-    "recorded": "2026-12-14T16:00:00Z",
-    "title": "DPYD genotype-guided dosing of fluoropyrimidines",
-    "journal": "Journal of Clinical Oncology",
-    "published": "2021 Mar 4",
-    "abstract": "A prospective study of genotype-guided fluoropyrimidine dosing.",
-    "authors": [
-      {
-        "family": "Henricks",
-        "given": "Linda M",
-        "literal": "",
-        "orcid": "0000-0002-1825-0097"
-      }
-    ],
-    "identifiers": [
-      {
-        "scheme": "Pmid",
-        "value": "34567890"
-      }
-    ]
   }
 }
 ```
@@ -719,7 +675,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 ```json
 {
   "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "type": "Statement",
+  "type": "PaperScreen",
   "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc"
 }
 ```
@@ -729,7 +685,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 ```json
 {
   "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "type": "TopicQuestion",
+  "type": "PaperEligible",
   "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed"
 }
 ```

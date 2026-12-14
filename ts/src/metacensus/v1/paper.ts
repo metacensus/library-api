@@ -42,8 +42,9 @@ export interface PaperSigned {
     | undefined;
   /**
    * The publication `content.publication_id` names, as `GetPublication`
-   * answers it. Filled by the server on every answer, outside every
-   * signature, beside `id` and `recorded`.
+   * answers it. Filled by the server on every answer whose content names its
+   * publication, outside every signature, beside `id` and `recorded`; a
+   * removed paper names none.
    */
   publication?: Publication | undefined;
 }

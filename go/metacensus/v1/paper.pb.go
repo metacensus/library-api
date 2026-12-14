@@ -43,8 +43,9 @@ type PaperSigned struct {
 	// Set once the content is removed, which leaves `content` unset.
 	Removal *Removal `protobuf:"bytes,8,opt,name=removal,proto3" json:"removal,omitempty"`
 	// The publication `content.publication_id` names, as `GetPublication`
-	// answers it. Filled by the server on every answer, outside every
-	// signature, beside `id` and `recorded`.
+	// answers it. Filled by the server on every answer whose content names its
+	// publication, outside every signature, beside `id` and `recorded`; a
+	// removed paper names none.
 	Publication   *Publication `protobuf:"bytes,9,opt,name=publication,proto3" json:"publication,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

@@ -169,6 +169,21 @@ func (f filler) fill(m protoreflect.Message) {
 		m.Clear(fields.ByName("subject"))
 	}
 
+	// A removed paper names no publication, so none is filled beside it.
+	if md.FullName() == "metacensus.v1.PaperSigned" && f.second {
+		m.Clear(fields.ByName("publication"))
+	}
+
+	// A prop list is filtered by a paper type, the only types a paper id matches.
+	if md.FullName() == "metacensus.v1.PropListRequest" {
+		name := protoreflect.Name("PaperScreen")
+		if f.second {
+			name = "PaperEligible"
+		}
+		typ := fields.ByName("type")
+		m.Set(typ, protoreflect.ValueOfEnum(typ.Enum().Values().ByName(name).Number()))
+	}
+
 	// A vote's first instance is For and its second Abstain, so citations show
 	// at a position other than Against.
 	if md.FullName() == "metacensus.v1.Vote" && f.second {
