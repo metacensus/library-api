@@ -242,6 +242,7 @@ func TestCreatePublicationFromAnIdentifier(t *testing.T) {
 		return c.do("POST", "/publication", req)
 	}
 
+	// The fake resolver answers a PMCID itself; a real one resolves it through its own source.
 	var got v1.Publication
 	decode(t, create(&v1.PublicationCreateRequest{Identifier: &v1.Identifier{Scheme: v1.Identifier_Pmcid, Value: " 123 "}}), &got)
 	if got.GetTitle() != "PMC" || len(got.GetIdentifiers()) != 3 {

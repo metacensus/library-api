@@ -47,6 +47,7 @@ func (rt *Runtime) respondBytes(w http.ResponseWriter, resp *httpbody.HttpBody, 
 		return
 	}
 	w.Header().Set("Content-Type", resp.GetContentType())
+	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(resp.GetData())
 }

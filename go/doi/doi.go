@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"html"
 	"io"
+	"mime"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -92,10 +93,15 @@ func (c *Client) Resolve(ctx context.Context, id *v1.Identifier) (*v1.Publicatio
 	}
 	defer resp.Body.Close()
 	switch {
-	case resp.StatusCode == http.StatusNotFound:
+	case resp.StatusCode == http.StatusNotFound, resp.StatusCode == http.StatusNotAcceptable:
+		// 406: the DOI's agency serves no CSL-JSON.
 		return nil, service.ErrUnresolved
 	case resp.StatusCode != http.StatusOK:
 		return nil, fmt.Errorf("doi: %s: %s", doi, resp.Status)
+	}
+	// An agency without CSL-JSON can redirect to an HTML landing page.
+	if mt, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type")); err != nil || (mt != cslJSON && !strings.HasSuffix(mt, "json")) {
+		return nil, service.ErrUnresolved
 	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, maxBody+1))
 	if err != nil {

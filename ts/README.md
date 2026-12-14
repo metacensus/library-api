@@ -148,9 +148,11 @@ signs. A route that serves bytes answers no record: its method returns the URL,
 and the caller fetches it with the session's token.
 
 ```ts
+import { PublicationVersion_Stage } from "@metacensus/library-api";
+
 const bytes = new Uint8Array(await pdf.arrayBuffer());
 const sha256 = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)).toHex();
-const version = await client.unsigned.createPublicationVersion({ publicationId, stage: "VersionOfRecord", identifiers: [], published: "2018 Nov" });
+const version = await client.unsigned.createPublicationVersion({ publicationId, stage: PublicationVersion_Stage.VersionOfRecord, identifiers: [], published: "2018 Nov" });
 const file = await client.createPublicationFile({ publicationVersionId: version.id, content: { publicationVersionId: version.id, sha256 }, bytes });
 
 const url = client.getPublicationFile({ publicationId, publicationFileId: file.id });
