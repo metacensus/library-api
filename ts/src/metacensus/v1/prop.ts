@@ -72,7 +72,15 @@ export interface Prop {
    * every other type. Signed, so the proposer vouches for it; unset, it adds
    * nothing to the signed bytes.
    */
-  subject?: PropSubject | undefined;
+  subject?:
+    | PropSubject
+    | undefined;
+  /**
+   * What a `GuidelineStatement` asserts beyond its text; unset on every other
+   * type. Signed, so the proposer vouches for it; unset, it adds nothing to the
+   * signed bytes.
+   */
+  guideline?: PropGuideline | undefined;
 }
 
 /** What the proposition would do if it passed. */
@@ -89,6 +97,39 @@ export enum Prop_Type {
   PaperScreen = "PaperScreen",
   /** PaperEligible - The paper passes the full-text eligibility assessment. */
   PaperEligible = "PaperEligible",
+  /** GuidelineStatement - A guideline statement with its evidence level and strength. */
+  GuidelineStatement = "GuidelineStatement",
+}
+
+/** What a guideline statement asserts beyond its text. */
+export interface PropGuideline {
+  /**
+   * A grade the questions' methodology defines, such as CPIC's "High",
+   * "Moderate" or "Weak"; a string, so a methodology beyond CPIC brings its own.
+   */
+  level: string;
+  /**
+   * A strength the methodology defines, such as CPIC's "Strong", "Moderate" or
+   * "Optional"; required where it has a strength scale, empty where it has
+   * none.
+   */
+  strength: string;
+  /**
+   * The evidence questions whose members' grades it rests on, as
+   * `Question.id`; every holder of each has submitted, and all are under one
+   * methodology.
+   */
+  questionIds: string[];
+  /**
+   * Why `level` differs from `published_level`; set exactly when
+   * `published_level` is set and differs.
+   */
+  reason: string;
+  /**
+   * As `level`: the level the published guideline gives the same statement;
+   * empty where none does.
+   */
+  publishedLevel: string;
 }
 
 /** The user a prop acts on. */
