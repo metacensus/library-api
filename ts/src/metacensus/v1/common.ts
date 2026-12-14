@@ -357,6 +357,8 @@ export interface Anchor_Quad {
  *     finding an analysis cannot hold.
  *   - `invalid_content` (422): the request cannot be satisfied against
  *     stored state.
+ *   - `unavailable` (503): a store or provider the route needs is not
+ *     configured or cannot be reached.
  *   - `unimplemented` (501): no backend serves the route.
  */
 export interface Failure {

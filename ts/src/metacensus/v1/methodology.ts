@@ -11,6 +11,8 @@ export const protobufPackage = "metacensus.v1";
 /**
  * Methodologies: how a topic's evidence questions are reviewed, paper by paper
  * and then across papers, as data a question names.
+ *
+ * Every route answers 503 `unavailable` where no reviews store is configured.
  */
 
 /**
