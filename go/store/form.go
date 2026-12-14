@@ -18,10 +18,11 @@ func FormOf(record proto.Message) v1.Form_Kind {
 
 // Digest is the digest a ledger protects for an anchored record: its user
 // signature's challenge, recomputed from the record's content, interpretation
-// and signature by signing.UserChallenge. A backend stores it beside the
-// content when the record is written, and a read of the record checks its
-// content against it. InvalidContent if the record is not anchored or holds no
-// content.
+// and signature by signing.UserChallenge. It is the challenge in that
+// signature's clientDataJSON (base64url), so a backend keeps no second copy: an
+// anchored read checks the content against the stored signature's challenge,
+// which Digest recomputes. InvalidContent if the record is not anchored or
+// holds no content.
 func Digest(record proto.Message) ([]byte, error) {
 	if FormOf(record) != v1.Form_Anchored {
 		return nil, fmt.Errorf("%w: %s is not anchored", InvalidContent, record.ProtoReflect().Descriptor().FullName())
@@ -43,8 +44,8 @@ func Digest(record proto.Message) ([]byte, error) {
 type Remover interface {
 	// RemoveContent removes the content of the stored record that record, as a
 	// read returned it, names, and sets removal on it; the removal is fully
-	// minted. The record keeps its digest and both signatures: a later read
-	// returns it with removal set and no content, its signatures as written.
+	// minted. The record keeps both signatures: a later read returns it
+	// with removal set and no content, its signatures as written.
 	//
 	// A removed paper stays a record: FindPaper still returns a removed paper,
 	// with removal set. CreatePaper still refuses the (topic, publication) pair
