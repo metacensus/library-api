@@ -62,6 +62,15 @@ func (h *Handlers) SetHold(ctx context.Context, req *v1.HoldSetRequest) (*v1.Hol
 	if err := rs.SetHold(ctx, record); err != nil {
 		return nil, mapErr(err)
 	}
+	q, err := rs.GetQuestion(ctx, req.GetTopicId(), req.GetQuestionId())
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	for _, holder := range q.GetHolders() {
+		if holder.GetUserId() == caller {
+			record.Submitted = holder.GetSubmitted()
+		}
+	}
 	return record, nil
 }
 
@@ -96,7 +105,7 @@ func (h *Handlers) SetAnswer(ctx context.Context, req *v1.AnswerSetRequest) (*v1
 	if cerr != nil {
 		return nil, cerr
 	}
-	if aerr := h.anchorsLieInThePapers(ctx, rs, req.GetTopicId(), req.GetQuestionId(), req.GetAnchors()); aerr != nil {
+	if aerr := h.anchorsLieInThePapers(ctx, rs, req); aerr != nil {
 		return nil, aerr
 	}
 	record := &v1.Answer{
@@ -165,37 +174,56 @@ func (h *Handlers) SetGrade(ctx context.Context, req *v1.GradeSetRequest) (*v1.G
 }
 
 // anchorsLieInThePapers is nil when each anchor names a version of the
-// publication of one of the question's papers, and a 422 when one names a
-// version that is not, or none that exists.
-func (h *Handlers) anchorsLieInThePapers(ctx context.Context, rs store.Reviews, topicID, questionID string, anchors []*v1.Anchor) *server.Error {
-	if len(anchors) == 0 {
+// publication of the answer's paper, or of any of the question's papers where
+// the answer has none, and a file of that version where it names one; and a
+// 422 when one does not, or when the answer's paper is none of the question's.
+func (h *Handlers) anchorsLieInThePapers(ctx context.Context, rs store.Reviews, req *v1.AnswerSetRequest) *server.Error {
+	if len(req.GetAnchors()) == 0 {
 		return nil
 	}
 	us, uerr := h.unsignedStore()
 	if uerr != nil {
 		return uerr
 	}
-	q, err := rs.GetQuestion(ctx, topicID, questionID)
+	q, err := rs.GetQuestion(ctx, req.GetTopicId(), req.GetQuestionId())
 	if err != nil {
 		return mapErr(err)
 	}
+	paperIDs := q.GetPaperIds()
+	if req.GetPaperId() != "" {
+		if !slices.Contains(paperIDs, req.GetPaperId()) {
+			return invalidContent("the answer's paper is none of the question's")
+		}
+		paperIDs = []string{req.GetPaperId()}
+	}
 	var publicationIDs []string
-	for _, id := range q.GetPaperIds() {
-		paper, err := h.store.GetPaper(ctx, topicID, id)
+	for _, id := range paperIDs {
+		paper, err := h.store.GetPaper(ctx, req.GetTopicId(), id)
 		if err != nil {
 			return mapErr(err)
 		}
 		publicationIDs = append(publicationIDs, paper.GetContent().GetPublicationId())
 	}
-	for _, a := range anchors {
+	for _, a := range req.GetAnchors() {
 		version, err := us.GetPublicationVersion(ctx, a.GetPublicationVersionId())
 		switch {
 		case store.KindOf(err) == store.NotFound:
-			return invalidContent("an anchor lies in no version of the question's papers")
+			return invalidContent("an anchor lies in no version of the answer's papers")
 		case err != nil:
 			return mapErr(err)
 		case !slices.Contains(publicationIDs, version.GetPublicationId()):
-			return invalidContent("an anchor lies in no version of the question's papers")
+			return invalidContent("an anchor lies in no version of the answer's papers")
+		case a.GetPublicationFileId() == "":
+			continue
+		}
+		file, err := h.store.GetPublicationFile(ctx, version.GetPublicationId(), a.GetPublicationFileId())
+		switch {
+		case store.KindOf(err) == store.NotFound:
+			return invalidContent("an anchor names a file that is none of its version's")
+		case err != nil:
+			return mapErr(err)
+		case file.GetContent().GetPublicationVersionId() != version.GetId():
+			return invalidContent("an anchor names a file that is none of its version's")
 		}
 	}
 	return nil

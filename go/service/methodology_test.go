@@ -20,8 +20,8 @@ func TestMethodologiesAreReadBySignedInNonMembers(t *testing.T) {
 	id := list.GetItems()[0].GetId()
 	var got v1.Methodology
 	decode(t, r.cat.do("GET", "/methodology/"+id, nil), &got)
-	if got.GetId() != id || got.GetMinReviewers() != 2 {
-		t.Errorf("methodology = %v, want %s with min_reviewers 2", &got, id)
+	if got.GetId() != id || got.GetName() != "CPIC" {
+		t.Errorf("methodology = %v, want %s named CPIC", &got, id)
 	}
 	if rec := r.cat.do("GET", "/methodology/"+store.NewID(store.MethodologyID), nil); rec.Code != http.StatusNotFound {
 		t.Errorf("unknown methodology = %d, want 404", rec.Code)
