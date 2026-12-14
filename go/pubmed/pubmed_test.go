@@ -116,11 +116,21 @@ func (n *ncbi) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// resolveIDs resolves a DOI, else a PMID, as the service posts them.
+func resolveIDs(c *Client, doi, pmid string) (*v1.Publication, error) {
+	id := &v1.Identifier{Scheme: v1.Identifier_Pmid, Value: pmid}
+	if pmid == "" {
+		id = &v1.Identifier{Scheme: v1.Identifier_Doi, Value: doi}
+	}
+	return c.Resolve(context.Background(), id)
+}
+
 func TestResolve(t *testing.T) {
 	for _, tc := range []struct {
 		name      string
 		ncbi      ncbi
 		doi, pmid string
+		other     *v1.Identifier // resolved instead of doi and pmid when set
 		want      *v1.Publication
 		wantErr   error // ErrUnresolved, or nil for any other error when want is nil
 	}{
@@ -149,11 +159,10 @@ func TestResolve(t *testing.T) {
 			want: resolved,
 		},
 		{
-			name: "with both ids the PMID decides",
-			ncbi: ncbi{fetch: map[string]string{"31452104": record}},
-			doi:  "10.1000/other",
-			pmid: "31452104",
-			want: resolved,
+			name:    "a scheme PubMed does not resolve is unresolved",
+			ncbi:    ncbi{},
+			other:   &v1.Identifier{Scheme: v1.Identifier_Arxiv, Value: "2101.00001"},
+			wantErr: service.ErrUnresolved,
 		},
 		{
 			name:    "an unknown PMID is unresolved",
@@ -195,7 +204,14 @@ func TestResolve(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			srv := httptest.NewServer(&tc.ncbi)
 			defer srv.Close()
-			got, err := New(Config{BaseURL: srv.URL}).Resolve(context.Background(), tc.doi, tc.pmid)
+			c := New(Config{BaseURL: srv.URL})
+			var got *v1.Publication
+			var err error
+			if tc.other != nil {
+				got, err = c.Resolve(context.Background(), tc.other)
+			} else {
+				got, err = resolveIDs(c, tc.doi, tc.pmid)
+			}
 			switch {
 			case tc.want != nil:
 				if err != nil {
@@ -229,7 +245,7 @@ func TestConfigReachesNCBI(t *testing.T) {
 		Email:   "ops@example.org",
 		Wait:    func(context.Context) error { waits++; return nil },
 	})
-	if _, err := c.Resolve(context.Background(), "", "31452104"); err != nil {
+	if _, err := resolveIDs(c, "", "31452104"); err != nil {
 		t.Fatal(err)
 	}
 	if waits != 1 || len(n.got) != 1 {
@@ -243,7 +259,7 @@ func TestConfigReachesNCBI(t *testing.T) {
 
 	limited := errors.New("limited")
 	c = New(Config{BaseURL: srv.URL, Wait: func(context.Context) error { return limited }})
-	if _, err := c.Resolve(context.Background(), "", "31452104"); !errors.Is(err, limited) {
+	if _, err := resolveIDs(c, "", "31452104"); !errors.Is(err, limited) {
 		t.Errorf("Resolve error = %v, want the Wait error", err)
 	}
 	if len(n.got) != 1 {
@@ -266,15 +282,14 @@ func TestCacheIsFilledUnderBothIds(t *testing.T) {
 	defer srv.Close()
 	cache := mapCache{}
 	c := New(Config{BaseURL: srv.URL, Cache: cache})
-	ctx := context.Background()
-	if _, err := c.Resolve(ctx, "", "31452104"); err != nil {
+	if _, err := resolveIDs(c, "", "31452104"); err != nil {
 		t.Fatal(err)
 	}
 	for _, tc := range []struct{ doi, pmid string }{
 		{pmid: "31452104"},
 		{doi: "doi:10.1038/S41586-021-0001-X"},
 	} {
-		got, err := c.Resolve(ctx, tc.doi, tc.pmid)
+		got, err := resolveIDs(c, tc.doi, tc.pmid)
 		if err != nil || !proto.Equal(got, resolved) {
 			t.Errorf("Resolve(%q, %q) = %v, %v; want the cached publication", tc.doi, tc.pmid, got, err)
 		}
@@ -283,7 +298,7 @@ func TestCacheIsFilledUnderBothIds(t *testing.T) {
 		t.Errorf("cached lookups reached NCBI: %v", n.got)
 	}
 
-	if _, err := c.Resolve(ctx, "", "1"); !errors.Is(err, service.ErrUnresolved) {
+	if _, err := resolveIDs(c, "", "1"); !errors.Is(err, service.ErrUnresolved) {
 		t.Fatalf("Resolve error = %v, want ErrUnresolved", err)
 	}
 	if _, ok := cache["pmid:1"]; ok {

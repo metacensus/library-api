@@ -185,12 +185,14 @@ export interface PublicationGetRequest {
 }
 
 /**
- * One external id is enough; the server resolves the other. With both, they
- * must name the same work.
+ * One identifier is enough; the server resolves the rest. Posted together,
+ * they must name the same work. A posted `doi` or `pmid` reads as an
+ * `identifier` of that scheme.
  */
 export interface PublicationCreateRequest {
   doi: string;
   pmid: string;
+  identifier?: Identifier | undefined;
 }
 
 /**

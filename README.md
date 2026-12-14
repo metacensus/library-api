@@ -84,6 +84,7 @@ go/store/         the persistence port a backend implements
 go/auth/          the session port + a development placeholder
 go/service/       the handlers: store + auth + minting, behind the server interfaces
 go/pubmed/        a service.Resolver and service.Searcher over NCBI E-utilities
+go/doi/           a service.Resolver over doi.org's content negotiation
 ts/               the contract in TypeScript — the npm package
                   (ts/index.ts the contract, ts/signing.ts the signing chain)
 internal/         protoscan (the .proto tree scan both modules check against), memstore (an in-memory store.Store and store.Unsigned)

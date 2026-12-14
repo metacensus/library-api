@@ -717,12 +717,14 @@ func (x *PublicationGetRequest) GetPublicationId() string {
 	return ""
 }
 
-// One external id is enough; the server resolves the other. With both, they
-// must name the same work.
+// One identifier is enough; the server resolves the rest. Posted together,
+// they must name the same work. A posted `doi` or `pmid` reads as an
+// `identifier` of that scheme.
 type PublicationCreateRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Doi           string                 `protobuf:"bytes,1,opt,name=doi,proto3" json:"doi,omitempty"`
 	Pmid          string                 `protobuf:"bytes,2,opt,name=pmid,proto3" json:"pmid,omitempty"`
+	Identifier    *Identifier            `protobuf:"bytes,3,opt,name=identifier,proto3" json:"identifier,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -769,6 +771,13 @@ func (x *PublicationCreateRequest) GetPmid() string {
 		return x.Pmid
 	}
 	return ""
+}
+
+func (x *PublicationCreateRequest) GetIdentifier() *Identifier {
+	if x != nil {
+		return x.Identifier
+	}
+	return nil
 }
 
 // `term` travels in the query string, in PubMed's own query syntax
@@ -991,10 +1000,13 @@ const file_metacensus_v1_publication_proto_rawDesc = "" +
 	"\aliteral\x18\x03 \x01(\tR\aliteral\x12\x14\n" +
 	"\x05orcid\x18\x04 \x01(\tR\x05orcid\">\n" +
 	"\x15PublicationGetRequest\x12%\n" +
-	"\x0epublication_id\x18\x01 \x01(\tR\rpublicationId\"@\n" +
+	"\x0epublication_id\x18\x01 \x01(\tR\rpublicationId\"{\n" +
 	"\x18PublicationCreateRequest\x12\x10\n" +
 	"\x03doi\x18\x01 \x01(\tR\x03doi\x12\x12\n" +
-	"\x04pmid\x18\x02 \x01(\tR\x04pmid\"?\n" +
+	"\x04pmid\x18\x02 \x01(\tR\x04pmid\x129\n" +
+	"\n" +
+	"identifier\x18\x03 \x01(\v2\x19.metacensus.v1.IdentifierR\n" +
+	"identifier\"?\n" +
 	"\x0eHitListRequest\x12\x19\n" +
 	"\btopic_id\x18\x01 \x01(\tR\atopicId\x12\x12\n" +
 	"\x04term\x18\x02 \x01(\tR\x04term\"3\n" +
@@ -1055,19 +1067,20 @@ var file_metacensus_v1_publication_proto_depIdxs = []int32{
 	15, // 10: metacensus.v1.PublicationFileSigned.user_signature:type_name -> metacensus.v1.Signature
 	15, // 11: metacensus.v1.PublicationFileSigned.institutional_signature:type_name -> metacensus.v1.Signature
 	16, // 12: metacensus.v1.PublicationFileSigned.removal:type_name -> metacensus.v1.Removal
-	12, // 13: metacensus.v1.HitList.items:type_name -> metacensus.v1.Hit
-	2,  // 14: metacensus.v1.Hit.publication:type_name -> metacensus.v1.Publication
-	8,  // 15: metacensus.v1.PublicationRoutes.GetPublication:input_type -> metacensus.v1.PublicationGetRequest
-	9,  // 16: metacensus.v1.PublicationRoutes.CreatePublication:input_type -> metacensus.v1.PublicationCreateRequest
-	10, // 17: metacensus.v1.PublicationRoutes.ListHits:input_type -> metacensus.v1.HitListRequest
-	2,  // 18: metacensus.v1.PublicationRoutes.GetPublication:output_type -> metacensus.v1.Publication
-	2,  // 19: metacensus.v1.PublicationRoutes.CreatePublication:output_type -> metacensus.v1.Publication
-	11, // 20: metacensus.v1.PublicationRoutes.ListHits:output_type -> metacensus.v1.HitList
-	18, // [18:21] is the sub-list for method output_type
-	15, // [15:18] is the sub-list for method input_type
-	15, // [15:15] is the sub-list for extension type_name
-	15, // [15:15] is the sub-list for extension extendee
-	0,  // [0:15] is the sub-list for field type_name
+	3,  // 13: metacensus.v1.PublicationCreateRequest.identifier:type_name -> metacensus.v1.Identifier
+	12, // 14: metacensus.v1.HitList.items:type_name -> metacensus.v1.Hit
+	2,  // 15: metacensus.v1.Hit.publication:type_name -> metacensus.v1.Publication
+	8,  // 16: metacensus.v1.PublicationRoutes.GetPublication:input_type -> metacensus.v1.PublicationGetRequest
+	9,  // 17: metacensus.v1.PublicationRoutes.CreatePublication:input_type -> metacensus.v1.PublicationCreateRequest
+	10, // 18: metacensus.v1.PublicationRoutes.ListHits:input_type -> metacensus.v1.HitListRequest
+	2,  // 19: metacensus.v1.PublicationRoutes.GetPublication:output_type -> metacensus.v1.Publication
+	2,  // 20: metacensus.v1.PublicationRoutes.CreatePublication:output_type -> metacensus.v1.Publication
+	11, // 21: metacensus.v1.PublicationRoutes.ListHits:output_type -> metacensus.v1.HitList
+	19, // [19:22] is the sub-list for method output_type
+	16, // [16:19] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_metacensus_v1_publication_proto_init() }
