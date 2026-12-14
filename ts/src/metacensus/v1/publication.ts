@@ -138,7 +138,19 @@ export interface PublicationFileSigned {
     | Signature
     | undefined;
   /** Set once the content is removed, which leaves `content` unset. */
-  removal?: Removal | undefined;
+  removal?:
+    | Removal
+    | undefined;
+  /**
+   * Set by the server to the caller who first uploaded these bytes to the
+   * version, outside every signature, beside `id` and `recorded`. A later
+   * upload of the same bytes answers the existing file, so it keeps its
+   * uploader.
+   *
+   * Revisit: a list of uploads, each with a name, an uploader and a time, if
+   * the app needs more than the first.
+   */
+  authorId: string;
 }
 
 /** What the member signs: these bytes are a copy of this version. */
@@ -150,6 +162,13 @@ export interface PublicationFile {
    * and answers the existing file when this version already holds them.
    */
   sha256: string;
+  /**
+   * The file's own name as the uploader's device gave it, such as
+   * "Smith 2021 accepted.pdf"; the server reads none from the request, so the
+   * uploader signs it. It names this upload: the existing file keeps the name
+   * of the first when the same bytes are uploaded again.
+   */
+  name: string;
 }
 
 /**

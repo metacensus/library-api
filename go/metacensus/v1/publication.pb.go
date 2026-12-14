@@ -439,7 +439,15 @@ type PublicationFileSigned struct {
 	// The institution vouches for `user_signature`; see UserSigned.
 	InstitutionalSignature *Signature `protobuf:"bytes,6,opt,name=institutional_signature,json=institutionalSignature,proto3" json:"institutional_signature,omitempty"`
 	// Set once the content is removed, which leaves `content` unset.
-	Removal       *Removal `protobuf:"bytes,8,opt,name=removal,proto3" json:"removal,omitempty"`
+	Removal *Removal `protobuf:"bytes,8,opt,name=removal,proto3" json:"removal,omitempty"`
+	// Set by the server to the caller who first uploaded these bytes to the
+	// version, outside every signature, beside `id` and `recorded`. A later
+	// upload of the same bytes answers the existing file, so it keeps its
+	// uploader.
+	//
+	// Revisit: a list of uploads, each with a name, an uploader and a time, if
+	// the app needs more than the first.
+	AuthorId      string `protobuf:"bytes,9,opt,name=author_id,json=authorId,proto3" json:"author_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -523,6 +531,13 @@ func (x *PublicationFileSigned) GetRemoval() *Removal {
 	return nil
 }
 
+func (x *PublicationFileSigned) GetAuthorId() string {
+	if x != nil {
+		return x.AuthorId
+	}
+	return ""
+}
+
 // What the member signs: these bytes are a copy of this version.
 type PublicationFile struct {
 	state                protoimpl.MessageState `protogen:"open.v1"`
@@ -530,7 +545,12 @@ type PublicationFile struct {
 	// Lowercase hex SHA-256 of the bytes. It checks the stored bytes are
 	// intact and names nothing; the server refuses bytes whose digest differs,
 	// and answers the existing file when this version already holds them.
-	Sha256        string `protobuf:"bytes,2,opt,name=sha256,proto3" json:"sha256,omitempty"`
+	Sha256 string `protobuf:"bytes,2,opt,name=sha256,proto3" json:"sha256,omitempty"`
+	// The file's own name as the uploader's device gave it, such as
+	// "Smith 2021 accepted.pdf"; the server reads none from the request, so the
+	// uploader signs it. It names this upload: the existing file keeps the name
+	// of the first when the same bytes are uploaded again.
+	Name          string `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -575,6 +595,13 @@ func (x *PublicationFile) GetPublicationVersionId() string {
 func (x *PublicationFile) GetSha256() string {
 	if x != nil {
 		return x.Sha256
+	}
+	return ""
+}
+
+func (x *PublicationFile) GetName() string {
+	if x != nil {
+		return x.Name
 	}
 	return ""
 }
@@ -1319,7 +1346,7 @@ const file_metacensus_v1_publication_proto_rawDesc = "" +
 	"\x05Proof\x10\x04\x12\x13\n" +
 	"\x0fVersionOfRecord\x10\x05\x12\x1c\n" +
 	"\x18CorrectedVersionOfRecord\x10\x06\x12\x1b\n" +
-	"\x17EnhancedVersionOfRecord\x10\a:\x04\x80\xb5\x18\x01\"\xb2\x03\n" +
+	"\x17EnhancedVersionOfRecord\x10\a:\x04\x80\xb5\x18\x01\"\xcf\x03\n" +
 	"\x15PublicationFileSigned\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x126\n" +
 	"\brecorded\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\brecorded\x128\n" +
@@ -1327,10 +1354,12 @@ const file_metacensus_v1_publication_proto_rawDesc = "" +
 	"\x0einterpretation\x18\x04 \x01(\v2\x1d.metacensus.v1.InterpretationR\x0einterpretation\x12?\n" +
 	"\x0euser_signature\x18\x05 \x01(\v2\x18.metacensus.v1.SignatureR\ruserSignature\x12Q\n" +
 	"\x17institutional_signature\x18\x06 \x01(\v2\x18.metacensus.v1.SignatureR\x16institutionalSignature\x120\n" +
-	"\aremoval\x18\b \x01(\v2\x16.metacensus.v1.RemovalR\aremoval:\x04\x80\xb5\x18\x03J\x04\b\a\x10\b\"_\n" +
+	"\aremoval\x18\b \x01(\v2\x16.metacensus.v1.RemovalR\aremoval\x12\x1b\n" +
+	"\tauthor_id\x18\t \x01(\tR\bauthorId:\x04\x80\xb5\x18\x03J\x04\b\a\x10\b\"s\n" +
 	"\x0fPublicationFile\x124\n" +
 	"\x16publication_version_id\x18\x01 \x01(\tR\x14publicationVersionId\x12\x16\n" +
-	"\x06sha256\x18\x02 \x01(\tR\x06sha256\"f\n" +
+	"\x06sha256\x18\x02 \x01(\tR\x06sha256\x12\x12\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\"f\n" +
 	"\x06Author\x12\x16\n" +
 	"\x06family\x18\x01 \x01(\tR\x06family\x12\x14\n" +
 	"\x05given\x18\x02 \x01(\tR\x05given\x12\x18\n" +

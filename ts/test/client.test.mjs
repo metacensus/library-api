@@ -183,8 +183,8 @@ test("createPublicationFile signs the file and sends its bytes in base64 beside 
     contentType = ct;
     return fakeSigner()(c, ct);
   };
-  const content = { publicationVersionId: "v1", sha256: "ab" };
-  const { calls, fetch } = fetcher(json({ id: "f1", recorded: "r", content, userSignature: {} }));
+  const content = { publicationVersionId: "v1", sha256: "ab", name: "paper.pdf" };
+  const { calls, fetch } = fetcher(json({ id: "f1", recorded: "r", authorId: "u1", content, userSignature: {} }));
 
   const view = await new Client({ baseUrl: BASE, fetch, signer }).createPublicationFile({
     publicationVersionId: "v1",
@@ -197,7 +197,7 @@ test("createPublicationFile signs the file and sends its bytes in base64 beside 
   const body = JSON.parse(calls[0].body);
   assert.equal(body.bytes, "JVBERi0xLjc=");
   assert.deepEqual(body.content, content);
-  assert.deepEqual(view, { id: "f1", recorded: "r", ...content });
+  assert.deepEqual(view, { id: "f1", recorded: "r", authorId: "u1", ...content });
 });
 
 test("a route that serves bytes answers its URL and fetches nothing", () => {
