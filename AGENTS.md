@@ -31,7 +31,8 @@ Every route in `metacensus.v1` is measured against this table. It stands with th
 | Lists are `{ items: [...] }`. No route paginates; `ListMetadata` stays unused until one does, and then that route uses it. | `TestListResponsesWrapItems`, `TestNoPaginationFields`, `TestListMetadataIsUnreferenced` |
 | Server-minted ids are `<kind>:<UUIDv7>` (`go/store`). | `TestJourney` |
 | A path-bound id repeated in `content` equals the one in the path. | `TestPathAndSignedContentMustAgree` |
-| A composite key, like `Vote`'s `(propId, userId)`, addresses one live value per parent and actor, written with `Set*`; any other writable record gets a minted id. | review |
+| A composite key, like `Vote`'s `(propId, userId)` or `Answer`'s `(questionId, paperId, criterionId, userId)`, addresses one live value per key, written with `Set*`: the parent's id travels in the path, the rest of the key in the body, and the actor is the caller. Any other writable record gets a minted id. | review |
+| Where one status covers refusals a client tells apart, the route answers with a `Failure` body and names its codes in its comment. | review |
 | A read's filter is a scalar query field whose zero value means no filter (`GET /topic?memberId=`, `GET /topic/{topicId}/vote?userId=`). | review |
 | A read of one record across a parent names that scope (`ListTopicVotes`, `TopicVoteListRequest`) and answers the record's list (`VoteList`). | `TestRecordMessageNames` |
 | Fields the server owns (`id`, `recorded`, `authorId`) never go in the object the client posts. | `TestContentHasNoServerOwnedFields` |
@@ -51,9 +52,7 @@ Every route in `metacensus.v1` is measured against this table. It stands with th
 
 ## Errors
 
-The contract does not type its failures: the HTTP status is the machine-readable signal, and the body around it is not in the contract — free text buys a client nothing the status doesn't.
-
-**The trigger for typing failures is an implementation emitting a `code`** — a stable discriminator the status doesn't carry. When one does, the contract gains a message for it: call it **`Failure`, not `Error`** (`Error` shadows the TS global and breaks `throw new Error(...)` in an importing module), and `ok` is not part of it.
+The HTTP status is the machine-readable signal. Where one status covers refusals a client must tell apart — 403 for a caller who is not the topic's member and for one who does not hold the question — the route answers with **`Failure`** (common.proto), whose `code` says which, and names its codes in its comment; every other body is free text, which buys a client nothing the status doesn't. A new discriminator is a new `Failure.Code` value. It is `Failure`, not `Error` (`Error` shadows the TS global and breaks `throw new Error(...)` in an importing module), and `ok` is not part of it.
 
 ## Dependencies
 

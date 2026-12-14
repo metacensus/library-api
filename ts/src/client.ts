@@ -5,10 +5,12 @@
 
 import type { LoginRequest, LogoutRequest, LogoutResponse, RefreshRequest, Session, SignUpRequest } from "./metacensus/v1/auth.js";
 import type { HealthcheckRequest, HealthcheckResponse, Interpretation, Signature, User } from "./metacensus/v1/common.js";
+import type { Methodology, MethodologyGetRequest, MethodologyList, MethodologyListRequest } from "./metacensus/v1/methodology.js";
 import type { Paper, PaperCreateRequest, PaperGetRequest, PaperList, PaperListRequest, PaperSigned } from "./metacensus/v1/paper.js";
 import type { Prop, PropCreateRequest, PropGetRequest, PropList, PropListRequest, PropSigned, TopicVoteListRequest, Vote, VoteList, VoteListRequest, VoteSetRequest, VoteSigned } from "./metacensus/v1/prop.js";
 import type { Protocol, ProtocolCreateRequest, ProtocolGetRequest, ProtocolUpdateRequest } from "./metacensus/v1/protocol.js";
 import type { Hit, HitList, HitListRequest, Publication, PublicationCreateRequest, PublicationFile, PublicationFileCreateRequest, PublicationFileGetRequest, PublicationFileList, PublicationFileListRequest, PublicationFileSigned, PublicationGetRequest, PublicationVersion, PublicationVersionCreateRequest, PublicationVersionList, PublicationVersionListRequest } from "./metacensus/v1/publication.js";
+import type { Answer, AnswerList, AnswerListRequest, AnswerSetRequest, Grade, GradeList, GradeListRequest, GradeSetRequest, Hold, HoldSetRequest, Question, QuestionGetRequest, QuestionList, QuestionListRequest } from "./metacensus/v1/question.js";
 import type { Member, MemberGetRequest, MemberList, MemberListRequest, Topic, TopicCreateRequest, TopicGetRequest, TopicList, TopicListRequest, TopicSigned } from "./metacensus/v1/topic.js";
 import type { SelfGetRequest, UserGetRequest, UserList, UserListRequest, UserSigned } from "./metacensus/v1/user.js";
 import { apiPrefix } from "./route-manifest.js";
@@ -161,6 +163,16 @@ export class UnsignedClient {
     return this.#transport.call<T>(method, path, body);
   }
 
+  // MethodologyRoutes.ListMethodologies: GET /methodology
+  listMethodologies(req: MethodologyListRequest): Promise<Methodology[]> {
+    return this.#request<MethodologyList>("GET", "/methodology", undefined).then((r) => r.items);
+  }
+
+  // MethodologyRoutes.GetMethodology: GET /methodology/{methodologyId}
+  getMethodology(req: MethodologyGetRequest): Promise<Methodology> {
+    return this.#request<Methodology>("GET", `/methodology/${param(req.methodologyId)}`, undefined);
+  }
+
   // ProtocolRoutes.GetProtocol: GET /topic/{topicId}/protocol
   getProtocol(req: ProtocolGetRequest): Promise<Protocol> {
     return this.#request<Protocol>("GET", `/topic/${param(req.topicId)}/protocol`, undefined);
@@ -199,6 +211,41 @@ export class UnsignedClient {
   // PublicationRoutes.CreatePublicationVersion: POST /publication/{publicationId}/version
   createPublicationVersion(req: PublicationVersionCreateRequest): Promise<PublicationVersion> {
     return this.#request<PublicationVersion>("POST", `/publication/${param(req.publicationId)}/version`, JSON.stringify(req));
+  }
+
+  // QuestionRoutes.ListQuestions: GET /topic/{topicId}/question
+  listQuestions(req: QuestionListRequest): Promise<Question[]> {
+    return this.#request<QuestionList>("GET", `/topic/${param(req.topicId)}/question`, undefined).then((r) => r.items);
+  }
+
+  // QuestionRoutes.GetQuestion: GET /topic/{topicId}/question/{questionId}
+  getQuestion(req: QuestionGetRequest): Promise<Question> {
+    return this.#request<Question>("GET", `/topic/${param(req.topicId)}/question/${param(req.questionId)}`, undefined);
+  }
+
+  // QuestionRoutes.SetHold: POST /topic/{topicId}/question/{questionId}/hold
+  setHold(req: HoldSetRequest): Promise<Hold> {
+    return this.#request<Hold>("POST", `/topic/${param(req.topicId)}/question/${param(req.questionId)}/hold`, JSON.stringify(req));
+  }
+
+  // QuestionRoutes.ListAnswers: GET /topic/{topicId}/question/{questionId}/answer
+  listAnswers(req: Omit<AnswerListRequest, "paperId" | "userId"> & Partial<Pick<AnswerListRequest, "paperId" | "userId">>): Promise<Answer[]> {
+    return this.#request<AnswerList>("GET", `/topic/${param(req.topicId)}/question/${param(req.questionId)}/answer` + query({ paperId: req.paperId, userId: req.userId }), undefined).then((r) => r.items);
+  }
+
+  // QuestionRoutes.SetAnswer: POST /topic/{topicId}/question/{questionId}/answer
+  setAnswer(req: AnswerSetRequest): Promise<Answer> {
+    return this.#request<Answer>("POST", `/topic/${param(req.topicId)}/question/${param(req.questionId)}/answer`, JSON.stringify(req));
+  }
+
+  // QuestionRoutes.ListGrades: GET /topic/{topicId}/question/{questionId}/grade
+  listGrades(req: Omit<GradeListRequest, "userId"> & Partial<Pick<GradeListRequest, "userId">>): Promise<Grade[]> {
+    return this.#request<GradeList>("GET", `/topic/${param(req.topicId)}/question/${param(req.questionId)}/grade` + query({ userId: req.userId }), undefined).then((r) => r.items);
+  }
+
+  // QuestionRoutes.SetGrade: POST /topic/{topicId}/question/{questionId}/grade
+  setGrade(req: GradeSetRequest): Promise<Grade> {
+    return this.#request<Grade>("POST", `/topic/${param(req.topicId)}/question/${param(req.questionId)}/grade`, JSON.stringify(req));
   }
 }
 

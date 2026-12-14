@@ -331,3 +331,31 @@ export interface Anchor_Quad {
    */
   centipoints: number[];
 }
+
+/**
+ * Why a route refused, where its status alone does not say. A route that
+ * answers with one names its codes in its comment; every other refusal's body
+ * is free text.
+ */
+export interface Failure {
+  /** Never Unspecified. */
+  code: Failure_Code;
+  /** For a person; free text. */
+  detail: string;
+}
+
+/** Holds the codes, so their values sit in a message of their own. */
+export enum Failure_Code {
+  Unspecified = "Unspecified",
+  /** NotMember - 403: the caller is not the topic's member. */
+  NotMember = "NotMember",
+  /** NotHolder - 403: the caller is the topic's member but does not hold the question. */
+  NotHolder = "NotHolder",
+  /** Submitted - 409: the caller has submitted their review of the question. */
+  Submitted = "Submitted",
+  /**
+   * Incomplete - 400: a submission lacks the grade, a required answer or a required
+   * reason.
+   */
+  Incomplete = "Incomplete",
+}

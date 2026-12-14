@@ -65,10 +65,12 @@ func registerAll(t *testing.T, rt *server.Runtime, topics server.TopicRoutes, pr
 	std := server.StdMux{ServeMux: mux}
 	server.RegisterAuthRoutes(std, rt, server.UnimplementedAuthRoutes{})
 	server.RegisterHealthRoutes(std, rt, server.UnimplementedHealthRoutes{})
+	server.RegisterMethodologyRoutes(std, rt, server.UnimplementedMethodologyRoutes{})
 	server.RegisterPaperRoutes(std, rt, server.UnimplementedPaperRoutes{})
 	server.RegisterProtocolRoutes(std, rt, server.UnimplementedProtocolRoutes{})
 	server.RegisterPropRoutes(std, rt, props)
 	server.RegisterPublicationRoutes(std, rt, server.UnimplementedPublicationRoutes{})
+	server.RegisterQuestionRoutes(std, rt, server.UnimplementedQuestionRoutes{})
 	server.RegisterTopicRoutes(std, rt, topics)
 	server.RegisterUserRoutes(std, rt, server.UnimplementedUserRoutes{})
 	return mux

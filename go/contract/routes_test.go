@@ -351,7 +351,11 @@ func messageNameProblem(rpc, request, response string) string {
 	}
 	action, resource := m[1], m[2]
 	if action == "List" {
-		resource = strings.TrimSuffix(resource, "s")
+		if r, ok := strings.CutSuffix(resource, "ies"); ok {
+			resource = r + "y"
+		} else {
+			resource = strings.TrimSuffix(resource, "s")
+		}
 	}
 	var problems []string
 	if want := resource + action + "Request"; request != want {

@@ -30,13 +30,16 @@ const (
 // unsignedWrites lists routes that write but carry no signature, each with
 // its reason; TestEveryWriteCarriesASignature fails if either side drifts.
 var unsignedWrites = map[string]string{
-	"POST /metacensus/api/v1/login":                                 "moves no content; the password is the credential and is never signed",
-	"POST /metacensus/api/v1/refresh":                               "moves no content; it exchanges a refresh token for a fresh access token",
-	"POST /metacensus/api/v1/logout":                                "moves no content; it surrenders a token",
-	"POST /metacensus/api/v1/publication/{publicationId}/version":   "moves no content a member authors: a version is named by its stage and identifiers, unsigned and correctable like its Publication, and the member signs the PublicationFile that copies it",
-	"POST /metacensus/api/v1/publication":                           "moves no content a member authors: the server fills the publication in from the provider, and the member signs the Paper that takes it up",
-	"POST /metacensus/api/v1/topic/{topicId}/protocol":              "a protocol is Unsigned until its attestation is decided (#209): a topic's member writes it, and nobody signs it",
-	"POST /metacensus/api/v1/topic/{topicId}/protocol/{protocolId}": "as creating a protocol",
+	"POST /metacensus/api/v1/login":                                        "moves no content; the password is the credential and is never signed",
+	"POST /metacensus/api/v1/refresh":                                      "moves no content; it exchanges a refresh token for a fresh access token",
+	"POST /metacensus/api/v1/logout":                                       "moves no content; it surrenders a token",
+	"POST /metacensus/api/v1/publication/{publicationId}/version":          "moves no content a member authors: a version is named by its stage and identifiers, unsigned and correctable like its Publication, and the member signs the PublicationFile that copies it",
+	"POST /metacensus/api/v1/publication":                                  "moves no content a member authors: the server fills the publication in from the provider, and the member signs the Paper that takes it up",
+	"POST /metacensus/api/v1/topic/{topicId}/protocol":                     "a protocol is Unsigned until its attestation is decided (#209): a topic's member writes it, and nobody signs it",
+	"POST /metacensus/api/v1/topic/{topicId}/protocol/{protocolId}":        "as creating a protocol",
+	"POST /metacensus/api/v1/topic/{topicId}/question/{questionId}/hold":   "a hold is Unsigned until the review's forms are decided (#1044): a member claims or leaves a question, and nobody signs it",
+	"POST /metacensus/api/v1/topic/{topicId}/question/{questionId}/answer": "as a hold: a member's answer to one criterion",
+	"POST /metacensus/api/v1/topic/{topicId}/question/{questionId}/grade":  "as a hold: a member's overall answer, and its submission",
 }
 
 // TestEveryWriteCarriesASignature: a login token says who is connected, not

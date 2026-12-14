@@ -146,6 +146,67 @@ func (Provenance_Act) EnumDescriptor() ([]byte, []int) {
 	return file_metacensus_v1_common_proto_rawDescGZIP(), []int{8, 0}
 }
 
+// Holds the codes, so their values sit in a message of their own.
+type Failure_Code int32
+
+const (
+	Failure_Unspecified Failure_Code = 0
+	// 403: the caller is not the topic's member.
+	Failure_NotMember Failure_Code = 1
+	// 403: the caller is the topic's member but does not hold the question.
+	Failure_NotHolder Failure_Code = 2
+	// 409: the caller has submitted their review of the question.
+	Failure_Submitted Failure_Code = 3
+	// 400: a submission lacks the grade, a required answer or a required
+	// reason.
+	Failure_Incomplete Failure_Code = 4
+)
+
+// Enum value maps for Failure_Code.
+var (
+	Failure_Code_name = map[int32]string{
+		0: "Unspecified",
+		1: "NotMember",
+		2: "NotHolder",
+		3: "Submitted",
+		4: "Incomplete",
+	}
+	Failure_Code_value = map[string]int32{
+		"Unspecified": 0,
+		"NotMember":   1,
+		"NotHolder":   2,
+		"Submitted":   3,
+		"Incomplete":  4,
+	}
+)
+
+func (x Failure_Code) Enum() *Failure_Code {
+	p := new(Failure_Code)
+	*p = x
+	return p
+}
+
+func (x Failure_Code) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (Failure_Code) Descriptor() protoreflect.EnumDescriptor {
+	return file_metacensus_v1_common_proto_enumTypes[2].Descriptor()
+}
+
+func (Failure_Code) Type() protoreflect.EnumType {
+	return &file_metacensus_v1_common_proto_enumTypes[2]
+}
+
+func (x Failure_Code) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use Failure_Code.Descriptor instead.
+func (Failure_Code) EnumDescriptor() ([]byte, []int) {
+	return file_metacensus_v1_common_proto_rawDescGZIP(), []int{13, 0}
+}
+
 // Pagination envelope for list responses; no route paginates yet.
 type ListMetadata struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1036,6 +1097,63 @@ func (x *Anchor) GetActs() []*Provenance {
 	return nil
 }
 
+// Why a route refused, where its status alone does not say. A route that
+// answers with one names its codes in its comment; every other refusal's body
+// is free text.
+type Failure struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Never Unspecified.
+	Code Failure_Code `protobuf:"varint,1,opt,name=code,proto3,enum=metacensus.v1.Failure_Code" json:"code,omitempty"`
+	// For a person; free text.
+	Detail        string `protobuf:"bytes,2,opt,name=detail,proto3" json:"detail,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Failure) Reset() {
+	*x = Failure{}
+	mi := &file_metacensus_v1_common_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Failure) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Failure) ProtoMessage() {}
+
+func (x *Failure) ProtoReflect() protoreflect.Message {
+	mi := &file_metacensus_v1_common_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Failure.ProtoReflect.Descriptor instead.
+func (*Failure) Descriptor() ([]byte, []int) {
+	return file_metacensus_v1_common_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *Failure) GetCode() Failure_Code {
+	if x != nil {
+		return x.Code
+	}
+	return Failure_Unspecified
+}
+
+func (x *Failure) GetDetail() string {
+	if x != nil {
+		return x.Detail
+	}
+	return ""
+}
+
 // What navigator.credentials.get() returns for a passkey, and what a headless
 // signer emits in the identical shape. WebAuthn does not sign arbitrary bytes:
 // it signs authenticator_data ‖ SHA-256(client_data_json), with the content
@@ -1063,7 +1181,7 @@ type Signature_Assertion struct {
 
 func (x *Signature_Assertion) Reset() {
 	*x = Signature_Assertion{}
-	mi := &file_metacensus_v1_common_proto_msgTypes[13]
+	mi := &file_metacensus_v1_common_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1075,7 +1193,7 @@ func (x *Signature_Assertion) String() string {
 func (*Signature_Assertion) ProtoMessage() {}
 
 func (x *Signature_Assertion) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_common_proto_msgTypes[13]
+	mi := &file_metacensus_v1_common_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1127,7 +1245,7 @@ type Anchor_Quad struct {
 
 func (x *Anchor_Quad) Reset() {
 	*x = Anchor_Quad{}
-	mi := &file_metacensus_v1_common_proto_msgTypes[14]
+	mi := &file_metacensus_v1_common_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1139,7 +1257,7 @@ func (x *Anchor_Quad) String() string {
 func (*Anchor_Quad) ProtoMessage() {}
 
 func (x *Anchor_Quad) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_common_proto_msgTypes[14]
+	mi := &file_metacensus_v1_common_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1269,7 +1387,17 @@ const file_metacensus_v1_common_proto_rawDesc = "" +
 	"\x04acts\x18\b \x03(\v2\x19.metacensus.v1.ProvenanceR\x04acts\x1a<\n" +
 	"\x04Quad\x12\x12\n" +
 	"\x04page\x18\x01 \x01(\rR\x04page\x12 \n" +
-	"\vcentipoints\x18\x02 \x03(\x05R\vcentipoints2z\n" +
+	"\vcentipoints\x18\x02 \x03(\x05R\vcentipoints\"\xa8\x01\n" +
+	"\aFailure\x12/\n" +
+	"\x04code\x18\x01 \x01(\x0e2\x1b.metacensus.v1.Failure.CodeR\x04code\x12\x16\n" +
+	"\x06detail\x18\x02 \x01(\tR\x06detail\"T\n" +
+	"\x04Code\x12\x0f\n" +
+	"\vUnspecified\x10\x00\x12\r\n" +
+	"\tNotMember\x10\x01\x12\r\n" +
+	"\tNotHolder\x10\x02\x12\r\n" +
+	"\tSubmitted\x10\x03\x12\x0e\n" +
+	"\n" +
+	"Incomplete\x10\x042z\n" +
 	"\fHealthRoutes\x12j\n" +
 	"\vHealthcheck\x12!.metacensus.v1.HealthcheckRequest\x1a\".metacensus.v1.HealthcheckResponse\"\x14\x82\xd3\xe4\x93\x02\x0e\x12\f/healthcheck:O\n" +
 	"\x04form\x12\x1f.google.protobuf.MessageOptions\x18І\x03 \x01(\x0e2\x18.metacensus.v1.Form.KindR\x04formBAZ?github.com/metacensus/library-api/go/metacensus/v1;metacensusv1b\x06proto3"
@@ -1286,49 +1414,52 @@ func file_metacensus_v1_common_proto_rawDescGZIP() []byte {
 	return file_metacensus_v1_common_proto_rawDescData
 }
 
-var file_metacensus_v1_common_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_metacensus_v1_common_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
+var file_metacensus_v1_common_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
+var file_metacensus_v1_common_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_metacensus_v1_common_proto_goTypes = []any{
 	(Form_Kind)(0),                      // 0: metacensus.v1.Form.Kind
 	(Provenance_Act)(0),                 // 1: metacensus.v1.Provenance.Act
-	(*ListMetadata)(nil),                // 2: metacensus.v1.ListMetadata
-	(*HealthcheckRequest)(nil),          // 3: metacensus.v1.HealthcheckRequest
-	(*HealthcheckResponse)(nil),         // 4: metacensus.v1.HealthcheckResponse
-	(*Interpretation)(nil),              // 5: metacensus.v1.Interpretation
-	(*Signature)(nil),                   // 6: metacensus.v1.Signature
-	(*User)(nil),                        // 7: metacensus.v1.User
-	(*Form)(nil),                        // 8: metacensus.v1.Form
-	(*Removal)(nil),                     // 9: metacensus.v1.Removal
-	(*Provenance)(nil),                  // 10: metacensus.v1.Provenance
-	(*Producer)(nil),                    // 11: metacensus.v1.Producer
-	(*Model)(nil),                       // 12: metacensus.v1.Model
-	(*Confidence)(nil),                  // 13: metacensus.v1.Confidence
-	(*Anchor)(nil),                      // 14: metacensus.v1.Anchor
-	(*Signature_Assertion)(nil),         // 15: metacensus.v1.Signature.Assertion
-	(*Anchor_Quad)(nil),                 // 16: metacensus.v1.Anchor.Quad
-	(*timestamppb.Timestamp)(nil),       // 17: google.protobuf.Timestamp
-	(*descriptorpb.MessageOptions)(nil), // 18: google.protobuf.MessageOptions
+	(Failure_Code)(0),                   // 2: metacensus.v1.Failure.Code
+	(*ListMetadata)(nil),                // 3: metacensus.v1.ListMetadata
+	(*HealthcheckRequest)(nil),          // 4: metacensus.v1.HealthcheckRequest
+	(*HealthcheckResponse)(nil),         // 5: metacensus.v1.HealthcheckResponse
+	(*Interpretation)(nil),              // 6: metacensus.v1.Interpretation
+	(*Signature)(nil),                   // 7: metacensus.v1.Signature
+	(*User)(nil),                        // 8: metacensus.v1.User
+	(*Form)(nil),                        // 9: metacensus.v1.Form
+	(*Removal)(nil),                     // 10: metacensus.v1.Removal
+	(*Provenance)(nil),                  // 11: metacensus.v1.Provenance
+	(*Producer)(nil),                    // 12: metacensus.v1.Producer
+	(*Model)(nil),                       // 13: metacensus.v1.Model
+	(*Confidence)(nil),                  // 14: metacensus.v1.Confidence
+	(*Anchor)(nil),                      // 15: metacensus.v1.Anchor
+	(*Failure)(nil),                     // 16: metacensus.v1.Failure
+	(*Signature_Assertion)(nil),         // 17: metacensus.v1.Signature.Assertion
+	(*Anchor_Quad)(nil),                 // 18: metacensus.v1.Anchor.Quad
+	(*timestamppb.Timestamp)(nil),       // 19: google.protobuf.Timestamp
+	(*descriptorpb.MessageOptions)(nil), // 20: google.protobuf.MessageOptions
 }
 var file_metacensus_v1_common_proto_depIdxs = []int32{
-	17, // 0: metacensus.v1.Signature.time:type_name -> google.protobuf.Timestamp
-	15, // 1: metacensus.v1.Signature.assertion:type_name -> metacensus.v1.Signature.Assertion
-	17, // 2: metacensus.v1.Removal.recorded:type_name -> google.protobuf.Timestamp
-	11, // 3: metacensus.v1.Provenance.producer:type_name -> metacensus.v1.Producer
+	19, // 0: metacensus.v1.Signature.time:type_name -> google.protobuf.Timestamp
+	17, // 1: metacensus.v1.Signature.assertion:type_name -> metacensus.v1.Signature.Assertion
+	19, // 2: metacensus.v1.Removal.recorded:type_name -> google.protobuf.Timestamp
+	12, // 3: metacensus.v1.Provenance.producer:type_name -> metacensus.v1.Producer
 	1,  // 4: metacensus.v1.Provenance.act:type_name -> metacensus.v1.Provenance.Act
-	13, // 5: metacensus.v1.Provenance.confidence:type_name -> metacensus.v1.Confidence
-	17, // 6: metacensus.v1.Provenance.time:type_name -> google.protobuf.Timestamp
-	12, // 7: metacensus.v1.Producer.model:type_name -> metacensus.v1.Model
-	16, // 8: metacensus.v1.Anchor.quads:type_name -> metacensus.v1.Anchor.Quad
-	10, // 9: metacensus.v1.Anchor.acts:type_name -> metacensus.v1.Provenance
-	18, // 10: metacensus.v1.form:extendee -> google.protobuf.MessageOptions
-	0,  // 11: metacensus.v1.form:type_name -> metacensus.v1.Form.Kind
-	3,  // 12: metacensus.v1.HealthRoutes.Healthcheck:input_type -> metacensus.v1.HealthcheckRequest
-	4,  // 13: metacensus.v1.HealthRoutes.Healthcheck:output_type -> metacensus.v1.HealthcheckResponse
-	13, // [13:14] is the sub-list for method output_type
-	12, // [12:13] is the sub-list for method input_type
-	11, // [11:12] is the sub-list for extension type_name
-	10, // [10:11] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	14, // 5: metacensus.v1.Provenance.confidence:type_name -> metacensus.v1.Confidence
+	19, // 6: metacensus.v1.Provenance.time:type_name -> google.protobuf.Timestamp
+	13, // 7: metacensus.v1.Producer.model:type_name -> metacensus.v1.Model
+	18, // 8: metacensus.v1.Anchor.quads:type_name -> metacensus.v1.Anchor.Quad
+	11, // 9: metacensus.v1.Anchor.acts:type_name -> metacensus.v1.Provenance
+	2,  // 10: metacensus.v1.Failure.code:type_name -> metacensus.v1.Failure.Code
+	20, // 11: metacensus.v1.form:extendee -> google.protobuf.MessageOptions
+	0,  // 12: metacensus.v1.form:type_name -> metacensus.v1.Form.Kind
+	4,  // 13: metacensus.v1.HealthRoutes.Healthcheck:input_type -> metacensus.v1.HealthcheckRequest
+	5,  // 14: metacensus.v1.HealthRoutes.Healthcheck:output_type -> metacensus.v1.HealthcheckResponse
+	14, // [14:15] is the sub-list for method output_type
+	13, // [13:14] is the sub-list for method input_type
+	12, // [12:13] is the sub-list for extension type_name
+	11, // [11:12] is the sub-list for extension extendee
+	0,  // [0:11] is the sub-list for field type_name
 }
 
 func init() { file_metacensus_v1_common_proto_init() }
@@ -1341,8 +1472,8 @@ func file_metacensus_v1_common_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_metacensus_v1_common_proto_rawDesc), len(file_metacensus_v1_common_proto_rawDesc)),
-			NumEnums:      2,
-			NumMessages:   15,
+			NumEnums:      3,
+			NumMessages:   16,
 			NumExtensions: 1,
 			NumServices:   1,
 		},
