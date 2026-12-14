@@ -47,7 +47,10 @@ var (
 		})
 	failsOnTamperedListedFile = failsOnTampered("a listed file", []step{adaEnrolled, publicationExists, versionExists, adasFileExists},
 		func(sc *scene) proto.Message { return sc.storedFile },
-		func(sc *scene) error { _, err := sc.s.ListPublicationFiles(sc.ctx, sc.storedPublication.GetId()); return err })
+		func(sc *scene) error {
+			_, err := sc.s.ListPublicationFiles(sc.ctx, sc.storedPublication.GetId())
+			return err
+		})
 )
 
 // failsOnTampered is the cases for one anchored record: target names it as

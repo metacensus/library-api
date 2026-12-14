@@ -226,9 +226,11 @@ func listVersions(sc *scene) error {
 	return err
 }
 
-func gotVersion(sc *scene)            { assertRecord(sc, sc.got, sc.version) }
-func listsBothVersionsOnly(sc *scene) { assertExactly(sc, sc.gotList, sc.storedVersion, sc.secondVersion) }
-func listsNothing(sc *scene)          { assertExactly(sc, sc.gotList) }
+func gotVersion(sc *scene) { assertRecord(sc, sc.got, sc.version) }
+func listsBothVersionsOnly(sc *scene) {
+	assertExactly(sc, sc.gotList, sc.storedVersion, sc.secondVersion)
+}
+func listsNothing(sc *scene) { assertExactly(sc, sc.gotList) }
 
 func versionReadsBack(sc *scene) {
 	sc.t.Helper()

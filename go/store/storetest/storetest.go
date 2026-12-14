@@ -212,7 +212,7 @@ var suite = map[string][]storeCase{
 	"GetPublicationFile":    append(getPublicationFileCases, failsOnTamperedFile...),
 	"ListPublicationFiles":  append(listPublicationFilesCases, failsOnTamperedListedFile...),
 
-	"RemoveContent":    slices.Concat(removeContentCases, removeAgainCases),
+	"RemoveContent": slices.Concat(removeContentCases, removeAgainCases),
 }
 
 // unsignedSuite is every case of RunUnsigned, keyed by the store.Unsigned

@@ -1,6 +1,6 @@
-// Package memstore is an in-memory store.Store, store.Remover and
-// store.Unsigned; it passes storetest's Run under both Soft and Hard, and its
-// RunUnsigned.
+// Package memstore is an in-memory store.Store, store.Remover,
+// store.Unsigned and store.Bytes; it passes storetest's Run under both Soft
+// and Hard, its RunUnsigned and its RunBytes.
 //
 // It is internal so that exporting a store from the published module is
 // decided when a consumer asks, not by an import.
@@ -10,6 +10,8 @@ import (
 	"context"
 	"crypto/ecdsa"
 	"fmt"
+	"regexp"
+	"slices"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/signing"
@@ -18,8 +20,8 @@ import (
 	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
-// Store is the in-memory store.Store, and its store.Unsigned. It is not safe
-// for concurrent use.
+// Store is the in-memory store.Store, and its store.Unsigned and
+// store.Bytes. It is not safe for concurrent use.
 type Store struct {
 	verify    *signing.Policy
 	usersByID map[string]*v1.UserSigned
@@ -35,6 +37,11 @@ type Store struct {
 	pubByPMID    map[string]string                     // pmid -> publicationID
 	papers       map[string]map[string]*v1.PaperSigned // topicID -> paperID -> paper
 	paperByPub   map[string]map[string]string          // topicID -> publicationID -> paperID
+
+	versions map[string]*v1.PublicationVersion
+	files    map[string]*v1.PublicationFileSigned
+	filePub  map[string]string // fileID -> publicationID, kept apart from content a removal clears
+	bytes    map[string][]byte // sha256 -> body
 }
 
 type enrolledKey struct {
@@ -60,12 +67,19 @@ func New(verify *signing.Policy) *Store {
 		pubByPMID:    map[string]string{},
 		papers:       map[string]map[string]*v1.PaperSigned{},
 		paperByPub:   map[string]map[string]string{},
+
+		versions: map[string]*v1.PublicationVersion{},
+		files:    map[string]*v1.PublicationFileSigned{},
+		filePub:  map[string]string{},
+		bytes:    map[string][]byte{},
 	}
 }
 
 var (
-	_ store.Store   = (*Store)(nil)
-	_ store.Remover = (*Store)(nil)
+	_ store.Store    = (*Store)(nil)
+	_ store.Remover  = (*Store)(nil)
+	_ store.Unsigned = (*Store)(nil)
+	_ store.Bytes    = (*Store)(nil)
 )
 
 func (s *Store) authorize(callerID string, content proto.Message, interp *v1.Interpretation, sig *v1.Signature) error {
@@ -474,6 +488,153 @@ func (s *Store) FindPaper(ctx context.Context, topicID, publicationID string) (*
 	return s.GetPaper(ctx, topicID, id)
 }
 
+func (s *Store) CreatePublicationVersion(_ context.Context, record *v1.PublicationVersion) error {
+	if _, err := store.ParseID(store.PublicationVersionID, record.GetId()); err != nil {
+		return err
+	}
+	if _, ok := s.publications[record.GetPublicationId()]; !ok {
+		return store.InvalidContent
+	}
+	if record.GetStage() == v1.PublicationVersion_Unspecified {
+		return store.InvalidContent
+	}
+	for _, id := range record.GetIdentifiers() {
+		if id.GetScheme() == v1.Identifier_Unspecified || id.GetValue() == "" {
+			return store.InvalidContent
+		}
+	}
+	if _, taken := s.versions[record.GetId()]; taken {
+		return store.AlreadyExists
+	}
+	for _, v := range s.versions {
+		if v.GetPublicationId() == record.GetPublicationId() && v.GetStage() == record.GetStage() && v.GetPublished() == record.GetPublished() {
+			return store.AlreadyExists
+		}
+		if holdsAny(v.GetIdentifiers(), record.GetIdentifiers()) {
+			return store.AlreadyExists
+		}
+	}
+	for _, p := range s.publications {
+		held := append([]*v1.Identifier{
+			{Scheme: v1.Identifier_Doi, Value: p.GetDoi()},
+			{Scheme: v1.Identifier_Pmid, Value: p.GetPmid()},
+		}, p.GetIdentifiers()...)
+		if holdsAny(held, record.GetIdentifiers()) {
+			return store.AlreadyExists
+		}
+	}
+	s.versions[record.GetId()] = clone(record)
+	return nil
+}
+
+// holdsAny reports whether held and ids share an identifier, an empty value
+// matching nothing.
+func holdsAny(held, ids []*v1.Identifier) bool {
+	for _, h := range held {
+		for _, id := range ids {
+			if h.GetValue() != "" && h.GetScheme() == id.GetScheme() && h.GetValue() == id.GetValue() {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func (s *Store) GetPublicationVersion(_ context.Context, id string) (*v1.PublicationVersion, error) {
+	v, ok := s.versions[id]
+	if !ok {
+		return nil, store.NotFound
+	}
+	return clone(v), nil
+}
+
+func (s *Store) ListPublicationVersions(_ context.Context, publicationID string) ([]*v1.PublicationVersion, error) {
+	if _, ok := s.publications[publicationID]; !ok {
+		return nil, store.NotFound
+	}
+	out := []*v1.PublicationVersion{}
+	for _, v := range s.versions {
+		if v.GetPublicationId() == publicationID {
+			out = append(out, clone(v))
+		}
+	}
+	return out, nil
+}
+
+var sha256Shape = regexp.MustCompile(`^[0-9a-f]{64}$`)
+
+func (s *Store) CreatePublicationFile(_ context.Context, callerID string, record *v1.PublicationFileSigned) error {
+	if err := s.authorize(callerID, record.GetContent(), record.GetInterpretation(), record.GetUserSignature()); err != nil {
+		return err
+	}
+	if _, err := store.ParseID(store.PublicationFileID, record.GetId()); err != nil {
+		return err
+	}
+	c := record.GetContent()
+	version, ok := s.versions[c.GetPublicationVersionId()]
+	if !ok {
+		return store.InvalidContent
+	}
+	if !sha256Shape.MatchString(c.GetSha256()) {
+		return store.InvalidContent
+	}
+	if _, taken := s.files[record.GetId()]; taken {
+		return store.AlreadyExists
+	}
+	for _, f := range s.files {
+		if f.GetContent().GetPublicationVersionId() == c.GetPublicationVersionId() && f.GetContent().GetSha256() == c.GetSha256() {
+			return store.AlreadyExists
+		}
+	}
+	if err := admit(record); err != nil {
+		return err
+	}
+	s.files[record.GetId()] = clone(record)
+	s.filePub[record.GetId()] = version.GetPublicationId()
+	return nil
+}
+
+func (s *Store) GetPublicationFile(_ context.Context, publicationID, fileID string) (*v1.PublicationFileSigned, error) {
+	f, ok := s.files[fileID]
+	if !ok || s.filePub[fileID] != publicationID {
+		return nil, store.NotFound
+	}
+	return read(f)
+}
+
+func (s *Store) ListPublicationFiles(_ context.Context, publicationID string) ([]*v1.PublicationFileSigned, error) {
+	if _, ok := s.publications[publicationID]; !ok {
+		return nil, store.NotFound
+	}
+	out := []*v1.PublicationFileSigned{}
+	for id, f := range s.files {
+		if s.filePub[id] != publicationID {
+			continue
+		}
+		r, err := read(f)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	return out, nil
+}
+
+func (s *Store) PutBytes(_ context.Context, sha256 string, body []byte) error {
+	if _, held := s.bytes[sha256]; !held {
+		s.bytes[sha256] = slices.Clone(body)
+	}
+	return nil
+}
+
+func (s *Store) GetBytes(_ context.Context, sha256 string) ([]byte, error) {
+	b, ok := s.bytes[sha256]
+	if !ok {
+		return nil, store.NotFound
+	}
+	return slices.Clone(b), nil
+}
+
 func (s *Store) RemoveContent(_ context.Context, record proto.Message, removal *v1.Removal) error {
 	if store.FormOf(record) != v1.Form_Anchored {
 		return store.InvalidContent
@@ -582,6 +743,10 @@ func (s *Store) held(record proto.Message) proto.Message {
 			if held, ok := papers[r.GetId()]; ok {
 				return held
 			}
+		}
+	case *v1.PublicationFileSigned:
+		if held, ok := s.files[r.GetId()]; ok {
+			return held
 		}
 	case *v1.VoteSigned:
 		for _, props := range s.votes {
