@@ -54,8 +54,8 @@ export const protobufFileName = "metacensus/v1/run.proto";
  * current format before a store is built behind them.
  *
  * Every route answers 403 `not_member` when the caller is neither the
- * topic's member nor, on a write its recorder makes, the worker bound to the
- * run; and 404 for an unknown topic, run or result. A member reads every run
+ * topic's member nor the worker bound to the run, which reads the run and
+ * makes its recorder's writes; and 404 for an unknown topic, run or result. A member reads every run
  * of their topic.
  */
 
@@ -212,7 +212,13 @@ export interface RunFrame_Entity {
 /** One field of an entity. */
 export interface RunFrame_Field {
   name: string;
-  /** The engine's type: "string", "quantity", "integer", "boolean". */
+  /**
+   * The engine's type: "string", "number", "integer", "quantity",
+   * "boolean", "list".
+   *
+   * Revisit: a list's element type is not carried; it is in the frame's
+   * pinned schema file.
+   */
   type: string;
   /** What the field holds, in the engine's words. */
   description: string;
@@ -220,7 +226,8 @@ export interface RunFrame_Field {
    * Where the field's value comes from, in the engine's words: "free",
    * the extractor's choice; "stated", printed in the paper; "read", a
    * reading of the paper's words; "computed", derived by a rule. Whether
-   * a value is reported or derived is read here, and only here.
+   * a value is reported or derived is read here, or from `computed` when
+   * it is set.
    */
   mode: string;
   required: boolean;
@@ -466,7 +473,11 @@ export interface ReviewSet {
    * items that span papers, such as a rule or a vocabulary entry.
    */
   paperId: string;
-  /** Each key once in the run; in the order the engine would show them. */
+  /**
+   * Each key once in the run; in the order the engine would show them.
+   * The run-wide set merges the items each paper's certificate holds that
+   * span papers, each once.
+   */
   reviewItems: ReviewItem[];
 }
 
@@ -478,7 +489,9 @@ export interface ReviewSet {
 export interface ReviewItem {
   /**
    * The engine's id for the item, as one string unique in the run: for
-   * Comparanda, its id's canonical JSON, `["reading","disjoint"]`.
+   * Comparanda, its id's canonical JSON, `["reading","disjoint"]`. Its parts
+   * are the engine's: a "vocabEntry" key names the store's field
+   * ("material"), not the `Vocabulary.name` ("batch.material").
    */
   key: string;
   /**
@@ -487,8 +500,10 @@ export interface ReviewItem {
    */
   kind: string;
   /**
-   * True when the engine chose it for the smallest set of judgments that
-   * covers every value; the others are candidates it did not choose.
+   * True when a paper's certificate chose it for the smallest set of
+   * judgments that covers every value; the others are candidates no
+   * certificate chose. Which paper chose a run-wide item is in that paper's
+   * pinned certificate.
    */
   selected: boolean;
   /**
@@ -511,7 +526,7 @@ export interface ReviewItem {
    */
   evidenceKeys: string[];
   /**
-   * The cells whose values it supports.
+   * The cells whose values it supports, across every paper that holds it.
    *
    * Revisit: this flattens the engine's routes. A value stands when every
    * premise of one of its routes is judged, all of a route's and any of its
@@ -562,8 +577,9 @@ export interface Judgment {
    */
   acts: Provenance[];
   /**
-   * The values the member gives in place of the item's, one or several as
-   * the field holds; given exactly when the act is `Corrected`.
+   * Exactly one when the act is `Corrected`, and none otherwise: the value
+   * the member gives in place of the item's, the element at the item's
+   * offset for a list field.
    */
   corrected: Value[];
 }
@@ -643,7 +659,10 @@ export interface VocabularyCreateRequest {
 export interface ReviewSetListRequest {
   topicId: string;
   runId: string;
-  /** Empty keeps every set, the run-wide one included. */
+  /**
+   * Empty keeps every set, the run-wide one included, which is the set
+   * whose `paper_id` is empty.
+   */
   paperId: string;
 }
 

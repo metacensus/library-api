@@ -40,8 +40,8 @@
 // current format before a store is built behind them.
 //
 // Every route answers 403 `not_member` when the caller is neither the
-// topic's member nor, on a write its recorder makes, the worker bound to the
-// run; and 404 for an unknown topic, run or result. A member reads every run
+// topic's member nor the worker bound to the run, which reads the run and
+// makes its recorder's writes; and 404 for an unknown topic, run or result. A member reads every run
 // of their topic.
 syntax = "proto3";
 
@@ -105,10 +105,13 @@ service RunRoutes {
   // `already_exists` when the run holds the paper's result, and 409
   // `finished` once the run is complete. 400 `run_invalid` for an evidence
   // key given twice, a cell citing a key the result does not hold, a row
-  // whose parent comes after it, or a value without its kind's field or with
-  // another kind's. 422 `invalid_content` for a paper the run did not
-  // extract, a schema version the run has no frame of, or an entity, field
-  // or vocabulary that frame does not hold.
+  // whose parent comes after it or is not a row of the parent entity, two
+  // rows of one key or two cells of one field, or a value without its kind's
+  // field or with another kind's. 422 `invalid_content` for a paper the run
+  // did not extract, a schema version the run has no frame of, an entity,
+  // field or vocabulary that frame does not hold, a row key another result
+  // of the run holds, or a `Missing` value whose reason is not among its
+  // field's.
   //
   // Answers 400 `run_invalid`, 401 `unauthenticated`, 403 `not_member`, 403
   // `not_recorder`, 404 `not_found`, 409 `already_exists`, 409 `finished`,
@@ -157,8 +160,10 @@ service RunRoutes {
   // The run-wide set is the run's last write, and completes it. 403
   // `not_recorder`, 409 `already_exists` for a set the run holds, and 409
   // `finished`, as `CreateResult`. 422 `incomplete` for the run-wide set
-  // while an extracted paper lacks its result or its set. 400 `run_invalid`
-  // for an item key given twice or an item without a kind. 422
+  // while an extracted paper lacks its result or its set, or a vocabulary a
+  // frame names is missing. 400 `run_invalid` for an item key given twice,
+  // an item without a kind, or evidence keys on an item of the run-wide
+  // set. 422
   // `invalid_content` for a paper whose result the run does not hold, an
   // item key another set of the run holds, or a covered row or evidence key
   // the results do not hold.
@@ -189,7 +194,8 @@ service RunRoutes {
   // `Confirmed`, `Corrected` or `Rejected`, a method other than "read" or
   // "recomputed", a producer whose `user_id` is not the caller or that names
   // a run, or `corrected` values given when the act is not `Corrected` or
-  // missing when it is. 422 `invalid_content` for an item key no review set
+  // missing when it is, or more than one. 422 `invalid_content` for an item
+  // key no review set
   // of the run holds, or a `Corrected` act on an item whose kind is not
   // "value".
   //
@@ -361,7 +367,11 @@ message RunFrame {
   message Field {
     string name = 1;
 
-    // The engine's type: "string", "quantity", "integer", "boolean".
+    // The engine's type: "string", "number", "integer", "quantity",
+    // "boolean", "list".
+    //
+    // Revisit: a list's element type is not carried; it is in the frame's
+    // pinned schema file.
     string type = 2;
 
     // What the field holds, in the engine's words.
@@ -370,7 +380,8 @@ message RunFrame {
     // Where the field's value comes from, in the engine's words: "free",
     // the extractor's choice; "stated", printed in the paper; "read", a
     // reading of the paper's words; "computed", derived by a rule. Whether
-    // a value is reported or derived is read here, and only here.
+    // a value is reported or derived is read here, or from `computed` when
+    // it is set.
     string mode = 4;
 
     bool required = 5;
@@ -655,6 +666,8 @@ message ReviewSet {
   string paper_id = 5;
 
   // Each key once in the run; in the order the engine would show them.
+  // The run-wide set merges the items each paper's certificate holds that
+  // span papers, each once.
   repeated ReviewItem review_items = 6;
 }
 
@@ -663,15 +676,19 @@ message ReviewSet {
 // words, pinned by its version, and are never an enum here.
 message ReviewItem {
   // The engine's id for the item, as one string unique in the run: for
-  // Comparanda, its id's canonical JSON, `["reading","disjoint"]`.
+  // Comparanda, its id's canonical JSON, `["reading","disjoint"]`. Its parts
+  // are the engine's: a "vocabEntry" key names the store's field
+  // ("material"), not the `Vocabulary.name` ("batch.material").
   string key = 1;
 
   // The engine's: "atom", "reading", "rule", "value", "vocabEntry",
   // "conflict", "low_confidence".
   string kind = 2;
 
-  // True when the engine chose it for the smallest set of judgments that
-  // covers every value; the others are candidates it did not choose.
+  // True when a paper's certificate chose it for the smallest set of
+  // judgments that covers every value; the others are candidates no
+  // certificate chose. Which paper chose a run-wide item is in that paper's
+  // pinned certificate.
   bool selected = 3;
 
   // The digest of what is judged, by content, which another run can share.
@@ -695,7 +712,7 @@ message ReviewItem {
   // result; empty in the run-wide set.
   repeated string evidence_keys = 9;
 
-  // The cells whose values it supports.
+  // The cells whose values it supports, across every paper that holds it.
   //
   // Revisit: this flattens the engine's routes. A value stands when every
   // premise of one of its routes is judged, all of a route's and any of its
@@ -751,8 +768,9 @@ message Judgment {
   // `user_id` is the caller, and whose method is "read" or "recomputed".
   repeated Provenance acts = 8;
 
-  // The values the member gives in place of the item's, one or several as
-  // the field holds; given exactly when the act is `Corrected`.
+  // Exactly one when the act is `Corrected`, and none otherwise: the value
+  // the member gives in place of the item's, the element at the item's
+  // offset for a list field.
   repeated Value corrected = 9;
 }
 
@@ -834,7 +852,8 @@ message ReviewSetListRequest {
   string topic_id = 1;
   string run_id = 2;
 
-  // Empty keeps every set, the run-wide one included.
+  // Empty keeps every set, the run-wide one included, which is the set
+  // whose `paper_id` is empty.
   string paper_id = 3;
 }
 

@@ -1079,6 +1079,9 @@ type ValueTerm struct {
 	// names.
 	Id string `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
 	// The label as the paper printed it.
+	//
+	// Revisit: a pending request's proposed id and scope, which a person
+	// reviews, are not carried; they are in the paper's pinned tables.
 	Printed       string `protobuf:"bytes,3,opt,name=printed,proto3" json:"printed,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1427,7 +1430,8 @@ func (x *Anchor) GetActs() []*Provenance {
 //   - `already_exists` (409): a create over an existing record.
 //   - `incomplete` (400): a submission lacks the grade, a required answer or
 //     a required reason; (422) a run's run-wide review set while an
-//     extracted paper lacks its result or its review set.
+//     extracted paper lacks its result or its review set, or a vocabulary a
+//     frame names is missing.
 //   - `reason_omitted` (400): a reason where the methodology omits one.
 //   - `field_invalid` (400): a sign-up without the enrolling public key.
 //   - `identifier_missing`, `identifier_invalid`, `doi_invalid`,

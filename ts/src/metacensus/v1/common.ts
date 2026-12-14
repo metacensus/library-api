@@ -320,7 +320,12 @@ export interface ValueTerm {
    * names.
    */
   id: string;
-  /** The label as the paper printed it. */
+  /**
+   * The label as the paper printed it.
+   *
+   * Revisit: a pending request's proposed id and scope, which a person
+   * reviews, are not carried; they are in the paper's pinned tables.
+   */
   printed: string;
 }
 
@@ -434,7 +439,8 @@ export interface Anchor_Quad {
  *   - `already_exists` (409): a create over an existing record.
  *   - `incomplete` (400): a submission lacks the grade, a required answer or
  *     a required reason; (422) a run's run-wide review set while an
- *     extracted paper lacks its result or its review set.
+ *     extracted paper lacks its result or its review set, or a vocabulary a
+ *     frame names is missing.
  *   - `reason_omitted` (400): a reason where the methodology omits one.
  *   - `field_invalid` (400): a sign-up without the enrolling public key.
  *   - `identifier_missing`, `identifier_invalid`, `doi_invalid`,
