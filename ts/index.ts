@@ -19,8 +19,8 @@ export * from "./src/route-manifest.js";
 // uploads and the signing chain use, for a caller that writes bytes itself.
 export { encodeBase64, decodeBase64 } from "./src/base64.js";
 
-// `export *` can't pick one file's `protobufPackage` over another's.
-export { protobufPackage } from "./src/metacensus/v1/common.js";
+// `export *` can't pick one file's `protobufPackage` or `protobufFileName` over another's.
+export { protobufPackage, protobufFileName } from "./src/metacensus/v1/common.js";
 
 // `Client` is batteries-included and `UnsignedClient` its unsigned records; the
 // `…Record` types are the flat reads and `Signer` the write seam. See ts/README.md.
