@@ -17,29 +17,26 @@ type review struct {
 }
 
 func (r *review) hold(userID string) *v1.Hold {
-	i := slices.IndexFunc(r.holds, func(h *v1.Hold) bool { return h.GetUserId() == userID })
-	if i < 0 {
-		return nil
-	}
-	return r.holds[i]
+	return find(r.holds, func(h *v1.Hold) bool { return h.GetUserId() == userID })
 }
 
 func (r *review) grade(userID string) *v1.Grade {
-	i := slices.IndexFunc(r.grades, func(g *v1.Grade) bool { return g.GetUserId() == userID })
-	if i < 0 {
-		return nil
-	}
-	return r.grades[i]
+	return find(r.grades, func(g *v1.Grade) bool { return g.GetUserId() == userID })
 }
 
 func (r *review) answer(paperID, criterionID, userID string) *v1.Answer {
-	i := slices.IndexFunc(r.answers, func(a *v1.Answer) bool {
+	return find(r.answers, func(a *v1.Answer) bool {
 		return a.GetPaperId() == paperID && a.GetCriterionId() == criterionID && a.GetUserId() == userID
 	})
-	if i < 0 {
-		return nil
+}
+
+// find is the element of list that same selects, or its zero value.
+func find[M any](list []M, same func(M) bool) M {
+	var none M
+	if i := slices.IndexFunc(list, same); i >= 0 {
+		return list[i]
 	}
-	return r.answers[i]
+	return none
 }
 
 // put replaces the element of list that same selects with record, or appends
@@ -128,15 +125,11 @@ func partsAreWellFormed(m *v1.Methodology) bool {
 			}
 		}
 	}
-	return m.GetGrade() == nil || fresh(store.MethodologyCriterionID, m.GetGrade().GetCriterionId())
+	return fresh(store.MethodologyCriterionID, m.GetGrade().GetCriterionId())
 }
 
 func (s *Store) methodology(id string) *v1.Methodology {
-	i := slices.IndexFunc(s.methodologies, func(m *v1.Methodology) bool { return m.GetId() == id })
-	if i < 0 {
-		return nil
-	}
-	return s.methodologies[i]
+	return find(s.methodologies, func(m *v1.Methodology) bool { return m.GetId() == id })
 }
 
 func (s *Store) GetMethodology(_ context.Context, id string) (*v1.Methodology, error) {
@@ -174,11 +167,7 @@ func (s *Store) CreateQuestion(_ context.Context, record *v1.Question) error {
 
 // question is the stored question of a topic, without its holders.
 func (s *Store) question(topicID, questionID string) *v1.Question {
-	i := slices.IndexFunc(s.questions, func(q *v1.Question) bool { return q.GetId() == questionID && q.GetTopicId() == topicID })
-	if i < 0 {
-		return nil
-	}
-	return s.questions[i]
+	return find(s.questions, func(q *v1.Question) bool { return q.GetId() == questionID && q.GetTopicId() == topicID })
 }
 
 // holders are the question's holds whose held is true, oldest first, each
@@ -227,8 +216,13 @@ func (s *Store) SetHold(_ context.Context, record *v1.Hold) error {
 		return store.NotFound
 	}
 	rv := s.reviews[q.GetId()]
-	if !record.GetHeld() && rv.grade(record.GetUserId()).GetSubmitted() != nil {
-		return store.Submitted
+	if !record.GetHeld() {
+		if rv.hold(record.GetUserId()) == nil {
+			return nil
+		}
+		if rv.grade(record.GetUserId()).GetSubmitted() != nil {
+			return store.Submitted
+		}
 	}
 	rv.holds = put(rv.holds, clone(record), func(h *v1.Hold) bool { return h.GetUserId() == record.GetUserId() })
 	return nil
@@ -303,7 +297,8 @@ func (s *Store) SetAnswer(_ context.Context, record *v1.Answer) error {
 }
 
 // anchorIsWellFormed reports whether a locates its passage one way, names a
-// file exactly when it has quads, and carries only Produced acts of userID.
+// file exactly when it has quads, each of eight centipoints, and carries only
+// well-formed Produced acts of userID.
 func anchorIsWellFormed(a *v1.Anchor, userID string) bool {
 	if a.GetPage() == 0 && len(a.GetQuads()) == 0 && a.GetExact() == "" ||
 		a.GetPage() != 0 && len(a.GetQuads()) != 0 ||
@@ -311,12 +306,30 @@ func anchorIsWellFormed(a *v1.Anchor, userID string) bool {
 		len(a.GetActs()) == 0 {
 		return false
 	}
+	for _, q := range a.GetQuads() {
+		if len(q.GetCentipoints()) != 8 {
+			return false
+		}
+	}
 	for _, act := range a.GetActs() {
-		if act.GetAct() != v1.Provenance_Produced || act.GetProducer().GetUserId() != userID {
+		if act.GetAct() != v1.Provenance_Produced || act.GetTime() == nil || !producerIsWellFormed(act.GetProducer(), userID) {
 			return false
 		}
 	}
 	return true
+}
+
+// producerIsWellFormed reports whether p is userID alone, with a model that
+// has a provider and a name, or with a tool. An agent of a run, a run with a
+// role, names no user, so no answer carries one.
+func producerIsWellFormed(p *v1.Producer, userID string) bool {
+	if p.GetUserId() != userID || p.GetRunId() != "" || p.GetRole() != "" {
+		return false
+	}
+	if p.GetModel() != nil && (p.GetModel().GetProvider() == "" || p.GetModel().GetName() == "") {
+		return false
+	}
+	return p.GetModel() == nil || p.GetTool() == ""
 }
 
 // readsOnlyOwn reports whether callerID has a review of the topic pending,

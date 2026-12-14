@@ -1,6 +1,6 @@
 // Package storetest is the conformance suite for store.Store, store.Unsigned,
-// store.Bytes, store.Protocols and store.Reviews: every implementation runs it to prove it honours go/store's
-// doc comments.
+// store.Bytes, store.Protocols and store.Reviews: every implementation runs it
+// to prove it honours go/store's doc comments.
 //
 //	func TestConformance(t *testing.T) {
 //		storetest.Run(t, storetest.Harness{

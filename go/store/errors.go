@@ -51,21 +51,18 @@ const (
 	// commit. The one Kind that means retry may work.
 	Unavailable Kind = "unavailable"
 
-	// NotHolder: the user does not hold the question they write to. Answers
-	// 403 with code not_holder.
+	// NotHolder: the user does not hold the question they write to.
 	NotHolder Kind = "not_holder"
 
-	// Submitted: the user has submitted their review of the question, so their
-	// answers, grade and hold no longer change. Answers 409 with
-	// code submitted.
+	// Submitted: the user has submitted their review of the question; their
+	// answers and grade no longer change, and they cannot leave.
 	Submitted Kind = "submitted"
 
 	// Incomplete: a submission lacks the grade, a required answer or a
-	// required reason. Answers 400 with code incomplete.
+	// required reason.
 	Incomplete Kind = "incomplete"
 
 	// ReasonOmitted: a reason is set where its criterion's reason is Omitted.
-	// Answers 400 with code reason_omitted.
 	ReasonOmitted Kind = "reason_omitted"
 )
 

@@ -123,14 +123,14 @@ var createMethodologyCases = []storeCase{
 	},
 	{
 		name:    "a group's criterion names an unknown scale",
-		promise: "if a criterion, the grade criterion's included, names a scale it does not hold",
+		promise: "if a criterion names a scale it does not hold",
 		given:   []step{reviewDrafted, designOnUnknownScale},
 		call:    createMethodology,
 		want:    store.InvalidContent,
 	},
 	{
 		name:    "the grade criterion names an unknown scale",
-		promise: "if a criterion, the grade criterion's included, names a scale it does not hold",
+		promise: "if a criterion names a scale it does not hold",
 		given:   []step{reviewDrafted, gradeOnUnknownScale},
 		call:    createMethodology,
 		want:    store.InvalidContent,
@@ -179,56 +179,56 @@ var createMethodologyCases = []storeCase{
 	},
 	{
 		name:    "a scale id of another kind",
-		promise: "if a scale, group or criterion id, the grade criterion's included, is not of its kind or is held twice",
+		promise: "if a scale, group or criterion id is not of its kind or is held twice",
 		given:   []step{reviewDrafted, scaleOfAnotherIDKind},
 		call:    createMethodology,
 		want:    store.InvalidContent,
 	},
 	{
 		name:    "a group id of another kind",
-		promise: "if a scale, group or criterion id, the grade criterion's included, is not of its kind or is held twice",
+		promise: "if a scale, group or criterion id is not of its kind or is held twice",
 		given:   []step{reviewDrafted, groupOfAnotherIDKind},
 		call:    createMethodology,
 		want:    store.InvalidContent,
 	},
 	{
 		name:    "a criterion id of another kind",
-		promise: "if a scale, group or criterion id, the grade criterion's included, is not of its kind or is held twice",
+		promise: "if a scale, group or criterion id is not of its kind or is held twice",
 		given:   []step{reviewDrafted, criterionOfAnotherIDKind},
 		call:    createMethodology,
 		want:    store.InvalidContent,
 	},
 	{
 		name:    "the grade criterion's id of another kind",
-		promise: "if a scale, group or criterion id, the grade criterion's included, is not of its kind or is held twice",
+		promise: "if a scale, group or criterion id is not of its kind or is held twice",
 		given:   []step{reviewDrafted, gradeOfAnotherIDKind},
 		call:    createMethodology,
 		want:    store.InvalidContent,
 	},
 	{
 		name:    "a scale id held twice",
-		promise: "if a scale, group or criterion id, the grade criterion's included, is not of its kind or is held twice",
+		promise: "if a scale, group or criterion id is not of its kind or is held twice",
 		given:   []step{reviewDrafted, scaleIDHeldTwice},
 		call:    createMethodology,
 		want:    store.InvalidContent,
 	},
 	{
 		name:    "a group id held twice",
-		promise: "if a scale, group or criterion id, the grade criterion's included, is not of its kind or is held twice",
+		promise: "if a scale, group or criterion id is not of its kind or is held twice",
 		given:   []step{reviewDrafted, groupIDHeldTwice},
 		call:    createMethodology,
 		want:    store.InvalidContent,
 	},
 	{
 		name:    "a criterion id held twice",
-		promise: "if a scale, group or criterion id, the grade criterion's included, is not of its kind or is held twice",
+		promise: "if a scale, group or criterion id is not of its kind or is held twice",
 		given:   []step{reviewDrafted, criterionIDHeldTwice},
 		call:    createMethodology,
 		want:    store.InvalidContent,
 	},
 	{
 		name:    "the grade criterion's id held by a group's criterion",
-		promise: "if a scale, group or criterion id, the grade criterion's included, is not of its kind or is held twice",
+		promise: "if a scale, group or criterion id is not of its kind or is held twice",
 		given:   []step{reviewDrafted, gradeIDHeldByDesign},
 		call:    createMethodology,
 		want:    store.InvalidContent,
@@ -301,7 +301,7 @@ var createQuestionCases = []storeCase{
 	},
 	{
 		name:    "holders are never stored",
-		promise: "holders are never stored.",
+		promise: "derived on read and never stored",
 		given:   []step{reviewDrafted, methodologyHeld, questionWithHolders},
 		call:    createQuestion,
 		then:    []step{questionReadsBackUnclaimed},
@@ -333,7 +333,7 @@ var createQuestionCases = []storeCase{
 var getQuestionCases = []storeCase{
 	{
 		name:    "returns the question as written, unclaimed",
-		promise: "GetQuestion returns one question of a topic, with its holders filled.",
+		promise: "GetQuestion returns one question of a topic with its holders",
 		given:   []step{questionHeld},
 		call:    getHeldQuestion,
 		then:    []step{gotHeldQuestionUnclaimed},
@@ -361,7 +361,7 @@ var getQuestionCases = []storeCase{
 	},
 	{
 		name:    "holders are oldest first by first hold, and rejoining keeps the place",
-		promise: "oldest first by each member's first hold",
+		promise: "oldest first by each member's first write with held true",
 		given:   []step{questionHeld, holding(ana), holding(ben), leaving(ana), holding(ana), holding(cai)},
 		call:    getHeldQuestion,
 		then:    []step{holdersAre(ana, ben, cai)},
@@ -409,14 +409,14 @@ var listQuestionsCases = []storeCase{
 var setHoldCases = []storeCase{
 	{
 		name:    "sets the first hold",
-		promise: "SetHold replaces the live hold for (question_id, user_id), or sets the first.",
+		promise: "SetHold replaces the live hold for (question_id, user_id), or sets the first",
 		given:   []step{questionHeld, holdDrafted(ana, true)},
 		call:    setHold,
 		then:    []step{holdReadsBack},
 	},
 	{
 		name:    "replaces the hold and never adds",
-		promise: "SetHold replaces the live hold for (question_id, user_id), or sets the first.",
+		promise: "SetHold replaces the live hold for (question_id, user_id), or sets the first",
 		given:   []step{questionHeld, holding(ana), holdDrafted(ana, true)},
 		call:    setHold,
 		then:    []step{holdReadsBack, holdersAre(ana)},
@@ -427,6 +427,20 @@ var setHoldCases = []storeCase{
 		given:   []step{questionHeld, holding(ana), answering(ana, 0, critDesign, "high", "r"), grading(ana, "B", "r"), leaving(ana), holdDrafted(ana, true)},
 		call:    setHold,
 		then:    []step{ownAnswersAre(ana, 1), ownGradeIs(ana, "B")},
+	},
+	{
+		name:    "a leave from a member with no hold stores nothing, so holders come in the order of their first hold",
+		promise: "A write with held false from a member with no hold stores nothing.",
+		given:   []step{questionHeld, leaving(ben), holding(ana), holding(ben)},
+		call:    getHeldQuestion,
+		then:    []step{holdersAre(ana, ben)},
+	},
+	{
+		name:    "a hold carrying submitted reads as not submitted",
+		promise: "Hold.submitted is ignored on write",
+		given:   []step{questionHeld, holdDrafted(ana, true), holdCarriesSubmitted},
+		call:    setHold,
+		then:    []step{holderNotSubmitted(ana)},
 	},
 	{
 		name:    "an unknown question",
@@ -504,10 +518,34 @@ var setAnswerCases = []storeCase{
 	},
 	{
 		name:    "an anchor whose act names the user",
-		promise: "or carries an act that is not Produced or whose producer.user_id is not the user.",
+		promise: "has a producer whose user_id is not the user.",
 		given:   []step{questionHeld, holding(ana), answerDrafted(ana, 0, critDesign, "high", "because"), anchoredBy(ana)},
 		call:    setAnswer,
 		then:    []step{answerReadsBack},
+	},
+	{
+		name:    "a criterion that is the methodology's grade criterion",
+		promise: "if criterion_id is none of its methodology's groups' criteria",
+		given:   []step{questionHeld, holding(ana), answerDrafted(ana, onTheQuestion, critOverall, "A", ""), answerOfGradeCriterion},
+		call:    setAnswer,
+		want:    store.InvalidContent,
+		then:    []step{ownAnswersAre(ana, 0)},
+	},
+	{
+		name:    "an invalid answer leaves the live answer as it was",
+		promise: "A refusal stores nothing and leaves the live answer as it was.",
+		given:   []step{questionHeld, holding(ana), answering(ana, 0, critDesign, "high", "r"), answerDrafted(ana, 0, critDesign, "unheard-of", "r")},
+		call:    setAnswer,
+		want:    store.InvalidContent,
+		then:    []step{ownAnswerIs(ana, 0, critDesign, "high")},
+	},
+	{
+		name:    "an answer with an omitted reason leaves the live answer as it was",
+		promise: "A refusal stores nothing and leaves the live answer as it was.",
+		given:   []step{questionHeld, holding(ana), answering(ana, onTheQuestion, critOverall, "low", ""), answerDrafted(ana, onTheQuestion, critOverall, "high", "because")},
+		call:    setAnswer,
+		want:    store.ReasonOmitted,
+		then:    []step{ownAnswerIs(ana, onTheQuestion, critOverall, "low")},
 	},
 	{
 		name:    "an unknown question",
@@ -525,7 +563,7 @@ var setAnswerCases = []storeCase{
 	},
 	{
 		name:    "the user never held the question",
-		promise: "NotHolder if the user does not hold the question.",
+		promise: "NotHolder if the user does not hold it",
 		given:   []step{questionHeld, answerDrafted(ana, 0, critDesign, "high", "because")},
 		call:    setAnswer,
 		want:    store.NotHolder,
@@ -533,7 +571,7 @@ var setAnswerCases = []storeCase{
 	},
 	{
 		name:    "the user left the question",
-		promise: "NotHolder if the user does not hold the question.",
+		promise: "NotHolder if the user does not hold it",
 		given:   []step{questionHeld, holding(ana), leaving(ana), answerDrafted(ana, 0, critDesign, "high", "because")},
 		call:    setAnswer,
 		want:    store.NotHolder,
@@ -541,7 +579,7 @@ var setAnswerCases = []storeCase{
 	},
 	{
 		name:    "the user has submitted",
-		promise: "Submitted if the user has submitted.",
+		promise: "Submitted if the user has submitted",
 		given:   []step{questionHeld, holding(ana), submitting(ana), answerDrafted(ana, 0, critDesign, "low", "because")},
 		call:    setAnswer,
 		want:    store.Submitted,
@@ -549,7 +587,7 @@ var setAnswerCases = []storeCase{
 	},
 	{
 		name:    "not holding is refused before an invalid answer",
-		promise: "It checks, in this order:",
+		promise: "each before any refusal of the answer's content",
 		given:   []step{questionHeld, answerDrafted(ana, 0, critDesign, "unheard-of", "because")},
 		call:    setAnswer,
 		want:    store.NotHolder,
@@ -557,7 +595,7 @@ var setAnswerCases = []storeCase{
 	},
 	{
 		name:    "having submitted is refused before an invalid answer",
-		promise: "It checks, in this order:",
+		promise: "each before any refusal of the answer's content",
 		given:   []step{questionHeld, holding(ana), submitting(ana), answerDrafted(ana, 0, critDesign, "unheard-of", "because")},
 		call:    setAnswer,
 		want:    store.Submitted,
@@ -572,7 +610,7 @@ var setAnswerCases = []storeCase{
 	},
 	{
 		name:    "a criterion the methodology does not hold",
-		promise: "if criterion_id is none of its methodology's",
+		promise: "if criterion_id is none of its methodology's groups' criteria",
 		given:   []step{questionHeld, holding(ana), answerDrafted(ana, 0, critDesign, "high", "because"), answerOfUnknownCriterion},
 		call:    setAnswer,
 		want:    store.InvalidContent,
@@ -622,7 +660,7 @@ var setAnswerCases = []storeCase{
 		name:    "an anchor with both a page and quads",
 		promise: "sets both page and quads",
 		given: []step{questionHeld, holding(ana), answerDrafted(ana, 0, critDesign, "high", "because"), anchoredBy(ana), anchorShaped(func(a *v1.Anchor) {
-			a.Quads = []*v1.Anchor_Quad{{Page: 1}}
+			a.Quads = []*v1.Anchor_Quad{{Page: 1, Centipoints: make([]int32, 8)}}
 			a.PublicationFileId = store.NewID(store.PublicationFileID)
 		})},
 		call: setAnswer,
@@ -632,7 +670,7 @@ var setAnswerCases = []storeCase{
 	{
 		name:    "an anchor with quads and no file",
 		promise: "has quads with no publication_file_id or the file with no quads",
-		given:   []step{questionHeld, holding(ana), answerDrafted(ana, 0, critDesign, "high", "because"), anchoredBy(ana), anchorShaped(func(a *v1.Anchor) { a.Page, a.Quads = 0, []*v1.Anchor_Quad{{Page: 1}} })},
+		given:   []step{questionHeld, holding(ana), answerDrafted(ana, 0, critDesign, "high", "because"), anchoredBy(ana), anchorShaped(func(a *v1.Anchor) { a.Page, a.Quads = 0, []*v1.Anchor_Quad{{Page: 1, Centipoints: make([]int32, 8)}} })},
 		call:    setAnswer,
 		want:    store.InvalidContent,
 		then:    []step{ownAnswersAre(ana, 0)},
@@ -655,7 +693,7 @@ var setAnswerCases = []storeCase{
 	},
 	{
 		name:    "an anchor whose act is not Produced",
-		promise: "or carries an act that is not Produced or whose producer.user_id is not the user.",
+		promise: "has a producer whose user_id is not the user.",
 		given:   []step{questionHeld, holding(ana), answerDrafted(ana, 0, critDesign, "high", "because"), anchoredBy(ana), anchorShaped(func(a *v1.Anchor) { a.Acts[0].Act = v1.Provenance_Confirmed })},
 		call:    setAnswer,
 		want:    store.InvalidContent,
@@ -666,15 +704,82 @@ var setAnswerCases = []storeCase{
 		promise: "has quads with no publication_file_id or the file with no quads",
 		given: []step{questionHeld, holding(ana), answerDrafted(ana, 0, critDesign, "high", "because"), anchoredBy(ana), anchorShaped(func(a *v1.Anchor) {
 			a.Page, a.Exact = 0, ""
-			a.Quads = []*v1.Anchor_Quad{{Page: 1}}
+			a.Quads = []*v1.Anchor_Quad{{Page: 1, Centipoints: make([]int32, 8)}}
 			a.PublicationFileId = store.NewID(store.PublicationFileID)
 		})},
 		call: setAnswer,
 		then: []step{answerReadsBack},
 	},
 	{
+		name:    "an anchor with a quad of two centipoints",
+		promise: "has a quad whose centipoints are not eight",
+		given: []step{questionHeld, holding(ana), answerDrafted(ana, 0, critDesign, "high", "because"), anchoredBy(ana), anchorShaped(func(a *v1.Anchor) {
+			a.Page, a.Quads = 0, []*v1.Anchor_Quad{{Page: 1, Centipoints: []int32{1, 2}}}
+			a.PublicationFileId = store.NewID(store.PublicationFileID)
+		})},
+		call: setAnswer,
+		want: store.InvalidContent,
+		then: []step{ownAnswersAre(ana, 0)},
+	},
+	{
+		name:    "an act with no time",
+		promise: "has no time",
+		given:   []step{questionHeld, holding(ana), answerDrafted(ana, 0, critDesign, "high", "because"), anchoredBy(ana), anchorShaped(func(a *v1.Anchor) { a.Acts[0].Time = nil })},
+		call:    setAnswer,
+		want:    store.InvalidContent,
+		then:    []step{ownAnswersAre(ana, 0)},
+	},
+	{
+		name:    "an act whose model has no provider",
+		promise: "names a model without provider or name",
+		given:   []step{questionHeld, holding(ana), answerDrafted(ana, 0, critDesign, "high", "because"), anchoredBy(ana), anchorShaped(func(a *v1.Anchor) { a.Acts[0].Producer.Model = &v1.Model{Name: "m"} })},
+		call:    setAnswer,
+		want:    store.InvalidContent,
+		then:    []step{ownAnswersAre(ana, 0)},
+	},
+	{
+		name:    "an act whose model has no name",
+		promise: "names a model without provider or name",
+		given:   []step{questionHeld, holding(ana), answerDrafted(ana, 0, critDesign, "high", "because"), anchoredBy(ana), anchorShaped(func(a *v1.Anchor) { a.Acts[0].Producer.Model = &v1.Model{Provider: "p"} })},
+		call:    setAnswer,
+		want:    store.InvalidContent,
+		then:    []step{ownAnswersAre(ana, 0)},
+	},
+	{
+		name:    "an act whose producer has a model and a tool",
+		promise: "has a producer outside the four combinations of Producer",
+		given: []step{questionHeld, holding(ana), answerDrafted(ana, 0, critDesign, "high", "because"), anchoredBy(ana), anchorShaped(func(a *v1.Anchor) {
+			a.Acts[0].Producer.Model, a.Acts[0].Producer.Tool = &v1.Model{Provider: "p", Name: "m"}, "t"
+		})},
+		call: setAnswer,
+		want: store.InvalidContent,
+		then: []step{ownAnswersAre(ana, 0)},
+	},
+	{
+		name:    "an act whose producer has a user and a run",
+		promise: "has a producer outside the four combinations of Producer",
+		given:   []step{questionHeld, holding(ana), answerDrafted(ana, 0, critDesign, "high", "because"), anchoredBy(ana), anchorShaped(func(a *v1.Anchor) { a.Acts[0].Producer.RunId = "run" })},
+		call:    setAnswer,
+		want:    store.InvalidContent,
+		then:    []step{ownAnswersAre(ana, 0)},
+	},
+	{
+		name:    "an act whose producer is the user with a model",
+		promise: "has a producer outside the four combinations of Producer",
+		given:   []step{questionHeld, holding(ana), answerDrafted(ana, 0, critDesign, "high", "because"), anchoredBy(ana), anchorShaped(func(a *v1.Anchor) { a.Acts[0].Producer.Model = &v1.Model{Provider: "p", Name: "m"} })},
+		call:    setAnswer,
+		then:    []step{answerReadsBack},
+	},
+	{
+		name:    "an act whose producer is the user with a tool",
+		promise: "has a producer outside the four combinations of Producer",
+		given:   []step{questionHeld, holding(ana), answerDrafted(ana, 0, critDesign, "high", "because"), anchoredBy(ana), anchorShaped(func(a *v1.Anchor) { a.Acts[0].Producer.Tool = "t 1.0" })},
+		call:    setAnswer,
+		then:    []step{answerReadsBack},
+	},
+	{
 		name:    "an anchor whose act names another user",
-		promise: "or carries an act that is not Produced or whose producer.user_id is not the user.",
+		promise: "has a producer whose user_id is not the user.",
 		given:   []step{questionHeld, holding(ana), answerDrafted(ana, 0, critDesign, "high", "because"), anchoredBy(ben)},
 		call:    setAnswer,
 		want:    store.InvalidContent,
@@ -684,64 +789,64 @@ var setAnswerCases = []storeCase{
 
 var listAnswersCases = []storeCase{
 	{
+		name:    "a caller holding an unsubmitted question of another topic reads every member's",
+		promise: "any other caller reads every stored one.",
+		given:   []step{questionHeld, holding(ana), holding(ben), answering(ana, 0, critDesign, "high", "r"), answering(ben, 0, critDesign, "low", "r"), questionOfAnotherTopicHeld, holdingTheOtherTopicsQuestion(cai), listsAs(cai)},
+		call:    listAnswers,
+		then:    []step{listedUsersAre(ana, ben)},
+	},
+	{
 		name:    "pending on another question of the topic, the caller reads only their own, even once submitted here",
-		promise: "A caller with a review of a topic pending, a question of it they hold and have not submitted their grade for, reads only their own answers and grades on every question of the topic",
+		promise: "a caller who holds an unsubmitted question of the topic reads only their own answers and grades on every question of it",
 		given:   []step{questionHeld, secondQuestionHeld, onSecondQuestion, holding(ben), answering(ben, 0, critDesign, "low", "r"), holding(ana), submitting(ana), onFirstQuestion, holding(ana), onSecondQuestion, listsAs(ana)},
 		call:    listAnswers,
 		then:    []step{listedUsersAre(ana, ana)},
 	},
 	{
 		name:    "once the pending review is submitted, the caller reads every member's on both questions",
-		promise: "every other caller reads every stored answer and grade, those of members who left included.",
+		promise: "any other caller reads every stored one.",
 		given:   []step{questionHeld, secondQuestionHeld, onSecondQuestion, holding(ben), answering(ben, 0, critDesign, "low", "r"), holding(ana), submitting(ana), onFirstQuestion, holding(ana), submitting(ana), onSecondQuestion, listsAs(ana)},
 		call:    listAnswers,
 		then:    []step{listedUsersAre(ben, ana, ana)},
 	},
 	{
 		name:    "a holder who has not submitted reads only their own",
-		promise: "A caller with a review of a topic pending, a question of it they hold and have not submitted their grade for, reads only their own answers and grades on every question of the topic",
+		promise: "a caller who holds an unsubmitted question of the topic reads only their own answers and grades on every question of it",
 		given:   []step{questionHeld, holding(ana), holding(ben), answering(ana, 0, critDesign, "high", "r"), answering(ben, 0, critDesign, "low", "r"), listsAs(ana)},
 		call:    listAnswers,
 		then:    []step{listedUsersAre(ana)},
 	},
 	{
 		name:    "a holder who has submitted reads every member's",
-		promise: "every other caller reads every stored answer and grade, those of members who left included.",
+		promise: "any other caller reads every stored one.",
 		given:   []step{questionHeld, holding(ana), holding(ben), answering(ben, 0, critDesign, "low", "r"), submitting(ana), listsAs(ana)},
 		call:    listAnswers,
 		then:    []step{listedUsersAre(ben, ana, ana)},
 	},
 	{
-		name:    "a member who does not hold it reads every member's",
-		promise: "every other caller reads every stored answer and grade, those of members who left included.",
+		name:    "a member who never held it reads every member's",
+		promise: "any other caller reads every stored one.",
 		given:   []step{questionHeld, holding(ana), holding(ben), answering(ana, 0, critDesign, "high", "r"), answering(ben, 0, critDesign, "low", "r"), listsAs(cai)},
 		call:    listAnswers,
 		then:    []step{listedUsersAre(ana, ben)},
 	},
 	{
-		name:    "a member who never held it reads every member's",
-		promise: "every other caller reads every stored answer and grade, those of members who left included.",
-		given:   []step{questionHeld, listsAs(cai)},
-		call:    listAnswers,
-		then:    []step{listedUsersAre()},
-	},
-	{
 		name:    "a leaver with answers and no submission reads every member's",
-		promise: "every other caller reads every stored answer and grade, those of members who left included.",
+		promise: "any other caller reads every stored one.",
 		given:   []step{questionHeld, holding(ana), holding(ben), answering(ana, 0, critDesign, "high", "r"), answering(ben, 0, critDesign, "low", "r"), leaving(ana), listsAs(ana)},
 		call:    listAnswers,
 		then:    []step{listedUsersAre(ana, ben)},
 	},
 	{
 		name:    "a leaver holding another question of the topic reads only their own",
-		promise: "A caller with a review of a topic pending, a question of it they hold and have not submitted their grade for, reads only their own answers and grades on every question of the topic",
+		promise: "a caller who holds an unsubmitted question of the topic reads only their own answers and grades on every question of it",
 		given:   []step{questionHeld, secondQuestionHeld, holding(ana), holding(ben), answering(ana, 0, critDesign, "high", "r"), answering(ben, 0, critDesign, "low", "r"), leaving(ana), onSecondQuestion, holding(ana), onFirstQuestion, listsAs(ana)},
 		call:    listAnswers,
 		then:    []step{listedUsersAre(ana)},
 	},
 	{
 		name:    "a leaver's answers are read by a member who does not hold it",
-		promise: "every other caller reads every stored answer and grade, those of members who left included.",
+		promise: "any other caller reads every stored one.",
 		given:   []step{questionHeld, holding(cai), answering(cai, 0, critDesign, "low", "r"), leaving(cai), listsAs(ben)},
 		call:    listAnswers,
 		then:    []step{listedUsersAre(cai)},
@@ -814,14 +919,14 @@ var setGradeCases = []storeCase{
 	},
 	{
 		name:    "submits a complete review",
-		promise: "With submitted set, the grade is replaced and the review submitted atomically, only if complete",
+		promise: "With submitted set, the grade is replaced and the review submitted only if complete",
 		given:   []step{questionHeld, holding(ana), answeredRequired(ana), gradeDrafted(ana, "A", "because", true)},
 		call:    setGrade,
 		then:    []step{gradeReadsBack, holderSubmittedAsGraded(ana)},
 	},
 	{
 		name:    "submits with optional answers left blank",
-		promise: "With submitted set, the grade is replaced and the review submitted atomically, only if complete",
+		promise: "With submitted set, the grade is replaced and the review submitted only if complete",
 		given:   []step{questionHeld, holding(ana), answeredRequired(ana), answering(ana, 0, critNotes, "", ""), gradeDrafted(ana, "A", "because", true)},
 		call:    setGrade,
 		then:    []step{gradeReadsBack},
@@ -842,7 +947,7 @@ var setGradeCases = []storeCase{
 	},
 	{
 		name:    "the user never held the question",
-		promise: "NotHolder if the user does not hold the question.",
+		promise: "NotHolder if the user does not hold it",
 		given:   []step{questionHeld, gradeDrafted(ana, "A", "because", false)},
 		call:    setGrade,
 		want:    store.NotHolder,
@@ -850,14 +955,14 @@ var setGradeCases = []storeCase{
 	},
 	{
 		name:    "the user left the question",
-		promise: "NotHolder if the user does not hold the question.",
+		promise: "NotHolder if the user does not hold it",
 		given:   []step{questionHeld, holding(ana), leaving(ana), gradeDrafted(ana, "A", "because", false)},
 		call:    setGrade,
 		want:    store.NotHolder,
 	},
 	{
 		name:    "the user has submitted",
-		promise: "Submitted if the user has submitted.",
+		promise: "Submitted if the user has submitted",
 		given:   []step{questionHeld, holding(ana), submitting(ana), gradeDrafted(ana, "B", "because", false)},
 		call:    setGrade,
 		want:    store.Submitted,
@@ -865,21 +970,21 @@ var setGradeCases = []storeCase{
 	},
 	{
 		name:    "the user has submitted, and submits again",
-		promise: "Submitted if the user has submitted.",
+		promise: "Submitted if the user has submitted",
 		given:   []step{questionHeld, holding(ana), submitting(ana), gradeDrafted(ana, "A", "because", true)},
 		call:    setGrade,
 		want:    store.Submitted,
 	},
 	{
 		name:    "not holding is refused before an invalid grade",
-		promise: "NotFound if the topic holds no such question. NotHolder if the user does",
+		promise: "each before any refusal of the grade's content",
 		given:   []step{questionHeld, gradeDrafted(ana, "Z", "because", false)},
 		call:    setGrade,
 		want:    store.NotHolder,
 	},
 	{
 		name:    "having submitted is refused before an invalid grade",
-		promise: "Submitted if the user has submitted. InvalidContent",
+		promise: "each before any refusal of the grade's content",
 		given:   []step{questionHeld, holding(ana), submitting(ana), gradeDrafted(ana, "Z", "because", false)},
 		call:    setGrade,
 		want:    store.Submitted,
@@ -940,15 +1045,31 @@ var setGradeCases = []storeCase{
 	},
 	{
 		name:    "a submission with a required criterion unanswered on every paper",
-		promise: "if a required criterion has no value, for each paper on a Paper-scope one",
+		promise: "if a required criterion has no value in the user's answer, for each paper on a Paper-scope one",
 		given:   []step{questionHeld, holding(ana), gradeDrafted(ana, "A", "because", true)},
 		call:    setGrade,
 		want:    store.Incomplete,
 		then:    []step{holderNotSubmitted(ana)},
 	},
 	{
+		name:    "a submission when only another member answered the required criteria",
+		promise: "if a required criterion has no value in the user's answer, for each paper on a Paper-scope one",
+		given:   []step{questionHeld, holding(ana), holding(ben), answeredRequired(ben), gradeDrafted(ana, "A", "because", true)},
+		call:    setGrade,
+		want:    store.Incomplete,
+		then:    []step{holderNotSubmitted(ana)},
+	},
+	{
+		name:    "a submission when the required criteria were answered on another question",
+		promise: "if a required criterion has no value in the user's answer, for each paper on a Paper-scope one",
+		given:   []step{questionHeld, secondQuestionHeld, onSecondQuestion, holding(ana), answeredRequired(ana), onFirstQuestion, holding(ana), gradeDrafted(ana, "A", "because", true)},
+		call:    setGrade,
+		want:    store.Incomplete,
+		then:    []step{holderNotSubmitted(ana)},
+	},
+	{
 		name:    "a submission with a required criterion unanswered on one paper",
-		promise: "if a required criterion has no value, for each paper on a Paper-scope one",
+		promise: "if a required criterion has no value in the user's answer, for each paper on a Paper-scope one",
 		given:   []step{questionHeld, holding(ana), answering(ana, 0, critDesign, "high", "r"), gradeDrafted(ana, "A", "because", true)},
 		call:    setGrade,
 		want:    store.Incomplete,
@@ -956,7 +1077,7 @@ var setGradeCases = []storeCase{
 	},
 	{
 		name:    "a submission with a required criterion answered blank",
-		promise: "if a required criterion has no value, for each paper on a Paper-scope one",
+		promise: "if a required criterion has no value in the user's answer, for each paper on a Paper-scope one",
 		given:   []step{questionHeld, holding(ana), answeredRequired(ana), answering(ana, 1, critDesign, "", ""), gradeDrafted(ana, "A", "because", true)},
 		call:    setGrade,
 		want:    store.Incomplete,
@@ -977,28 +1098,28 @@ var setGradeCases = []storeCase{
 	},
 	{
 		name:    "a submission whose answer has no reason where its criterion asks one",
-		promise: "or if an answer has an empty reason where its criterion's reason is Required and the answer has a value or its criterion is required.",
+		promise: "or if the user's answer has an empty reason where its criterion's reason is Required and the answer has a value or its criterion is required.",
 		given:   []step{questionHeld, holding(ana), answeredRequired(ana), answering(ana, 1, critDesign, "high", ""), gradeDrafted(ana, "A", "because", true)},
 		call:    setGrade,
 		want:    store.Incomplete,
 	},
 	{
 		name:    "a submission whose optional answer has no reason where its criterion asks one",
-		promise: "or if an answer has an empty reason where its criterion's reason is Required and the answer has a value or its criterion is required.",
+		promise: "or if the user's answer has an empty reason where its criterion's reason is Required and the answer has a value or its criterion is required.",
 		given:   []step{reviewDrafted, notesReasonRequired, questionCreated, holding(ana), answeredRequired(ana), answering(ana, 0, critNotes, "low", ""), gradeDrafted(ana, "A", "because", true)},
 		call:    setGrade,
 		want:    store.Incomplete,
 	},
 	{
 		name:    "a submission whose blank optional answer needs no reason",
-		promise: "or if an answer has an empty reason where its criterion's reason is Required and the answer has a value or its criterion is required.",
+		promise: "or if the user's answer has an empty reason where its criterion's reason is Required and the answer has a value or its criterion is required.",
 		given:   []step{reviewDrafted, notesReasonRequired, questionCreated, holding(ana), answeredRequired(ana), answering(ana, 0, critNotes, "", ""), gradeDrafted(ana, "A", "because", true)},
 		call:    setGrade,
 		then:    []step{holderSubmittedAsGraded(ana)},
 	},
 	{
 		name:    "an incomplete submission replaces nothing, and the review can still be completed",
-		promise: "only if complete, else Incomplete and nothing is replaced.",
+		promise: "else Incomplete, after any refusal of content, and nothing is replaced.",
 		given:   []step{questionHeld, holding(ana), grading(ana, "B", "draft"), gradeDrafted(ana, "A", "because", true)},
 		call:    setGrade,
 		want:    store.Incomplete,
@@ -1008,57 +1129,64 @@ var setGradeCases = []storeCase{
 
 var listGradesCases = []storeCase{
 	{
+		name:    "a caller holding an unsubmitted question of another topic reads every member's",
+		promise: "any other caller reads every stored one.",
+		given:   []step{questionHeld, holding(ana), holding(ben), grading(ana, "A", "r"), grading(ben, "B", "r"), questionOfAnotherTopicHeld, holdingTheOtherTopicsQuestion(cai), listsAs(cai)},
+		call:    listGrades,
+		then:    []step{listedUsersAre(ana, ben)},
+	},
+	{
 		name:    "pending on another question of the topic, the caller reads only their own, even once submitted here",
-		promise: "A caller with a review of a topic pending, a question of it they hold and have not submitted their grade for, reads only their own answers and grades on every question of the topic",
+		promise: "a caller who holds an unsubmitted question of the topic reads only their own answers and grades on every question of it",
 		given:   []step{questionHeld, secondQuestionHeld, onSecondQuestion, holding(ben), grading(ben, "B", "r"), holding(ana), submitting(ana), onFirstQuestion, holding(ana), onSecondQuestion, listsAs(ana)},
 		call:    listGrades,
 		then:    []step{listedUsersAre(ana)},
 	},
 	{
 		name:    "once the pending review is submitted, the caller reads every member's on both questions",
-		promise: "every other caller reads every stored answer and grade, those of members who left included.",
+		promise: "any other caller reads every stored one.",
 		given:   []step{questionHeld, secondQuestionHeld, onSecondQuestion, holding(ben), grading(ben, "B", "r"), holding(ana), submitting(ana), onFirstQuestion, holding(ana), submitting(ana), onSecondQuestion, listsAs(ana)},
 		call:    listGrades,
 		then:    []step{listedUsersAre(ben, ana)},
 	},
 	{
 		name:    "a holder who has not submitted reads only their own",
-		promise: "A caller with a review of a topic pending, a question of it they hold and have not submitted their grade for, reads only their own answers and grades on every question of the topic",
+		promise: "a caller who holds an unsubmitted question of the topic reads only their own answers and grades on every question of it",
 		given:   []step{questionHeld, holding(ana), holding(ben), grading(ana, "A", "r"), grading(ben, "B", "r"), listsAs(ana)},
 		call:    listGrades,
 		then:    []step{listedUsersAre(ana)},
 	},
 	{
 		name:    "a holder who has submitted reads every member's",
-		promise: "every other caller reads every stored answer and grade, those of members who left included.",
+		promise: "any other caller reads every stored one.",
 		given:   []step{questionHeld, holding(ana), holding(ben), grading(ben, "B", "r"), submitting(ana), listsAs(ana)},
 		call:    listGrades,
 		then:    []step{listedUsersAre(ben, ana)},
 	},
 	{
 		name:    "a member who does not hold it reads every member's",
-		promise: "every other caller reads every stored answer and grade, those of members who left included.",
+		promise: "any other caller reads every stored one.",
 		given:   []step{questionHeld, holding(ana), holding(ben), grading(ana, "A", "r"), grading(ben, "B", "r"), listsAs(cai)},
 		call:    listGrades,
 		then:    []step{listedUsersAre(ana, ben)},
 	},
 	{
 		name:    "a leaver with a grade and no submission reads every member's",
-		promise: "every other caller reads every stored answer and grade, those of members who left included.",
+		promise: "any other caller reads every stored one.",
 		given:   []step{questionHeld, holding(ana), holding(ben), grading(ana, "A", "r"), grading(ben, "B", "r"), leaving(ana), listsAs(ana)},
 		call:    listGrades,
 		then:    []step{listedUsersAre(ana, ben)},
 	},
 	{
 		name:    "a leaver holding another question of the topic reads only their own",
-		promise: "A caller with a review of a topic pending, a question of it they hold and have not submitted their grade for, reads only their own answers and grades on every question of the topic",
+		promise: "a caller who holds an unsubmitted question of the topic reads only their own answers and grades on every question of it",
 		given:   []step{questionHeld, secondQuestionHeld, holding(ana), holding(ben), grading(ana, "A", "r"), grading(ben, "B", "r"), leaving(ana), onSecondQuestion, holding(ana), onFirstQuestion, listsAs(ana)},
 		call:    listGrades,
 		then:    []step{listedUsersAre(ana)},
 	},
 	{
 		name:    "a leaver's grade is read by a member who does not hold it",
-		promise: "every other caller reads every stored answer and grade, those of members who left included.",
+		promise: "any other caller reads every stored one.",
 		given:   []step{questionHeld, holding(cai), grading(cai, "C", "r"), leaving(cai), listsAs(ben)},
 		call:    listGrades,
 		then:    []step{listedUsersAre(cai)},
@@ -1456,6 +1584,21 @@ func anchoredBy(w who) step {
 	}
 }
 
+func holdCarriesSubmitted(sc *scene) { sc.rv.hold.Submitted = timestamppb.New(submittedAt) }
+
+func answerOfGradeCriterion(sc *scene) {
+	sc.rv.answer.CriterionId = sc.rv.methodology.GetGrade().GetCriterionId()
+}
+
+// holdingTheOtherTopicsQuestion holds the question questionOfAnotherTopicHeld
+// created.
+func holdingTheOtherTopicsQuestion(w who) step {
+	return func(sc *scene) {
+		rv := &sc.rv
+		sc.must(sc.rs.SetHold(sc.ctx, &v1.Hold{Recorded: rv.tick(), TopicId: rv.question.GetTopicId(), QuestionId: rv.question.GetId(), UserId: rv.users[w], Held: true}), "hold the other topic's question")
+	}
+}
+
 func answerOfAnotherTopic(sc *scene) { sc.rv.answer.TopicId = store.NewID(store.TopicID) }
 func holdOfAnotherTopic(sc *scene)   { sc.rv.hold.TopicId = store.NewID(store.TopicID) }
 func gradeOfAnotherTopic(sc *scene)  { sc.rv.grade.TopicId = store.NewID(store.TopicID) }
@@ -1504,13 +1647,10 @@ func submitting(w who) step {
 	}
 }
 
-// completesAndSubmits answers w's required criteria and submits their draft
-// grade again, now complete.
+// completesAndSubmits is submitting, then the holder reads as submitted.
 func completesAndSubmits(w who) step {
 	return func(sc *scene) {
-		answeredRequired(w)(sc)
-		gradeDrafted(w, "A", "because", true)(sc)
-		sc.must(setGrade(sc), "submit once complete")
+		submitting(w)(sc)
 		holderSubmittedAsGraded(w)(sc)
 	}
 }

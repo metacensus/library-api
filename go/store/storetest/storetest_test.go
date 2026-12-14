@@ -177,9 +177,9 @@ func TestHarness_Validate(t *testing.T) {
 	}
 }
 
-// A store.Store, store.Remover, store.Unsigned, store.Bytes, store.Protocols or store.Reviews method with no cases would
-// land unchecked; a table keyed by a method that no longer exists would never
-// run.
+// A store.Store, store.Remover, store.Unsigned, store.Bytes, store.Protocols or
+// store.Reviews method with no cases would land unchecked; a table keyed by a
+// method that no longer exists would never run.
 func TestSuiteCoversEveryStoreMethod(t *testing.T) {
 	for _, tt := range []struct {
 		name    string
