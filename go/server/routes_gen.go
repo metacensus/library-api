@@ -10,6 +10,264 @@ import (
 	httpbody "google.golang.org/genproto/googleapis/api/httpbody"
 )
 
+// AnalysisRoutes is what an implementation of the AnalysisRoutes service provides.
+// One method per route; the request carries path, query and body fields
+// already bound. Its routes hang off routes.Prefix.
+type AnalysisRoutes interface {
+	// GET /topic/{topicId}/analysis-spec
+	ListAnalysisSpecs(context.Context, *v1.AnalysisSpecListRequest) (*v1.AnalysisSpecList, error)
+	// GET /topic/{topicId}/analysis-spec/{analysisSpecId}
+	GetAnalysisSpec(context.Context, *v1.AnalysisSpecGetRequest) (*v1.AnalysisSpec, error)
+	// POST /topic/{topicId}/analysis-spec
+	CreateAnalysisSpec(context.Context, *v1.AnalysisSpecCreateRequest) (*v1.AnalysisSpec, error)
+	// POST /topic/{topicId}/analysis-spec/{analysisSpecId}
+	UpdateAnalysisSpec(context.Context, *v1.AnalysisSpecUpdateRequest) (*v1.AnalysisSpec, error)
+	// POST /topic/{topicId}/analysis-spec/{analysisSpecId}/confirmation
+	SetAnalysisConfirmation(context.Context, *v1.AnalysisConfirmationSetRequest) (*v1.AnalysisConfirmation, error)
+	// GET /topic/{topicId}/analysis
+	ListAnalyses(context.Context, *v1.AnalysisListRequest) (*v1.AnalysisList, error)
+	// GET /topic/{topicId}/analysis/{analysisId}
+	GetAnalysis(context.Context, *v1.AnalysisGetRequest) (*v1.Analysis, error)
+	// POST /topic/{topicId}/analysis
+	CreateAnalysis(context.Context, *v1.AnalysisCreateRequest) (*v1.Analysis, error)
+	// POST /topic/{topicId}/analysis/{analysisId}
+	UpdateAnalysis(context.Context, *v1.AnalysisUpdateRequest) (*v1.Analysis, error)
+}
+
+// UnimplementedAnalysisRoutes answers every AnalysisRoutes route with 501. Embed it to
+// implement a service one route at a time.
+type UnimplementedAnalysisRoutes struct{}
+
+func (UnimplementedAnalysisRoutes) ListAnalysisSpecs(context.Context, *v1.AnalysisSpecListRequest) (*v1.AnalysisSpecList, error) {
+	return nil, errNotImplemented("AnalysisRoutes.ListAnalysisSpecs")
+}
+
+func (UnimplementedAnalysisRoutes) GetAnalysisSpec(context.Context, *v1.AnalysisSpecGetRequest) (*v1.AnalysisSpec, error) {
+	return nil, errNotImplemented("AnalysisRoutes.GetAnalysisSpec")
+}
+
+func (UnimplementedAnalysisRoutes) CreateAnalysisSpec(context.Context, *v1.AnalysisSpecCreateRequest) (*v1.AnalysisSpec, error) {
+	return nil, errNotImplemented("AnalysisRoutes.CreateAnalysisSpec")
+}
+
+func (UnimplementedAnalysisRoutes) UpdateAnalysisSpec(context.Context, *v1.AnalysisSpecUpdateRequest) (*v1.AnalysisSpec, error) {
+	return nil, errNotImplemented("AnalysisRoutes.UpdateAnalysisSpec")
+}
+
+func (UnimplementedAnalysisRoutes) SetAnalysisConfirmation(context.Context, *v1.AnalysisConfirmationSetRequest) (*v1.AnalysisConfirmation, error) {
+	return nil, errNotImplemented("AnalysisRoutes.SetAnalysisConfirmation")
+}
+
+func (UnimplementedAnalysisRoutes) ListAnalyses(context.Context, *v1.AnalysisListRequest) (*v1.AnalysisList, error) {
+	return nil, errNotImplemented("AnalysisRoutes.ListAnalyses")
+}
+
+func (UnimplementedAnalysisRoutes) GetAnalysis(context.Context, *v1.AnalysisGetRequest) (*v1.Analysis, error) {
+	return nil, errNotImplemented("AnalysisRoutes.GetAnalysis")
+}
+
+func (UnimplementedAnalysisRoutes) CreateAnalysis(context.Context, *v1.AnalysisCreateRequest) (*v1.Analysis, error) {
+	return nil, errNotImplemented("AnalysisRoutes.CreateAnalysis")
+}
+
+func (UnimplementedAnalysisRoutes) UpdateAnalysis(context.Context, *v1.AnalysisUpdateRequest) (*v1.Analysis, error) {
+	return nil, errNotImplemented("AnalysisRoutes.UpdateAnalysis")
+}
+
+// RegisterAnalysisRoutes registers every AnalysisRoutes route on mux, under rt.Prefix,
+// which for this service is routes.Prefix.
+//
+// How to mount: see [Mux], [Runtime.Prefix] and [Runtime.PathValue].
+func RegisterAnalysisRoutes(mux Mux, rt *Runtime, impl AnalysisRoutes) {
+	rt.checkPathValue(mux)
+	mux.Method("GET", rt.Prefix+"/topic/{topicId}/analysis-spec", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req := new(v1.AnalysisSpecListRequest)
+		var err error
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		resp, err := impl.ListAnalysisSpecs(r.Context(), req)
+		rt.respond(w, resp, err)
+	}))
+	mux.Method("GET", rt.Prefix+"/topic/{topicId}/analysis-spec/{analysisSpecId}", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req := new(v1.AnalysisSpecGetRequest)
+		var err error
+		if err := rt.bindQuery(r, req, []string{"revision"}); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.AnalysisSpecId, err = rt.pathParam(r, "analysisSpecId", req.AnalysisSpecId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		resp, err := impl.GetAnalysisSpec(r.Context(), req)
+		rt.respond(w, resp, err)
+	}))
+	mux.Method("POST", rt.Prefix+"/topic/{topicId}/analysis-spec", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req := new(v1.AnalysisSpecCreateRequest)
+		raw, err := rt.readBody(w, r, rt.maxBody())
+		if err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.decodeBody(raw, req); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		resp, err := impl.CreateAnalysisSpec(r.Context(), req)
+		rt.respond(w, resp, err)
+	}))
+	mux.Method("POST", rt.Prefix+"/topic/{topicId}/analysis-spec/{analysisSpecId}", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req := new(v1.AnalysisSpecUpdateRequest)
+		raw, err := rt.readBody(w, r, rt.maxBody())
+		if err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.decodeBody(raw, req); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.AnalysisSpecId, err = rt.pathParam(r, "analysisSpecId", req.AnalysisSpecId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		resp, err := impl.UpdateAnalysisSpec(r.Context(), req)
+		rt.respond(w, resp, err)
+	}))
+	mux.Method("POST", rt.Prefix+"/topic/{topicId}/analysis-spec/{analysisSpecId}/confirmation", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req := new(v1.AnalysisConfirmationSetRequest)
+		raw, err := rt.readBody(w, r, rt.maxBody())
+		if err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.decodeBody(raw, req); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.AnalysisSpecId, err = rt.pathParam(r, "analysisSpecId", req.AnalysisSpecId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		resp, err := impl.SetAnalysisConfirmation(r.Context(), req)
+		rt.respond(w, resp, err)
+	}))
+	mux.Method("GET", rt.Prefix+"/topic/{topicId}/analysis", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req := new(v1.AnalysisListRequest)
+		var err error
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		resp, err := impl.ListAnalyses(r.Context(), req)
+		rt.respond(w, resp, err)
+	}))
+	mux.Method("GET", rt.Prefix+"/topic/{topicId}/analysis/{analysisId}", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req := new(v1.AnalysisGetRequest)
+		var err error
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.AnalysisId, err = rt.pathParam(r, "analysisId", req.AnalysisId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		resp, err := impl.GetAnalysis(r.Context(), req)
+		rt.respond(w, resp, err)
+	}))
+	mux.Method("POST", rt.Prefix+"/topic/{topicId}/analysis", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req := new(v1.AnalysisCreateRequest)
+		raw, err := rt.readBody(w, r, rt.maxBody())
+		if err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.decodeBody(raw, req); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		resp, err := impl.CreateAnalysis(r.Context(), req)
+		rt.respond(w, resp, err)
+	}))
+	mux.Method("POST", rt.Prefix+"/topic/{topicId}/analysis/{analysisId}", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req := new(v1.AnalysisUpdateRequest)
+		raw, err := rt.readBody(w, r, rt.maxBody())
+		if err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.decodeBody(raw, req); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.AnalysisId, err = rt.pathParam(r, "analysisId", req.AnalysisId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		resp, err := impl.UpdateAnalysis(r.Context(), req)
+		rt.respond(w, resp, err)
+	}))
+}
+
 // AuthRoutes is what an implementation of the AuthRoutes service provides.
 // One method per route; the request carries path, query and body fields
 // already bound. Its routes hang off routes.Prefix.

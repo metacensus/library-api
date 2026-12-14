@@ -119,6 +119,7 @@ type Handlers struct {
 	server.UnimplementedProtocolRoutes
 	server.UnimplementedMethodologyRoutes
 	server.UnimplementedQuestionRoutes
+	server.UnimplementedAnalysisRoutes
 
 	store        store.Store
 	unsigned     store.Unsigned  // nil if no backend holds unsigned records
@@ -217,6 +218,7 @@ func (h *Handlers) Register(mux server.Mux, rt *server.Runtime) {
 	server.RegisterProtocolRoutes(authed, rt, h)
 	server.RegisterMethodologyRoutes(authed, rt, h)
 	server.RegisterQuestionRoutes(authed, rt, h)
+	server.RegisterAnalysisRoutes(authed, rt, h)
 	// Every auth route establishes or ends a session, so none can require a
 	// live access token: all four mount behind the cookie adapter (which reads
 	// and writes the refresh cookie) and none behind the bearer middleware.

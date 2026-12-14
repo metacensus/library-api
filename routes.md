@@ -9,6 +9,15 @@ Each message links to two examples of it on the wire: a case, and another with o
 
 | Method | Path | RPC | Signed | Request | Response |
 |---|---|---|---|---|---|
+| GET | `/topic/{topicId}/analysis-spec` | ListAnalysisSpecs | · | [AnalysisSpecListRequest](#analysisspeclistrequest) | [AnalysisSpecList](#analysisspeclist) |
+| GET | `/topic/{topicId}/analysis-spec/{analysisSpecId}` | GetAnalysisSpec | · | [AnalysisSpecGetRequest](#analysisspecgetrequest) | [AnalysisSpec](#analysisspec) |
+| POST | `/topic/{topicId}/analysis-spec` | CreateAnalysisSpec | · | [AnalysisSpecCreateRequest](#analysisspeccreaterequest) | [AnalysisSpec](#analysisspec) |
+| POST | `/topic/{topicId}/analysis-spec/{analysisSpecId}` | UpdateAnalysisSpec | · | [AnalysisSpecUpdateRequest](#analysisspecupdaterequest) | [AnalysisSpec](#analysisspec) |
+| POST | `/topic/{topicId}/analysis-spec/{analysisSpecId}/confirmation` | SetAnalysisConfirmation | · | [AnalysisConfirmationSetRequest](#analysisconfirmationsetrequest) | [AnalysisConfirmation](#analysisconfirmation) |
+| GET | `/topic/{topicId}/analysis` | ListAnalyses | · | [AnalysisListRequest](#analysislistrequest) | [AnalysisList](#analysislist) |
+| GET | `/topic/{topicId}/analysis/{analysisId}` | GetAnalysis | · | [AnalysisGetRequest](#analysisgetrequest) | [Analysis](#analysis) |
+| POST | `/topic/{topicId}/analysis` | CreateAnalysis | · | [AnalysisCreateRequest](#analysiscreaterequest) | [Analysis](#analysis) |
+| POST | `/topic/{topicId}/analysis/{analysisId}` | UpdateAnalysis | · | [AnalysisUpdateRequest](#analysisupdaterequest) | [Analysis](#analysis) |
 | GET | `/methodology` | ListMethodologies | · | [MethodologyListRequest](#methodologylistrequest) | [MethodologyList](#methodologylist) |
 | GET | `/methodology/{methodologyId}` | GetMethodology | · | [MethodologyGetRequest](#methodologygetrequest) | [Methodology](#methodology) |
 | GET | `/topic/{topicId}/protocol` | GetProtocol | · | [ProtocolGetRequest](#protocolgetrequest) | [Protocol](#protocol) |
@@ -69,6 +78,3272 @@ Session and health routes carry no record, and a route serving bytes answers wit
 | GET | `/topic/{topicId}/member/{userId}` | GetMember | · | [MemberGetRequest](#membergetrequest) | [Member](#member) |
 
 ## Messages
+
+### AnalysisSpecListRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab"
+}
+```
+
+### AnalysisSpecList
+
+**1 · a case**
+
+```json
+{
+  "items": [
+    {
+      "id": "analysisspec:01a27548-4400-71d1-91f4-862971d2b981",
+      "recorded": "2026-12-14T16:00:00Z",
+      "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+      "revision": 1,
+      "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+      "question": "<question>",
+      "selection": {
+        "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+        "schemaVersion": "<schema_version>",
+        "outcome": {
+          "field": "<field>",
+          "operator": "In",
+          "values": [
+            "<values>"
+          ],
+          "acts": [
+            {
+              "producer": {
+                "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+                "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+                "role": "<role>",
+                "model": {
+                  "provider": "<provider>",
+                  "name": "<name>",
+                  "effort": "<effort>"
+                },
+                "tool": "<tool>"
+              },
+              "act": "Produced",
+              "method": "<method>",
+              "confidence": {
+                "grade": "<grade>",
+                "score": 1
+              },
+              "time": "2026-12-14T16:00:00Z",
+              "note": "<note>"
+            }
+          ]
+        },
+        "exposure": {
+          "field": "<field>",
+          "operator": "In",
+          "values": [
+            "<values>"
+          ],
+          "acts": [
+            {
+              "producer": {
+                "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+                "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+                "role": "<role>",
+                "model": {
+                  "provider": "<provider>",
+                  "name": "<name>",
+                  "effort": "<effort>"
+                },
+                "tool": "<tool>"
+              },
+              "act": "Produced",
+              "method": "<method>",
+              "confidence": {
+                "grade": "<grade>",
+                "score": 1
+              },
+              "time": "2026-12-14T16:00:00Z",
+              "note": "<note>"
+            }
+          ]
+        },
+        "comparator": {
+          "field": "<field>",
+          "operator": "In",
+          "values": [
+            "<values>"
+          ],
+          "acts": [
+            {
+              "producer": {
+                "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+                "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+                "role": "<role>",
+                "model": {
+                  "provider": "<provider>",
+                  "name": "<name>",
+                  "effort": "<effort>"
+                },
+                "tool": "<tool>"
+              },
+              "act": "Produced",
+              "method": "<method>",
+              "confidence": {
+                "grade": "<grade>",
+                "score": 1
+              },
+              "time": "2026-12-14T16:00:00Z",
+              "note": "<note>"
+            }
+          ]
+        },
+        "measure": "OddsRatio",
+        "includeDerived": true,
+        "filters": [
+          {
+            "field": "<field>",
+            "operator": "In",
+            "values": [
+              "<values>"
+            ],
+            "acts": [
+              {
+                "producer": {
+                  "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+                  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+                  "role": "<role>",
+                  "model": {
+                    "provider": "<provider>",
+                    "name": "<name>",
+                    "effort": "<effort>"
+                  },
+                  "tool": "<tool>"
+                },
+                "act": "Produced",
+                "method": "<method>",
+                "confidence": {
+                  "grade": "<grade>",
+                  "score": 1
+                },
+                "time": "2026-12-14T16:00:00Z",
+                "note": "<note>"
+              }
+            ]
+          }
+        ]
+      },
+      "comparability": {
+        "variants": [
+          {
+            "name": "<name>",
+            "raw": [
+              "<raw>"
+            ],
+            "why": "<why>",
+            "acts": [
+              {
+                "producer": {
+                  "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+                  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+                  "role": "<role>",
+                  "model": {
+                    "provider": "<provider>",
+                    "name": "<name>",
+                    "effort": "<effort>"
+                  },
+                  "tool": "<tool>"
+                },
+                "act": "Produced",
+                "method": "<method>",
+                "confidence": {
+                  "grade": "<grade>",
+                  "score": 1
+                },
+                "time": "2026-12-14T16:00:00Z",
+                "note": "<note>"
+              }
+            ]
+          }
+        ],
+        "studies": [
+          {
+            "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
+            "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
+            "why": "<why>",
+            "acts": [
+              {
+                "producer": {
+                  "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+                  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+                  "role": "<role>",
+                  "model": {
+                    "provider": "<provider>",
+                    "name": "<name>",
+                    "effort": "<effort>"
+                  },
+                  "tool": "<tool>"
+                },
+                "act": "Produced",
+                "method": "<method>",
+                "confidence": {
+                  "grade": "<grade>",
+                  "score": 1
+                },
+                "time": "2026-12-14T16:00:00Z",
+                "note": "<note>"
+              }
+            ]
+          }
+        ],
+        "overlaps": [
+          {
+            "keptPaperId": "kept_paper:01a27548-4400-7cb6-9c0e-ac11163dc13b",
+            "droppedPaperId": "dropped_paper:01a27548-4400-7a8f-9059-552035ae86c4",
+            "why": "<why>",
+            "acts": [
+              {
+                "producer": {
+                  "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+                  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+                  "role": "<role>",
+                  "model": {
+                    "provider": "<provider>",
+                    "name": "<name>",
+                    "effort": "<effort>"
+                  },
+                  "tool": "<tool>"
+                },
+                "act": "Produced",
+                "method": "<method>",
+                "confidence": {
+                  "grade": "<grade>",
+                  "score": 1
+                },
+                "time": "2026-12-14T16:00:00Z",
+                "note": "<note>"
+              }
+            ]
+          }
+        ],
+        "exclusions": [
+          {
+            "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
+            "why": "<why>",
+            "acts": [
+              {
+                "producer": {
+                  "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+                  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+                  "role": "<role>",
+                  "model": {
+                    "provider": "<provider>",
+                    "name": "<name>",
+                    "effort": "<effort>"
+                  },
+                  "tool": "<tool>"
+                },
+                "act": "Produced",
+                "method": "<method>",
+                "confidence": {
+                  "grade": "<grade>",
+                  "score": 1
+                },
+                "time": "2026-12-14T16:00:00Z",
+                "note": "<note>"
+              }
+            ]
+          }
+        ]
+      },
+      "plan": [
+        {
+          "step": "<step>",
+          "call": "<call>",
+          "params": [
+            {
+              "name": "<name>",
+              "value": "<value>"
+            }
+          ],
+          "why": "<why>"
+        }
+      ],
+      "preview": {
+        "inclusion": {
+          "papers": 1,
+          "candidates": 1,
+          "studies": 1,
+          "dropped": [
+            {
+              "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
+              "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
+              "reason": "UnmappedVariant"
+            }
+          ]
+        },
+        "notPoolable": [
+          "FewerThanTwoStudies"
+        ]
+      },
+      "changes": [
+        {
+          "part": "Question",
+          "key": "<key>",
+          "kind": "Added"
+        }
+      ],
+      "confirmation": {
+        "recorded": "2026-12-14T16:00:00Z",
+        "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+        "analysisSpecId": "analysis_spec:01a27548-4400-7782-9843-54511a9a52f8",
+        "revision": 1,
+        "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1"
+      }
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "items": [
+    {
+      "id": "analysisspec:01a27548-4400-7f81-80c8-70812eaaa8ec",
+      "recorded": "2026-12-14T16:00:00Z",
+      "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+      "revision": 1,
+      "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+      "question": "<question>",
+      "selection": {
+        "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+        "schemaVersion": "<schema_version>",
+        "outcome": {
+          "field": "<field>",
+          "operator": "NotIn",
+          "values": [
+            "<values>"
+          ],
+          "acts": [
+            {
+              "producer": {
+                "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+                "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+                "role": "<role>",
+                "model": {
+                  "provider": "<provider>",
+                  "name": "<name>",
+                  "effort": "<effort>"
+                },
+                "tool": "<tool>"
+              },
+              "act": "Confirmed",
+              "method": "<method>",
+              "confidence": {
+                "grade": "<grade>",
+                "score": 1
+              },
+              "time": "2026-12-14T16:00:00Z",
+              "note": "<note>"
+            }
+          ]
+        },
+        "exposure": {
+          "field": "<field>",
+          "operator": "NotIn",
+          "values": [
+            "<values>"
+          ],
+          "acts": [
+            {
+              "producer": {
+                "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+                "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+                "role": "<role>",
+                "model": {
+                  "provider": "<provider>",
+                  "name": "<name>",
+                  "effort": "<effort>"
+                },
+                "tool": "<tool>"
+              },
+              "act": "Confirmed",
+              "method": "<method>",
+              "confidence": {
+                "grade": "<grade>",
+                "score": 1
+              },
+              "time": "2026-12-14T16:00:00Z",
+              "note": "<note>"
+            }
+          ]
+        },
+        "comparator": {
+          "field": "<field>",
+          "operator": "NotIn",
+          "values": [
+            "<values>"
+          ],
+          "acts": [
+            {
+              "producer": {
+                "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+                "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+                "role": "<role>",
+                "model": {
+                  "provider": "<provider>",
+                  "name": "<name>",
+                  "effort": "<effort>"
+                },
+                "tool": "<tool>"
+              },
+              "act": "Confirmed",
+              "method": "<method>",
+              "confidence": {
+                "grade": "<grade>",
+                "score": 1
+              },
+              "time": "2026-12-14T16:00:00Z",
+              "note": "<note>"
+            }
+          ]
+        },
+        "measure": "RiskRatio",
+        "includeDerived": true,
+        "filters": [
+          {
+            "field": "<field>",
+            "operator": "NotIn",
+            "values": [
+              "<values>"
+            ],
+            "acts": [
+              {
+                "producer": {
+                  "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+                  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+                  "role": "<role>",
+                  "model": {
+                    "provider": "<provider>",
+                    "name": "<name>",
+                    "effort": "<effort>"
+                  },
+                  "tool": "<tool>"
+                },
+                "act": "Confirmed",
+                "method": "<method>",
+                "confidence": {
+                  "grade": "<grade>",
+                  "score": 1
+                },
+                "time": "2026-12-14T16:00:00Z",
+                "note": "<note>"
+              }
+            ]
+          }
+        ]
+      },
+      "comparability": {
+        "variants": [
+          {
+            "name": "<name>",
+            "raw": [
+              "<raw>"
+            ],
+            "why": "<why>",
+            "acts": [
+              {
+                "producer": {
+                  "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+                  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+                  "role": "<role>",
+                  "model": {
+                    "provider": "<provider>",
+                    "name": "<name>",
+                    "effort": "<effort>"
+                  },
+                  "tool": "<tool>"
+                },
+                "act": "Confirmed",
+                "method": "<method>",
+                "confidence": {
+                  "grade": "<grade>",
+                  "score": 1
+                },
+                "time": "2026-12-14T16:00:00Z",
+                "note": "<note>"
+              }
+            ]
+          }
+        ],
+        "studies": [
+          {
+            "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+            "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
+            "why": "<why>",
+            "acts": [
+              {
+                "producer": {
+                  "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+                  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+                  "role": "<role>",
+                  "model": {
+                    "provider": "<provider>",
+                    "name": "<name>",
+                    "effort": "<effort>"
+                  },
+                  "tool": "<tool>"
+                },
+                "act": "Confirmed",
+                "method": "<method>",
+                "confidence": {
+                  "grade": "<grade>",
+                  "score": 1
+                },
+                "time": "2026-12-14T16:00:00Z",
+                "note": "<note>"
+              }
+            ]
+          }
+        ],
+        "overlaps": [
+          {
+            "keptPaperId": "kept_paper:01a27548-4400-71e5-b369-ae0ad5341378",
+            "droppedPaperId": "dropped_paper:01a27548-4400-784b-9ad0-8ba12630967d",
+            "why": "<why>",
+            "acts": [
+              {
+                "producer": {
+                  "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+                  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+                  "role": "<role>",
+                  "model": {
+                    "provider": "<provider>",
+                    "name": "<name>",
+                    "effort": "<effort>"
+                  },
+                  "tool": "<tool>"
+                },
+                "act": "Confirmed",
+                "method": "<method>",
+                "confidence": {
+                  "grade": "<grade>",
+                  "score": 1
+                },
+                "time": "2026-12-14T16:00:00Z",
+                "note": "<note>"
+              }
+            ]
+          }
+        ],
+        "exclusions": [
+          {
+            "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+            "why": "<why>",
+            "acts": [
+              {
+                "producer": {
+                  "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+                  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+                  "role": "<role>",
+                  "model": {
+                    "provider": "<provider>",
+                    "name": "<name>",
+                    "effort": "<effort>"
+                  },
+                  "tool": "<tool>"
+                },
+                "act": "Confirmed",
+                "method": "<method>",
+                "confidence": {
+                  "grade": "<grade>",
+                  "score": 1
+                },
+                "time": "2026-12-14T16:00:00Z",
+                "note": "<note>"
+              }
+            ]
+          }
+        ]
+      },
+      "plan": [
+        {
+          "step": "<step>",
+          "call": "<call>",
+          "params": [
+            {
+              "name": "<name>",
+              "value": "<value>"
+            }
+          ],
+          "why": "<why>"
+        }
+      ],
+      "preview": {
+        "inclusion": {
+          "papers": 1,
+          "candidates": 1,
+          "studies": 1,
+          "dropped": [
+            {
+              "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+              "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
+              "reason": "NotPicked"
+            }
+          ]
+        },
+        "notPoolable": [
+          "MixedAdjustment"
+        ]
+      },
+      "changes": [
+        {
+          "part": "Run",
+          "key": "<key>",
+          "kind": "Removed"
+        }
+      ],
+      "confirmation": {
+        "recorded": "2026-12-14T16:00:00Z",
+        "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+        "analysisSpecId": "analysis_spec:01a27548-4400-7f19-be87-39ab2f4854d6",
+        "revision": 1,
+        "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da"
+      }
+    }
+  ]
+}
+```
+
+### AnalysisSpecGetRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+  "analysisSpecId": "analysis_spec:01a27548-4400-7782-9843-54511a9a52f8",
+  "revision": 1
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "analysisSpecId": "analysis_spec:01a27548-4400-7f19-be87-39ab2f4854d6",
+  "revision": 1
+}
+```
+
+### AnalysisSpec
+
+**1 · a case**
+
+```json
+{
+  "id": "analysisspec:01a27548-4400-71d1-91f4-862971d2b981",
+  "recorded": "2026-12-14T16:00:00Z",
+  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+  "revision": 1,
+  "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+  "question": "<question>",
+  "selection": {
+    "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+    "schemaVersion": "<schema_version>",
+    "outcome": {
+      "field": "<field>",
+      "operator": "In",
+      "values": [
+        "<values>"
+      ],
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+            "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Produced",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
+      ]
+    },
+    "exposure": {
+      "field": "<field>",
+      "operator": "In",
+      "values": [
+        "<values>"
+      ],
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+            "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Produced",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
+      ]
+    },
+    "comparator": {
+      "field": "<field>",
+      "operator": "In",
+      "values": [
+        "<values>"
+      ],
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+            "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Produced",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
+      ]
+    },
+    "measure": "OddsRatio",
+    "includeDerived": true,
+    "filters": [
+      {
+        "field": "<field>",
+        "operator": "In",
+        "values": [
+          "<values>"
+        ],
+        "acts": [
+          {
+            "producer": {
+              "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+              "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+              "role": "<role>",
+              "model": {
+                "provider": "<provider>",
+                "name": "<name>",
+                "effort": "<effort>"
+              },
+              "tool": "<tool>"
+            },
+            "act": "Produced",
+            "method": "<method>",
+            "confidence": {
+              "grade": "<grade>",
+              "score": 1
+            },
+            "time": "2026-12-14T16:00:00Z",
+            "note": "<note>"
+          }
+        ]
+      }
+    ]
+  },
+  "comparability": {
+    "variants": [
+      {
+        "name": "<name>",
+        "raw": [
+          "<raw>"
+        ],
+        "why": "<why>",
+        "acts": [
+          {
+            "producer": {
+              "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+              "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+              "role": "<role>",
+              "model": {
+                "provider": "<provider>",
+                "name": "<name>",
+                "effort": "<effort>"
+              },
+              "tool": "<tool>"
+            },
+            "act": "Produced",
+            "method": "<method>",
+            "confidence": {
+              "grade": "<grade>",
+              "score": 1
+            },
+            "time": "2026-12-14T16:00:00Z",
+            "note": "<note>"
+          }
+        ]
+      }
+    ],
+    "studies": [
+      {
+        "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
+        "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
+        "why": "<why>",
+        "acts": [
+          {
+            "producer": {
+              "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+              "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+              "role": "<role>",
+              "model": {
+                "provider": "<provider>",
+                "name": "<name>",
+                "effort": "<effort>"
+              },
+              "tool": "<tool>"
+            },
+            "act": "Produced",
+            "method": "<method>",
+            "confidence": {
+              "grade": "<grade>",
+              "score": 1
+            },
+            "time": "2026-12-14T16:00:00Z",
+            "note": "<note>"
+          }
+        ]
+      }
+    ],
+    "overlaps": [
+      {
+        "keptPaperId": "kept_paper:01a27548-4400-7cb6-9c0e-ac11163dc13b",
+        "droppedPaperId": "dropped_paper:01a27548-4400-7a8f-9059-552035ae86c4",
+        "why": "<why>",
+        "acts": [
+          {
+            "producer": {
+              "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+              "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+              "role": "<role>",
+              "model": {
+                "provider": "<provider>",
+                "name": "<name>",
+                "effort": "<effort>"
+              },
+              "tool": "<tool>"
+            },
+            "act": "Produced",
+            "method": "<method>",
+            "confidence": {
+              "grade": "<grade>",
+              "score": 1
+            },
+            "time": "2026-12-14T16:00:00Z",
+            "note": "<note>"
+          }
+        ]
+      }
+    ],
+    "exclusions": [
+      {
+        "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
+        "why": "<why>",
+        "acts": [
+          {
+            "producer": {
+              "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+              "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+              "role": "<role>",
+              "model": {
+                "provider": "<provider>",
+                "name": "<name>",
+                "effort": "<effort>"
+              },
+              "tool": "<tool>"
+            },
+            "act": "Produced",
+            "method": "<method>",
+            "confidence": {
+              "grade": "<grade>",
+              "score": 1
+            },
+            "time": "2026-12-14T16:00:00Z",
+            "note": "<note>"
+          }
+        ]
+      }
+    ]
+  },
+  "plan": [
+    {
+      "step": "<step>",
+      "call": "<call>",
+      "params": [
+        {
+          "name": "<name>",
+          "value": "<value>"
+        }
+      ],
+      "why": "<why>"
+    }
+  ],
+  "preview": {
+    "inclusion": {
+      "papers": 1,
+      "candidates": 1,
+      "studies": 1,
+      "dropped": [
+        {
+          "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
+          "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
+          "reason": "UnmappedVariant"
+        }
+      ]
+    },
+    "notPoolable": [
+      "FewerThanTwoStudies"
+    ]
+  },
+  "changes": [
+    {
+      "part": "Question",
+      "key": "<key>",
+      "kind": "Added"
+    }
+  ],
+  "confirmation": {
+    "recorded": "2026-12-14T16:00:00Z",
+    "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+    "analysisSpecId": "analysis_spec:01a27548-4400-7782-9843-54511a9a52f8",
+    "revision": 1,
+    "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1"
+  }
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "id": "analysisspec:01a27548-4400-7f81-80c8-70812eaaa8ec",
+  "recorded": "2026-12-14T16:00:00Z",
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "revision": 1,
+  "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+  "question": "<question>",
+  "selection": {
+    "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+    "schemaVersion": "<schema_version>",
+    "outcome": {
+      "field": "<field>",
+      "operator": "NotIn",
+      "values": [
+        "<values>"
+      ],
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+            "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Confirmed",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
+      ]
+    },
+    "exposure": {
+      "field": "<field>",
+      "operator": "NotIn",
+      "values": [
+        "<values>"
+      ],
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+            "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Confirmed",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
+      ]
+    },
+    "comparator": {
+      "field": "<field>",
+      "operator": "NotIn",
+      "values": [
+        "<values>"
+      ],
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+            "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Confirmed",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
+      ]
+    },
+    "measure": "RiskRatio",
+    "includeDerived": true,
+    "filters": [
+      {
+        "field": "<field>",
+        "operator": "NotIn",
+        "values": [
+          "<values>"
+        ],
+        "acts": [
+          {
+            "producer": {
+              "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+              "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+              "role": "<role>",
+              "model": {
+                "provider": "<provider>",
+                "name": "<name>",
+                "effort": "<effort>"
+              },
+              "tool": "<tool>"
+            },
+            "act": "Confirmed",
+            "method": "<method>",
+            "confidence": {
+              "grade": "<grade>",
+              "score": 1
+            },
+            "time": "2026-12-14T16:00:00Z",
+            "note": "<note>"
+          }
+        ]
+      }
+    ]
+  },
+  "comparability": {
+    "variants": [
+      {
+        "name": "<name>",
+        "raw": [
+          "<raw>"
+        ],
+        "why": "<why>",
+        "acts": [
+          {
+            "producer": {
+              "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+              "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+              "role": "<role>",
+              "model": {
+                "provider": "<provider>",
+                "name": "<name>",
+                "effort": "<effort>"
+              },
+              "tool": "<tool>"
+            },
+            "act": "Confirmed",
+            "method": "<method>",
+            "confidence": {
+              "grade": "<grade>",
+              "score": 1
+            },
+            "time": "2026-12-14T16:00:00Z",
+            "note": "<note>"
+          }
+        ]
+      }
+    ],
+    "studies": [
+      {
+        "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+        "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
+        "why": "<why>",
+        "acts": [
+          {
+            "producer": {
+              "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+              "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+              "role": "<role>",
+              "model": {
+                "provider": "<provider>",
+                "name": "<name>",
+                "effort": "<effort>"
+              },
+              "tool": "<tool>"
+            },
+            "act": "Confirmed",
+            "method": "<method>",
+            "confidence": {
+              "grade": "<grade>",
+              "score": 1
+            },
+            "time": "2026-12-14T16:00:00Z",
+            "note": "<note>"
+          }
+        ]
+      }
+    ],
+    "overlaps": [
+      {
+        "keptPaperId": "kept_paper:01a27548-4400-71e5-b369-ae0ad5341378",
+        "droppedPaperId": "dropped_paper:01a27548-4400-784b-9ad0-8ba12630967d",
+        "why": "<why>",
+        "acts": [
+          {
+            "producer": {
+              "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+              "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+              "role": "<role>",
+              "model": {
+                "provider": "<provider>",
+                "name": "<name>",
+                "effort": "<effort>"
+              },
+              "tool": "<tool>"
+            },
+            "act": "Confirmed",
+            "method": "<method>",
+            "confidence": {
+              "grade": "<grade>",
+              "score": 1
+            },
+            "time": "2026-12-14T16:00:00Z",
+            "note": "<note>"
+          }
+        ]
+      }
+    ],
+    "exclusions": [
+      {
+        "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+        "why": "<why>",
+        "acts": [
+          {
+            "producer": {
+              "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+              "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+              "role": "<role>",
+              "model": {
+                "provider": "<provider>",
+                "name": "<name>",
+                "effort": "<effort>"
+              },
+              "tool": "<tool>"
+            },
+            "act": "Confirmed",
+            "method": "<method>",
+            "confidence": {
+              "grade": "<grade>",
+              "score": 1
+            },
+            "time": "2026-12-14T16:00:00Z",
+            "note": "<note>"
+          }
+        ]
+      }
+    ]
+  },
+  "plan": [
+    {
+      "step": "<step>",
+      "call": "<call>",
+      "params": [
+        {
+          "name": "<name>",
+          "value": "<value>"
+        }
+      ],
+      "why": "<why>"
+    }
+  ],
+  "preview": {
+    "inclusion": {
+      "papers": 1,
+      "candidates": 1,
+      "studies": 1,
+      "dropped": [
+        {
+          "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+          "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
+          "reason": "NotPicked"
+        }
+      ]
+    },
+    "notPoolable": [
+      "MixedAdjustment"
+    ]
+  },
+  "changes": [
+    {
+      "part": "Run",
+      "key": "<key>",
+      "kind": "Removed"
+    }
+  ],
+  "confirmation": {
+    "recorded": "2026-12-14T16:00:00Z",
+    "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+    "analysisSpecId": "analysis_spec:01a27548-4400-7f19-be87-39ab2f4854d6",
+    "revision": 1,
+    "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da"
+  }
+}
+```
+
+### AnalysisSpecCreateRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+  "question": "<question>",
+  "selection": {
+    "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+    "schemaVersion": "<schema_version>",
+    "outcome": {
+      "field": "<field>",
+      "operator": "In",
+      "values": [
+        "<values>"
+      ],
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+            "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Produced",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
+      ]
+    },
+    "exposure": {
+      "field": "<field>",
+      "operator": "In",
+      "values": [
+        "<values>"
+      ],
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+            "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Produced",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
+      ]
+    },
+    "comparator": {
+      "field": "<field>",
+      "operator": "In",
+      "values": [
+        "<values>"
+      ],
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+            "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Produced",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
+      ]
+    },
+    "measure": "OddsRatio",
+    "includeDerived": true,
+    "filters": [
+      {
+        "field": "<field>",
+        "operator": "In",
+        "values": [
+          "<values>"
+        ],
+        "acts": [
+          {
+            "producer": {
+              "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+              "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+              "role": "<role>",
+              "model": {
+                "provider": "<provider>",
+                "name": "<name>",
+                "effort": "<effort>"
+              },
+              "tool": "<tool>"
+            },
+            "act": "Produced",
+            "method": "<method>",
+            "confidence": {
+              "grade": "<grade>",
+              "score": 1
+            },
+            "time": "2026-12-14T16:00:00Z",
+            "note": "<note>"
+          }
+        ]
+      }
+    ]
+  },
+  "comparability": {
+    "variants": [
+      {
+        "name": "<name>",
+        "raw": [
+          "<raw>"
+        ],
+        "why": "<why>",
+        "acts": [
+          {
+            "producer": {
+              "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+              "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+              "role": "<role>",
+              "model": {
+                "provider": "<provider>",
+                "name": "<name>",
+                "effort": "<effort>"
+              },
+              "tool": "<tool>"
+            },
+            "act": "Produced",
+            "method": "<method>",
+            "confidence": {
+              "grade": "<grade>",
+              "score": 1
+            },
+            "time": "2026-12-14T16:00:00Z",
+            "note": "<note>"
+          }
+        ]
+      }
+    ],
+    "studies": [
+      {
+        "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
+        "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
+        "why": "<why>",
+        "acts": [
+          {
+            "producer": {
+              "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+              "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+              "role": "<role>",
+              "model": {
+                "provider": "<provider>",
+                "name": "<name>",
+                "effort": "<effort>"
+              },
+              "tool": "<tool>"
+            },
+            "act": "Produced",
+            "method": "<method>",
+            "confidence": {
+              "grade": "<grade>",
+              "score": 1
+            },
+            "time": "2026-12-14T16:00:00Z",
+            "note": "<note>"
+          }
+        ]
+      }
+    ],
+    "overlaps": [
+      {
+        "keptPaperId": "kept_paper:01a27548-4400-7cb6-9c0e-ac11163dc13b",
+        "droppedPaperId": "dropped_paper:01a27548-4400-7a8f-9059-552035ae86c4",
+        "why": "<why>",
+        "acts": [
+          {
+            "producer": {
+              "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+              "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+              "role": "<role>",
+              "model": {
+                "provider": "<provider>",
+                "name": "<name>",
+                "effort": "<effort>"
+              },
+              "tool": "<tool>"
+            },
+            "act": "Produced",
+            "method": "<method>",
+            "confidence": {
+              "grade": "<grade>",
+              "score": 1
+            },
+            "time": "2026-12-14T16:00:00Z",
+            "note": "<note>"
+          }
+        ]
+      }
+    ],
+    "exclusions": [
+      {
+        "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
+        "why": "<why>",
+        "acts": [
+          {
+            "producer": {
+              "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+              "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+              "role": "<role>",
+              "model": {
+                "provider": "<provider>",
+                "name": "<name>",
+                "effort": "<effort>"
+              },
+              "tool": "<tool>"
+            },
+            "act": "Produced",
+            "method": "<method>",
+            "confidence": {
+              "grade": "<grade>",
+              "score": 1
+            },
+            "time": "2026-12-14T16:00:00Z",
+            "note": "<note>"
+          }
+        ]
+      }
+    ]
+  },
+  "plan": [
+    {
+      "step": "<step>",
+      "call": "<call>",
+      "params": [
+        {
+          "name": "<name>",
+          "value": "<value>"
+        }
+      ],
+      "why": "<why>"
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "question": "<question>",
+  "selection": {
+    "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+    "schemaVersion": "<schema_version>",
+    "outcome": {
+      "field": "<field>",
+      "operator": "NotIn",
+      "values": [
+        "<values>"
+      ],
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+            "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Confirmed",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
+      ]
+    },
+    "exposure": {
+      "field": "<field>",
+      "operator": "NotIn",
+      "values": [
+        "<values>"
+      ],
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+            "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Confirmed",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
+      ]
+    },
+    "comparator": {
+      "field": "<field>",
+      "operator": "NotIn",
+      "values": [
+        "<values>"
+      ],
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+            "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Confirmed",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
+      ]
+    },
+    "measure": "RiskRatio",
+    "includeDerived": true,
+    "filters": [
+      {
+        "field": "<field>",
+        "operator": "NotIn",
+        "values": [
+          "<values>"
+        ],
+        "acts": [
+          {
+            "producer": {
+              "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+              "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+              "role": "<role>",
+              "model": {
+                "provider": "<provider>",
+                "name": "<name>",
+                "effort": "<effort>"
+              },
+              "tool": "<tool>"
+            },
+            "act": "Confirmed",
+            "method": "<method>",
+            "confidence": {
+              "grade": "<grade>",
+              "score": 1
+            },
+            "time": "2026-12-14T16:00:00Z",
+            "note": "<note>"
+          }
+        ]
+      }
+    ]
+  },
+  "comparability": {
+    "variants": [
+      {
+        "name": "<name>",
+        "raw": [
+          "<raw>"
+        ],
+        "why": "<why>",
+        "acts": [
+          {
+            "producer": {
+              "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+              "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+              "role": "<role>",
+              "model": {
+                "provider": "<provider>",
+                "name": "<name>",
+                "effort": "<effort>"
+              },
+              "tool": "<tool>"
+            },
+            "act": "Confirmed",
+            "method": "<method>",
+            "confidence": {
+              "grade": "<grade>",
+              "score": 1
+            },
+            "time": "2026-12-14T16:00:00Z",
+            "note": "<note>"
+          }
+        ]
+      }
+    ],
+    "studies": [
+      {
+        "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+        "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
+        "why": "<why>",
+        "acts": [
+          {
+            "producer": {
+              "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+              "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+              "role": "<role>",
+              "model": {
+                "provider": "<provider>",
+                "name": "<name>",
+                "effort": "<effort>"
+              },
+              "tool": "<tool>"
+            },
+            "act": "Confirmed",
+            "method": "<method>",
+            "confidence": {
+              "grade": "<grade>",
+              "score": 1
+            },
+            "time": "2026-12-14T16:00:00Z",
+            "note": "<note>"
+          }
+        ]
+      }
+    ],
+    "overlaps": [
+      {
+        "keptPaperId": "kept_paper:01a27548-4400-71e5-b369-ae0ad5341378",
+        "droppedPaperId": "dropped_paper:01a27548-4400-784b-9ad0-8ba12630967d",
+        "why": "<why>",
+        "acts": [
+          {
+            "producer": {
+              "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+              "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+              "role": "<role>",
+              "model": {
+                "provider": "<provider>",
+                "name": "<name>",
+                "effort": "<effort>"
+              },
+              "tool": "<tool>"
+            },
+            "act": "Confirmed",
+            "method": "<method>",
+            "confidence": {
+              "grade": "<grade>",
+              "score": 1
+            },
+            "time": "2026-12-14T16:00:00Z",
+            "note": "<note>"
+          }
+        ]
+      }
+    ],
+    "exclusions": [
+      {
+        "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+        "why": "<why>",
+        "acts": [
+          {
+            "producer": {
+              "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+              "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+              "role": "<role>",
+              "model": {
+                "provider": "<provider>",
+                "name": "<name>",
+                "effort": "<effort>"
+              },
+              "tool": "<tool>"
+            },
+            "act": "Confirmed",
+            "method": "<method>",
+            "confidence": {
+              "grade": "<grade>",
+              "score": 1
+            },
+            "time": "2026-12-14T16:00:00Z",
+            "note": "<note>"
+          }
+        ]
+      }
+    ]
+  },
+  "plan": [
+    {
+      "step": "<step>",
+      "call": "<call>",
+      "params": [
+        {
+          "name": "<name>",
+          "value": "<value>"
+        }
+      ],
+      "why": "<why>"
+    }
+  ]
+}
+```
+
+### AnalysisSpecUpdateRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+  "analysisSpecId": "analysis_spec:01a27548-4400-7782-9843-54511a9a52f8",
+  "expectedRevision": 1,
+  "question": "<question>",
+  "selection": {
+    "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+    "schemaVersion": "<schema_version>",
+    "outcome": {
+      "field": "<field>",
+      "operator": "In",
+      "values": [
+        "<values>"
+      ],
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+            "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Produced",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
+      ]
+    },
+    "exposure": {
+      "field": "<field>",
+      "operator": "In",
+      "values": [
+        "<values>"
+      ],
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+            "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Produced",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
+      ]
+    },
+    "comparator": {
+      "field": "<field>",
+      "operator": "In",
+      "values": [
+        "<values>"
+      ],
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+            "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Produced",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
+      ]
+    },
+    "measure": "OddsRatio",
+    "includeDerived": true,
+    "filters": [
+      {
+        "field": "<field>",
+        "operator": "In",
+        "values": [
+          "<values>"
+        ],
+        "acts": [
+          {
+            "producer": {
+              "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+              "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+              "role": "<role>",
+              "model": {
+                "provider": "<provider>",
+                "name": "<name>",
+                "effort": "<effort>"
+              },
+              "tool": "<tool>"
+            },
+            "act": "Produced",
+            "method": "<method>",
+            "confidence": {
+              "grade": "<grade>",
+              "score": 1
+            },
+            "time": "2026-12-14T16:00:00Z",
+            "note": "<note>"
+          }
+        ]
+      }
+    ]
+  },
+  "comparability": {
+    "variants": [
+      {
+        "name": "<name>",
+        "raw": [
+          "<raw>"
+        ],
+        "why": "<why>",
+        "acts": [
+          {
+            "producer": {
+              "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+              "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+              "role": "<role>",
+              "model": {
+                "provider": "<provider>",
+                "name": "<name>",
+                "effort": "<effort>"
+              },
+              "tool": "<tool>"
+            },
+            "act": "Produced",
+            "method": "<method>",
+            "confidence": {
+              "grade": "<grade>",
+              "score": 1
+            },
+            "time": "2026-12-14T16:00:00Z",
+            "note": "<note>"
+          }
+        ]
+      }
+    ],
+    "studies": [
+      {
+        "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
+        "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
+        "why": "<why>",
+        "acts": [
+          {
+            "producer": {
+              "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+              "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+              "role": "<role>",
+              "model": {
+                "provider": "<provider>",
+                "name": "<name>",
+                "effort": "<effort>"
+              },
+              "tool": "<tool>"
+            },
+            "act": "Produced",
+            "method": "<method>",
+            "confidence": {
+              "grade": "<grade>",
+              "score": 1
+            },
+            "time": "2026-12-14T16:00:00Z",
+            "note": "<note>"
+          }
+        ]
+      }
+    ],
+    "overlaps": [
+      {
+        "keptPaperId": "kept_paper:01a27548-4400-7cb6-9c0e-ac11163dc13b",
+        "droppedPaperId": "dropped_paper:01a27548-4400-7a8f-9059-552035ae86c4",
+        "why": "<why>",
+        "acts": [
+          {
+            "producer": {
+              "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+              "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+              "role": "<role>",
+              "model": {
+                "provider": "<provider>",
+                "name": "<name>",
+                "effort": "<effort>"
+              },
+              "tool": "<tool>"
+            },
+            "act": "Produced",
+            "method": "<method>",
+            "confidence": {
+              "grade": "<grade>",
+              "score": 1
+            },
+            "time": "2026-12-14T16:00:00Z",
+            "note": "<note>"
+          }
+        ]
+      }
+    ],
+    "exclusions": [
+      {
+        "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
+        "why": "<why>",
+        "acts": [
+          {
+            "producer": {
+              "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+              "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+              "role": "<role>",
+              "model": {
+                "provider": "<provider>",
+                "name": "<name>",
+                "effort": "<effort>"
+              },
+              "tool": "<tool>"
+            },
+            "act": "Produced",
+            "method": "<method>",
+            "confidence": {
+              "grade": "<grade>",
+              "score": 1
+            },
+            "time": "2026-12-14T16:00:00Z",
+            "note": "<note>"
+          }
+        ]
+      }
+    ]
+  },
+  "plan": [
+    {
+      "step": "<step>",
+      "call": "<call>",
+      "params": [
+        {
+          "name": "<name>",
+          "value": "<value>"
+        }
+      ],
+      "why": "<why>"
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "analysisSpecId": "analysis_spec:01a27548-4400-7f19-be87-39ab2f4854d6",
+  "expectedRevision": 1,
+  "question": "<question>",
+  "selection": {
+    "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+    "schemaVersion": "<schema_version>",
+    "outcome": {
+      "field": "<field>",
+      "operator": "NotIn",
+      "values": [
+        "<values>"
+      ],
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+            "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Confirmed",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
+      ]
+    },
+    "exposure": {
+      "field": "<field>",
+      "operator": "NotIn",
+      "values": [
+        "<values>"
+      ],
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+            "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Confirmed",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
+      ]
+    },
+    "comparator": {
+      "field": "<field>",
+      "operator": "NotIn",
+      "values": [
+        "<values>"
+      ],
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+            "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Confirmed",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
+      ]
+    },
+    "measure": "RiskRatio",
+    "includeDerived": true,
+    "filters": [
+      {
+        "field": "<field>",
+        "operator": "NotIn",
+        "values": [
+          "<values>"
+        ],
+        "acts": [
+          {
+            "producer": {
+              "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+              "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+              "role": "<role>",
+              "model": {
+                "provider": "<provider>",
+                "name": "<name>",
+                "effort": "<effort>"
+              },
+              "tool": "<tool>"
+            },
+            "act": "Confirmed",
+            "method": "<method>",
+            "confidence": {
+              "grade": "<grade>",
+              "score": 1
+            },
+            "time": "2026-12-14T16:00:00Z",
+            "note": "<note>"
+          }
+        ]
+      }
+    ]
+  },
+  "comparability": {
+    "variants": [
+      {
+        "name": "<name>",
+        "raw": [
+          "<raw>"
+        ],
+        "why": "<why>",
+        "acts": [
+          {
+            "producer": {
+              "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+              "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+              "role": "<role>",
+              "model": {
+                "provider": "<provider>",
+                "name": "<name>",
+                "effort": "<effort>"
+              },
+              "tool": "<tool>"
+            },
+            "act": "Confirmed",
+            "method": "<method>",
+            "confidence": {
+              "grade": "<grade>",
+              "score": 1
+            },
+            "time": "2026-12-14T16:00:00Z",
+            "note": "<note>"
+          }
+        ]
+      }
+    ],
+    "studies": [
+      {
+        "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+        "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
+        "why": "<why>",
+        "acts": [
+          {
+            "producer": {
+              "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+              "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+              "role": "<role>",
+              "model": {
+                "provider": "<provider>",
+                "name": "<name>",
+                "effort": "<effort>"
+              },
+              "tool": "<tool>"
+            },
+            "act": "Confirmed",
+            "method": "<method>",
+            "confidence": {
+              "grade": "<grade>",
+              "score": 1
+            },
+            "time": "2026-12-14T16:00:00Z",
+            "note": "<note>"
+          }
+        ]
+      }
+    ],
+    "overlaps": [
+      {
+        "keptPaperId": "kept_paper:01a27548-4400-71e5-b369-ae0ad5341378",
+        "droppedPaperId": "dropped_paper:01a27548-4400-784b-9ad0-8ba12630967d",
+        "why": "<why>",
+        "acts": [
+          {
+            "producer": {
+              "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+              "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+              "role": "<role>",
+              "model": {
+                "provider": "<provider>",
+                "name": "<name>",
+                "effort": "<effort>"
+              },
+              "tool": "<tool>"
+            },
+            "act": "Confirmed",
+            "method": "<method>",
+            "confidence": {
+              "grade": "<grade>",
+              "score": 1
+            },
+            "time": "2026-12-14T16:00:00Z",
+            "note": "<note>"
+          }
+        ]
+      }
+    ],
+    "exclusions": [
+      {
+        "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+        "why": "<why>",
+        "acts": [
+          {
+            "producer": {
+              "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+              "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+              "role": "<role>",
+              "model": {
+                "provider": "<provider>",
+                "name": "<name>",
+                "effort": "<effort>"
+              },
+              "tool": "<tool>"
+            },
+            "act": "Confirmed",
+            "method": "<method>",
+            "confidence": {
+              "grade": "<grade>",
+              "score": 1
+            },
+            "time": "2026-12-14T16:00:00Z",
+            "note": "<note>"
+          }
+        ]
+      }
+    ]
+  },
+  "plan": [
+    {
+      "step": "<step>",
+      "call": "<call>",
+      "params": [
+        {
+          "name": "<name>",
+          "value": "<value>"
+        }
+      ],
+      "why": "<why>"
+    }
+  ]
+}
+```
+
+### AnalysisConfirmationSetRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+  "analysisSpecId": "analysis_spec:01a27548-4400-7782-9843-54511a9a52f8",
+  "revision": 1
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "analysisSpecId": "analysis_spec:01a27548-4400-7f19-be87-39ab2f4854d6",
+  "revision": 1
+}
+```
+
+### AnalysisConfirmation
+
+**1 · a case**
+
+```json
+{
+  "recorded": "2026-12-14T16:00:00Z",
+  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+  "analysisSpecId": "analysis_spec:01a27548-4400-7782-9843-54511a9a52f8",
+  "revision": 1,
+  "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "recorded": "2026-12-14T16:00:00Z",
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "analysisSpecId": "analysis_spec:01a27548-4400-7f19-be87-39ab2f4854d6",
+  "revision": 1,
+  "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da"
+}
+```
+
+### AnalysisListRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab"
+}
+```
+
+### AnalysisList
+
+**1 · a case**
+
+```json
+{
+  "items": [
+    {
+      "id": "analysis:01a27548-4400-744e-85c4-b8ea2addc796",
+      "recorded": "2026-12-14T16:00:00Z",
+      "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+      "analysisSpecId": "analysis_spec:01a27548-4400-7782-9843-54511a9a52f8",
+      "specRevision": 1,
+      "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+      "sandbox": "StatsPython",
+      "status": "Running",
+      "error": "<error>",
+      "receipt": {
+        "manifest": "<manifest>",
+        "library": "<library>",
+        "fits": [
+          {
+            "specRevision": 1,
+            "time": "2026-12-14T16:00:00Z",
+            "afterResultSeen": true
+          }
+        ],
+        "values": [
+          {
+            "ref": "<ref>",
+            "value": "<value>"
+          }
+        ]
+      },
+      "findings": [
+        {
+          "kind": "PooledEstimate",
+          "cautions": [
+            "FewerThanFiveStudies"
+          ],
+          "pooledEstimate": {
+            "step": "<step>",
+            "measure": "OddsRatio",
+            "estimate": "<estimate>",
+            "ci95Lower": "<ci95_lower>",
+            "ci95Upper": "<ci95_upper>",
+            "rows": [
+              {
+                "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
+                "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
+                "estimate": "<estimate>",
+                "ci95Lower": "<ci95_lower>",
+                "ci95Upper": "<ci95_upper>",
+                "weight": "<weight>",
+                "from": [
+                  {
+                    "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
+                    "field": "<field>"
+                  }
+                ]
+              }
+            ]
+          },
+          "heterogeneity": {
+            "step": "<step>",
+            "iSquared": "<i_squared>",
+            "tauSquared": "<tau_squared>",
+            "pValue": "<p_value>"
+          },
+          "table": {
+            "step": "<step>",
+            "title": "<title>",
+            "columns": [
+              {
+                "key": "<key>",
+                "label": "<label>",
+                "role": "Label"
+              }
+            ],
+            "rows": [
+              {
+                "cells": [
+                  {
+                    "text": "<text>",
+                    "value": "<value>"
+                  }
+                ]
+              }
+            ]
+          },
+          "narrative": {
+            "text": "<text>"
+          },
+          "inclusion": {
+            "papers": 1,
+            "candidates": 1,
+            "studies": 1,
+            "dropped": [
+              {
+                "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
+                "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
+                "reason": "UnmappedVariant"
+              }
+            ]
+          },
+          "notPoolable": {
+            "reasons": [
+              "FewerThanTwoStudies"
+            ],
+            "studies": [
+              {
+                "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
+                "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
+                "estimate": "<estimate>",
+                "ci95Lower": "<ci95_lower>",
+                "ci95Upper": "<ci95_upper>",
+                "weight": "<weight>",
+                "from": [
+                  {
+                    "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
+                    "field": "<field>"
+                  }
+                ]
+              }
+            ],
+            "unblock": "<unblock>"
+          }
+        }
+      ]
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "items": [
+    {
+      "id": "analysis:01a27548-4400-79f4-a767-3f367f643387",
+      "recorded": "2026-12-14T16:00:00Z",
+      "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+      "analysisSpecId": "analysis_spec:01a27548-4400-7f19-be87-39ab2f4854d6",
+      "specRevision": 1,
+      "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+      "sandbox": "StatsR",
+      "status": "Complete",
+      "error": "<error>",
+      "receipt": {
+        "manifest": "<manifest>",
+        "library": "<library>",
+        "fits": [
+          {
+            "specRevision": 1,
+            "time": "2026-12-14T16:00:00Z",
+            "afterResultSeen": true
+          }
+        ],
+        "values": [
+          {
+            "ref": "<ref>",
+            "value": "<value>"
+          }
+        ]
+      },
+      "findings": [
+        {
+          "kind": "Heterogeneity",
+          "cautions": [
+            "HeterogeneityUnreliable"
+          ],
+          "pooledEstimate": {
+            "step": "<step>",
+            "measure": "RiskRatio",
+            "estimate": "<estimate>",
+            "ci95Lower": "<ci95_lower>",
+            "ci95Upper": "<ci95_upper>",
+            "rows": [
+              {
+                "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+                "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
+                "estimate": "<estimate>",
+                "ci95Lower": "<ci95_lower>",
+                "ci95Upper": "<ci95_upper>",
+                "weight": "<weight>",
+                "from": [
+                  {
+                    "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
+                    "field": "<field>"
+                  }
+                ]
+              }
+            ]
+          },
+          "heterogeneity": {
+            "step": "<step>",
+            "iSquared": "<i_squared>",
+            "tauSquared": "<tau_squared>",
+            "pValue": "<p_value>"
+          },
+          "table": {
+            "step": "<step>",
+            "title": "<title>",
+            "columns": [
+              {
+                "key": "<key>",
+                "label": "<label>",
+                "role": "Estimate"
+              }
+            ],
+            "rows": [
+              {
+                "cells": [
+                  {
+                    "text": "<text>",
+                    "value": "<value>"
+                  }
+                ]
+              }
+            ]
+          },
+          "narrative": {
+            "text": "<text>"
+          },
+          "inclusion": {
+            "papers": 1,
+            "candidates": 1,
+            "studies": 1,
+            "dropped": [
+              {
+                "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+                "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
+                "reason": "NotPicked"
+              }
+            ]
+          },
+          "notPoolable": {
+            "reasons": [
+              "MixedAdjustment"
+            ],
+            "studies": [
+              {
+                "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+                "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
+                "estimate": "<estimate>",
+                "ci95Lower": "<ci95_lower>",
+                "ci95Upper": "<ci95_upper>",
+                "weight": "<weight>",
+                "from": [
+                  {
+                    "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
+                    "field": "<field>"
+                  }
+                ]
+              }
+            ],
+            "unblock": "<unblock>"
+          }
+        }
+      ]
+    }
+  ]
+}
+```
+
+### AnalysisGetRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+  "analysisId": "analysis:01a27548-4400-744e-85c4-b8ea2addc796"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "analysisId": "analysis:01a27548-4400-79f4-a767-3f367f643387"
+}
+```
+
+### Analysis
+
+**1 · a case**
+
+```json
+{
+  "id": "analysis:01a27548-4400-744e-85c4-b8ea2addc796",
+  "recorded": "2026-12-14T16:00:00Z",
+  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+  "analysisSpecId": "analysis_spec:01a27548-4400-7782-9843-54511a9a52f8",
+  "specRevision": 1,
+  "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+  "sandbox": "StatsPython",
+  "status": "Running",
+  "error": "<error>",
+  "receipt": {
+    "manifest": "<manifest>",
+    "library": "<library>",
+    "fits": [
+      {
+        "specRevision": 1,
+        "time": "2026-12-14T16:00:00Z",
+        "afterResultSeen": true
+      }
+    ],
+    "values": [
+      {
+        "ref": "<ref>",
+        "value": "<value>"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "kind": "PooledEstimate",
+      "cautions": [
+        "FewerThanFiveStudies"
+      ],
+      "pooledEstimate": {
+        "step": "<step>",
+        "measure": "OddsRatio",
+        "estimate": "<estimate>",
+        "ci95Lower": "<ci95_lower>",
+        "ci95Upper": "<ci95_upper>",
+        "rows": [
+          {
+            "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
+            "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
+            "estimate": "<estimate>",
+            "ci95Lower": "<ci95_lower>",
+            "ci95Upper": "<ci95_upper>",
+            "weight": "<weight>",
+            "from": [
+              {
+                "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
+                "field": "<field>"
+              }
+            ]
+          }
+        ]
+      },
+      "heterogeneity": {
+        "step": "<step>",
+        "iSquared": "<i_squared>",
+        "tauSquared": "<tau_squared>",
+        "pValue": "<p_value>"
+      },
+      "table": {
+        "step": "<step>",
+        "title": "<title>",
+        "columns": [
+          {
+            "key": "<key>",
+            "label": "<label>",
+            "role": "Label"
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              {
+                "text": "<text>",
+                "value": "<value>"
+              }
+            ]
+          }
+        ]
+      },
+      "narrative": {
+        "text": "<text>"
+      },
+      "inclusion": {
+        "papers": 1,
+        "candidates": 1,
+        "studies": 1,
+        "dropped": [
+          {
+            "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
+            "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
+            "reason": "UnmappedVariant"
+          }
+        ]
+      },
+      "notPoolable": {
+        "reasons": [
+          "FewerThanTwoStudies"
+        ],
+        "studies": [
+          {
+            "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
+            "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
+            "estimate": "<estimate>",
+            "ci95Lower": "<ci95_lower>",
+            "ci95Upper": "<ci95_upper>",
+            "weight": "<weight>",
+            "from": [
+              {
+                "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
+                "field": "<field>"
+              }
+            ]
+          }
+        ],
+        "unblock": "<unblock>"
+      }
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "id": "analysis:01a27548-4400-79f4-a767-3f367f643387",
+  "recorded": "2026-12-14T16:00:00Z",
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "analysisSpecId": "analysis_spec:01a27548-4400-7f19-be87-39ab2f4854d6",
+  "specRevision": 1,
+  "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+  "sandbox": "StatsR",
+  "status": "Complete",
+  "error": "<error>",
+  "receipt": {
+    "manifest": "<manifest>",
+    "library": "<library>",
+    "fits": [
+      {
+        "specRevision": 1,
+        "time": "2026-12-14T16:00:00Z",
+        "afterResultSeen": true
+      }
+    ],
+    "values": [
+      {
+        "ref": "<ref>",
+        "value": "<value>"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "kind": "Heterogeneity",
+      "cautions": [
+        "HeterogeneityUnreliable"
+      ],
+      "pooledEstimate": {
+        "step": "<step>",
+        "measure": "RiskRatio",
+        "estimate": "<estimate>",
+        "ci95Lower": "<ci95_lower>",
+        "ci95Upper": "<ci95_upper>",
+        "rows": [
+          {
+            "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+            "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
+            "estimate": "<estimate>",
+            "ci95Lower": "<ci95_lower>",
+            "ci95Upper": "<ci95_upper>",
+            "weight": "<weight>",
+            "from": [
+              {
+                "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
+                "field": "<field>"
+              }
+            ]
+          }
+        ]
+      },
+      "heterogeneity": {
+        "step": "<step>",
+        "iSquared": "<i_squared>",
+        "tauSquared": "<tau_squared>",
+        "pValue": "<p_value>"
+      },
+      "table": {
+        "step": "<step>",
+        "title": "<title>",
+        "columns": [
+          {
+            "key": "<key>",
+            "label": "<label>",
+            "role": "Estimate"
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              {
+                "text": "<text>",
+                "value": "<value>"
+              }
+            ]
+          }
+        ]
+      },
+      "narrative": {
+        "text": "<text>"
+      },
+      "inclusion": {
+        "papers": 1,
+        "candidates": 1,
+        "studies": 1,
+        "dropped": [
+          {
+            "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+            "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
+            "reason": "NotPicked"
+          }
+        ]
+      },
+      "notPoolable": {
+        "reasons": [
+          "MixedAdjustment"
+        ],
+        "studies": [
+          {
+            "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+            "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
+            "estimate": "<estimate>",
+            "ci95Lower": "<ci95_lower>",
+            "ci95Upper": "<ci95_upper>",
+            "weight": "<weight>",
+            "from": [
+              {
+                "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
+                "field": "<field>"
+              }
+            ]
+          }
+        ],
+        "unblock": "<unblock>"
+      }
+    }
+  ]
+}
+```
+
+### AnalysisCreateRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+  "analysisSpecId": "analysis_spec:01a27548-4400-7782-9843-54511a9a52f8",
+  "specRevision": 1,
+  "sandbox": "StatsPython"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "analysisSpecId": "analysis_spec:01a27548-4400-7f19-be87-39ab2f4854d6",
+  "specRevision": 1,
+  "sandbox": "StatsR"
+}
+```
+
+### AnalysisUpdateRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+  "analysisId": "analysis:01a27548-4400-744e-85c4-b8ea2addc796",
+  "status": "Running",
+  "error": "<error>",
+  "receipt": {
+    "manifest": "<manifest>",
+    "library": "<library>",
+    "fits": [
+      {
+        "specRevision": 1,
+        "time": "2026-12-14T16:00:00Z",
+        "afterResultSeen": true
+      }
+    ],
+    "values": [
+      {
+        "ref": "<ref>",
+        "value": "<value>"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "kind": "PooledEstimate",
+      "cautions": [
+        "FewerThanFiveStudies"
+      ],
+      "pooledEstimate": {
+        "step": "<step>",
+        "measure": "OddsRatio",
+        "estimate": "<estimate>",
+        "ci95Lower": "<ci95_lower>",
+        "ci95Upper": "<ci95_upper>",
+        "rows": [
+          {
+            "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
+            "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
+            "estimate": "<estimate>",
+            "ci95Lower": "<ci95_lower>",
+            "ci95Upper": "<ci95_upper>",
+            "weight": "<weight>",
+            "from": [
+              {
+                "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
+                "field": "<field>"
+              }
+            ]
+          }
+        ]
+      },
+      "heterogeneity": {
+        "step": "<step>",
+        "iSquared": "<i_squared>",
+        "tauSquared": "<tau_squared>",
+        "pValue": "<p_value>"
+      },
+      "table": {
+        "step": "<step>",
+        "title": "<title>",
+        "columns": [
+          {
+            "key": "<key>",
+            "label": "<label>",
+            "role": "Label"
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              {
+                "text": "<text>",
+                "value": "<value>"
+              }
+            ]
+          }
+        ]
+      },
+      "narrative": {
+        "text": "<text>"
+      },
+      "inclusion": {
+        "papers": 1,
+        "candidates": 1,
+        "studies": 1,
+        "dropped": [
+          {
+            "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
+            "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
+            "reason": "UnmappedVariant"
+          }
+        ]
+      },
+      "notPoolable": {
+        "reasons": [
+          "FewerThanTwoStudies"
+        ],
+        "studies": [
+          {
+            "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
+            "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
+            "estimate": "<estimate>",
+            "ci95Lower": "<ci95_lower>",
+            "ci95Upper": "<ci95_upper>",
+            "weight": "<weight>",
+            "from": [
+              {
+                "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
+                "field": "<field>"
+              }
+            ]
+          }
+        ],
+        "unblock": "<unblock>"
+      }
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "analysisId": "analysis:01a27548-4400-79f4-a767-3f367f643387",
+  "status": "Complete",
+  "error": "<error>",
+  "receipt": {
+    "manifest": "<manifest>",
+    "library": "<library>",
+    "fits": [
+      {
+        "specRevision": 1,
+        "time": "2026-12-14T16:00:00Z",
+        "afterResultSeen": true
+      }
+    ],
+    "values": [
+      {
+        "ref": "<ref>",
+        "value": "<value>"
+      }
+    ]
+  },
+  "findings": [
+    {
+      "kind": "Heterogeneity",
+      "cautions": [
+        "HeterogeneityUnreliable"
+      ],
+      "pooledEstimate": {
+        "step": "<step>",
+        "measure": "RiskRatio",
+        "estimate": "<estimate>",
+        "ci95Lower": "<ci95_lower>",
+        "ci95Upper": "<ci95_upper>",
+        "rows": [
+          {
+            "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+            "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
+            "estimate": "<estimate>",
+            "ci95Lower": "<ci95_lower>",
+            "ci95Upper": "<ci95_upper>",
+            "weight": "<weight>",
+            "from": [
+              {
+                "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
+                "field": "<field>"
+              }
+            ]
+          }
+        ]
+      },
+      "heterogeneity": {
+        "step": "<step>",
+        "iSquared": "<i_squared>",
+        "tauSquared": "<tau_squared>",
+        "pValue": "<p_value>"
+      },
+      "table": {
+        "step": "<step>",
+        "title": "<title>",
+        "columns": [
+          {
+            "key": "<key>",
+            "label": "<label>",
+            "role": "Estimate"
+          }
+        ],
+        "rows": [
+          {
+            "cells": [
+              {
+                "text": "<text>",
+                "value": "<value>"
+              }
+            ]
+          }
+        ]
+      },
+      "narrative": {
+        "text": "<text>"
+      },
+      "inclusion": {
+        "papers": 1,
+        "candidates": 1,
+        "studies": 1,
+        "dropped": [
+          {
+            "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+            "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
+            "reason": "NotPicked"
+          }
+        ]
+      },
+      "notPoolable": {
+        "reasons": [
+          "MixedAdjustment"
+        ],
+        "studies": [
+          {
+            "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+            "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
+            "estimate": "<estimate>",
+            "ci95Lower": "<ci95_lower>",
+            "ci95Upper": "<ci95_upper>",
+            "weight": "<weight>",
+            "from": [
+              {
+                "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
+                "field": "<field>"
+              }
+            ]
+          }
+        ],
+        "unblock": "<unblock>"
+      }
+    }
+  ]
+}
+```
 
 ### MethodologyListRequest
 

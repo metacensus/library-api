@@ -166,6 +166,7 @@ func TestMountedUnderAnExistingPrefix(t *testing.T) {
 func TestEveryRouteResolvesOnChi(t *testing.T) {
 	r := chi.NewRouter()
 	rt := &server.Runtime{Prefix: routes.Prefix, PathValue: server.EscapedPathValue}
+	server.RegisterAnalysisRoutes(r, rt, server.UnimplementedAnalysisRoutes{})
 	server.RegisterAuthRoutes(r, rt, server.UnimplementedAuthRoutes{})
 	server.RegisterHealthRoutes(r, rt, server.UnimplementedHealthRoutes{})
 	server.RegisterMethodologyRoutes(r, rt, server.UnimplementedMethodologyRoutes{})

@@ -3,6 +3,7 @@
 // A batteries-included client per MetaCensus surface, over fetch. See README.md,
 // "The generated client", and ts/README.md.
 
+import type { Analysis, AnalysisConfirmation, AnalysisConfirmationSetRequest, AnalysisCreateRequest, AnalysisGetRequest, AnalysisList, AnalysisListRequest, AnalysisSpec, AnalysisSpecCreateRequest, AnalysisSpecGetRequest, AnalysisSpecList, AnalysisSpecListRequest, AnalysisSpecUpdateRequest, AnalysisUpdateRequest } from "./metacensus/v1/analysis.js";
 import type { LoginRequest, LogoutRequest, LogoutResponse, RefreshRequest, Session, SignUpRequest } from "./metacensus/v1/auth.js";
 import type { Failure, HealthcheckRequest, HealthcheckResponse, Interpretation, Signature, User } from "./metacensus/v1/common.js";
 import type { Methodology, MethodologyGetRequest, MethodologyList, MethodologyListRequest } from "./metacensus/v1/methodology.js";
@@ -176,6 +177,51 @@ export class UnsignedClient {
 
   #request<T>(method: string, path: string, body?: string): Promise<T> {
     return this.#transport.call<T>(method, path, body);
+  }
+
+  // AnalysisRoutes.ListAnalysisSpecs: GET /topic/{topicId}/analysis-spec
+  listAnalysisSpecs(req: AnalysisSpecListRequest): Promise<AnalysisSpec[]> {
+    return this.#request<AnalysisSpecList>("GET", `/topic/${param(req.topicId)}/analysis-spec`, undefined).then((r) => r.items);
+  }
+
+  // AnalysisRoutes.GetAnalysisSpec: GET /topic/{topicId}/analysis-spec/{analysisSpecId}
+  getAnalysisSpec(req: Omit<AnalysisSpecGetRequest, "revision"> & Partial<Pick<AnalysisSpecGetRequest, "revision">>): Promise<AnalysisSpec> {
+    return this.#request<AnalysisSpec>("GET", `/topic/${param(req.topicId)}/analysis-spec/${param(req.analysisSpecId)}` + query({ revision: req.revision }), undefined);
+  }
+
+  // AnalysisRoutes.CreateAnalysisSpec: POST /topic/{topicId}/analysis-spec
+  createAnalysisSpec(req: AnalysisSpecCreateRequest): Promise<AnalysisSpec> {
+    return this.#request<AnalysisSpec>("POST", `/topic/${param(req.topicId)}/analysis-spec`, JSON.stringify(req));
+  }
+
+  // AnalysisRoutes.UpdateAnalysisSpec: POST /topic/{topicId}/analysis-spec/{analysisSpecId}
+  updateAnalysisSpec(req: AnalysisSpecUpdateRequest): Promise<AnalysisSpec> {
+    return this.#request<AnalysisSpec>("POST", `/topic/${param(req.topicId)}/analysis-spec/${param(req.analysisSpecId)}`, JSON.stringify(req));
+  }
+
+  // AnalysisRoutes.SetAnalysisConfirmation: POST /topic/{topicId}/analysis-spec/{analysisSpecId}/confirmation
+  setAnalysisConfirmation(req: AnalysisConfirmationSetRequest): Promise<AnalysisConfirmation> {
+    return this.#request<AnalysisConfirmation>("POST", `/topic/${param(req.topicId)}/analysis-spec/${param(req.analysisSpecId)}/confirmation`, JSON.stringify(req));
+  }
+
+  // AnalysisRoutes.ListAnalyses: GET /topic/{topicId}/analysis
+  listAnalyses(req: AnalysisListRequest): Promise<Analysis[]> {
+    return this.#request<AnalysisList>("GET", `/topic/${param(req.topicId)}/analysis`, undefined).then((r) => r.items);
+  }
+
+  // AnalysisRoutes.GetAnalysis: GET /topic/{topicId}/analysis/{analysisId}
+  getAnalysis(req: AnalysisGetRequest): Promise<Analysis> {
+    return this.#request<Analysis>("GET", `/topic/${param(req.topicId)}/analysis/${param(req.analysisId)}`, undefined);
+  }
+
+  // AnalysisRoutes.CreateAnalysis: POST /topic/{topicId}/analysis
+  createAnalysis(req: AnalysisCreateRequest): Promise<Analysis> {
+    return this.#request<Analysis>("POST", `/topic/${param(req.topicId)}/analysis`, JSON.stringify(req));
+  }
+
+  // AnalysisRoutes.UpdateAnalysis: POST /topic/{topicId}/analysis/{analysisId}
+  updateAnalysis(req: AnalysisUpdateRequest): Promise<Analysis> {
+    return this.#request<Analysis>("POST", `/topic/${param(req.topicId)}/analysis/${param(req.analysisId)}`, JSON.stringify(req));
   }
 
   // MethodologyRoutes.ListMethodologies: GET /methodology

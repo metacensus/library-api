@@ -1044,6 +1044,10 @@ func (x *Anchor) GetActs() []*Provenance {
 //   - `not_holder` (403): the caller does not hold the question.
 //   - `submitted` (409): the caller has submitted their review of the
 //     question.
+//   - `stale_revision` (409): a write's revision is not the record's latest.
+//   - `unconfirmed` (409): no member has confirmed the spec revision.
+//   - `finished` (409): the analysis is no longer running.
+//   - `not_runner` (403): the caller is not the worker running the analysis.
 //   - `already_exists` (409): a create over an existing record.
 //   - `incomplete` (400): a submission lacks the grade, a required answer or
 //     a required reason.
@@ -1051,6 +1055,9 @@ func (x *Anchor) GetActs() []*Provenance {
 //   - `protocol_invalid` (400): an element or id the protocol cannot hold.
 //   - `guideline_invalid` (400): a guideline the prop's type or its own fields
 //     refuse.
+//   - `spec_invalid` (400): content an analysis spec cannot hold.
+//   - `analysis_invalid` (400): a sandbox, revision, status, receipt or
+//     finding an analysis cannot hold.
 //   - `invalid_content` (422): the request cannot be satisfied against
 //     stored state.
 //   - `unimplemented` (501): no backend serves the route.

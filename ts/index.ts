@@ -2,6 +2,7 @@
 // types, route manifest, and typed Client. Everything under ./src is
 // generated; a new .proto file needs a line here.
 
+export * from "./src/metacensus/v1/analysis.js";
 export * from "./src/metacensus/v1/auth.js";
 export * from "./src/metacensus/v1/common.js";
 export * from "./src/metacensus/v1/methodology.js";

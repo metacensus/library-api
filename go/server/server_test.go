@@ -62,6 +62,7 @@ func registerAll(t *testing.T, rt *server.Runtime, topics server.TopicRoutes, pr
 	t.Helper()
 	mux := http.NewServeMux()
 	std := server.StdMux{ServeMux: mux}
+	server.RegisterAnalysisRoutes(std, rt, server.UnimplementedAnalysisRoutes{})
 	server.RegisterAuthRoutes(std, rt, server.UnimplementedAuthRoutes{})
 	server.RegisterHealthRoutes(std, rt, server.UnimplementedHealthRoutes{})
 	server.RegisterMethodologyRoutes(std, rt, server.UnimplementedMethodologyRoutes{})
