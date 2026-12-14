@@ -4,6 +4,7 @@ import (
 	"context"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
+	"github.com/metacensus/library-api/go/server"
 	"github.com/metacensus/library-api/go/store"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -45,6 +46,9 @@ func (h *Handlers) CreateProp(ctx context.Context, req *v1.PropCreateRequest) (*
 	if cerr != nil {
 		return nil, cerr
 	}
+	if gerr := h.checkGuideline(ctx, req.GetContent()); gerr != nil {
+		return nil, gerr
+	}
 	record := &v1.PropSigned{
 		Id:             store.NewID(store.PropID),
 		Recorded:       timestamppb.New(h.now()),
@@ -57,6 +61,77 @@ func (h *Handlers) CreateProp(ctx context.Context, req *v1.PropCreateRequest) (*
 		return nil, mapErr(err)
 	}
 	return record, nil
+}
+
+// checkGuideline refuses a guideline on any type but GuidelineStatement, and
+// a GuidelineStatement's guideline that breaks CreateProp's rules: 400 for what
+// the request alone shows, 422 for what the topic's questions and their
+// methodology show.
+func (h *Handlers) checkGuideline(ctx context.Context, c *v1.Prop) *server.Error {
+	g := c.GetGuideline()
+	if (c.GetType() == v1.Prop_GuidelineStatement) != (g != nil) {
+		return badRequest("guideline_invalid", "a guideline is set on a GuidelineStatement and on no other type")
+	}
+	if g == nil {
+		return nil
+	}
+	if g.GetLevel() == "" || len(g.GetQuestionIds()) == 0 {
+		return badRequest("guideline_invalid", "a guideline names its level and at least one question")
+	}
+	differs := g.GetPublishedLevel() != "" && g.GetPublishedLevel() != g.GetLevel()
+	if differs != (g.GetReason() != "") {
+		return badRequest("guideline_invalid", "a guideline's reason is set exactly when its published level differs")
+	}
+	rs, rerr := h.reviewStore()
+	if rerr != nil {
+		return rerr
+	}
+	var methodologyID string
+	for _, qid := range g.GetQuestionIds() {
+		q, err := rs.GetQuestion(ctx, c.GetTopicId(), qid)
+		if store.KindOf(err) == store.NotFound {
+			return invalidContent("a guideline's question is not the topic's")
+		}
+		if err != nil {
+			return mapErr(err)
+		}
+		if q.GetState() != v1.Question_Submitted {
+			return invalidContent("a guideline's question is not Submitted")
+		}
+		if methodologyID != "" && q.GetMethodologyId() != methodologyID {
+			return invalidContent("a guideline's questions are under different methodologies")
+		}
+		methodologyID = q.GetMethodologyId()
+	}
+	m, err := rs.GetMethodology(ctx, methodologyID)
+	if err != nil {
+		return mapErr(err)
+	}
+	grades := scaleValues(m, m.GetGrade().GetScaleId())
+	if !grades[g.GetLevel()] || (g.GetPublishedLevel() != "" && !grades[g.GetPublishedLevel()]) {
+		return invalidContent("a guideline's level is not on the methodology's grade scale")
+	}
+	if m.GetStrengthScaleId() == "" {
+		if g.GetStrength() != "" {
+			return invalidContent("a guideline's methodology grades no strength")
+		}
+	} else if !scaleValues(m, m.GetStrengthScaleId())[g.GetStrength()] {
+		return invalidContent("a guideline's strength is not on the methodology's strength scale")
+	}
+	return nil
+}
+
+// scaleValues is the set of option values of the methodology's scale scaleID.
+func scaleValues(m *v1.Methodology, scaleID string) map[string]bool {
+	values := map[string]bool{}
+	for _, s := range m.GetScales() {
+		if s.GetScaleId() == scaleID {
+			for _, o := range s.GetOptions() {
+				values[o.GetValue()] = true
+			}
+		}
+	}
+	return values
 }
 
 func (h *Handlers) ListVotes(ctx context.Context, req *v1.VoteListRequest) (*v1.VoteList, error) {
