@@ -486,8 +486,11 @@ Session and health routes carry no record; `Member` is derived from its topic's 
       "recorded": "2026-12-14T16:00:00Z",
       "content": {
         "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-        "type": "Statement",
-        "description": "Include the 2021 cohort: it reports DPYD*2A carriers separately."
+        "type": "UserAdmit",
+        "description": "Include the 2021 cohort: it reports DPYD*2A carriers separately.",
+        "target": {
+          "userId": "user:01a27548-4400-7cd4-a8c5-feb8fc7391de"
+        }
       },
       "interpretation": {
         "spec": "metacensus.sig/2",
@@ -587,8 +590,11 @@ Session and health routes carry no record; `Member` is derived from its topic's 
   "recorded": "2026-12-14T16:00:00Z",
   "content": {
     "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-    "type": "Statement",
-    "description": "Include the 2021 cohort: it reports DPYD*2A carriers separately."
+    "type": "UserAdmit",
+    "description": "Include the 2021 cohort: it reports DPYD*2A carriers separately.",
+    "target": {
+      "userId": "user:01a27548-4400-7cd4-a8c5-feb8fc7391de"
+    }
   },
   "interpretation": {
     "spec": "metacensus.sig/2",
@@ -661,8 +667,11 @@ Session and health routes carry no record; `Member` is derived from its topic's 
   "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
   "content": {
     "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-    "type": "Statement",
-    "description": "Include the 2021 cohort: it reports DPYD*2A carriers separately."
+    "type": "UserAdmit",
+    "description": "Include the 2021 cohort: it reports DPYD*2A carriers separately.",
+    "target": {
+      "userId": "user:01a27548-4400-7cd4-a8c5-feb8fc7391de"
+    }
   },
   "interpretation": {
     "spec": "metacensus.sig/2",
@@ -687,8 +696,11 @@ Session and health routes carry no record; `Member` is derived from its topic's 
   "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
   "content": {
     "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-    "type": "TopicQuestion",
-    "description": "Include the 2021 cohort: it reports DPYD*2A carriers separately."
+    "type": "UserExpulse",
+    "description": "Include the 2021 cohort: it reports DPYD*2A carriers separately.",
+    "target": {
+      "userId": "user:01a27548-4400-75cd-813a-9ba3b00c75de"
+    }
   },
   "interpretation": {
     "spec": "metacensus.sig/2",
