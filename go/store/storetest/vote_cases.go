@@ -70,6 +70,15 @@ var setVoteCases = []storeCase{
 		call:    adaSubmitsVote,
 		then:    []step{votesAreTheDraftOnly},
 	},
+	{
+		name:    "a removed vote is not replaced",
+		promise: "a signed record is never overwritten, so SetVote refuses it.",
+		remover: true,
+		given:   []step{adaEnrolled, adasTopicAndPropExist, adaVoted, adaVoteRemoved, adaDraftsVoteAgainst},
+		call:    adaSubmitsVote,
+		want:    store.AlreadyExists,
+		then:    []step{votesAreTheRemovedOnly},
+	},
 
 	{
 		name:    "prop does not exist",
@@ -150,6 +159,11 @@ func adaVotedElsewhere(sc *scene) {
 	sc.must(sc.s.SetVote(sc.ctx, sc.ada.user.GetId(), elsewhere), "record Ada's vote on her second prop")
 }
 
+func adaVoteRemoved(sc *scene) {
+	sc.target = sc.standingVote
+	sc.must(removeTarget(sc), "remove Ada's vote's content")
+}
+
 func voteAltered(sc *scene) { sc.vote.Content.Explanation += " (altered)" }
 
 func adaSubmitsVote(sc *scene) error {
@@ -172,7 +186,10 @@ func listsAdasAndBobsVotesOnly(sc *scene) {
 
 func votesAreTheDraftOnly(sc *scene)    { sc.votesAre(sc.vote) }
 func votesAreTheStandingOnly(sc *scene) { sc.votesAre(sc.standingVote) }
-func noVotes(sc *scene)                 { sc.votesAre() }
+func votesAreTheRemovedOnly(sc *scene) {
+	sc.votesAre(removed(sc.standingVote, sc.removal).(*v1.VoteSigned))
+}
+func noVotes(sc *scene) { sc.votesAre() }
 
 func (sc *scene) votesAre(want ...*v1.VoteSigned) {
 	sc.t.Helper()

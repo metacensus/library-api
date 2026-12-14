@@ -379,6 +379,9 @@ func (s *Store) SetVote(_ context.Context, callerID string, record *v1.VoteSigne
 	if err := admit(record); err != nil {
 		return err
 	}
+	if standing := s.votes[c.GetTopicId()][c.GetPropId()][c.GetUserId()]; standing.GetRemoval() != nil {
+		return store.AlreadyExists
+	}
 	if s.votes[c.GetTopicId()] == nil {
 		s.votes[c.GetTopicId()] = map[string]map[string]*v1.VoteSigned{}
 	}

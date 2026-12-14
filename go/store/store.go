@@ -150,10 +150,13 @@ type Store interface {
 	// callerID (and so the owner the author key_id resolves to), and
 	// content.topic_id/prop_id must name an existing prop.
 	//
+	// A vote whose content is removed stays the user's vote on the prop: a
+	// signed record is never overwritten, so SetVote refuses it.
+	//
 	// InvalidContent if any of the three ids is absent, if user_id disagrees
 	// with the author, or if the prop does not exist. Unauthenticated if
 	// callerID is not the author. SignatureInvalid if the signature does not
-	// stand.
+	// stand. AlreadyExists if the user's vote on the prop is removed.
 	SetVote(ctx context.Context, callerID string, record *v1.VoteSigned) error
 
 	// ListVotes returns every vote on one prop. With ListTopicVotes, the only
