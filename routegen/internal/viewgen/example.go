@@ -31,6 +31,11 @@ var idKinds = map[string]store.IDKind{
 	"prop":        store.PropID,
 	"publication": store.PublicationID,
 	"paper":       store.PaperID,
+
+	"scale":          store.MethodologyScaleID,
+	"strength_scale": store.MethodologyScaleID,
+	"group":          store.MethodologyGroupID,
+	"criterion":      store.MethodologyCriterionID,
 }
 
 // strs is the placeholder for a string field, by `Message.field` and then by
