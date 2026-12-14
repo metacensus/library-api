@@ -22,8 +22,9 @@ service PropRoutes {
   // `guideline`, and any other type with one; so is a guideline without `level`
   // or `question_ids`, one naming a question twice, or one whose `reason` is
   // empty where `published_level` is set and differs from `level`, or set
-  // otherwise. Past those, it is refused 403 `not_member` from a caller who is
-  // not the topic's member, and 422 `invalid_content` for a question that is
+  // otherwise. Past those, it is refused 503 `unavailable` where no reviews store
+  // is configured, 403 `not_member` from a caller who is not the topic's member,
+  // and 422 `invalid_content` for a question that is
   // not the topic's, has no holder, or has a holder whose `submitted` is unset;
   // for questions under different methodologies; for a `level` or
   // `published_level` that is not a value of the methodology's grade scale, or
