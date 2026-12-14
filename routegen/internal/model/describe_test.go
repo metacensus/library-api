@@ -391,3 +391,19 @@ func method(t *testing.T, m *descriptorpb.MethodDescriptorProto) protoreflect.Me
 	}
 	return fd.Services().Get(0).Methods().Get(0)
 }
+
+// No contract message carries a file without signed content, so the refusal
+// is held on its own.
+func TestRefuseUnsignedUpload(t *testing.T) {
+	if err := refuseUnsignedUpload("Bytes", false); err == nil || !strings.Contains(err.Error(), "signed write") {
+		t.Errorf("an unsigned upload: error %v, want a refusal naming the signed write", err)
+	}
+	for _, tc := range []struct {
+		field  string
+		signed bool
+	}{{"Bytes", true}, {"", false}, {"", true}} {
+		if err := refuseUnsignedUpload(tc.field, tc.signed); err != nil {
+			t.Errorf("field %q signed %v: %v", tc.field, tc.signed, err)
+		}
+	}
+}

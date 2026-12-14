@@ -462,4 +462,3 @@ func TestManifestMessagesResolve(t *testing.T) {
 		}
 	}
 }
-

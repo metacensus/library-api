@@ -332,6 +332,9 @@ func describe(pkg Package, md protoreflect.MethodDescriptor) (Route, error) {
 	if err != nil {
 		return Route{}, fmt.Errorf("%s: %w", md.Name(), err)
 	}
+	if err := refuseUnsignedUpload(bytesField, signed); err != nil {
+		return Route{}, fmt.Errorf("%s: %w", md.Name(), err)
+	}
 	if signed && body != "*" {
 		// Unreachable today (queryParams already refuses a message-typed
 		// field), but the two checks are independent so this stays explicit.
@@ -408,6 +411,15 @@ func uploadField(md protoreflect.MessageDescriptor, req goType, body string) (st
 		return "", nil
 	}
 	return req.fields[found.Name()], nil
+}
+
+// refuseUnsignedUpload rejects a file on an unsigned route: the generated
+// clients upload a file only with a signed write.
+func refuseUnsignedUpload(bytesField string, signed bool) error {
+	if bytesField != "" && !signed {
+		return fmt.Errorf("carries a bytes field on an unsigned route; a file travels only with a signed write")
+	}
+	return nil
 }
 
 // goTypeOf reads the Go names protoc-gen-go emitted for one message, off the

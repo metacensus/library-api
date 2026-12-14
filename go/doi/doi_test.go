@@ -132,6 +132,7 @@ func TestResolveRefusals(t *testing.T) {
 	}{
 		{name: "a 404 is unresolved", id: doiID, status: http.StatusNotFound, wantErr: service.ErrUnresolved},
 		{name: "a PMID is unresolved", id: &v1.Identifier{Scheme: v1.Identifier_Pmid, Value: "1"}, status: http.StatusOK, wantErr: service.ErrUnresolved},
+		{name: "a 406 is unresolved", id: doiID, status: http.StatusNotAcceptable, wantErr: service.ErrUnresolved},
 		{name: "a server error is not unresolved", id: doiID, status: http.StatusBadGateway},
 		{name: "a malformed record is not unresolved", id: doiID, status: http.StatusOK, body: `{"title":`},
 	} {
@@ -145,6 +146,20 @@ func TestResolveRefusals(t *testing.T) {
 				t.Errorf("Resolve error = %v, want an error other than ErrUnresolved", err)
 			}
 		})
+	}
+}
+
+// A 200 that is not JSON, doi.org's redirect to an agency's landing page, is
+// unresolved and not a failure to retry.
+func TestResolveHTMLLandingPageIsUnresolved(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Write([]byte("<html></html>"))
+	}))
+	t.Cleanup(srv.Close)
+	_, err := New(Config{BaseURL: srv.URL}).Resolve(context.Background(), &v1.Identifier{Scheme: v1.Identifier_Doi, Value: "10.1000/x"})
+	if !errors.Is(err, service.ErrUnresolved) {
+		t.Errorf("Resolve error = %v, want ErrUnresolved", err)
 	}
 }
 

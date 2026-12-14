@@ -50,6 +50,9 @@ func TestBytesAreServedAsTheyAre(t *testing.T) {
 	if ct := rec.Header().Get("Content-Type"); ct != "application/pdf" {
 		t.Errorf("Content-Type %q", ct)
 	}
+	if got := rec.Header().Get("X-Content-Type-Options"); got != "nosniff" {
+		t.Errorf("X-Content-Type-Options %q, want nosniff", got)
+	}
 	if got := rec.Body.String(); got != "%PDF f1" {
 		t.Errorf("body %q", got)
 	}
