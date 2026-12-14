@@ -1,6 +1,7 @@
 // Package memstore is an in-memory store.Store, store.Remover,
-// store.Unsigned and store.Bytes; it passes storetest's Run under both Soft
-// and Hard, its RunUnsigned and its RunBytes.
+// store.Unsigned, store.Bytes and store.Protocols; it passes storetest's Run
+// under both Soft and Hard, its RunUnsigned, its RunBytes and its
+// RunProtocols.
 //
 // It is internal so that exporting a store from the published module is
 // decided when a consumer asks, not by an import.
@@ -20,8 +21,8 @@ import (
 	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
-// Store is the in-memory store.Store, and its store.Unsigned and
-// store.Bytes. It is not safe for concurrent use.
+// Store is the in-memory store.Store, and its store.Unsigned, store.Bytes
+// and store.Protocols. It is not safe for concurrent use.
 type Store struct {
 	verify    *signing.Policy
 	usersByID map[string]*v1.UserSigned
@@ -40,6 +41,8 @@ type Store struct {
 	files    map[string]*v1.PublicationFileSigned
 	filePub  map[string]string // fileID -> publicationID, kept apart from content a removal clears
 	bytes    map[string][]byte // sha256 -> body
+
+	protocols map[string]*v1.Protocol // topicID -> protocol
 }
 
 type enrolledKey struct {
@@ -68,6 +71,8 @@ func New(verify *signing.Policy) *Store {
 		files:    map[string]*v1.PublicationFileSigned{},
 		filePub:  map[string]string{},
 		bytes:    map[string][]byte{},
+
+		protocols: map[string]*v1.Protocol{},
 	}
 }
 
@@ -76,6 +81,8 @@ var (
 	_ store.Remover  = (*Store)(nil)
 	_ store.Unsigned = (*Store)(nil)
 	_ store.Bytes    = (*Store)(nil)
+
+	_ store.Protocols = (*Store)(nil)
 )
 
 func (s *Store) authorize(callerID string, content proto.Message, interp *v1.Interpretation, sig *v1.Signature) error {
@@ -760,5 +767,35 @@ func (s *Store) held(record proto.Message) proto.Message {
 			}
 		}
 	}
+	return nil
+}
+
+func (s *Store) CreateProtocol(_ context.Context, record *v1.Protocol) error {
+	if _, held := s.protocols[record.GetTopicId()]; held {
+		return store.AlreadyExists
+	}
+	for _, p := range s.protocols {
+		if p.GetId() == record.GetId() {
+			return store.AlreadyExists
+		}
+	}
+	s.protocols[record.GetTopicId()] = proto.Clone(record).(*v1.Protocol)
+	return nil
+}
+
+func (s *Store) GetProtocol(_ context.Context, topicID string) (*v1.Protocol, error) {
+	p, ok := s.protocols[topicID]
+	if !ok {
+		return nil, store.NotFound
+	}
+	return proto.Clone(p).(*v1.Protocol), nil
+}
+
+func (s *Store) UpdateProtocol(_ context.Context, record *v1.Protocol) error {
+	p, ok := s.protocols[record.GetTopicId()]
+	if !ok || p.GetId() != record.GetId() {
+		return store.NotFound
+	}
+	s.protocols[record.GetTopicId()] = proto.Clone(record).(*v1.Protocol)
 	return nil
 }

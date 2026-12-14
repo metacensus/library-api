@@ -1,5 +1,5 @@
-// Package storetest is the conformance suite for store.Store, store.Unsigned
-// and store.Bytes: every implementation runs it to prove it honours go/store's
+// Package storetest is the conformance suite for store.Store, store.Unsigned,
+// store.Bytes and store.Protocols: every implementation runs it to prove it honours go/store's
 // doc comments.
 //
 //	func TestConformance(t *testing.T) {
@@ -13,6 +13,9 @@
 //		})
 //		storetest.RunBytes(t, storetest.BytesHarness{
 //			Open: func(t *testing.T) store.Bytes { return myBytes(t) },
+//		})
+//		storetest.RunProtocols(t, storetest.ProtocolsHarness{
+//			Open: func(t *testing.T) store.Protocols { return myProtocols(t) },
 //		})
 //	}
 //
@@ -184,6 +187,28 @@ func RunBytes(t *testing.T, h BytesHarness) {
 	}
 }
 
+type ProtocolsHarness struct {
+	// Open returns the protocols store one case runs against, as Harness.Open
+	// does.
+	Open func(t *testing.T) store.Protocols
+}
+
+// RunProtocols runs every conformance case of store.Protocols against the
+// protocols store h opens.
+func RunProtocols(t *testing.T, h ProtocolsHarness) {
+	t.Helper()
+	if h.Open == nil {
+		t.Fatal("storetest: ProtocolsHarness.Open is nil")
+	}
+	for _, method := range protocolsMethods() {
+		t.Run(method, func(t *testing.T) {
+			for _, c := range protocolsSuite[method] {
+				t.Run(c.title(), func(t *testing.T) { c.runProtocols(t, h) })
+			}
+		})
+	}
+}
+
 // suite is every case of Run, keyed by the store.Store or store.Remover
 // method it covers.
 var suite = map[string][]storeCase{
@@ -234,6 +259,14 @@ var bytesSuite = map[string][]storeCase{
 	"GetBytes": getBytesCases,
 }
 
+// protocolsSuite is every case of RunProtocols, keyed by the store.Protocols
+// method it covers.
+var protocolsSuite = map[string][]storeCase{
+	"CreateProtocol": createProtocolCases,
+	"GetProtocol":    getProtocolCases,
+	"UpdateProtocol": updateProtocolCases,
+}
+
 // storeMethods is every method of store.Store, then of store.Remover.
 func storeMethods() []string {
 	return methodsOf(reflect.TypeFor[store.Store](), reflect.TypeFor[store.Remover]())
@@ -244,6 +277,9 @@ func unsignedMethods() []string { return methodsOf(reflect.TypeFor[store.Unsigne
 
 // bytesMethods is every method of store.Bytes.
 func bytesMethods() []string { return methodsOf(reflect.TypeFor[store.Bytes]()) }
+
+// protocolsMethods is every method of store.Protocols.
+func protocolsMethods() []string { return methodsOf(reflect.TypeFor[store.Protocols]()) }
 
 func methodsOf(ifaces ...reflect.Type) []string {
 	var out []string

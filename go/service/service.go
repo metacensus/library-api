@@ -1,6 +1,6 @@
 // Package service is the middle of the MetaCensus API: it implements the
 // generated handler interfaces (go/server) in terms of the persistence ports
-// (go/store's Store, Unsigned and Bytes) and the session port (go/auth). A backend
+// (go/store's Store, Unsigned, Protocols and Bytes) and the session port (go/auth). A backend
 // supplies only its own stores and sessions, and either serves the handlers
 // (Serve) or mounts them on its own mux (Register).
 //
@@ -57,6 +57,10 @@ type Config struct {
 	// file answer 503.
 	Bytes store.Bytes
 
+	// Protocols holds topics' protocols. Optional: without it, the protocol
+	// routes answer 503.
+	Protocols store.Protocols
+
 	// Sessions resolves a token to a caller. Defaults to
 	// auth.NewMemorySessions — a development placeholder, not a security
 	// boundary (see go/auth).
@@ -107,10 +111,12 @@ type Handlers struct {
 	server.UnimplementedPropRoutes
 	server.UnimplementedPublicationRoutes
 	server.UnimplementedPaperRoutes
+	server.UnimplementedProtocolRoutes
 
 	store        store.Store
-	unsigned     store.Unsigned // nil if no backend holds unsigned records
-	bytes        store.Bytes    // nil if no backend holds files' bytes
+	unsigned     store.Unsigned  // nil if no backend holds unsigned records
+	bytes        store.Bytes     // nil if no backend holds files' bytes
+	protocols    store.Protocols // nil if no backend holds protocols
 	resolver     Resolver
 	searcher     Searcher
 	sessions     auth.Sessions
@@ -168,6 +174,7 @@ func New(cfg Config) *Handlers {
 		store:        cfg.Store,
 		unsigned:     unsigned,
 		bytes:        cfg.Bytes,
+		protocols:    cfg.Protocols,
 		resolver:     cfg.Resolver,
 		searcher:     cfg.Searcher,
 		sessions:     sessions,
@@ -198,6 +205,7 @@ func (h *Handlers) Register(mux server.Mux, rt *server.Runtime) {
 	server.RegisterPropRoutes(authed, rt, h)
 	server.RegisterPublicationRoutes(authed, rt, h)
 	server.RegisterPaperRoutes(authed, rt, h)
+	server.RegisterProtocolRoutes(authed, rt, h)
 	// Every auth route establishes or ends a session, so none can require a
 	// live access token: all four mount behind the cookie adapter (which reads
 	// and writes the refresh cookie) and none behind the bearer middleware.
@@ -303,6 +311,10 @@ func internal(err error) *server.Error {
 
 func badRequest(code, msg string) *server.Error {
 	return &server.Error{Status: http.StatusBadRequest, Code: code, Message: msg}
+}
+
+func forbidden(msg string) *server.Error {
+	return &server.Error{Status: http.StatusForbidden, Code: "forbidden", Message: msg}
 }
 
 func invalidContent(msg string) *server.Error {
