@@ -26,14 +26,17 @@ type group struct {
 	Routes []model.Route
 }
 
+// message is a message's two instances; Second is empty where it would repeat
+// First, and Removed says it is a removed record.
 type message struct {
-	Name string
-	JSON string
+	Name          string
+	First, Second string
+	Removed       bool
 }
 
 // Render writes routes.md: a table per form, in the order Form.Kind declares
 // them, then routes whose record declares none; then each message the tables
-// name, in the order they first name it.
+// name, in the order they first name it, with its two instances.
 func Render(routes []model.Route) ([]byte, error) {
 	var groups []group
 	values := v1.Form_Unspecified.Descriptor().Values()
@@ -61,11 +64,19 @@ func Render(routes []model.Route) ([]byte, error) {
 					continue
 				}
 				seen[string(md.Name())] = true
-				b, err := example(md.FullName())
+				first, err := example(md.FullName(), false)
 				if err != nil {
 					return nil, err
 				}
-				messages = append(messages, message{Name: string(md.Name()), JSON: string(b)})
+				second, err := example(md.FullName(), true)
+				if err != nil {
+					return nil, err
+				}
+				msg := message{Name: string(md.Name()), First: string(first), Removed: removable(md)}
+				if !bytes.Equal(first, second) {
+					msg.Second = string(second)
+				}
+				messages = append(messages, msg)
 			}
 		}
 	}

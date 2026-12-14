@@ -13,6 +13,7 @@ import (
 	"github.com/metacensus/library-api/go/contract"
 	"github.com/metacensus/library-api/go/signing"
 	"github.com/metacensus/library-api/go/store"
+	"github.com/metacensus/library-api/routegen/internal/model"
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/reflect/protoregistry"
 )
@@ -34,39 +35,41 @@ var idKinds = map[string]store.IDKind{
 // strs is the placeholder for a string field, by `Message.field` and then by
 // field; a field in neither shows as `<field>`.
 var strs = map[string]string{
-	"Topic.name":         "DPYD variants and fluoropyrimidine toxicity",
-	"Topic.description":  "Which DPYD variants predict severe toxicity from 5-FU and capecitabine.",
-	"Prop.description":   "Include the 2021 cohort: it reports DPYD*2A carriers separately.",
-	"User.name":          "Ada Lovelace",
-	"Publication.title":  "DPYD genotype-guided dosing of fluoropyrimidines",
-	"email":              "ada@example.org",
-	"country":            "GB",
-	"password":           "correct horse battery staple",
-	"token":              "at_3q2-7wEAAAA",
-	"refresh_token":      "rt_JkQx1n0aAAAA",
-	"status":             "ok",
-	"term":               "DPYD fluoropyrimidine toxicity",
-	"explanation":        "Its effect sizes are reported per variant.",
-	"doi":                "10.1200/jco.21.01234",
-	"pmid":               "34567890",
-	"journal":            "Journal of Clinical Oncology",
-	"published":          "2021 Mar 4",
-	"abstract":           "A prospective study of genotype-guided fluoropyrimidine dosing.",
-	"family":             "Henricks",
-	"given":              "Linda M",
-	"literal":            "",
-	"orcid":              "0000-0002-1825-0097",
-	"spec":               signing.Spec,
-	"key_id":             opaque("key_id", 32),
-	"public_key":         opaque("public_key", 91),
-	"authenticator_data": opaque("authenticator_data", 37),
-	"client_data_json":   opaque("client_data_json", 120),
-	"signature":          opaque("signature", 71),
+	"Topic.name":        "DPYD variants and fluoropyrimidine toxicity",
+	"Topic.description": "Which DPYD variants predict severe toxicity from 5-FU and capecitabine.",
+	"Prop.description":  "Include the 2021 cohort: it reports DPYD*2A carriers separately.",
+	"User.name":         "Ada Lovelace",
+	"Publication.title": "DPYD genotype-guided dosing of fluoropyrimidines",
+	"email":             "ada@example.org",
+	"country":           "GB",
+	"password":          "correct horse battery staple",
+	"status":            "ok",
+	"term":              "DPYD fluoropyrimidine toxicity",
+	"explanation":       "Its effect sizes are reported per variant.",
+	"doi":               "10.1200/jco.21.01234",
+	"pmid":              "34567890",
+	"journal":           "Journal of Clinical Oncology",
+	"published":         "2021 Mar 4",
+	"abstract":          "A prospective study of genotype-guided fluoropyrimidine dosing.",
+	"family":            "Henricks",
+	"given":             "Linda M",
+	"literal":           "",
+	"orcid":             "0000-0002-1825-0097",
+	"spec":              signing.Spec,
 }
 
-// unset names the fields an example leaves empty: removal is set only on a
-// record whose content is gone, and each example holds its content.
-var unset = map[string]bool{"removal": true}
+// opaques is the length in bytes of a token, key, thumbprint or assertion
+// part, by field; its value is drawn from the instance and the signature, if
+// any, it sits in.
+var opaques = map[string]int{
+	"token":              32,
+	"refresh_token":      32,
+	"key_id":             32,
+	"public_key":         91,
+	"authenticator_data": 37,
+	"client_data_json":   120,
+	"signature":          71,
+}
 
 // nums is the placeholder for a numeric field, by field; any other is 1.
 var nums = map[string]int32{
@@ -75,15 +78,22 @@ var nums = map[string]int32{
 	"end":        187,
 }
 
-// example is one instance of the message, every field set, as the contract's
-// JSON indented for reading.
-func example(name protoreflect.FullName) ([]byte, error) {
+// removable is whether md is a record whose content can be removed.
+func removable(md protoreflect.MessageDescriptor) bool {
+	return md.Fields().ByName("content") != nil && md.Fields().ByName("removal") != nil
+}
+
+// example is one instance of the message, as the contract's JSON indented for
+// reading. The second instance is another case of the first: other ids, the
+// next enum value and oneof member, and each removable record removed.
+func example(name protoreflect.FullName, second bool) ([]byte, error) {
 	mt, err := protoregistry.GlobalTypes.FindMessageByName(name)
 	if err != nil {
 		return nil, err
 	}
 	m := mt.New()
-	fill(m, map[protoreflect.FullName]bool{})
+	f := filler{second: second, path: map[protoreflect.FullName]bool{}}
+	f.fill(m)
 	wire, err := contract.Marshal(m.Interface())
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", name, err)
@@ -100,35 +110,48 @@ func example(name protoreflect.FullName) ([]byte, error) {
 	return out.Bytes(), nil
 }
 
-// fill sets every field of m but those unset names, the first member of each
-// oneof, and one element of each list and map. A message already on the path
-// is left empty, so a recursive message ends.
-func fill(m protoreflect.Message, path map[protoreflect.FullName]bool) {
+// filler sets the fields of one instance. path holds the messages being
+// filled, so a recursive message ends; seed is the signature being filled, so
+// each signature's parts are its own.
+type filler struct {
+	second bool
+	path   map[protoreflect.FullName]bool
+	seed   string
+}
+
+// fill sets every field of m, one member of each oneof, and one element of
+// each list and map. A removable record holds content in the first instance
+// and removal in the second.
+func (f filler) fill(m protoreflect.Message) {
 	md := m.Descriptor()
 	if md.FullName() == "google.protobuf.Timestamp" {
 		m.Set(md.Fields().ByName("seconds"), protoreflect.ValueOfInt64(at.Unix()))
 		return
 	}
-	path[md.FullName()] = true
-	defer delete(path, md.FullName())
+	f.path[md.FullName()] = true
+	defer delete(f.path, md.FullName())
 
+	skip := "removal"
+	if f.second {
+		skip = "content"
+	}
 	fields := md.Fields()
 	for i := 0; i < fields.Len(); i++ {
 		fd := fields.Get(i)
 		o := fd.ContainingOneof()
 		switch {
-		case unset[string(fd.Name())],
-			o != nil && o.Fields().Get(0) != fd,
-			fd.Message() != nil && !fd.IsMap() && path[fd.Message().FullName()]:
+		case removable(md) && string(fd.Name()) == skip,
+			o != nil && o.Fields().Get(f.pick(o.Fields().Len())) != fd,
+			fd.Message() != nil && !fd.IsMap() && f.path[fd.Message().FullName()]:
 			continue
 		}
 		switch {
 		case fd.IsMap():
-			m.Mutable(fd).Map().Set(value(m, fd.MapKey(), path).MapKey(), value(m, fd.MapValue(), path))
+			m.Mutable(fd).Map().Set(f.value(m, fd.MapKey()).MapKey(), f.value(m, fd.MapValue()))
 		case fd.IsList():
-			m.Mutable(fd).List().Append(value(m, fd, path))
+			m.Mutable(fd).List().Append(f.value(m, fd))
 		default:
-			m.Set(fd, value(m, fd, path))
+			m.Set(fd, f.value(m, fd))
 		}
 	}
 
@@ -139,8 +162,17 @@ func fill(m protoreflect.Message, path map[protoreflect.FullName]bool) {
 	}
 }
 
+// pick is the index of this instance's choice among n: the first, or the
+// second where there is one.
+func (f filler) pick(n int) int {
+	if f.second && n > 1 {
+		return 1
+	}
+	return 0
+}
+
 // value is a placeholder for one field of owner, or one element of it.
-func value(owner protoreflect.Message, fd protoreflect.FieldDescriptor, path map[protoreflect.FullName]bool) protoreflect.Value {
+func (f filler) value(owner protoreflect.Message, fd protoreflect.FieldDescriptor) protoreflect.Value {
 	name := string(fd.Name())
 	switch fd.Kind() {
 	case protoreflect.MessageKind, protoreflect.GroupKind:
@@ -148,20 +180,20 @@ func value(owner protoreflect.Message, fd protoreflect.FieldDescriptor, path map
 		if err != nil {
 			panic(err) // every contract message is registered
 		}
+		if fd.Message().FullName() == model.SignatureType {
+			f.seed = name
+		}
 		m := mt.New()
-		fill(m, path)
+		f.fill(m)
 		return protoreflect.ValueOfMessage(m)
 	case protoreflect.EnumKind:
+		// Past Unspecified, where the enum has more values.
 		values := fd.Enum().Values()
-		v := values.Get(0)
-		if values.Len() > 1 {
-			v = values.Get(1)
-		}
-		return protoreflect.ValueOfEnum(v.Number())
+		return protoreflect.ValueOfEnum(values.Get(min(1+f.pick(values.Len()-1), values.Len()-1)).Number())
 	case protoreflect.BoolKind:
 		return protoreflect.ValueOfBool(true)
 	case protoreflect.StringKind:
-		return protoreflect.ValueOfString(str(owner.Descriptor(), name))
+		return protoreflect.ValueOfString(f.str(owner.Descriptor(), name))
 	case protoreflect.BytesKind:
 		return protoreflect.ValueOfBytes([]byte(name))
 	}
@@ -179,12 +211,19 @@ func value(owner protoreflect.Message, fd protoreflect.FieldDescriptor, path map
 // str is the placeholder for a string field of owner. An id is
 // `<kind>:<UUIDv7>`, the kind read off the field's name, or the record's for
 // a bare `id`.
-func str(owner protoreflect.MessageDescriptor, field string) string {
+func (f filler) str(owner protoreflect.MessageDescriptor, field string) string {
 	if s, ok := strs[string(owner.Name())+"."+field]; ok {
 		return s
 	}
 	if s, ok := strs[field]; ok {
 		return s
+	}
+	instance := ""
+	if f.second {
+		instance = "/2"
+	}
+	if n, ok := opaques[field]; ok {
+		return opaque(f.seed+"."+field+instance, n)
 	}
 	resource, isID := strings.CutSuffix(field, "_id")
 	if field == "id" {
@@ -197,11 +236,11 @@ func str(owner protoreflect.MessageDescriptor, field string) string {
 	if !ok {
 		kind = store.IDKind(resource)
 	}
-	return string(kind) + ":" + uuidV7(string(kind))
+	return string(kind) + ":" + uuidV7(string(kind)+instance)
 }
 
 // uuidV7 is a UUIDv7 minted at `at`, its random bits drawn from seed, so an
-// id of one kind is the same id everywhere it appears.
+// id of one kind is the same id everywhere one instance holds it.
 func uuidV7(seed string) string {
 	var b [16]byte
 	sum := sha256.Sum256([]byte(seed))

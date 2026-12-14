@@ -3,7 +3,7 @@
 # Routes
 
 Every route, grouped by the form of the record it answers with; [strategy#1044](https://github.com/metacensus/strategy/issues/1044#issuecomment-7682154398) holds why each record takes its form. Paths are relative to `/metacensus/api/v1`, the authenticated API.
-Each message links to an example of it on the wire.
+Each message links to two examples of it on the wire: a case, and another with other ids, enum values and oneof members, or with its record's content removed.
 
 ## Unsigned
 
@@ -38,6 +38,8 @@ No route.
 
 ## None
 
+Session and health routes carry no record; `Member` is derived from passed admission props and never written ([strategy#1044 § 2](https://github.com/metacensus/strategy/issues/1044#issuecomment-7682154398)).
+
 | Method | Path | RPC | Signed | Request | Response |
 |---|---|---|---|---|---|
 | POST | `/login` | Login | · | [LoginRequest](#loginrequest) | [Session](#session) |
@@ -52,13 +54,25 @@ No route.
 
 ### PublicationGetRequest
 
+**1 · a case**
+
 ```json
 {
   "publicationId": "publ:01a27548-4400-72f3-9ae6-447166567669"
 }
 ```
 
+**2 · another case**
+
+```json
+{
+  "publicationId": "publ:01a27548-4400-7d24-9ba7-ebe7cbfcb59a"
+}
+```
+
 ### Publication
+
+**1 · a case**
 
 ```json
 {
@@ -81,7 +95,32 @@ No route.
 }
 ```
 
+**2 · another case**
+
+```json
+{
+  "id": "publ:01a27548-4400-7d24-9ba7-ebe7cbfcb59a",
+  "recorded": "2026-12-14T16:00:00Z",
+  "doi": "10.1200/jco.21.01234",
+  "pmid": "34567890",
+  "title": "DPYD genotype-guided dosing of fluoropyrimidines",
+  "journal": "Journal of Clinical Oncology",
+  "published": "2021 Mar 4",
+  "abstract": "A prospective study of genotype-guided fluoropyrimidine dosing.",
+  "authors": [
+    {
+      "family": "Henricks",
+      "given": "Linda M",
+      "literal": "",
+      "orcid": "0000-0002-1825-0097"
+    }
+  ]
+}
+```
+
 ### PublicationCreateRequest
+
+**1 · a case**
 
 ```json
 {
@@ -90,7 +129,11 @@ No route.
 }
 ```
 
+**2 ·** as 1: nothing in it varies.
+
 ### HitListRequest
+
+**1 · a case**
 
 ```json
 {
@@ -99,7 +142,18 @@ No route.
 }
 ```
 
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "term": "DPYD fluoropyrimidine toxicity"
+}
+```
+
 ### HitList
+
+**1 · a case**
 
 ```json
 {
@@ -129,7 +183,39 @@ No route.
 }
 ```
 
+**2 · another case**
+
+```json
+{
+  "items": [
+    {
+      "publication": {
+        "id": "publ:01a27548-4400-7d24-9ba7-ebe7cbfcb59a",
+        "recorded": "2026-12-14T16:00:00Z",
+        "doi": "10.1200/jco.21.01234",
+        "pmid": "34567890",
+        "title": "DPYD genotype-guided dosing of fluoropyrimidines",
+        "journal": "Journal of Clinical Oncology",
+        "published": "2021 Mar 4",
+        "abstract": "A prospective study of genotype-guided fluoropyrimidine dosing.",
+        "authors": [
+          {
+            "family": "Henricks",
+            "given": "Linda M",
+            "literal": "",
+            "orcid": "0000-0002-1825-0097"
+          }
+        ]
+      },
+      "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed"
+    }
+  ]
+}
+```
+
 ### PaperListRequest
+
+**1 · a case**
 
 ```json
 {
@@ -137,7 +223,17 @@ No route.
 }
 ```
 
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab"
+}
+```
+
 ### PaperList
+
+**1 · a case**
 
 ```json
 {
@@ -154,22 +250,61 @@ No route.
         "contentType": "metacensus.v1.Paper"
       },
       "userSignature": {
-        "keyId": "265zPE-bah-TiXSQItzPYrcGy1gh88r4VuM6NrRDqVM",
+        "keyId": "y9TZ_qLjNdEir2wlSHUA2BxHNrxfFos37vpzW0BFB1w",
         "time": "2026-12-14T16:00:00Z",
         "assertion": {
-          "authenticatorData": "3HGiZhdOInMc4pfKhV_Z8j7WdWGZiuf_2ZZUJGGcxWhM5LCh6g",
-          "clientDataJson": "E7I3J5fVyor6N7KRRgqCgzUHD-rGD7VCvy16A9rWyvJVYblqYwR1gBkPZLiJKLavFgg53W6yIqlpZ79RfgA0yUhXqNyEG43v5Sr602WtRJqz9pCXUqQl0ip1Hzux3cYY953Lp43LSmvUBsyuJGr2egVD722GPOy5",
-          "signature": "Gi_CbcfqWipHSLfLKx7xk9lqssmfkwkvaeYwdbKNEngIYWQEPOIC8kz2Avkhny2I0Ne2WIv_-p7MyaWSCNHp81rwHy5umBo"
+          "authenticatorData": "RmvqSDKeUzmGCbtf5Rt6VJYf8GZ8wxPr69Hja0u5MVC1fJu_9w",
+          "clientDataJson": "bf5VLFfKtV22QL-MFZ1VWDsaCX54yrc1FQnbpYuV0uDz1mp09T1994zMSv624c2WLu5oFic0RDoPOFfIUhAiALEvnh1xoaZF81J4z8ZteF2EBSxHK8qZJvWipG8FMWA_VaSPM4JrBhj_gTxItR-HI2PFl3rjLs7e",
+          "signature": "WfoDVd-xhcV1QueEao6VgBy5PVlQJXk9NzJ-jm9HOCZ4FL6MKpwLgmoITgyl4AXJjp_ph3a7wBj3INdhqY4VYbxxOt8td6s"
         }
       },
       "institutionalSignature": {
-        "keyId": "265zPE-bah-TiXSQItzPYrcGy1gh88r4VuM6NrRDqVM",
+        "keyId": "AHWpl1lfa-2rtxHxUU19RA9plQQVqEN3WjIlLFLZbWM",
         "time": "2026-12-14T16:00:00Z",
         "assertion": {
-          "authenticatorData": "3HGiZhdOInMc4pfKhV_Z8j7WdWGZiuf_2ZZUJGGcxWhM5LCh6g",
-          "clientDataJson": "E7I3J5fVyor6N7KRRgqCgzUHD-rGD7VCvy16A9rWyvJVYblqYwR1gBkPZLiJKLavFgg53W6yIqlpZ79RfgA0yUhXqNyEG43v5Sr602WtRJqz9pCXUqQl0ip1Hzux3cYY953Lp43LSmvUBsyuJGr2egVD722GPOy5",
-          "signature": "Gi_CbcfqWipHSLfLKx7xk9lqssmfkwkvaeYwdbKNEngIYWQEPOIC8kz2Avkhny2I0Ne2WIv_-p7MyaWSCNHp81rwHy5umBo"
+          "authenticatorData": "n_YFBmDh5ORJOl-PbSOMVqm-oDCB7dijjlS334oKo0cMc5G8mw",
+          "clientDataJson": "B4z9McKVZQfjpucIPD3xkQAWko223puCEJ3--ICR1N6U_3ia6EX3JMKmn1mAmq-221dxRU0uMMn1lWHjyp6zhHY7AGW7on4iBRPcKCK4l3noNbQulENccqG-b3Bj1n2BAc3UwYqfuR9jwx0Ax21X_JNxd_IoImZI",
+          "signature": "d-BVp1re9iAK0x3hsif8ftIDuB12oTgha8ORu0j3vKCKuaPO57T8pVKIu-6N1Kds3lAuQHZ_xzGbtgC8LA7I04FV99Bl4-4"
         }
+      }
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "items": [
+    {
+      "id": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+      "recorded": "2026-12-14T16:00:00Z",
+      "interpretation": {
+        "spec": "metacensus.sig/2",
+        "contentType": "metacensus.v1.Paper"
+      },
+      "userSignature": {
+        "keyId": "3Ylc-JvvAAxN4Vo89yzVJm4RysxzgAx2gEvnZMOE5NI",
+        "time": "2026-12-14T16:00:00Z",
+        "assertion": {
+          "authenticatorData": "1ci3fu38nZH2CEob4NP_5LfE8f2SMXcIfCEm6kNAmcqGo4-o7w",
+          "clientDataJson": "G3BuUTifHhUA3BoPKjz8KHaSOPe3UFVyPnkiwnhU6E4MY2Cew7XH8kSmtxh_ilGYeug3_xjdi3DLrVGm8ZL3vVEfYdeGdJ5GVYatshMD8gimyXUeukoRw9i0zVJUpfVVe3Uj1z55XlYWOEjobtStt_jatiodMbN6",
+          "signature": "iQLv3Yf2zF0trLGFTfs5MVBoTu8btvbUbW23NrySzDp0M7fg3_baQiIJdSvfNWmWJv3omKeLzASunssXP5rVWkm807IH1i0"
+        }
+      },
+      "institutionalSignature": {
+        "keyId": "iUmsm64qX8xVbIURbOQf03Xt0SPG39Q68yNC4UwYN2o",
+        "time": "2026-12-14T16:00:00Z",
+        "assertion": {
+          "authenticatorData": "ZIzsPZb2MD_sIoon8MdUwXL8Yxf8hoiZQvmVrB1X--M2VZcLSQ",
+          "clientDataJson": "GjCD7xeXhAUEGYaz4LxzQdojzk1XDmEg0o7XIhERZX7okD3dTnxG03lrmdtNy5VWSSW7c4Kdn8lajs0yacSy4k4x_8hIlMveQEW66aVUvS9sRDOHcFCFUYHCuXZXhANUk42SuZygRG4LoVLR_vra7CnlMARlHAXc",
+          "signature": "7PonKj7Mcl3uJ8RJzXB__khnkQeUbye4yQgmZ9CpMKJs4FL-WUewO1ageV_SQSVZyhJ6UDgp235o4nqQay9FpkLN5pFn8q4"
+        }
+      },
+      "removal": {
+        "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+        "recorded": "2026-12-14T16:00:00Z"
       }
     }
   ]
@@ -178,6 +313,8 @@ No route.
 
 ### PaperGetRequest
 
+**1 · a case**
+
 ```json
 {
   "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
@@ -185,7 +322,18 @@ No route.
 }
 ```
 
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed"
+}
+```
+
 ### PaperSigned
+
+**1 · a case**
 
 ```json
 {
@@ -200,27 +348,64 @@ No route.
     "contentType": "metacensus.v1.Paper"
   },
   "userSignature": {
-    "keyId": "265zPE-bah-TiXSQItzPYrcGy1gh88r4VuM6NrRDqVM",
+    "keyId": "y9TZ_qLjNdEir2wlSHUA2BxHNrxfFos37vpzW0BFB1w",
     "time": "2026-12-14T16:00:00Z",
     "assertion": {
-      "authenticatorData": "3HGiZhdOInMc4pfKhV_Z8j7WdWGZiuf_2ZZUJGGcxWhM5LCh6g",
-      "clientDataJson": "E7I3J5fVyor6N7KRRgqCgzUHD-rGD7VCvy16A9rWyvJVYblqYwR1gBkPZLiJKLavFgg53W6yIqlpZ79RfgA0yUhXqNyEG43v5Sr602WtRJqz9pCXUqQl0ip1Hzux3cYY953Lp43LSmvUBsyuJGr2egVD722GPOy5",
-      "signature": "Gi_CbcfqWipHSLfLKx7xk9lqssmfkwkvaeYwdbKNEngIYWQEPOIC8kz2Avkhny2I0Ne2WIv_-p7MyaWSCNHp81rwHy5umBo"
+      "authenticatorData": "RmvqSDKeUzmGCbtf5Rt6VJYf8GZ8wxPr69Hja0u5MVC1fJu_9w",
+      "clientDataJson": "bf5VLFfKtV22QL-MFZ1VWDsaCX54yrc1FQnbpYuV0uDz1mp09T1994zMSv624c2WLu5oFic0RDoPOFfIUhAiALEvnh1xoaZF81J4z8ZteF2EBSxHK8qZJvWipG8FMWA_VaSPM4JrBhj_gTxItR-HI2PFl3rjLs7e",
+      "signature": "WfoDVd-xhcV1QueEao6VgBy5PVlQJXk9NzJ-jm9HOCZ4FL6MKpwLgmoITgyl4AXJjp_ph3a7wBj3INdhqY4VYbxxOt8td6s"
     }
   },
   "institutionalSignature": {
-    "keyId": "265zPE-bah-TiXSQItzPYrcGy1gh88r4VuM6NrRDqVM",
+    "keyId": "AHWpl1lfa-2rtxHxUU19RA9plQQVqEN3WjIlLFLZbWM",
     "time": "2026-12-14T16:00:00Z",
     "assertion": {
-      "authenticatorData": "3HGiZhdOInMc4pfKhV_Z8j7WdWGZiuf_2ZZUJGGcxWhM5LCh6g",
-      "clientDataJson": "E7I3J5fVyor6N7KRRgqCgzUHD-rGD7VCvy16A9rWyvJVYblqYwR1gBkPZLiJKLavFgg53W6yIqlpZ79RfgA0yUhXqNyEG43v5Sr602WtRJqz9pCXUqQl0ip1Hzux3cYY953Lp43LSmvUBsyuJGr2egVD722GPOy5",
-      "signature": "Gi_CbcfqWipHSLfLKx7xk9lqssmfkwkvaeYwdbKNEngIYWQEPOIC8kz2Avkhny2I0Ne2WIv_-p7MyaWSCNHp81rwHy5umBo"
+      "authenticatorData": "n_YFBmDh5ORJOl-PbSOMVqm-oDCB7dijjlS334oKo0cMc5G8mw",
+      "clientDataJson": "B4z9McKVZQfjpucIPD3xkQAWko223puCEJ3--ICR1N6U_3ia6EX3JMKmn1mAmq-221dxRU0uMMn1lWHjyp6zhHY7AGW7on4iBRPcKCK4l3noNbQulENccqG-b3Bj1n2BAc3UwYqfuR9jwx0Ax21X_JNxd_IoImZI",
+      "signature": "d-BVp1re9iAK0x3hsif8ftIDuB12oTgha8ORu0j3vKCKuaPO57T8pVKIu-6N1Kds3lAuQHZ_xzGbtgC8LA7I04FV99Bl4-4"
     }
   }
 }
 ```
 
+**2 · removed: content gone, removal and signatures kept**
+
+```json
+{
+  "id": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+  "recorded": "2026-12-14T16:00:00Z",
+  "interpretation": {
+    "spec": "metacensus.sig/2",
+    "contentType": "metacensus.v1.Paper"
+  },
+  "userSignature": {
+    "keyId": "3Ylc-JvvAAxN4Vo89yzVJm4RysxzgAx2gEvnZMOE5NI",
+    "time": "2026-12-14T16:00:00Z",
+    "assertion": {
+      "authenticatorData": "1ci3fu38nZH2CEob4NP_5LfE8f2SMXcIfCEm6kNAmcqGo4-o7w",
+      "clientDataJson": "G3BuUTifHhUA3BoPKjz8KHaSOPe3UFVyPnkiwnhU6E4MY2Cew7XH8kSmtxh_ilGYeug3_xjdi3DLrVGm8ZL3vVEfYdeGdJ5GVYatshMD8gimyXUeukoRw9i0zVJUpfVVe3Uj1z55XlYWOEjobtStt_jatiodMbN6",
+      "signature": "iQLv3Yf2zF0trLGFTfs5MVBoTu8btvbUbW23NrySzDp0M7fg3_baQiIJdSvfNWmWJv3omKeLzASunssXP5rVWkm807IH1i0"
+    }
+  },
+  "institutionalSignature": {
+    "keyId": "iUmsm64qX8xVbIURbOQf03Xt0SPG39Q68yNC4UwYN2o",
+    "time": "2026-12-14T16:00:00Z",
+    "assertion": {
+      "authenticatorData": "ZIzsPZb2MD_sIoon8MdUwXL8Yxf8hoiZQvmVrB1X--M2VZcLSQ",
+      "clientDataJson": "GjCD7xeXhAUEGYaz4LxzQdojzk1XDmEg0o7XIhERZX7okD3dTnxG03lrmdtNy5VWSSW7c4Kdn8lajs0yacSy4k4x_8hIlMveQEW66aVUvS9sRDOHcFCFUYHCuXZXhANUk42SuZygRG4LoVLR_vra7CnlMARlHAXc",
+      "signature": "7PonKj7Mcl3uJ8RJzXB__khnkQeUbye4yQgmZ9CpMKJs4FL-WUewO1ageV_SQSVZyhJ6UDgp235o4nqQay9FpkLN5pFn8q4"
+    }
+  },
+  "removal": {
+    "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+    "recorded": "2026-12-14T16:00:00Z"
+  }
+}
+```
+
 ### PaperCreateRequest
+
+**1 · a case**
 
 ```json
 {
@@ -234,12 +419,37 @@ No route.
     "contentType": "metacensus.v1.Paper"
   },
   "userSignature": {
-    "keyId": "265zPE-bah-TiXSQItzPYrcGy1gh88r4VuM6NrRDqVM",
+    "keyId": "y9TZ_qLjNdEir2wlSHUA2BxHNrxfFos37vpzW0BFB1w",
     "time": "2026-12-14T16:00:00Z",
     "assertion": {
-      "authenticatorData": "3HGiZhdOInMc4pfKhV_Z8j7WdWGZiuf_2ZZUJGGcxWhM5LCh6g",
-      "clientDataJson": "E7I3J5fVyor6N7KRRgqCgzUHD-rGD7VCvy16A9rWyvJVYblqYwR1gBkPZLiJKLavFgg53W6yIqlpZ79RfgA0yUhXqNyEG43v5Sr602WtRJqz9pCXUqQl0ip1Hzux3cYY953Lp43LSmvUBsyuJGr2egVD722GPOy5",
-      "signature": "Gi_CbcfqWipHSLfLKx7xk9lqssmfkwkvaeYwdbKNEngIYWQEPOIC8kz2Avkhny2I0Ne2WIv_-p7MyaWSCNHp81rwHy5umBo"
+      "authenticatorData": "RmvqSDKeUzmGCbtf5Rt6VJYf8GZ8wxPr69Hja0u5MVC1fJu_9w",
+      "clientDataJson": "bf5VLFfKtV22QL-MFZ1VWDsaCX54yrc1FQnbpYuV0uDz1mp09T1994zMSv624c2WLu5oFic0RDoPOFfIUhAiALEvnh1xoaZF81J4z8ZteF2EBSxHK8qZJvWipG8FMWA_VaSPM4JrBhj_gTxItR-HI2PFl3rjLs7e",
+      "signature": "WfoDVd-xhcV1QueEao6VgBy5PVlQJXk9NzJ-jm9HOCZ4FL6MKpwLgmoITgyl4AXJjp_ph3a7wBj3INdhqY4VYbxxOt8td6s"
+    }
+  }
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "content": {
+    "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+    "publicationId": "publ:01a27548-4400-7d24-9ba7-ebe7cbfcb59a"
+  },
+  "interpretation": {
+    "spec": "metacensus.sig/2",
+    "contentType": "metacensus.v1.Paper"
+  },
+  "userSignature": {
+    "keyId": "3Ylc-JvvAAxN4Vo89yzVJm4RysxzgAx2gEvnZMOE5NI",
+    "time": "2026-12-14T16:00:00Z",
+    "assertion": {
+      "authenticatorData": "1ci3fu38nZH2CEob4NP_5LfE8f2SMXcIfCEm6kNAmcqGo4-o7w",
+      "clientDataJson": "G3BuUTifHhUA3BoPKjz8KHaSOPe3UFVyPnkiwnhU6E4MY2Cew7XH8kSmtxh_ilGYeug3_xjdi3DLrVGm8ZL3vVEfYdeGdJ5GVYatshMD8gimyXUeukoRw9i0zVJUpfVVe3Uj1z55XlYWOEjobtStt_jatiodMbN6",
+      "signature": "iQLv3Yf2zF0trLGFTfs5MVBoTu8btvbUbW23NrySzDp0M7fg3_baQiIJdSvfNWmWJv3omKeLzASunssXP5rVWkm807IH1i0"
     }
   }
 }
@@ -247,13 +457,25 @@ No route.
 
 ### PropListRequest
 
+**1 · a case**
+
 ```json
 {
   "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77"
 }
 ```
 
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab"
+}
+```
+
 ### PropList
+
+**1 · a case**
 
 ```json
 {
@@ -271,22 +493,61 @@ No route.
         "contentType": "metacensus.v1.Prop"
       },
       "userSignature": {
-        "keyId": "265zPE-bah-TiXSQItzPYrcGy1gh88r4VuM6NrRDqVM",
+        "keyId": "y9TZ_qLjNdEir2wlSHUA2BxHNrxfFos37vpzW0BFB1w",
         "time": "2026-12-14T16:00:00Z",
         "assertion": {
-          "authenticatorData": "3HGiZhdOInMc4pfKhV_Z8j7WdWGZiuf_2ZZUJGGcxWhM5LCh6g",
-          "clientDataJson": "E7I3J5fVyor6N7KRRgqCgzUHD-rGD7VCvy16A9rWyvJVYblqYwR1gBkPZLiJKLavFgg53W6yIqlpZ79RfgA0yUhXqNyEG43v5Sr602WtRJqz9pCXUqQl0ip1Hzux3cYY953Lp43LSmvUBsyuJGr2egVD722GPOy5",
-          "signature": "Gi_CbcfqWipHSLfLKx7xk9lqssmfkwkvaeYwdbKNEngIYWQEPOIC8kz2Avkhny2I0Ne2WIv_-p7MyaWSCNHp81rwHy5umBo"
+          "authenticatorData": "RmvqSDKeUzmGCbtf5Rt6VJYf8GZ8wxPr69Hja0u5MVC1fJu_9w",
+          "clientDataJson": "bf5VLFfKtV22QL-MFZ1VWDsaCX54yrc1FQnbpYuV0uDz1mp09T1994zMSv624c2WLu5oFic0RDoPOFfIUhAiALEvnh1xoaZF81J4z8ZteF2EBSxHK8qZJvWipG8FMWA_VaSPM4JrBhj_gTxItR-HI2PFl3rjLs7e",
+          "signature": "WfoDVd-xhcV1QueEao6VgBy5PVlQJXk9NzJ-jm9HOCZ4FL6MKpwLgmoITgyl4AXJjp_ph3a7wBj3INdhqY4VYbxxOt8td6s"
         }
       },
       "institutionalSignature": {
-        "keyId": "265zPE-bah-TiXSQItzPYrcGy1gh88r4VuM6NrRDqVM",
+        "keyId": "AHWpl1lfa-2rtxHxUU19RA9plQQVqEN3WjIlLFLZbWM",
         "time": "2026-12-14T16:00:00Z",
         "assertion": {
-          "authenticatorData": "3HGiZhdOInMc4pfKhV_Z8j7WdWGZiuf_2ZZUJGGcxWhM5LCh6g",
-          "clientDataJson": "E7I3J5fVyor6N7KRRgqCgzUHD-rGD7VCvy16A9rWyvJVYblqYwR1gBkPZLiJKLavFgg53W6yIqlpZ79RfgA0yUhXqNyEG43v5Sr602WtRJqz9pCXUqQl0ip1Hzux3cYY953Lp43LSmvUBsyuJGr2egVD722GPOy5",
-          "signature": "Gi_CbcfqWipHSLfLKx7xk9lqssmfkwkvaeYwdbKNEngIYWQEPOIC8kz2Avkhny2I0Ne2WIv_-p7MyaWSCNHp81rwHy5umBo"
+          "authenticatorData": "n_YFBmDh5ORJOl-PbSOMVqm-oDCB7dijjlS334oKo0cMc5G8mw",
+          "clientDataJson": "B4z9McKVZQfjpucIPD3xkQAWko223puCEJ3--ICR1N6U_3ia6EX3JMKmn1mAmq-221dxRU0uMMn1lWHjyp6zhHY7AGW7on4iBRPcKCK4l3noNbQulENccqG-b3Bj1n2BAc3UwYqfuR9jwx0Ax21X_JNxd_IoImZI",
+          "signature": "d-BVp1re9iAK0x3hsif8ftIDuB12oTgha8ORu0j3vKCKuaPO57T8pVKIu-6N1Kds3lAuQHZ_xzGbtgC8LA7I04FV99Bl4-4"
         }
+      }
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "items": [
+    {
+      "id": "prop:01a27548-4400-7e1b-82eb-f1c0c01e0bef",
+      "recorded": "2026-12-14T16:00:00Z",
+      "interpretation": {
+        "spec": "metacensus.sig/2",
+        "contentType": "metacensus.v1.Prop"
+      },
+      "userSignature": {
+        "keyId": "3Ylc-JvvAAxN4Vo89yzVJm4RysxzgAx2gEvnZMOE5NI",
+        "time": "2026-12-14T16:00:00Z",
+        "assertion": {
+          "authenticatorData": "1ci3fu38nZH2CEob4NP_5LfE8f2SMXcIfCEm6kNAmcqGo4-o7w",
+          "clientDataJson": "G3BuUTifHhUA3BoPKjz8KHaSOPe3UFVyPnkiwnhU6E4MY2Cew7XH8kSmtxh_ilGYeug3_xjdi3DLrVGm8ZL3vVEfYdeGdJ5GVYatshMD8gimyXUeukoRw9i0zVJUpfVVe3Uj1z55XlYWOEjobtStt_jatiodMbN6",
+          "signature": "iQLv3Yf2zF0trLGFTfs5MVBoTu8btvbUbW23NrySzDp0M7fg3_baQiIJdSvfNWmWJv3omKeLzASunssXP5rVWkm807IH1i0"
+        }
+      },
+      "institutionalSignature": {
+        "keyId": "iUmsm64qX8xVbIURbOQf03Xt0SPG39Q68yNC4UwYN2o",
+        "time": "2026-12-14T16:00:00Z",
+        "assertion": {
+          "authenticatorData": "ZIzsPZb2MD_sIoon8MdUwXL8Yxf8hoiZQvmVrB1X--M2VZcLSQ",
+          "clientDataJson": "GjCD7xeXhAUEGYaz4LxzQdojzk1XDmEg0o7XIhERZX7okD3dTnxG03lrmdtNy5VWSSW7c4Kdn8lajs0yacSy4k4x_8hIlMveQEW66aVUvS9sRDOHcFCFUYHCuXZXhANUk42SuZygRG4LoVLR_vra7CnlMARlHAXc",
+          "signature": "7PonKj7Mcl3uJ8RJzXB__khnkQeUbye4yQgmZ9CpMKJs4FL-WUewO1ageV_SQSVZyhJ6UDgp235o4nqQay9FpkLN5pFn8q4"
+        }
+      },
+      "removal": {
+        "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+        "recorded": "2026-12-14T16:00:00Z"
       }
     }
   ]
@@ -295,6 +556,8 @@ No route.
 
 ### PropGetRequest
 
+**1 · a case**
+
 ```json
 {
   "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
@@ -302,7 +565,18 @@ No route.
 }
 ```
 
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "propId": "prop:01a27548-4400-7e1b-82eb-f1c0c01e0bef"
+}
+```
+
 ### PropSigned
+
+**1 · a case**
 
 ```json
 {
@@ -318,27 +592,64 @@ No route.
     "contentType": "metacensus.v1.Prop"
   },
   "userSignature": {
-    "keyId": "265zPE-bah-TiXSQItzPYrcGy1gh88r4VuM6NrRDqVM",
+    "keyId": "y9TZ_qLjNdEir2wlSHUA2BxHNrxfFos37vpzW0BFB1w",
     "time": "2026-12-14T16:00:00Z",
     "assertion": {
-      "authenticatorData": "3HGiZhdOInMc4pfKhV_Z8j7WdWGZiuf_2ZZUJGGcxWhM5LCh6g",
-      "clientDataJson": "E7I3J5fVyor6N7KRRgqCgzUHD-rGD7VCvy16A9rWyvJVYblqYwR1gBkPZLiJKLavFgg53W6yIqlpZ79RfgA0yUhXqNyEG43v5Sr602WtRJqz9pCXUqQl0ip1Hzux3cYY953Lp43LSmvUBsyuJGr2egVD722GPOy5",
-      "signature": "Gi_CbcfqWipHSLfLKx7xk9lqssmfkwkvaeYwdbKNEngIYWQEPOIC8kz2Avkhny2I0Ne2WIv_-p7MyaWSCNHp81rwHy5umBo"
+      "authenticatorData": "RmvqSDKeUzmGCbtf5Rt6VJYf8GZ8wxPr69Hja0u5MVC1fJu_9w",
+      "clientDataJson": "bf5VLFfKtV22QL-MFZ1VWDsaCX54yrc1FQnbpYuV0uDz1mp09T1994zMSv624c2WLu5oFic0RDoPOFfIUhAiALEvnh1xoaZF81J4z8ZteF2EBSxHK8qZJvWipG8FMWA_VaSPM4JrBhj_gTxItR-HI2PFl3rjLs7e",
+      "signature": "WfoDVd-xhcV1QueEao6VgBy5PVlQJXk9NzJ-jm9HOCZ4FL6MKpwLgmoITgyl4AXJjp_ph3a7wBj3INdhqY4VYbxxOt8td6s"
     }
   },
   "institutionalSignature": {
-    "keyId": "265zPE-bah-TiXSQItzPYrcGy1gh88r4VuM6NrRDqVM",
+    "keyId": "AHWpl1lfa-2rtxHxUU19RA9plQQVqEN3WjIlLFLZbWM",
     "time": "2026-12-14T16:00:00Z",
     "assertion": {
-      "authenticatorData": "3HGiZhdOInMc4pfKhV_Z8j7WdWGZiuf_2ZZUJGGcxWhM5LCh6g",
-      "clientDataJson": "E7I3J5fVyor6N7KRRgqCgzUHD-rGD7VCvy16A9rWyvJVYblqYwR1gBkPZLiJKLavFgg53W6yIqlpZ79RfgA0yUhXqNyEG43v5Sr602WtRJqz9pCXUqQl0ip1Hzux3cYY953Lp43LSmvUBsyuJGr2egVD722GPOy5",
-      "signature": "Gi_CbcfqWipHSLfLKx7xk9lqssmfkwkvaeYwdbKNEngIYWQEPOIC8kz2Avkhny2I0Ne2WIv_-p7MyaWSCNHp81rwHy5umBo"
+      "authenticatorData": "n_YFBmDh5ORJOl-PbSOMVqm-oDCB7dijjlS334oKo0cMc5G8mw",
+      "clientDataJson": "B4z9McKVZQfjpucIPD3xkQAWko223puCEJ3--ICR1N6U_3ia6EX3JMKmn1mAmq-221dxRU0uMMn1lWHjyp6zhHY7AGW7on4iBRPcKCK4l3noNbQulENccqG-b3Bj1n2BAc3UwYqfuR9jwx0Ax21X_JNxd_IoImZI",
+      "signature": "d-BVp1re9iAK0x3hsif8ftIDuB12oTgha8ORu0j3vKCKuaPO57T8pVKIu-6N1Kds3lAuQHZ_xzGbtgC8LA7I04FV99Bl4-4"
     }
   }
 }
 ```
 
+**2 · removed: content gone, removal and signatures kept**
+
+```json
+{
+  "id": "prop:01a27548-4400-7e1b-82eb-f1c0c01e0bef",
+  "recorded": "2026-12-14T16:00:00Z",
+  "interpretation": {
+    "spec": "metacensus.sig/2",
+    "contentType": "metacensus.v1.Prop"
+  },
+  "userSignature": {
+    "keyId": "3Ylc-JvvAAxN4Vo89yzVJm4RysxzgAx2gEvnZMOE5NI",
+    "time": "2026-12-14T16:00:00Z",
+    "assertion": {
+      "authenticatorData": "1ci3fu38nZH2CEob4NP_5LfE8f2SMXcIfCEm6kNAmcqGo4-o7w",
+      "clientDataJson": "G3BuUTifHhUA3BoPKjz8KHaSOPe3UFVyPnkiwnhU6E4MY2Cew7XH8kSmtxh_ilGYeug3_xjdi3DLrVGm8ZL3vVEfYdeGdJ5GVYatshMD8gimyXUeukoRw9i0zVJUpfVVe3Uj1z55XlYWOEjobtStt_jatiodMbN6",
+      "signature": "iQLv3Yf2zF0trLGFTfs5MVBoTu8btvbUbW23NrySzDp0M7fg3_baQiIJdSvfNWmWJv3omKeLzASunssXP5rVWkm807IH1i0"
+    }
+  },
+  "institutionalSignature": {
+    "keyId": "iUmsm64qX8xVbIURbOQf03Xt0SPG39Q68yNC4UwYN2o",
+    "time": "2026-12-14T16:00:00Z",
+    "assertion": {
+      "authenticatorData": "ZIzsPZb2MD_sIoon8MdUwXL8Yxf8hoiZQvmVrB1X--M2VZcLSQ",
+      "clientDataJson": "GjCD7xeXhAUEGYaz4LxzQdojzk1XDmEg0o7XIhERZX7okD3dTnxG03lrmdtNy5VWSSW7c4Kdn8lajs0yacSy4k4x_8hIlMveQEW66aVUvS9sRDOHcFCFUYHCuXZXhANUk42SuZygRG4LoVLR_vra7CnlMARlHAXc",
+      "signature": "7PonKj7Mcl3uJ8RJzXB__khnkQeUbye4yQgmZ9CpMKJs4FL-WUewO1ageV_SQSVZyhJ6UDgp235o4nqQay9FpkLN5pFn8q4"
+    }
+  },
+  "removal": {
+    "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+    "recorded": "2026-12-14T16:00:00Z"
+  }
+}
+```
+
 ### PropCreateRequest
+
+**1 · a case**
 
 ```json
 {
@@ -353,18 +664,46 @@ No route.
     "contentType": "metacensus.v1.Prop"
   },
   "userSignature": {
-    "keyId": "265zPE-bah-TiXSQItzPYrcGy1gh88r4VuM6NrRDqVM",
+    "keyId": "y9TZ_qLjNdEir2wlSHUA2BxHNrxfFos37vpzW0BFB1w",
     "time": "2026-12-14T16:00:00Z",
     "assertion": {
-      "authenticatorData": "3HGiZhdOInMc4pfKhV_Z8j7WdWGZiuf_2ZZUJGGcxWhM5LCh6g",
-      "clientDataJson": "E7I3J5fVyor6N7KRRgqCgzUHD-rGD7VCvy16A9rWyvJVYblqYwR1gBkPZLiJKLavFgg53W6yIqlpZ79RfgA0yUhXqNyEG43v5Sr602WtRJqz9pCXUqQl0ip1Hzux3cYY953Lp43LSmvUBsyuJGr2egVD722GPOy5",
-      "signature": "Gi_CbcfqWipHSLfLKx7xk9lqssmfkwkvaeYwdbKNEngIYWQEPOIC8kz2Avkhny2I0Ne2WIv_-p7MyaWSCNHp81rwHy5umBo"
+      "authenticatorData": "RmvqSDKeUzmGCbtf5Rt6VJYf8GZ8wxPr69Hja0u5MVC1fJu_9w",
+      "clientDataJson": "bf5VLFfKtV22QL-MFZ1VWDsaCX54yrc1FQnbpYuV0uDz1mp09T1994zMSv624c2WLu5oFic0RDoPOFfIUhAiALEvnh1xoaZF81J4z8ZteF2EBSxHK8qZJvWipG8FMWA_VaSPM4JrBhj_gTxItR-HI2PFl3rjLs7e",
+      "signature": "WfoDVd-xhcV1QueEao6VgBy5PVlQJXk9NzJ-jm9HOCZ4FL6MKpwLgmoITgyl4AXJjp_ph3a7wBj3INdhqY4VYbxxOt8td6s"
+    }
+  }
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "content": {
+    "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+    "type": "TopicQuestion",
+    "description": "Include the 2021 cohort: it reports DPYD*2A carriers separately."
+  },
+  "interpretation": {
+    "spec": "metacensus.sig/2",
+    "contentType": "metacensus.v1.Prop"
+  },
+  "userSignature": {
+    "keyId": "3Ylc-JvvAAxN4Vo89yzVJm4RysxzgAx2gEvnZMOE5NI",
+    "time": "2026-12-14T16:00:00Z",
+    "assertion": {
+      "authenticatorData": "1ci3fu38nZH2CEob4NP_5LfE8f2SMXcIfCEm6kNAmcqGo4-o7w",
+      "clientDataJson": "G3BuUTifHhUA3BoPKjz8KHaSOPe3UFVyPnkiwnhU6E4MY2Cew7XH8kSmtxh_ilGYeug3_xjdi3DLrVGm8ZL3vVEfYdeGdJ5GVYatshMD8gimyXUeukoRw9i0zVJUpfVVe3Uj1z55XlYWOEjobtStt_jatiodMbN6",
+      "signature": "iQLv3Yf2zF0trLGFTfs5MVBoTu8btvbUbW23NrySzDp0M7fg3_baQiIJdSvfNWmWJv3omKeLzASunssXP5rVWkm807IH1i0"
     }
   }
 }
 ```
 
 ### VoteListRequest
+
+**1 · a case**
 
 ```json
 {
@@ -373,7 +712,18 @@ No route.
 }
 ```
 
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "propId": "prop:01a27548-4400-7e1b-82eb-f1c0c01e0bef"
+}
+```
+
 ### VoteList
+
+**1 · a case**
 
 ```json
 {
@@ -398,21 +748,21 @@ No route.
         "contentType": "metacensus.v1.Vote"
       },
       "userSignature": {
-        "keyId": "265zPE-bah-TiXSQItzPYrcGy1gh88r4VuM6NrRDqVM",
+        "keyId": "y9TZ_qLjNdEir2wlSHUA2BxHNrxfFos37vpzW0BFB1w",
         "time": "2026-12-14T16:00:00Z",
         "assertion": {
-          "authenticatorData": "3HGiZhdOInMc4pfKhV_Z8j7WdWGZiuf_2ZZUJGGcxWhM5LCh6g",
-          "clientDataJson": "E7I3J5fVyor6N7KRRgqCgzUHD-rGD7VCvy16A9rWyvJVYblqYwR1gBkPZLiJKLavFgg53W6yIqlpZ79RfgA0yUhXqNyEG43v5Sr602WtRJqz9pCXUqQl0ip1Hzux3cYY953Lp43LSmvUBsyuJGr2egVD722GPOy5",
-          "signature": "Gi_CbcfqWipHSLfLKx7xk9lqssmfkwkvaeYwdbKNEngIYWQEPOIC8kz2Avkhny2I0Ne2WIv_-p7MyaWSCNHp81rwHy5umBo"
+          "authenticatorData": "RmvqSDKeUzmGCbtf5Rt6VJYf8GZ8wxPr69Hja0u5MVC1fJu_9w",
+          "clientDataJson": "bf5VLFfKtV22QL-MFZ1VWDsaCX54yrc1FQnbpYuV0uDz1mp09T1994zMSv624c2WLu5oFic0RDoPOFfIUhAiALEvnh1xoaZF81J4z8ZteF2EBSxHK8qZJvWipG8FMWA_VaSPM4JrBhj_gTxItR-HI2PFl3rjLs7e",
+          "signature": "WfoDVd-xhcV1QueEao6VgBy5PVlQJXk9NzJ-jm9HOCZ4FL6MKpwLgmoITgyl4AXJjp_ph3a7wBj3INdhqY4VYbxxOt8td6s"
         }
       },
       "institutionalSignature": {
-        "keyId": "265zPE-bah-TiXSQItzPYrcGy1gh88r4VuM6NrRDqVM",
+        "keyId": "AHWpl1lfa-2rtxHxUU19RA9plQQVqEN3WjIlLFLZbWM",
         "time": "2026-12-14T16:00:00Z",
         "assertion": {
-          "authenticatorData": "3HGiZhdOInMc4pfKhV_Z8j7WdWGZiuf_2ZZUJGGcxWhM5LCh6g",
-          "clientDataJson": "E7I3J5fVyor6N7KRRgqCgzUHD-rGD7VCvy16A9rWyvJVYblqYwR1gBkPZLiJKLavFgg53W6yIqlpZ79RfgA0yUhXqNyEG43v5Sr602WtRJqz9pCXUqQl0ip1Hzux3cYY953Lp43LSmvUBsyuJGr2egVD722GPOy5",
-          "signature": "Gi_CbcfqWipHSLfLKx7xk9lqssmfkwkvaeYwdbKNEngIYWQEPOIC8kz2Avkhny2I0Ne2WIv_-p7MyaWSCNHp81rwHy5umBo"
+          "authenticatorData": "n_YFBmDh5ORJOl-PbSOMVqm-oDCB7dijjlS334oKo0cMc5G8mw",
+          "clientDataJson": "B4z9McKVZQfjpucIPD3xkQAWko223puCEJ3--ICR1N6U_3ia6EX3JMKmn1mAmq-221dxRU0uMMn1lWHjyp6zhHY7AGW7on4iBRPcKCK4l3noNbQulENccqG-b3Bj1n2BAc3UwYqfuR9jwx0Ax21X_JNxd_IoImZI",
+          "signature": "d-BVp1re9iAK0x3hsif8ftIDuB12oTgha8ORu0j3vKCKuaPO57T8pVKIu-6N1Kds3lAuQHZ_xzGbtgC8LA7I04FV99Bl4-4"
         }
       }
     }
@@ -420,7 +770,47 @@ No route.
 }
 ```
 
+**2 · another case**
+
+```json
+{
+  "items": [
+    {
+      "recorded": "2026-12-14T16:00:00Z",
+      "interpretation": {
+        "spec": "metacensus.sig/2",
+        "contentType": "metacensus.v1.Vote"
+      },
+      "userSignature": {
+        "keyId": "3Ylc-JvvAAxN4Vo89yzVJm4RysxzgAx2gEvnZMOE5NI",
+        "time": "2026-12-14T16:00:00Z",
+        "assertion": {
+          "authenticatorData": "1ci3fu38nZH2CEob4NP_5LfE8f2SMXcIfCEm6kNAmcqGo4-o7w",
+          "clientDataJson": "G3BuUTifHhUA3BoPKjz8KHaSOPe3UFVyPnkiwnhU6E4MY2Cew7XH8kSmtxh_ilGYeug3_xjdi3DLrVGm8ZL3vVEfYdeGdJ5GVYatshMD8gimyXUeukoRw9i0zVJUpfVVe3Uj1z55XlYWOEjobtStt_jatiodMbN6",
+          "signature": "iQLv3Yf2zF0trLGFTfs5MVBoTu8btvbUbW23NrySzDp0M7fg3_baQiIJdSvfNWmWJv3omKeLzASunssXP5rVWkm807IH1i0"
+        }
+      },
+      "institutionalSignature": {
+        "keyId": "iUmsm64qX8xVbIURbOQf03Xt0SPG39Q68yNC4UwYN2o",
+        "time": "2026-12-14T16:00:00Z",
+        "assertion": {
+          "authenticatorData": "ZIzsPZb2MD_sIoon8MdUwXL8Yxf8hoiZQvmVrB1X--M2VZcLSQ",
+          "clientDataJson": "GjCD7xeXhAUEGYaz4LxzQdojzk1XDmEg0o7XIhERZX7okD3dTnxG03lrmdtNy5VWSSW7c4Kdn8lajs0yacSy4k4x_8hIlMveQEW66aVUvS9sRDOHcFCFUYHCuXZXhANUk42SuZygRG4LoVLR_vra7CnlMARlHAXc",
+          "signature": "7PonKj7Mcl3uJ8RJzXB__khnkQeUbye4yQgmZ9CpMKJs4FL-WUewO1ageV_SQSVZyhJ6UDgp235o4nqQay9FpkLN5pFn8q4"
+        }
+      },
+      "removal": {
+        "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+        "recorded": "2026-12-14T16:00:00Z"
+      }
+    }
+  ]
+}
+```
+
 ### VoteSetRequest
+
+**1 · a case**
 
 ```json
 {
@@ -444,18 +834,55 @@ No route.
     "contentType": "metacensus.v1.Vote"
   },
   "userSignature": {
-    "keyId": "265zPE-bah-TiXSQItzPYrcGy1gh88r4VuM6NrRDqVM",
+    "keyId": "y9TZ_qLjNdEir2wlSHUA2BxHNrxfFos37vpzW0BFB1w",
     "time": "2026-12-14T16:00:00Z",
     "assertion": {
-      "authenticatorData": "3HGiZhdOInMc4pfKhV_Z8j7WdWGZiuf_2ZZUJGGcxWhM5LCh6g",
-      "clientDataJson": "E7I3J5fVyor6N7KRRgqCgzUHD-rGD7VCvy16A9rWyvJVYblqYwR1gBkPZLiJKLavFgg53W6yIqlpZ79RfgA0yUhXqNyEG43v5Sr602WtRJqz9pCXUqQl0ip1Hzux3cYY953Lp43LSmvUBsyuJGr2egVD722GPOy5",
-      "signature": "Gi_CbcfqWipHSLfLKx7xk9lqssmfkwkvaeYwdbKNEngIYWQEPOIC8kz2Avkhny2I0Ne2WIv_-p7MyaWSCNHp81rwHy5umBo"
+      "authenticatorData": "RmvqSDKeUzmGCbtf5Rt6VJYf8GZ8wxPr69Hja0u5MVC1fJu_9w",
+      "clientDataJson": "bf5VLFfKtV22QL-MFZ1VWDsaCX54yrc1FQnbpYuV0uDz1mp09T1994zMSv624c2WLu5oFic0RDoPOFfIUhAiALEvnh1xoaZF81J4z8ZteF2EBSxHK8qZJvWipG8FMWA_VaSPM4JrBhj_gTxItR-HI2PFl3rjLs7e",
+      "signature": "WfoDVd-xhcV1QueEao6VgBy5PVlQJXk9NzJ-jm9HOCZ4FL6MKpwLgmoITgyl4AXJjp_ph3a7wBj3INdhqY4VYbxxOt8td6s"
+    }
+  }
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "propId": "prop:01a27548-4400-7e1b-82eb-f1c0c01e0bef",
+  "content": {
+    "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+    "propId": "prop:01a27548-4400-7e1b-82eb-f1c0c01e0bef",
+    "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+    "position": "Against",
+    "explanation": "Its effect sizes are reported per variant.",
+    "citations": [
+      {
+        "start": 112,
+        "end": 187
+      }
+    ]
+  },
+  "interpretation": {
+    "spec": "metacensus.sig/2",
+    "contentType": "metacensus.v1.Vote"
+  },
+  "userSignature": {
+    "keyId": "3Ylc-JvvAAxN4Vo89yzVJm4RysxzgAx2gEvnZMOE5NI",
+    "time": "2026-12-14T16:00:00Z",
+    "assertion": {
+      "authenticatorData": "1ci3fu38nZH2CEob4NP_5LfE8f2SMXcIfCEm6kNAmcqGo4-o7w",
+      "clientDataJson": "G3BuUTifHhUA3BoPKjz8KHaSOPe3UFVyPnkiwnhU6E4MY2Cew7XH8kSmtxh_ilGYeug3_xjdi3DLrVGm8ZL3vVEfYdeGdJ5GVYatshMD8gimyXUeukoRw9i0zVJUpfVVe3Uj1z55XlYWOEjobtStt_jatiodMbN6",
+      "signature": "iQLv3Yf2zF0trLGFTfs5MVBoTu8btvbUbW23NrySzDp0M7fg3_baQiIJdSvfNWmWJv3omKeLzASunssXP5rVWkm807IH1i0"
     }
   }
 }
 ```
 
 ### VoteSigned
+
+**1 · a case**
 
 ```json
 {
@@ -478,33 +905,73 @@ No route.
     "contentType": "metacensus.v1.Vote"
   },
   "userSignature": {
-    "keyId": "265zPE-bah-TiXSQItzPYrcGy1gh88r4VuM6NrRDqVM",
+    "keyId": "y9TZ_qLjNdEir2wlSHUA2BxHNrxfFos37vpzW0BFB1w",
     "time": "2026-12-14T16:00:00Z",
     "assertion": {
-      "authenticatorData": "3HGiZhdOInMc4pfKhV_Z8j7WdWGZiuf_2ZZUJGGcxWhM5LCh6g",
-      "clientDataJson": "E7I3J5fVyor6N7KRRgqCgzUHD-rGD7VCvy16A9rWyvJVYblqYwR1gBkPZLiJKLavFgg53W6yIqlpZ79RfgA0yUhXqNyEG43v5Sr602WtRJqz9pCXUqQl0ip1Hzux3cYY953Lp43LSmvUBsyuJGr2egVD722GPOy5",
-      "signature": "Gi_CbcfqWipHSLfLKx7xk9lqssmfkwkvaeYwdbKNEngIYWQEPOIC8kz2Avkhny2I0Ne2WIv_-p7MyaWSCNHp81rwHy5umBo"
+      "authenticatorData": "RmvqSDKeUzmGCbtf5Rt6VJYf8GZ8wxPr69Hja0u5MVC1fJu_9w",
+      "clientDataJson": "bf5VLFfKtV22QL-MFZ1VWDsaCX54yrc1FQnbpYuV0uDz1mp09T1994zMSv624c2WLu5oFic0RDoPOFfIUhAiALEvnh1xoaZF81J4z8ZteF2EBSxHK8qZJvWipG8FMWA_VaSPM4JrBhj_gTxItR-HI2PFl3rjLs7e",
+      "signature": "WfoDVd-xhcV1QueEao6VgBy5PVlQJXk9NzJ-jm9HOCZ4FL6MKpwLgmoITgyl4AXJjp_ph3a7wBj3INdhqY4VYbxxOt8td6s"
     }
   },
   "institutionalSignature": {
-    "keyId": "265zPE-bah-TiXSQItzPYrcGy1gh88r4VuM6NrRDqVM",
+    "keyId": "AHWpl1lfa-2rtxHxUU19RA9plQQVqEN3WjIlLFLZbWM",
     "time": "2026-12-14T16:00:00Z",
     "assertion": {
-      "authenticatorData": "3HGiZhdOInMc4pfKhV_Z8j7WdWGZiuf_2ZZUJGGcxWhM5LCh6g",
-      "clientDataJson": "E7I3J5fVyor6N7KRRgqCgzUHD-rGD7VCvy16A9rWyvJVYblqYwR1gBkPZLiJKLavFgg53W6yIqlpZ79RfgA0yUhXqNyEG43v5Sr602WtRJqz9pCXUqQl0ip1Hzux3cYY953Lp43LSmvUBsyuJGr2egVD722GPOy5",
-      "signature": "Gi_CbcfqWipHSLfLKx7xk9lqssmfkwkvaeYwdbKNEngIYWQEPOIC8kz2Avkhny2I0Ne2WIv_-p7MyaWSCNHp81rwHy5umBo"
+      "authenticatorData": "n_YFBmDh5ORJOl-PbSOMVqm-oDCB7dijjlS334oKo0cMc5G8mw",
+      "clientDataJson": "B4z9McKVZQfjpucIPD3xkQAWko223puCEJ3--ICR1N6U_3ia6EX3JMKmn1mAmq-221dxRU0uMMn1lWHjyp6zhHY7AGW7on4iBRPcKCK4l3noNbQulENccqG-b3Bj1n2BAc3UwYqfuR9jwx0Ax21X_JNxd_IoImZI",
+      "signature": "d-BVp1re9iAK0x3hsif8ftIDuB12oTgha8ORu0j3vKCKuaPO57T8pVKIu-6N1Kds3lAuQHZ_xzGbtgC8LA7I04FV99Bl4-4"
     }
+  }
+}
+```
+
+**2 · removed: content gone, removal and signatures kept**
+
+```json
+{
+  "recorded": "2026-12-14T16:00:00Z",
+  "interpretation": {
+    "spec": "metacensus.sig/2",
+    "contentType": "metacensus.v1.Vote"
+  },
+  "userSignature": {
+    "keyId": "3Ylc-JvvAAxN4Vo89yzVJm4RysxzgAx2gEvnZMOE5NI",
+    "time": "2026-12-14T16:00:00Z",
+    "assertion": {
+      "authenticatorData": "1ci3fu38nZH2CEob4NP_5LfE8f2SMXcIfCEm6kNAmcqGo4-o7w",
+      "clientDataJson": "G3BuUTifHhUA3BoPKjz8KHaSOPe3UFVyPnkiwnhU6E4MY2Cew7XH8kSmtxh_ilGYeug3_xjdi3DLrVGm8ZL3vVEfYdeGdJ5GVYatshMD8gimyXUeukoRw9i0zVJUpfVVe3Uj1z55XlYWOEjobtStt_jatiodMbN6",
+      "signature": "iQLv3Yf2zF0trLGFTfs5MVBoTu8btvbUbW23NrySzDp0M7fg3_baQiIJdSvfNWmWJv3omKeLzASunssXP5rVWkm807IH1i0"
+    }
+  },
+  "institutionalSignature": {
+    "keyId": "iUmsm64qX8xVbIURbOQf03Xt0SPG39Q68yNC4UwYN2o",
+    "time": "2026-12-14T16:00:00Z",
+    "assertion": {
+      "authenticatorData": "ZIzsPZb2MD_sIoon8MdUwXL8Yxf8hoiZQvmVrB1X--M2VZcLSQ",
+      "clientDataJson": "GjCD7xeXhAUEGYaz4LxzQdojzk1XDmEg0o7XIhERZX7okD3dTnxG03lrmdtNy5VWSSW7c4Kdn8lajs0yacSy4k4x_8hIlMveQEW66aVUvS9sRDOHcFCFUYHCuXZXhANUk42SuZygRG4LoVLR_vra7CnlMARlHAXc",
+      "signature": "7PonKj7Mcl3uJ8RJzXB__khnkQeUbye4yQgmZ9CpMKJs4FL-WUewO1ageV_SQSVZyhJ6UDgp235o4nqQay9FpkLN5pFn8q4"
+    }
+  },
+  "removal": {
+    "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+    "recorded": "2026-12-14T16:00:00Z"
   }
 }
 ```
 
 ### TopicListRequest
 
+**1 · a case**
+
 ```json
 {}
 ```
 
+**2 ·** as 1: nothing in it varies.
+
 ### TopicList
+
+**1 · a case**
 
 ```json
 {
@@ -521,22 +988,61 @@ No route.
         "contentType": "metacensus.v1.Topic"
       },
       "userSignature": {
-        "keyId": "265zPE-bah-TiXSQItzPYrcGy1gh88r4VuM6NrRDqVM",
+        "keyId": "y9TZ_qLjNdEir2wlSHUA2BxHNrxfFos37vpzW0BFB1w",
         "time": "2026-12-14T16:00:00Z",
         "assertion": {
-          "authenticatorData": "3HGiZhdOInMc4pfKhV_Z8j7WdWGZiuf_2ZZUJGGcxWhM5LCh6g",
-          "clientDataJson": "E7I3J5fVyor6N7KRRgqCgzUHD-rGD7VCvy16A9rWyvJVYblqYwR1gBkPZLiJKLavFgg53W6yIqlpZ79RfgA0yUhXqNyEG43v5Sr602WtRJqz9pCXUqQl0ip1Hzux3cYY953Lp43LSmvUBsyuJGr2egVD722GPOy5",
-          "signature": "Gi_CbcfqWipHSLfLKx7xk9lqssmfkwkvaeYwdbKNEngIYWQEPOIC8kz2Avkhny2I0Ne2WIv_-p7MyaWSCNHp81rwHy5umBo"
+          "authenticatorData": "RmvqSDKeUzmGCbtf5Rt6VJYf8GZ8wxPr69Hja0u5MVC1fJu_9w",
+          "clientDataJson": "bf5VLFfKtV22QL-MFZ1VWDsaCX54yrc1FQnbpYuV0uDz1mp09T1994zMSv624c2WLu5oFic0RDoPOFfIUhAiALEvnh1xoaZF81J4z8ZteF2EBSxHK8qZJvWipG8FMWA_VaSPM4JrBhj_gTxItR-HI2PFl3rjLs7e",
+          "signature": "WfoDVd-xhcV1QueEao6VgBy5PVlQJXk9NzJ-jm9HOCZ4FL6MKpwLgmoITgyl4AXJjp_ph3a7wBj3INdhqY4VYbxxOt8td6s"
         }
       },
       "institutionalSignature": {
-        "keyId": "265zPE-bah-TiXSQItzPYrcGy1gh88r4VuM6NrRDqVM",
+        "keyId": "AHWpl1lfa-2rtxHxUU19RA9plQQVqEN3WjIlLFLZbWM",
         "time": "2026-12-14T16:00:00Z",
         "assertion": {
-          "authenticatorData": "3HGiZhdOInMc4pfKhV_Z8j7WdWGZiuf_2ZZUJGGcxWhM5LCh6g",
-          "clientDataJson": "E7I3J5fVyor6N7KRRgqCgzUHD-rGD7VCvy16A9rWyvJVYblqYwR1gBkPZLiJKLavFgg53W6yIqlpZ79RfgA0yUhXqNyEG43v5Sr602WtRJqz9pCXUqQl0ip1Hzux3cYY953Lp43LSmvUBsyuJGr2egVD722GPOy5",
-          "signature": "Gi_CbcfqWipHSLfLKx7xk9lqssmfkwkvaeYwdbKNEngIYWQEPOIC8kz2Avkhny2I0Ne2WIv_-p7MyaWSCNHp81rwHy5umBo"
+          "authenticatorData": "n_YFBmDh5ORJOl-PbSOMVqm-oDCB7dijjlS334oKo0cMc5G8mw",
+          "clientDataJson": "B4z9McKVZQfjpucIPD3xkQAWko223puCEJ3--ICR1N6U_3ia6EX3JMKmn1mAmq-221dxRU0uMMn1lWHjyp6zhHY7AGW7on4iBRPcKCK4l3noNbQulENccqG-b3Bj1n2BAc3UwYqfuR9jwx0Ax21X_JNxd_IoImZI",
+          "signature": "d-BVp1re9iAK0x3hsif8ftIDuB12oTgha8ORu0j3vKCKuaPO57T8pVKIu-6N1Kds3lAuQHZ_xzGbtgC8LA7I04FV99Bl4-4"
         }
+      }
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "items": [
+    {
+      "id": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+      "recorded": "2026-12-14T16:00:00Z",
+      "interpretation": {
+        "spec": "metacensus.sig/2",
+        "contentType": "metacensus.v1.Topic"
+      },
+      "userSignature": {
+        "keyId": "3Ylc-JvvAAxN4Vo89yzVJm4RysxzgAx2gEvnZMOE5NI",
+        "time": "2026-12-14T16:00:00Z",
+        "assertion": {
+          "authenticatorData": "1ci3fu38nZH2CEob4NP_5LfE8f2SMXcIfCEm6kNAmcqGo4-o7w",
+          "clientDataJson": "G3BuUTifHhUA3BoPKjz8KHaSOPe3UFVyPnkiwnhU6E4MY2Cew7XH8kSmtxh_ilGYeug3_xjdi3DLrVGm8ZL3vVEfYdeGdJ5GVYatshMD8gimyXUeukoRw9i0zVJUpfVVe3Uj1z55XlYWOEjobtStt_jatiodMbN6",
+          "signature": "iQLv3Yf2zF0trLGFTfs5MVBoTu8btvbUbW23NrySzDp0M7fg3_baQiIJdSvfNWmWJv3omKeLzASunssXP5rVWkm807IH1i0"
+        }
+      },
+      "institutionalSignature": {
+        "keyId": "iUmsm64qX8xVbIURbOQf03Xt0SPG39Q68yNC4UwYN2o",
+        "time": "2026-12-14T16:00:00Z",
+        "assertion": {
+          "authenticatorData": "ZIzsPZb2MD_sIoon8MdUwXL8Yxf8hoiZQvmVrB1X--M2VZcLSQ",
+          "clientDataJson": "GjCD7xeXhAUEGYaz4LxzQdojzk1XDmEg0o7XIhERZX7okD3dTnxG03lrmdtNy5VWSSW7c4Kdn8lajs0yacSy4k4x_8hIlMveQEW66aVUvS9sRDOHcFCFUYHCuXZXhANUk42SuZygRG4LoVLR_vra7CnlMARlHAXc",
+          "signature": "7PonKj7Mcl3uJ8RJzXB__khnkQeUbye4yQgmZ9CpMKJs4FL-WUewO1ageV_SQSVZyhJ6UDgp235o4nqQay9FpkLN5pFn8q4"
+        }
+      },
+      "removal": {
+        "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+        "recorded": "2026-12-14T16:00:00Z"
       }
     }
   ]
@@ -545,13 +1051,25 @@ No route.
 
 ### TopicGetRequest
 
+**1 · a case**
+
 ```json
 {
   "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77"
 }
 ```
 
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab"
+}
+```
+
 ### TopicSigned
+
+**1 · a case**
 
 ```json
 {
@@ -566,27 +1084,64 @@ No route.
     "contentType": "metacensus.v1.Topic"
   },
   "userSignature": {
-    "keyId": "265zPE-bah-TiXSQItzPYrcGy1gh88r4VuM6NrRDqVM",
+    "keyId": "y9TZ_qLjNdEir2wlSHUA2BxHNrxfFos37vpzW0BFB1w",
     "time": "2026-12-14T16:00:00Z",
     "assertion": {
-      "authenticatorData": "3HGiZhdOInMc4pfKhV_Z8j7WdWGZiuf_2ZZUJGGcxWhM5LCh6g",
-      "clientDataJson": "E7I3J5fVyor6N7KRRgqCgzUHD-rGD7VCvy16A9rWyvJVYblqYwR1gBkPZLiJKLavFgg53W6yIqlpZ79RfgA0yUhXqNyEG43v5Sr602WtRJqz9pCXUqQl0ip1Hzux3cYY953Lp43LSmvUBsyuJGr2egVD722GPOy5",
-      "signature": "Gi_CbcfqWipHSLfLKx7xk9lqssmfkwkvaeYwdbKNEngIYWQEPOIC8kz2Avkhny2I0Ne2WIv_-p7MyaWSCNHp81rwHy5umBo"
+      "authenticatorData": "RmvqSDKeUzmGCbtf5Rt6VJYf8GZ8wxPr69Hja0u5MVC1fJu_9w",
+      "clientDataJson": "bf5VLFfKtV22QL-MFZ1VWDsaCX54yrc1FQnbpYuV0uDz1mp09T1994zMSv624c2WLu5oFic0RDoPOFfIUhAiALEvnh1xoaZF81J4z8ZteF2EBSxHK8qZJvWipG8FMWA_VaSPM4JrBhj_gTxItR-HI2PFl3rjLs7e",
+      "signature": "WfoDVd-xhcV1QueEao6VgBy5PVlQJXk9NzJ-jm9HOCZ4FL6MKpwLgmoITgyl4AXJjp_ph3a7wBj3INdhqY4VYbxxOt8td6s"
     }
   },
   "institutionalSignature": {
-    "keyId": "265zPE-bah-TiXSQItzPYrcGy1gh88r4VuM6NrRDqVM",
+    "keyId": "AHWpl1lfa-2rtxHxUU19RA9plQQVqEN3WjIlLFLZbWM",
     "time": "2026-12-14T16:00:00Z",
     "assertion": {
-      "authenticatorData": "3HGiZhdOInMc4pfKhV_Z8j7WdWGZiuf_2ZZUJGGcxWhM5LCh6g",
-      "clientDataJson": "E7I3J5fVyor6N7KRRgqCgzUHD-rGD7VCvy16A9rWyvJVYblqYwR1gBkPZLiJKLavFgg53W6yIqlpZ79RfgA0yUhXqNyEG43v5Sr602WtRJqz9pCXUqQl0ip1Hzux3cYY953Lp43LSmvUBsyuJGr2egVD722GPOy5",
-      "signature": "Gi_CbcfqWipHSLfLKx7xk9lqssmfkwkvaeYwdbKNEngIYWQEPOIC8kz2Avkhny2I0Ne2WIv_-p7MyaWSCNHp81rwHy5umBo"
+      "authenticatorData": "n_YFBmDh5ORJOl-PbSOMVqm-oDCB7dijjlS334oKo0cMc5G8mw",
+      "clientDataJson": "B4z9McKVZQfjpucIPD3xkQAWko223puCEJ3--ICR1N6U_3ia6EX3JMKmn1mAmq-221dxRU0uMMn1lWHjyp6zhHY7AGW7on4iBRPcKCK4l3noNbQulENccqG-b3Bj1n2BAc3UwYqfuR9jwx0Ax21X_JNxd_IoImZI",
+      "signature": "d-BVp1re9iAK0x3hsif8ftIDuB12oTgha8ORu0j3vKCKuaPO57T8pVKIu-6N1Kds3lAuQHZ_xzGbtgC8LA7I04FV99Bl4-4"
     }
   }
 }
 ```
 
+**2 · removed: content gone, removal and signatures kept**
+
+```json
+{
+  "id": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "recorded": "2026-12-14T16:00:00Z",
+  "interpretation": {
+    "spec": "metacensus.sig/2",
+    "contentType": "metacensus.v1.Topic"
+  },
+  "userSignature": {
+    "keyId": "3Ylc-JvvAAxN4Vo89yzVJm4RysxzgAx2gEvnZMOE5NI",
+    "time": "2026-12-14T16:00:00Z",
+    "assertion": {
+      "authenticatorData": "1ci3fu38nZH2CEob4NP_5LfE8f2SMXcIfCEm6kNAmcqGo4-o7w",
+      "clientDataJson": "G3BuUTifHhUA3BoPKjz8KHaSOPe3UFVyPnkiwnhU6E4MY2Cew7XH8kSmtxh_ilGYeug3_xjdi3DLrVGm8ZL3vVEfYdeGdJ5GVYatshMD8gimyXUeukoRw9i0zVJUpfVVe3Uj1z55XlYWOEjobtStt_jatiodMbN6",
+      "signature": "iQLv3Yf2zF0trLGFTfs5MVBoTu8btvbUbW23NrySzDp0M7fg3_baQiIJdSvfNWmWJv3omKeLzASunssXP5rVWkm807IH1i0"
+    }
+  },
+  "institutionalSignature": {
+    "keyId": "iUmsm64qX8xVbIURbOQf03Xt0SPG39Q68yNC4UwYN2o",
+    "time": "2026-12-14T16:00:00Z",
+    "assertion": {
+      "authenticatorData": "ZIzsPZb2MD_sIoon8MdUwXL8Yxf8hoiZQvmVrB1X--M2VZcLSQ",
+      "clientDataJson": "GjCD7xeXhAUEGYaz4LxzQdojzk1XDmEg0o7XIhERZX7okD3dTnxG03lrmdtNy5VWSSW7c4Kdn8lajs0yacSy4k4x_8hIlMveQEW66aVUvS9sRDOHcFCFUYHCuXZXhANUk42SuZygRG4LoVLR_vra7CnlMARlHAXc",
+      "signature": "7PonKj7Mcl3uJ8RJzXB__khnkQeUbye4yQgmZ9CpMKJs4FL-WUewO1ageV_SQSVZyhJ6UDgp235o4nqQay9FpkLN5pFn8q4"
+    }
+  },
+  "removal": {
+    "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+    "recorded": "2026-12-14T16:00:00Z"
+  }
+}
+```
+
 ### TopicCreateRequest
+
+**1 · a case**
 
 ```json
 {
@@ -599,12 +1154,36 @@ No route.
     "contentType": "metacensus.v1.Topic"
   },
   "userSignature": {
-    "keyId": "265zPE-bah-TiXSQItzPYrcGy1gh88r4VuM6NrRDqVM",
+    "keyId": "y9TZ_qLjNdEir2wlSHUA2BxHNrxfFos37vpzW0BFB1w",
     "time": "2026-12-14T16:00:00Z",
     "assertion": {
-      "authenticatorData": "3HGiZhdOInMc4pfKhV_Z8j7WdWGZiuf_2ZZUJGGcxWhM5LCh6g",
-      "clientDataJson": "E7I3J5fVyor6N7KRRgqCgzUHD-rGD7VCvy16A9rWyvJVYblqYwR1gBkPZLiJKLavFgg53W6yIqlpZ79RfgA0yUhXqNyEG43v5Sr602WtRJqz9pCXUqQl0ip1Hzux3cYY953Lp43LSmvUBsyuJGr2egVD722GPOy5",
-      "signature": "Gi_CbcfqWipHSLfLKx7xk9lqssmfkwkvaeYwdbKNEngIYWQEPOIC8kz2Avkhny2I0Ne2WIv_-p7MyaWSCNHp81rwHy5umBo"
+      "authenticatorData": "RmvqSDKeUzmGCbtf5Rt6VJYf8GZ8wxPr69Hja0u5MVC1fJu_9w",
+      "clientDataJson": "bf5VLFfKtV22QL-MFZ1VWDsaCX54yrc1FQnbpYuV0uDz1mp09T1994zMSv624c2WLu5oFic0RDoPOFfIUhAiALEvnh1xoaZF81J4z8ZteF2EBSxHK8qZJvWipG8FMWA_VaSPM4JrBhj_gTxItR-HI2PFl3rjLs7e",
+      "signature": "WfoDVd-xhcV1QueEao6VgBy5PVlQJXk9NzJ-jm9HOCZ4FL6MKpwLgmoITgyl4AXJjp_ph3a7wBj3INdhqY4VYbxxOt8td6s"
+    }
+  }
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "content": {
+    "name": "DPYD variants and fluoropyrimidine toxicity",
+    "description": "Which DPYD variants predict severe toxicity from 5-FU and capecitabine."
+  },
+  "interpretation": {
+    "spec": "metacensus.sig/2",
+    "contentType": "metacensus.v1.Topic"
+  },
+  "userSignature": {
+    "keyId": "3Ylc-JvvAAxN4Vo89yzVJm4RysxzgAx2gEvnZMOE5NI",
+    "time": "2026-12-14T16:00:00Z",
+    "assertion": {
+      "authenticatorData": "1ci3fu38nZH2CEob4NP_5LfE8f2SMXcIfCEm6kNAmcqGo4-o7w",
+      "clientDataJson": "G3BuUTifHhUA3BoPKjz8KHaSOPe3UFVyPnkiwnhU6E4MY2Cew7XH8kSmtxh_ilGYeug3_xjdi3DLrVGm8ZL3vVEfYdeGdJ5GVYatshMD8gimyXUeukoRw9i0zVJUpfVVe3Uj1z55XlYWOEjobtStt_jatiodMbN6",
+      "signature": "iQLv3Yf2zF0trLGFTfs5MVBoTu8btvbUbW23NrySzDp0M7fg3_baQiIJdSvfNWmWJv3omKeLzASunssXP5rVWkm807IH1i0"
     }
   }
 }
@@ -612,11 +1191,17 @@ No route.
 
 ### UserListRequest
 
+**1 · a case**
+
 ```json
 {}
 ```
 
+**2 ·** as 1: nothing in it varies.
+
 ### UserList
+
+**1 · a case**
 
 ```json
 {
@@ -634,22 +1219,61 @@ No route.
         "contentType": "metacensus.v1.User"
       },
       "userSignature": {
-        "keyId": "265zPE-bah-TiXSQItzPYrcGy1gh88r4VuM6NrRDqVM",
+        "keyId": "y9TZ_qLjNdEir2wlSHUA2BxHNrxfFos37vpzW0BFB1w",
         "time": "2026-12-14T16:00:00Z",
         "assertion": {
-          "authenticatorData": "3HGiZhdOInMc4pfKhV_Z8j7WdWGZiuf_2ZZUJGGcxWhM5LCh6g",
-          "clientDataJson": "E7I3J5fVyor6N7KRRgqCgzUHD-rGD7VCvy16A9rWyvJVYblqYwR1gBkPZLiJKLavFgg53W6yIqlpZ79RfgA0yUhXqNyEG43v5Sr602WtRJqz9pCXUqQl0ip1Hzux3cYY953Lp43LSmvUBsyuJGr2egVD722GPOy5",
-          "signature": "Gi_CbcfqWipHSLfLKx7xk9lqssmfkwkvaeYwdbKNEngIYWQEPOIC8kz2Avkhny2I0Ne2WIv_-p7MyaWSCNHp81rwHy5umBo"
+          "authenticatorData": "RmvqSDKeUzmGCbtf5Rt6VJYf8GZ8wxPr69Hja0u5MVC1fJu_9w",
+          "clientDataJson": "bf5VLFfKtV22QL-MFZ1VWDsaCX54yrc1FQnbpYuV0uDz1mp09T1994zMSv624c2WLu5oFic0RDoPOFfIUhAiALEvnh1xoaZF81J4z8ZteF2EBSxHK8qZJvWipG8FMWA_VaSPM4JrBhj_gTxItR-HI2PFl3rjLs7e",
+          "signature": "WfoDVd-xhcV1QueEao6VgBy5PVlQJXk9NzJ-jm9HOCZ4FL6MKpwLgmoITgyl4AXJjp_ph3a7wBj3INdhqY4VYbxxOt8td6s"
         }
       },
       "institutionalSignature": {
-        "keyId": "265zPE-bah-TiXSQItzPYrcGy1gh88r4VuM6NrRDqVM",
+        "keyId": "AHWpl1lfa-2rtxHxUU19RA9plQQVqEN3WjIlLFLZbWM",
         "time": "2026-12-14T16:00:00Z",
         "assertion": {
-          "authenticatorData": "3HGiZhdOInMc4pfKhV_Z8j7WdWGZiuf_2ZZUJGGcxWhM5LCh6g",
-          "clientDataJson": "E7I3J5fVyor6N7KRRgqCgzUHD-rGD7VCvy16A9rWyvJVYblqYwR1gBkPZLiJKLavFgg53W6yIqlpZ79RfgA0yUhXqNyEG43v5Sr602WtRJqz9pCXUqQl0ip1Hzux3cYY953Lp43LSmvUBsyuJGr2egVD722GPOy5",
-          "signature": "Gi_CbcfqWipHSLfLKx7xk9lqssmfkwkvaeYwdbKNEngIYWQEPOIC8kz2Avkhny2I0Ne2WIv_-p7MyaWSCNHp81rwHy5umBo"
+          "authenticatorData": "n_YFBmDh5ORJOl-PbSOMVqm-oDCB7dijjlS334oKo0cMc5G8mw",
+          "clientDataJson": "B4z9McKVZQfjpucIPD3xkQAWko223puCEJ3--ICR1N6U_3ia6EX3JMKmn1mAmq-221dxRU0uMMn1lWHjyp6zhHY7AGW7on4iBRPcKCK4l3noNbQulENccqG-b3Bj1n2BAc3UwYqfuR9jwx0Ax21X_JNxd_IoImZI",
+          "signature": "d-BVp1re9iAK0x3hsif8ftIDuB12oTgha8ORu0j3vKCKuaPO57T8pVKIu-6N1Kds3lAuQHZ_xzGbtgC8LA7I04FV99Bl4-4"
         }
+      }
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "items": [
+    {
+      "id": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+      "recorded": "2026-12-14T16:00:00Z",
+      "interpretation": {
+        "spec": "metacensus.sig/2",
+        "contentType": "metacensus.v1.User"
+      },
+      "userSignature": {
+        "keyId": "3Ylc-JvvAAxN4Vo89yzVJm4RysxzgAx2gEvnZMOE5NI",
+        "time": "2026-12-14T16:00:00Z",
+        "assertion": {
+          "authenticatorData": "1ci3fu38nZH2CEob4NP_5LfE8f2SMXcIfCEm6kNAmcqGo4-o7w",
+          "clientDataJson": "G3BuUTifHhUA3BoPKjz8KHaSOPe3UFVyPnkiwnhU6E4MY2Cew7XH8kSmtxh_ilGYeug3_xjdi3DLrVGm8ZL3vVEfYdeGdJ5GVYatshMD8gimyXUeukoRw9i0zVJUpfVVe3Uj1z55XlYWOEjobtStt_jatiodMbN6",
+          "signature": "iQLv3Yf2zF0trLGFTfs5MVBoTu8btvbUbW23NrySzDp0M7fg3_baQiIJdSvfNWmWJv3omKeLzASunssXP5rVWkm807IH1i0"
+        }
+      },
+      "institutionalSignature": {
+        "keyId": "iUmsm64qX8xVbIURbOQf03Xt0SPG39Q68yNC4UwYN2o",
+        "time": "2026-12-14T16:00:00Z",
+        "assertion": {
+          "authenticatorData": "ZIzsPZb2MD_sIoon8MdUwXL8Yxf8hoiZQvmVrB1X--M2VZcLSQ",
+          "clientDataJson": "GjCD7xeXhAUEGYaz4LxzQdojzk1XDmEg0o7XIhERZX7okD3dTnxG03lrmdtNy5VWSSW7c4Kdn8lajs0yacSy4k4x_8hIlMveQEW66aVUvS9sRDOHcFCFUYHCuXZXhANUk42SuZygRG4LoVLR_vra7CnlMARlHAXc",
+          "signature": "7PonKj7Mcl3uJ8RJzXB__khnkQeUbye4yQgmZ9CpMKJs4FL-WUewO1ageV_SQSVZyhJ6UDgp235o4nqQay9FpkLN5pFn8q4"
+        }
+      },
+      "removal": {
+        "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+        "recorded": "2026-12-14T16:00:00Z"
       }
     }
   ]
@@ -658,13 +1282,25 @@ No route.
 
 ### UserGetRequest
 
+**1 · a case**
+
 ```json
 {
   "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1"
 }
 ```
 
+**2 · another case**
+
+```json
+{
+  "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da"
+}
+```
+
 ### UserSigned
+
+**1 · a case**
 
 ```json
 {
@@ -680,33 +1316,74 @@ No route.
     "contentType": "metacensus.v1.User"
   },
   "userSignature": {
-    "keyId": "265zPE-bah-TiXSQItzPYrcGy1gh88r4VuM6NrRDqVM",
+    "keyId": "y9TZ_qLjNdEir2wlSHUA2BxHNrxfFos37vpzW0BFB1w",
     "time": "2026-12-14T16:00:00Z",
     "assertion": {
-      "authenticatorData": "3HGiZhdOInMc4pfKhV_Z8j7WdWGZiuf_2ZZUJGGcxWhM5LCh6g",
-      "clientDataJson": "E7I3J5fVyor6N7KRRgqCgzUHD-rGD7VCvy16A9rWyvJVYblqYwR1gBkPZLiJKLavFgg53W6yIqlpZ79RfgA0yUhXqNyEG43v5Sr602WtRJqz9pCXUqQl0ip1Hzux3cYY953Lp43LSmvUBsyuJGr2egVD722GPOy5",
-      "signature": "Gi_CbcfqWipHSLfLKx7xk9lqssmfkwkvaeYwdbKNEngIYWQEPOIC8kz2Avkhny2I0Ne2WIv_-p7MyaWSCNHp81rwHy5umBo"
+      "authenticatorData": "RmvqSDKeUzmGCbtf5Rt6VJYf8GZ8wxPr69Hja0u5MVC1fJu_9w",
+      "clientDataJson": "bf5VLFfKtV22QL-MFZ1VWDsaCX54yrc1FQnbpYuV0uDz1mp09T1994zMSv624c2WLu5oFic0RDoPOFfIUhAiALEvnh1xoaZF81J4z8ZteF2EBSxHK8qZJvWipG8FMWA_VaSPM4JrBhj_gTxItR-HI2PFl3rjLs7e",
+      "signature": "WfoDVd-xhcV1QueEao6VgBy5PVlQJXk9NzJ-jm9HOCZ4FL6MKpwLgmoITgyl4AXJjp_ph3a7wBj3INdhqY4VYbxxOt8td6s"
     }
   },
   "institutionalSignature": {
-    "keyId": "265zPE-bah-TiXSQItzPYrcGy1gh88r4VuM6NrRDqVM",
+    "keyId": "AHWpl1lfa-2rtxHxUU19RA9plQQVqEN3WjIlLFLZbWM",
     "time": "2026-12-14T16:00:00Z",
     "assertion": {
-      "authenticatorData": "3HGiZhdOInMc4pfKhV_Z8j7WdWGZiuf_2ZZUJGGcxWhM5LCh6g",
-      "clientDataJson": "E7I3J5fVyor6N7KRRgqCgzUHD-rGD7VCvy16A9rWyvJVYblqYwR1gBkPZLiJKLavFgg53W6yIqlpZ79RfgA0yUhXqNyEG43v5Sr602WtRJqz9pCXUqQl0ip1Hzux3cYY953Lp43LSmvUBsyuJGr2egVD722GPOy5",
-      "signature": "Gi_CbcfqWipHSLfLKx7xk9lqssmfkwkvaeYwdbKNEngIYWQEPOIC8kz2Avkhny2I0Ne2WIv_-p7MyaWSCNHp81rwHy5umBo"
+      "authenticatorData": "n_YFBmDh5ORJOl-PbSOMVqm-oDCB7dijjlS334oKo0cMc5G8mw",
+      "clientDataJson": "B4z9McKVZQfjpucIPD3xkQAWko223puCEJ3--ICR1N6U_3ia6EX3JMKmn1mAmq-221dxRU0uMMn1lWHjyp6zhHY7AGW7on4iBRPcKCK4l3noNbQulENccqG-b3Bj1n2BAc3UwYqfuR9jwx0Ax21X_JNxd_IoImZI",
+      "signature": "d-BVp1re9iAK0x3hsif8ftIDuB12oTgha8ORu0j3vKCKuaPO57T8pVKIu-6N1Kds3lAuQHZ_xzGbtgC8LA7I04FV99Bl4-4"
     }
+  }
+}
+```
+
+**2 · removed: content gone, removal and signatures kept**
+
+```json
+{
+  "id": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+  "recorded": "2026-12-14T16:00:00Z",
+  "interpretation": {
+    "spec": "metacensus.sig/2",
+    "contentType": "metacensus.v1.User"
+  },
+  "userSignature": {
+    "keyId": "3Ylc-JvvAAxN4Vo89yzVJm4RysxzgAx2gEvnZMOE5NI",
+    "time": "2026-12-14T16:00:00Z",
+    "assertion": {
+      "authenticatorData": "1ci3fu38nZH2CEob4NP_5LfE8f2SMXcIfCEm6kNAmcqGo4-o7w",
+      "clientDataJson": "G3BuUTifHhUA3BoPKjz8KHaSOPe3UFVyPnkiwnhU6E4MY2Cew7XH8kSmtxh_ilGYeug3_xjdi3DLrVGm8ZL3vVEfYdeGdJ5GVYatshMD8gimyXUeukoRw9i0zVJUpfVVe3Uj1z55XlYWOEjobtStt_jatiodMbN6",
+      "signature": "iQLv3Yf2zF0trLGFTfs5MVBoTu8btvbUbW23NrySzDp0M7fg3_baQiIJdSvfNWmWJv3omKeLzASunssXP5rVWkm807IH1i0"
+    }
+  },
+  "institutionalSignature": {
+    "keyId": "iUmsm64qX8xVbIURbOQf03Xt0SPG39Q68yNC4UwYN2o",
+    "time": "2026-12-14T16:00:00Z",
+    "assertion": {
+      "authenticatorData": "ZIzsPZb2MD_sIoon8MdUwXL8Yxf8hoiZQvmVrB1X--M2VZcLSQ",
+      "clientDataJson": "GjCD7xeXhAUEGYaz4LxzQdojzk1XDmEg0o7XIhERZX7okD3dTnxG03lrmdtNy5VWSSW7c4Kdn8lajs0yacSy4k4x_8hIlMveQEW66aVUvS9sRDOHcFCFUYHCuXZXhANUk42SuZygRG4LoVLR_vra7CnlMARlHAXc",
+      "signature": "7PonKj7Mcl3uJ8RJzXB__khnkQeUbye4yQgmZ9CpMKJs4FL-WUewO1ageV_SQSVZyhJ6UDgp235o4nqQay9FpkLN5pFn8q4"
+    }
+  },
+  "removal": {
+    "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+    "recorded": "2026-12-14T16:00:00Z"
   }
 }
 ```
 
 ### SelfGetRequest
 
+**1 · a case**
+
 ```json
 {}
 ```
 
+**2 ·** as 1: nothing in it varies.
+
 ### LoginRequest
+
+**1 · a case**
 
 ```json
 {
@@ -715,17 +1392,33 @@ No route.
 }
 ```
 
+**2 ·** as 1: nothing in it varies.
+
 ### Session
+
+**1 · a case**
 
 ```json
 {
-  "token": "at_3q2-7wEAAAA",
+  "token": "bDvd2phcofaGcy86vNvrCc8smR8-0mFVlD4kgipsM3Y",
   "expiresIn": 900,
-  "refreshToken": "rt_JkQx1n0aAAAA"
+  "refreshToken": "P3DYrUL6VRGYcl262hw8d0u1Xb7nJpoU9RnV6GefUr4"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "token": "P8Lhlml4a0nNXIGGLuMvx0Dn_M3Rk4kTpeBHz-Eozjc",
+  "expiresIn": 900,
+  "refreshToken": "WST5s2f_ueRaY2r28EUWUXbMIZygvVH9TpbeEB0BUVQ"
 }
 ```
 
 ### SignUpRequest
+
+**1 · a case**
 
 ```json
 {
@@ -739,14 +1432,41 @@ No route.
     "spec": "metacensus.sig/2",
     "contentType": "metacensus.v1.User"
   },
-  "publicKey": "YfLAQdTp4PVYrl7o1q22Lnm6zORb5tC20LvolH9fDdlCbY0JK9rJ_TfyLMmhDNmlvjFEnh3V3Z3CfCGA_Xoj1Ge0vrnu0DdXK7JzKjl4iNfr-r0ZbaVfq-z5tQ",
+  "publicKey": "bRscJsa3e9qoQF2qgWNKJWtGUsNWgrNMmzg4wGp7wcux0A3CsOK9DAUk3aVAqTHfJyLKKL3PS1iicFQAMfhTCseVZz2LCy8M_xuUnbV1OQqtUOFLlG67stBwwQ",
   "userSignature": {
-    "keyId": "265zPE-bah-TiXSQItzPYrcGy1gh88r4VuM6NrRDqVM",
+    "keyId": "y9TZ_qLjNdEir2wlSHUA2BxHNrxfFos37vpzW0BFB1w",
     "time": "2026-12-14T16:00:00Z",
     "assertion": {
-      "authenticatorData": "3HGiZhdOInMc4pfKhV_Z8j7WdWGZiuf_2ZZUJGGcxWhM5LCh6g",
-      "clientDataJson": "E7I3J5fVyor6N7KRRgqCgzUHD-rGD7VCvy16A9rWyvJVYblqYwR1gBkPZLiJKLavFgg53W6yIqlpZ79RfgA0yUhXqNyEG43v5Sr602WtRJqz9pCXUqQl0ip1Hzux3cYY953Lp43LSmvUBsyuJGr2egVD722GPOy5",
-      "signature": "Gi_CbcfqWipHSLfLKx7xk9lqssmfkwkvaeYwdbKNEngIYWQEPOIC8kz2Avkhny2I0Ne2WIv_-p7MyaWSCNHp81rwHy5umBo"
+      "authenticatorData": "RmvqSDKeUzmGCbtf5Rt6VJYf8GZ8wxPr69Hja0u5MVC1fJu_9w",
+      "clientDataJson": "bf5VLFfKtV22QL-MFZ1VWDsaCX54yrc1FQnbpYuV0uDz1mp09T1994zMSv624c2WLu5oFic0RDoPOFfIUhAiALEvnh1xoaZF81J4z8ZteF2EBSxHK8qZJvWipG8FMWA_VaSPM4JrBhj_gTxItR-HI2PFl3rjLs7e",
+      "signature": "WfoDVd-xhcV1QueEao6VgBy5PVlQJXk9NzJ-jm9HOCZ4FL6MKpwLgmoITgyl4AXJjp_ph3a7wBj3INdhqY4VYbxxOt8td6s"
+    }
+  }
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "content": {
+    "name": "Ada Lovelace",
+    "email": "ada@example.org",
+    "country": "GB"
+  },
+  "password": "correct horse battery staple",
+  "interpretation": {
+    "spec": "metacensus.sig/2",
+    "contentType": "metacensus.v1.User"
+  },
+  "publicKey": "QeWvSg9o25Uf0VpzqlJMD-aYtcCBNsTUJGmng9xgYneCD2oSIA3SIHdrgFHQ6IX19TW-RTN-yUoI2BX4N8wCi71CwqlKNHfts-oTSofgTzmLpiymeraub4yprQ",
+  "userSignature": {
+    "keyId": "3Ylc-JvvAAxN4Vo89yzVJm4RysxzgAx2gEvnZMOE5NI",
+    "time": "2026-12-14T16:00:00Z",
+    "assertion": {
+      "authenticatorData": "1ci3fu38nZH2CEob4NP_5LfE8f2SMXcIfCEm6kNAmcqGo4-o7w",
+      "clientDataJson": "G3BuUTifHhUA3BoPKjz8KHaSOPe3UFVyPnkiwnhU6E4MY2Cew7XH8kSmtxh_ilGYeug3_xjdi3DLrVGm8ZL3vVEfYdeGdJ5GVYatshMD8gimyXUeukoRw9i0zVJUpfVVe3Uj1z55XlYWOEjobtStt_jatiodMbN6",
+      "signature": "iQLv3Yf2zF0trLGFTfs5MVBoTu8btvbUbW23NrySzDp0M7fg3_baQiIJdSvfNWmWJv3omKeLzASunssXP5rVWkm807IH1i0"
     }
   }
 }
@@ -754,33 +1474,63 @@ No route.
 
 ### RefreshRequest
 
+**1 · a case**
+
 ```json
 {
-  "refreshToken": "rt_JkQx1n0aAAAA"
+  "refreshToken": "P3DYrUL6VRGYcl262hw8d0u1Xb7nJpoU9RnV6GefUr4"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "refreshToken": "WST5s2f_ueRaY2r28EUWUXbMIZygvVH9TpbeEB0BUVQ"
 }
 ```
 
 ### LogoutRequest
 
+**1 · a case**
+
 ```json
 {
-  "refreshToken": "rt_JkQx1n0aAAAA"
+  "refreshToken": "P3DYrUL6VRGYcl262hw8d0u1Xb7nJpoU9RnV6GefUr4"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "refreshToken": "WST5s2f_ueRaY2r28EUWUXbMIZygvVH9TpbeEB0BUVQ"
 }
 ```
 
 ### LogoutResponse
 
+**1 · a case**
+
 ```json
 {}
 ```
+
+**2 ·** as 1: nothing in it varies.
 
 ### HealthcheckRequest
 
+**1 · a case**
+
 ```json
 {}
 ```
 
+**2 ·** as 1: nothing in it varies.
+
 ### HealthcheckResponse
+
+**1 · a case**
 
 ```json
 {
@@ -788,7 +1538,11 @@ No route.
 }
 ```
 
+**2 ·** as 1: nothing in it varies.
+
 ### MemberListRequest
+
+**1 · a case**
 
 ```json
 {
@@ -796,7 +1550,17 @@ No route.
 }
 ```
 
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab"
+}
+```
+
 ### MemberList
+
+**1 · a case**
 
 ```json
 {
@@ -809,7 +1573,22 @@ No route.
 }
 ```
 
+**2 · another case**
+
+```json
+{
+  "items": [
+    {
+      "id": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+      "joined": "2026-12-14T16:00:00Z"
+    }
+  ]
+}
+```
+
 ### MemberGetRequest
+
+**1 · a case**
 
 ```json
 {
@@ -818,11 +1597,31 @@ No route.
 }
 ```
 
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da"
+}
+```
+
 ### Member
+
+**1 · a case**
 
 ```json
 {
   "id": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+  "joined": "2026-12-14T16:00:00Z"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "id": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
   "joined": "2026-12-14T16:00:00Z"
 }
 ```
