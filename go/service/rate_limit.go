@@ -12,24 +12,52 @@ import (
 	"github.com/metacensus/library-api/go/server"
 )
 
-// The rates Login and SignUp are held to: proposed by #200, pending Jacob's
-// confirmation, so a change is an edit here.
-var (
-	loginPerIP         = rate{20, time.Minute}
-	loginFailsPerEmail = rate{10, 15 * time.Minute} // failures only, per email
-	signUpPerIP        = rate{10, time.Hour}
-	signUpPerEmail     = rate{5, time.Hour}
-)
+// Rate is at most Max hits per Window.
+type Rate struct {
+	Max    int
+	Window time.Duration
+}
 
-type rate struct {
-	max    int
-	window time.Duration
+// RateLimits sets the rates Login and SignUp are held to. A Rate left zero
+// takes its default; Disabled turns the limits off, for a deployment that
+// limits at its edge or a test that signs in repeatedly.
+type RateLimits struct {
+	Disabled bool
+
+	// LoginPerIP counts every Login attempt per address. Default 20 a minute.
+	LoginPerIP Rate
+	// LoginFailsPerEmail counts only failed Logins per email. Default 10 in 15
+	// minutes.
+	LoginFailsPerEmail Rate
+	// SignUpPerIP counts every SignUp attempt per address. Default 10 an hour.
+	SignUpPerIP Rate
+	// SignUpPerEmail counts every SignUp attempt per email. Default 5 an hour.
+	SignUpPerEmail Rate
+}
+
+// defaultRates are the rates a zero RateLimits takes.
+var defaultRates = RateLimits{
+	LoginPerIP:         Rate{20, time.Minute},
+	LoginFailsPerEmail: Rate{10, 15 * time.Minute},
+	SignUpPerIP:        Rate{10, time.Hour},
+	SignUpPerEmail:     Rate{5, time.Hour},
+}
+
+// limiterFor is r, or def where r is zero; nil when limits are disabled.
+func (c RateLimits) limiterFor(r, def Rate, now func() time.Time) *limiter {
+	if c.Disabled {
+		return nil
+	}
+	if r.Max <= 0 || r.Window <= 0 {
+		r = def
+	}
+	return newLimiter(r, now)
 }
 
 // limiter counts hits per key in fixed windows. Counters live in memory, so a
 // restart resets them and they are exact only while one replica serves.
 type limiter struct {
-	rate
+	Rate
 	now func() time.Time
 
 	mu        sync.Mutex
@@ -42,15 +70,26 @@ type window struct {
 	hits int
 }
 
-func newLimiter(r rate, now func() time.Time) *limiter {
-	return &limiter{rate: r, now: now, windows: map[string]*window{}}
+func newLimiter(r Rate, now func() time.Time) *limiter {
+	return &limiter{Rate: r, now: now, windows: map[string]*window{}}
 }
 
-// take counts a hit on key, or refuses it if key is at its rate.
-func (l *limiter) take(key string) *server.Error { return l.check(key, true) }
+// take counts a hit on key, or refuses it if key is at its rate. A nil limiter
+// refuses nothing.
+func (l *limiter) take(key string) *server.Error {
+	if l == nil {
+		return nil
+	}
+	return l.check(key, true)
+}
 
 // wait refuses if key is at its rate, without counting a hit.
-func (l *limiter) wait(key string) *server.Error { return l.check(key, false) }
+func (l *limiter) wait(key string) *server.Error {
+	if l == nil {
+		return nil
+	}
+	return l.check(key, false)
+}
 
 func (l *limiter) check(key string, count bool) *server.Error {
 	l.mu.Lock()
@@ -62,17 +101,17 @@ func (l *limiter) check(key string, count bool) *server.Error {
 				delete(l.windows, k)
 			}
 		}
-		l.nextPrune = now.Add(l.window)
+		l.nextPrune = now.Add(l.Window)
 	}
 	w := l.windows[key]
 	if w == nil || !now.Before(w.ends) {
 		if !count {
 			return nil
 		}
-		w = &window{ends: now.Add(l.window)}
+		w = &window{ends: now.Add(l.Window)}
 		l.windows[key] = w
 	}
-	if w.hits >= l.max {
+	if w.hits >= l.Max {
 		return rateLimited(w.ends.Sub(now))
 	}
 	if count {

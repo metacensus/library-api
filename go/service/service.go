@@ -111,6 +111,10 @@ type Config struct {
 	// InsecureCookies drops the Secure attribute from the refresh cookie so it
 	// round-trips over plain http. For tests only; never set in production.
 	InsecureCookies bool
+
+	// RateLimits sets how fast Login and SignUp may be attempted; the zero
+	// value takes the defaults, and RateLimits.Disabled turns them off.
+	RateLimits RateLimits
 }
 
 // Handlers implements every generated server route interface. It embeds each
@@ -145,7 +149,7 @@ type Handlers struct {
 	cookieSecure bool
 	refreshTTL   time.Duration
 
-	// Each limiter holds one of rate_limit.go's rates.
+	// Each limiter holds one of Config.RateLimits' rates; nil when disabled.
 	loginIP, loginEmail, signUpIP, signUpEmail *limiter
 
 	// dummyHash is compared against on a login for an unknown email, so a miss
@@ -209,10 +213,10 @@ func New(cfg Config) *Handlers {
 		cookieSecure: !cfg.InsecureCookies,
 		refreshTTL:   refreshTTL,
 		dummyHash:    dummy,
-		loginIP:      newLimiter(loginPerIP, now),
-		loginEmail:   newLimiter(loginFailsPerEmail, now),
-		signUpIP:     newLimiter(signUpPerIP, now),
-		signUpEmail:  newLimiter(signUpPerEmail, now),
+		loginIP:      cfg.RateLimits.limiterFor(cfg.RateLimits.LoginPerIP, defaultRates.LoginPerIP, now),
+		loginEmail:   cfg.RateLimits.limiterFor(cfg.RateLimits.LoginFailsPerEmail, defaultRates.LoginFailsPerEmail, now),
+		signUpIP:     cfg.RateLimits.limiterFor(cfg.RateLimits.SignUpPerIP, defaultRates.SignUpPerIP, now),
+		signUpEmail:  cfg.RateLimits.limiterFor(cfg.RateLimits.SignUpPerEmail, defaultRates.SignUpPerEmail, now),
 	}
 }
 

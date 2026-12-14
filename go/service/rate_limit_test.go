@@ -20,8 +20,13 @@ import (
 // on a clock the test moves.
 func limitedServer(t *testing.T) (http.Handler, *time.Time) {
 	t.Helper()
+	return limitedServerWith(t, RateLimits{})
+}
+
+func limitedServerWith(t *testing.T, limits RateLimits) (http.Handler, *time.Time) {
+	t.Helper()
 	now := time.Unix(1_700_000_000, 0).UTC()
-	h := New(Config{Store: memstore.New(nil), Now: func() time.Time { return now }, BcryptCost: 4})
+	h := New(Config{Store: memstore.New(nil), Now: func() time.Time { return now }, BcryptCost: 4, RateLimits: limits})
 	return h.handler(slog.New(slog.DiscardHandler)), &now
 }
 
@@ -69,7 +74,7 @@ func enroll(t *testing.T, mux http.Handler, email string) {
 // edge appended rather than one the client wrote, and another address is not.
 func TestLoginPerAddress(t *testing.T) {
 	mux, now := limitedServer(t)
-	for i := range loginPerIP.max {
+	for i := range defaultRates.LoginPerIP.Max {
 		if rec := from(t, mux, "10.0.0.1", "/login", login(fmt.Sprintf("u%d@example.com", i), "x")); rec.Code != http.StatusUnauthorized {
 			t.Fatalf("attempt %d: status %d, want 401", i, rec.Code)
 		}
@@ -79,7 +84,7 @@ func TestLoginPerAddress(t *testing.T) {
 		t.Errorf("another address: status %d, want 401", rec.Code)
 	}
 
-	*now = now.Add(loginPerIP.window)
+	*now = now.Add(defaultRates.LoginPerIP.Window)
 	if rec := from(t, mux, "10.0.0.1", "/login", login("w@example.com", "x")); rec.Code != http.StatusUnauthorized {
 		t.Errorf("after the window: status %d, want 401", rec.Code)
 	}
@@ -93,12 +98,12 @@ func TestLoginPerEmailCountsFailuresOnly(t *testing.T) {
 	enroll(t, mux, "ada@example.com")
 
 	// Successes from one address each, more than the failure rate, count for nothing.
-	for i := range loginFailsPerEmail.max + 1 {
+	for i := range defaultRates.LoginFailsPerEmail.Max + 1 {
 		if rec := from(t, mux, fmt.Sprintf("10.1.0.%d", i), "/login", login("ada@example.com", "right")); rec.Code != http.StatusOK {
 			t.Fatalf("success %d: status %d, want 200", i, rec.Code)
 		}
 	}
-	for i := range loginFailsPerEmail.max {
+	for i := range defaultRates.LoginFailsPerEmail.Max {
 		if rec := from(t, mux, fmt.Sprintf("10.2.0.%d", i), "/login", login("Ada@example.com", "wrong")); rec.Code != http.StatusUnauthorized {
 			t.Fatalf("failure %d: status %d, want 401", i, rec.Code)
 		}
@@ -117,7 +122,7 @@ func TestLoginPerEmailCountsFailuresOnly(t *testing.T) {
 		t.Errorf("another email: status %d, want 401", rec.Code)
 	}
 
-	*now = now.Add(loginFailsPerEmail.window)
+	*now = now.Add(defaultRates.LoginFailsPerEmail.Window)
 	if rec := from(t, mux, "10.4.0.1", "/login", login("ada@example.com", "right")); rec.Code != http.StatusOK {
 		t.Errorf("after the window: status %d, want 200", rec.Code)
 	}
@@ -131,14 +136,14 @@ func TestSignUpLimits(t *testing.T) {
 		return &v1.SignUpRequest{Content: &v1.User{Email: email}, UserSignature: &v1.Signature{KeyId: "k"}}
 	}
 
-	for i := range signUpPerIP.max {
+	for i := range defaultRates.SignUpPerIP.Max {
 		if rec := from(t, mux, "10.0.0.1", "/signup", signUp(fmt.Sprintf("u%d@example.com", i))); rec.Code != http.StatusBadRequest {
 			t.Fatalf("attempt %d: status %d, want 400", i, rec.Code)
 		}
 	}
 	wantRefused(t, from(t, mux, "10.0.0.1", "/signup", signUp("v@example.com")), "3600")
 
-	for i := range signUpPerEmail.max {
+	for i := range defaultRates.SignUpPerEmail.Max {
 		if rec := from(t, mux, fmt.Sprintf("10.1.0.%d", i), "/signup", signUp("ADA@example.com")); rec.Code != http.StatusBadRequest {
 			t.Fatalf("email attempt %d: status %d, want 400", i, rec.Code)
 		}
@@ -179,5 +184,24 @@ func TestClientIP(t *testing.T) {
 				t.Errorf("client IP = %q, want %q", got, tc.want)
 			}
 		})
+	}
+}
+
+// TestRateLimitsConfigured: a configured rate replaces its default and leaves
+// the others, and Disabled refuses nothing.
+func TestRateLimitsConfigured(t *testing.T) {
+	mux, _ := limitedServerWith(t, RateLimits{LoginPerIP: Rate{Max: 2, Window: 30 * time.Second}})
+	for i := range 2 {
+		if rec := from(t, mux, "10.0.0.1", "/login", login(fmt.Sprintf("u%d@example.com", i), "x")); rec.Code != http.StatusUnauthorized {
+			t.Fatalf("attempt %d: status %d, want 401", i, rec.Code)
+		}
+	}
+	wantRefused(t, from(t, mux, "10.0.0.1", "/login", login("v@example.com", "x")), "30")
+
+	mux, _ = limitedServerWith(t, RateLimits{Disabled: true})
+	for i := range defaultRates.LoginPerIP.Max + 5 {
+		if rec := from(t, mux, "10.0.0.1", "/login", login(fmt.Sprintf("u%d@example.com", i), "x")); rec.Code != http.StatusUnauthorized {
+			t.Fatalf("disabled, attempt %d: status %d, want 401", i, rec.Code)
+		}
 	}
 }

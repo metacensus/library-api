@@ -12,7 +12,7 @@ option go_package = "github.com/metacensus/library-api/go/metacensus/v1;metacens
 // participant could vouch for. See `unsignedWrites` in
 // go/contract/signing_test.go for which writes are exempt and why.
 service AuthRoutes {
-  // Answers 401 `unauthenticated`.
+  // Answers 401 `unauthenticated` and 429 `rate_limited`.
   rpc Login(LoginRequest) returns (Session) {
     option (google.api.http) = {
       post: "/login"
@@ -21,7 +21,7 @@ service AuthRoutes {
   }
 
   // Answers 400 `field_invalid`, 400 `signature_invalid`, 409 `already_exists`,
-  // 422 `invalid_content` and 503 `unavailable`.
+  // 422 `invalid_content`, 429 `rate_limited` and 503 `unavailable`.
   rpc SignUp(SignUpRequest) returns (Session) {
     option (google.api.http) = {
       post: "/signup"
