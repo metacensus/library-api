@@ -20,11 +20,17 @@ option go_package = "github.com/metacensus/library-api/go/metacensus/v1;metacens
 
 service AnalysisRoutes {
   // Each of the topic's specs at its latest revision, oldest first.
+  //
+  // Answers 401 `unauthenticated`, 403 `not_member`, 404 `not_found` and 503
+  // `unavailable`.
   rpc ListAnalysisSpecs(AnalysisSpecListRequest) returns (AnalysisSpecList) {
     option (google.api.http) = {get: "/topic/{topic_id}/analysis-spec"};
   }
 
   // The spec at `revision`, or at its latest when `revision` is 0.
+  //
+  // Answers 401 `unauthenticated`, 403 `not_member`, 404 `not_found` and 503
+  // `unavailable`.
   rpc GetAnalysisSpec(AnalysisSpecGetRequest) returns (AnalysisSpec) {
     option (google.api.http) = {get: "/topic/{topic_id}/analysis-spec/{analysis_spec_id}"};
   }
@@ -36,6 +42,9 @@ service AnalysisRoutes {
   // steps of one key. 422 `invalid_content` for a run, schema version, field,
   // value, paper or row the topic's run does not hold, or a study's row the
   // selection does not keep.
+  //
+  // Answers 400 `spec_invalid`, 401 `unauthenticated`, 403 `not_member`, 404
+  // `not_found`, 422 `invalid_content` and 503 `unavailable`.
   rpc CreateAnalysisSpec(AnalysisSpecCreateRequest) returns (AnalysisSpec) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/analysis-spec"
@@ -46,6 +55,10 @@ service AnalysisRoutes {
   // Replaces the spec's content whole, as a new revision. 409 `stale_revision`
   // when `expected_revision` is not the spec's latest; 400 `spec_invalid` and
   // 422 `invalid_content` as `CreateAnalysisSpec`.
+  //
+  // Answers 400 `spec_invalid`, 401 `unauthenticated`, 403 `not_member`, 404
+  // `not_found`, 409 `stale_revision`, 422 `invalid_content` and 503
+  // `unavailable`.
   rpc UpdateAnalysisSpec(AnalysisSpecUpdateRequest) returns (AnalysisSpec) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/analysis-spec/{analysis_spec_id}"
@@ -56,6 +69,9 @@ service AnalysisRoutes {
   // Confirms the comparability of the spec's latest revision; a second
   // member's confirmation replaces the first. 409 `stale_revision` when
   // `revision` is not the spec's latest.
+  //
+  // Answers 401 `unauthenticated`, 403 `not_member`, 404 `not_found`, 409
+  // `stale_revision` and 503 `unavailable`.
   rpc SetAnalysisConfirmation(AnalysisConfirmationSetRequest) returns (AnalysisConfirmation) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/analysis-spec/{analysis_spec_id}/confirmation"
@@ -64,10 +80,15 @@ service AnalysisRoutes {
   }
 
   // The topic's analyses, oldest first.
+  //
+  // Answers 401 `unauthenticated`, 403 `not_member`, 404 `not_found` and 503
+  // `unavailable`.
   rpc ListAnalyses(AnalysisListRequest) returns (AnalysisList) {
     option (google.api.http) = {get: "/topic/{topic_id}/analysis"};
   }
 
+  // Answers 401 `unauthenticated`, 403 `not_member`, 404 `not_found` and 503
+  // `unavailable`.
   rpc GetAnalysis(AnalysisGetRequest) returns (Analysis) {
     option (google.api.http) = {get: "/topic/{topic_id}/analysis/{analysis_id}"};
   }
@@ -75,6 +96,9 @@ service AnalysisRoutes {
   // Starts an analysis from a confirmed revision, `Running`. 400
   // `analysis_invalid` for an `Unspecified` sandbox or a revision of 0; 409
   // `unconfirmed` for a revision no member has confirmed.
+  //
+  // Answers 400 `analysis_invalid`, 401 `unauthenticated`, 403 `not_member`, 404
+  // `not_found`, 409 `unconfirmed` and 503 `unavailable`.
   rpc CreateAnalysis(AnalysisCreateRequest) returns (Analysis) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/analysis"
@@ -92,6 +116,9 @@ service AnalysisRoutes {
   // kind's, a pooled measure not the selection's, a reference `receipt.values`
   // does not hold, or a fit the rules on `AnalysisReceipt.Fit` refuse. 422
   // `invalid_content` for a cell outside the revision's rows.
+  //
+  // Answers 400 `analysis_invalid`, 401 `unauthenticated`, 403 `not_runner`, 404
+  // `not_found`, 409 `finished`, 422 `invalid_content` and 503 `unavailable`.
   rpc UpdateAnalysis(AnalysisUpdateRequest) returns (Analysis) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/analysis/{analysis_id}"

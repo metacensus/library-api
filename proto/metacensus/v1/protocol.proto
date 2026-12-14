@@ -11,6 +11,8 @@ option go_package = "github.com/metacensus/library-api/go/metacensus/v1;metacens
 
 service ProtocolRoutes {
   // The topic's one protocol. 404 when it has none.
+  //
+  // Answers 401 `unauthenticated`, 404 `not_found` and 503 `unavailable`.
   rpc GetProtocol(ProtocolGetRequest) returns (Protocol) {
     option (google.api.http) = {get: "/topic/{topic_id}/protocol"};
   }
@@ -19,6 +21,9 @@ service ProtocolRoutes {
   // hold; 403 `not_member` when the caller is not the topic's member; 404 for
   // an unknown topic; 409 `already_exists` when the topic already has a
   // protocol.
+  //
+  // Answers 400 `protocol_invalid`, 401 `unauthenticated`, 403 `not_member`, 404
+  // `not_found`, 409 `already_exists` and 503 `unavailable`.
   rpc CreateProtocol(ProtocolCreateRequest) returns (Protocol) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/protocol"
@@ -30,6 +35,9 @@ service ProtocolRoutes {
   // the protocol does not hold, or an element it cannot hold; 403 `not_member`
   // when the caller is not the topic's member; 404 when `protocol_id` is not
   // the topic's protocol.
+  //
+  // Answers 400 `protocol_invalid`, 401 `unauthenticated`, 403 `not_member`, 404
+  // `not_found` and 503 `unavailable`.
   rpc UpdateProtocol(ProtocolUpdateRequest) returns (Protocol) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/protocol/{protocol_id}"

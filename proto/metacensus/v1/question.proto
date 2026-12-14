@@ -21,16 +21,24 @@ option go_package = "github.com/metacensus/library-api/go/metacensus/v1;metacens
 
 service QuestionRoutes {
   // In the topic's order, which the seed sets.
+  //
+  // Answers 401 `unauthenticated`, 403 `not_member`, 404 `not_found` and 503
+  // `unavailable`.
   rpc ListQuestions(QuestionListRequest) returns (QuestionList) {
     option (google.api.http) = {get: "/topic/{topic_id}/question"};
   }
 
+  // Answers 401 `unauthenticated`, 403 `not_member`, 404 `not_found` and 503
+  // `unavailable`.
   rpc GetQuestion(QuestionGetRequest) returns (Question) {
     option (google.api.http) = {get: "/topic/{topic_id}/question/{question_id}"};
   }
 
   // Claims or joins the question, or leaves it. 409 `submitted` for a holder
   // leaving after submitting.
+  //
+  // Answers 401 `unauthenticated`, 403 `not_member`, 404 `not_found`, 409
+  // `submitted` and 503 `unavailable`.
   rpc SetHold(HoldSetRequest) returns (Hold) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/question/{question_id}/hold"
@@ -39,6 +47,9 @@ service QuestionRoutes {
   }
 
   // The answers the caller may read, filtered by the query fields.
+  //
+  // Answers 401 `unauthenticated`, 403 `not_member`, 404 `not_found` and 503
+  // `unavailable`.
   rpc ListAnswers(AnswerListRequest) returns (AnswerList) {
     option (google.api.http) = {get: "/topic/{topic_id}/question/{question_id}/answer"};
   }
@@ -47,6 +58,10 @@ service QuestionRoutes {
   // `invalid_content` for a paper, criterion, value or anchor the question and
   // its methodology do not hold; 400 `reason_omitted` for a reason the
   // criterion omits.
+  //
+  // Answers 400 `reason_omitted`, 401 `unauthenticated`, 403 `not_member`, 403
+  // `not_holder`, 404 `not_found`, 409 `submitted`, 422 `invalid_content` and 503
+  // `unavailable`.
   rpc SetAnswer(AnswerSetRequest) returns (Answer) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/question/{question_id}/answer"
@@ -55,6 +70,9 @@ service QuestionRoutes {
   }
 
   // The grades the caller may read, filtered by the query field.
+  //
+  // Answers 401 `unauthenticated`, 403 `not_member`, 404 `not_found` and 503
+  // `unavailable`.
   rpc ListGrades(GradeListRequest) returns (GradeList) {
     option (google.api.http) = {get: "/topic/{topic_id}/question/{question_id}/grade"};
   }
@@ -64,6 +82,10 @@ service QuestionRoutes {
   // scale; 400 `reason_omitted` for a reason the grade omits; 400 `incomplete`
   // for a submission missing the grade, a required answer or a required
   // reason.
+  //
+  // Answers 400 `incomplete`, 400 `reason_omitted`, 401 `unauthenticated`, 403
+  // `not_member`, 403 `not_holder`, 404 `not_found`, 409 `submitted`, 422
+  // `invalid_content` and 503 `unavailable`.
   rpc SetGrade(GradeSetRequest) returns (Grade) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/question/{question_id}/grade"
