@@ -14,6 +14,7 @@ import (
 
 	"google.golang.org/protobuf/reflect/protoreflect"
 
+	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/routegen/internal/model"
 )
 
@@ -435,6 +436,8 @@ func Render(routes []model.Route) ([]byte, error) {
 		}
 	}
 	sort.Slice(records, func(i, j int) bool { return records[i].Name < records[j].Name })
+
+	refs = append(refs, refOf((*v1.Failure)(nil).ProtoReflect().Descriptor()))
 
 	var b bytes.Buffer
 	if err := execute(&b, "header", nil); err != nil {

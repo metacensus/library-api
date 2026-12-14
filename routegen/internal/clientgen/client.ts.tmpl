@@ -9,9 +9,11 @@
 {{define "valueImport"}}import { {{join ", " .Names}} } from {{printf "%q" .File}};
 {{end}}
 {{define "apiError"}}
-// ApiError is any non-2xx response. body is the response text, unparsed: a 404
-// or 405 comes from the router, not a handler, so parse it defensively.
+// ApiError is any non-2xx response. failure is body decoded as a Failure;
+// undefined when it is not one, as a router's 404 or 405 is not.
 export class ApiError extends Error {
+  readonly failure: Failure | undefined;
+
   constructor(
     readonly method: string,
     readonly url: string,
@@ -20,7 +22,20 @@ export class ApiError extends Error {
   ) {
     super(`${method} ${url}: HTTP ${status}`);
     this.name = "ApiError";
+    this.failure = decodeFailure(body);
   }
+}
+
+function decodeFailure(body: string): Failure | undefined {
+  try {
+    const v: unknown = JSON.parse(body);
+    if (typeof v === "object" && v !== null && "error" in v && "code" in v && typeof v.error === "string" && typeof v.code === "string") {
+      return { error: v.error, code: v.code };
+    }
+  } catch {
+    return undefined;
+  }
+  return undefined;
 }
 
 {{end}}

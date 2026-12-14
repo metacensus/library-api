@@ -302,6 +302,29 @@ test("a non-2xx throws ApiError carrying status, url and raw body", async () => 
   });
 });
 
+test("a refusal whose body is a Failure carries it decoded, beside the raw body", async () => {
+  const body = '{"error":"not a member","code":"not_member"}';
+  const { fetch } = fetcher({ status: 403, body });
+  await assert.rejects(new Client({ baseUrl: BASE, fetch }).getTopic({ topicId: "x" }), (e) => {
+    assert.ok(e instanceof ApiError);
+    assert.deepEqual(e.failure, { error: "not a member", code: "not_member" });
+    assert.equal(e.body, body);
+    return true;
+  });
+});
+
+test("a refusal whose body is not a Failure has no failure and keeps its raw text", async () => {
+  for (const body of ["404 page not found\n", "", "null", '{"error":"x"}', '{"error":1,"code":"c"}', "[]"]) {
+    const { fetch } = fetcher({ status: 404, body });
+    await assert.rejects(new Client({ baseUrl: BASE, fetch }).getTopic({ topicId: "x" }), (e) => {
+      assert.ok(e instanceof ApiError);
+      assert.equal(e.failure, undefined);
+      assert.equal(e.body, body);
+      return true;
+    });
+  }
+});
+
 test("path params are percent-encoded per segment", async () => {
   const { calls, fetch } = fetcher(json({ id: "u1", joined: "j" }));
   await new Client({ baseUrl: BASE, fetch }).getMember({ topicId: "a/b c", userId: "ü?#&" });
