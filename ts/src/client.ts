@@ -16,10 +16,8 @@ import type { SelfGetRequest, UserGetRequest, UserList, UserListRequest, UserSig
 import { apiPrefix } from "./route-manifest.js";
 import { encodeBase64 } from "./base64.js";
 
-// ApiError is any non-2xx response. body is the response text. failure is that
-// text decoded as a Failure, {error, code}, which a handler's refusal carries and
-// is how a caller tells refusals that share a status apart; it is undefined when
-// the body is not one, as a 404 or 405 from the router is not.
+// ApiError is any non-2xx response. failure is body decoded as a Failure;
+// undefined when it is not one, as a router's 404 or 405 is not.
 export class ApiError extends Error {
   readonly failure: Failure | undefined;
 
@@ -42,7 +40,7 @@ function decodeFailure(body: string): Failure | undefined {
       return { error: v.error, code: v.code };
     }
   } catch {
-    // Not JSON.
+    return undefined;
   }
   return undefined;
 }
