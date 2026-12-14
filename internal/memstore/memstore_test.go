@@ -5,6 +5,7 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
+	"encoding/base64"
 	"testing"
 	"time"
 
@@ -25,6 +26,11 @@ func TestStore_ReadChecksTheChallenge(t *testing.T) {
 		{name: "error - content altered under its signature's challenge", tamper: func(r *v1.TopicSigned) { r.Content.Name += " (altered)" }, wantErr: true},
 		{name: "error - signature time altered under its signature's challenge", tamper: func(r *v1.TopicSigned) {
 			r.UserSignature.Time = timestamppb.New(r.GetUserSignature().GetTime().AsTime().Add(time.Second))
+		}, wantErr: true},
+		{name: "error - assertion missing", tamper: func(r *v1.TopicSigned) { r.UserSignature.Assertion = nil }, wantErr: true},
+		{name: "error - clientDataJSON not base64url", tamper: func(r *v1.TopicSigned) { r.UserSignature.Assertion.ClientDataJson = "!" }, wantErr: true},
+		{name: "error - challenge altered", tamper: func(r *v1.TopicSigned) {
+			r.UserSignature.Assertion.ClientDataJson = base64.RawURLEncoding.EncodeToString([]byte(`{"challenge":"AAAA"}`))
 		}, wantErr: true},
 		{name: "success - as written", tamper: func(*v1.TopicSigned) {}},
 		{name: "success - content removed", tamper: func(r *v1.TopicSigned) {

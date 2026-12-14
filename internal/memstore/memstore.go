@@ -107,12 +107,12 @@ func read[M proto.Message](m M) (M, error) {
 // yieldsChallenge checks that m's content recomputes the challenge in its user
 // signature's clientDataJSON.
 func yieldsChallenge(m proto.Message) error {
-	d, err := store.Digest(m)
-	if err != nil {
-		return err
-	}
 	r := m.ProtoReflect()
 	name := r.Descriptor().FullName()
+	d, err := store.Digest(m)
+	if err != nil {
+		return fmt.Errorf("memstore: %s no longer yields its signature's challenge", name)
+	}
 	sig := r.Get(r.Descriptor().Fields().ByName("user_signature")).Message().Interface().(*v1.Signature)
 	cdj, err := base64.RawURLEncoding.DecodeString(sig.GetAssertion().GetClientDataJson())
 	if err != nil {
@@ -123,6 +123,18 @@ func yieldsChallenge(m proto.Message) error {
 	}
 	if err := json.Unmarshal(cdj, &cd); err != nil || cd.Challenge != base64.RawURLEncoding.EncodeToString(d) {
 		return fmt.Errorf("memstore: %s no longer yields its signature's challenge", name)
+	}
+	return nil
+}
+
+// admit refuses a record to write whose content is missing or whose user
+// signature does not carry the challenge its content yields.
+func admit(record proto.Message) error {
+	if _, err := store.Digest(record); err != nil {
+		return err
+	}
+	if err := yieldsChallenge(record); err != nil {
+		return fmt.Errorf("%w: %v", store.SignatureInvalid, err)
 	}
 	return nil
 }
@@ -161,7 +173,7 @@ func (s *Store) EnrollUser(_ context.Context, record *v1.UserSigned, publicKey, 
 	if _, taken := s.keys[sig.GetKeyId()]; taken {
 		return store.AlreadyExists
 	}
-	if _, err := store.Digest(record); err != nil {
+	if err := admit(record); err != nil {
 		return err
 	}
 	s.usersByID[record.GetId()] = clone(record)
@@ -201,7 +213,7 @@ func (s *Store) CreateTopic(_ context.Context, callerID string, record *v1.Topic
 	if _, taken := s.topics[record.GetId()]; taken {
 		return store.AlreadyExists
 	}
-	if _, err := store.Digest(record); err != nil {
+	if err := admit(record); err != nil {
 		return err
 	}
 	s.topics[record.GetId()] = clone(record)
@@ -237,7 +249,7 @@ func (s *Store) CreateProp(_ context.Context, callerID string, record *v1.PropSi
 	if _, taken := s.props[topicID][record.GetId()]; taken {
 		return store.AlreadyExists
 	}
-	if _, err := store.Digest(record); err != nil {
+	if err := admit(record); err != nil {
 		return err
 	}
 	s.props[topicID][record.GetId()] = clone(record)
@@ -269,7 +281,7 @@ func (s *Store) SetVote(_ context.Context, callerID string, record *v1.VoteSigne
 	if _, ok := s.props[c.GetTopicId()][c.GetPropId()]; !ok {
 		return store.InvalidContent
 	}
-	if _, err := store.Digest(record); err != nil {
+	if err := admit(record); err != nil {
 		return err
 	}
 	if s.votes[c.GetTopicId()] == nil {
@@ -355,7 +367,7 @@ func (s *Store) CreatePaper(_ context.Context, callerID string, record *v1.Paper
 	if _, taken := s.paperByPub[topicID][pubID]; taken {
 		return store.AlreadyExists
 	}
-	if _, err := store.Digest(record); err != nil {
+	if err := admit(record); err != nil {
 		return err
 	}
 	s.papers[topicID][record.GetId()] = clone(record)
