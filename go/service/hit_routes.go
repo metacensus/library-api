@@ -93,7 +93,11 @@ func (h *Handlers) ListHits(ctx context.Context, req *v1.HitListRequest) (*v1.Hi
 	}
 	hits := make([]*v1.Hit, 0, len(pubs))
 	for _, pub := range pubs {
-		hits = append(hits, &v1.Hit{Publication: pub, PaperId: paperOf[pub.GetId()]})
+		var paperID string
+		if pub.GetId() != "" {
+			paperID = paperOf[pub.GetId()]
+		}
+		hits = append(hits, &v1.Hit{Publication: pub, PaperId: paperID})
 	}
 	return &v1.HitList{Items: hits, Searched: timestamppb.New(answer.Searched)}, nil
 }

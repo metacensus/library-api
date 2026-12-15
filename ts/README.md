@@ -57,7 +57,7 @@ A record has a form (`Anchored` or `Unsigned`; see the repository README), and t
 import { Identifier_Scheme } from "@metacensus/library-api";
 
 const publication = await client.unsigned.createPublication({ identifier: { scheme: Identifier_Scheme.Pmid, value: pmid } });
-const hits = await client.unsigned.listHits({ topicId, term });
+const { items, searched } = await client.unsigned.listHits({ topicId, term });
 ```
 
 ## Reads: flat record or signed envelope
