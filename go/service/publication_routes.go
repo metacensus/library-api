@@ -31,8 +31,10 @@ type Resolver interface {
 // Resolvers is a Resolver over several providers, tried in order: the first
 // that knows the work answers, and ErrUnresolved moves to the next. Any other
 // error ends the resolution at once, never skipping an unreachable provider,
-// so a work is never recorded thinner than the preferred provider would
-// record it. ErrUnresolved if none knows it.
+// so one resolution never yields a record thinner than the preferred provider
+// would give. ErrUnresolved if none knows it. A fresh record Answers holds,
+// from a search or an earlier resolution, answers a create before any
+// Resolver is asked.
 type Resolvers []Resolver
 
 // Resolve implements Resolver.
@@ -63,7 +65,8 @@ func (h *Handlers) GetPublication(ctx context.Context, req *v1.PublicationGetReq
 }
 
 // CreatePublication asks a provider only when no publication holds the posted
-// identifier and Answers holds no fresh record of it, and refuses a work the provider answers that does not hold it.
+// identifier and Answers holds no fresh record of it, and refuses a work the
+// provider answers that does not hold it.
 func (h *Handlers) CreatePublication(ctx context.Context, req *v1.PublicationCreateRequest) (*v1.Publication, error) {
 	if _, cerr := h.caller(ctx); cerr != nil {
 		return nil, cerr

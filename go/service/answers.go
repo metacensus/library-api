@@ -14,7 +14,7 @@ import (
 // or lookup asks it nothing. An entry is not a record: unsigned, unminted,
 // naming no user or topic. So it sits beside store.Store, not in it.
 // Freshness is the service's (termTTL, recordTTL); a backend may evict an
-// entry at any time.
+// entry at any time, and copies what it holds and what it returns.
 type Answers interface {
 	// Term returns the last answer for term, or nil if none is held.
 	Term(ctx context.Context, term string) (*TermAnswer, error)
