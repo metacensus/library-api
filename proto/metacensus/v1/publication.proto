@@ -36,9 +36,9 @@ service PublicationRoutes {
   }
 
   // Searches the provider (PubMed) for `term` and answers its first hits, at
-  // most 100, best match first; nothing is recorded. Not paginated: a search
-  // past the cap is refined, not paged. 400 without a term; 404 for an unknown
-  // topic; 503 when the provider cannot be reached.
+  // most 100, best match first; nothing is recorded on the topic. Not
+  // paginated: a search past the cap is refined, not paged. 400 without a
+  // term; 404 for an unknown topic; 503 when the provider cannot be reached.
   //
   // Answers 400 `term_missing`, 400 `term_too_long`, 401 `unauthenticated`, 404
   // `not_found` and 503 `unavailable`.
@@ -364,6 +364,9 @@ message HitListRequest {
 
 message HitList {
   repeated Hit items = 1;
+
+  // When the provider answered `term`, which may precede this request.
+  google.protobuf.Timestamp searched = 2;
 }
 
 // One work the provider found, and what the topic already holds of it,

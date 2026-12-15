@@ -111,8 +111,10 @@ func TestNoEnumsAtPackageScope(t *testing.T) {
 	})
 }
 
-// A list response is an object with a single repeated items, never a bare array
-// and never a second field.
+// A list response is an object with a repeated items, never a bare array. Only
+// a list of id-less, unsigned items (search hits) may add a field, singular and
+// about the whole answer: routegen's TypeScript client unwraps every other list
+// to its items, so a field there would be dropped.
 func TestListResponsesWrapItems(t *testing.T) {
 	forEachContractMessage(t, func(md protoreflect.MessageDescriptor) {
 		name := string(md.Name())
@@ -121,15 +123,25 @@ func TestListResponsesWrapItems(t *testing.T) {
 		}
 
 		fields := md.Fields()
-		if fields.Len() != 1 {
-			t.Errorf("%s: list response has %d fields, want only items", name, fields.Len())
-			return
-		}
 		items := fields.ByName("items")
 		if items == nil {
 			t.Errorf("%s: no `items` field", name)
 		} else if !items.IsList() {
 			t.Errorf("%s: `items` is not repeated", name)
+		}
+		if fields.Len() == 1 || items == nil || items.Message() == nil {
+			return
+		}
+		elem := items.Message().Fields()
+		plain := elem.ByName("id") == nil && elem.ByName("content") == nil
+		for i := 0; i < fields.Len(); i++ {
+			switch fd := fields.Get(i); {
+			case fd == items:
+			case !plain:
+				t.Errorf("%s: `%s` beside items of records; the generated client drops it", name, fd.Name())
+			case fd.IsList() || fd.IsMap():
+				t.Errorf("%s: `%s` is a second collection; a list holds only items", name, fd.Name())
+			}
 		}
 	})
 }

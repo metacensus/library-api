@@ -41,6 +41,8 @@ func (f *fakeResolver) Resolve(_ context.Context, id *v1.Identifier) (*v1.Public
 	return nil, ErrUnresolved
 }
 
+var testNow = time.Unix(1_700_000_000, 0).UTC()
+
 var (
 	dpyd = work("10.1200/jco.2018.79.5780", "30348537", "DPYD genotyping", &v1.Author{Family: "Henricks", Given: "LM"})
 	ugt  = work("10.1000/ugt1a1", "11111111", "UGT1A1")
@@ -80,7 +82,7 @@ func signedUpWith(t *testing.T, cfg Config) *client {
 	if cfg.Store == nil {
 		cfg.Store = memstore.New(nil)
 	}
-	cfg.Now = func() time.Time { return time.Unix(1_700_000_000, 0).UTC() }
+	cfg.Now = func() time.Time { return testNow }
 	cfg.BcryptCost = 4
 	h := New(cfg)
 	c := newClient(t, mount(h))

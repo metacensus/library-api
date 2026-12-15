@@ -10,7 +10,7 @@ import type { Methodology, MethodologyGetRequest, MethodologyList, MethodologyLi
 import type { Paper, PaperCreateRequest, PaperGetRequest, PaperList, PaperListRequest, PaperSigned } from "./metacensus/v1/paper.js";
 import type { Prop, PropCreateRequest, PropGetRequest, PropList, PropListRequest, PropSigned, TopicVoteListRequest, Vote, VoteList, VoteListRequest, VoteSetRequest, VoteSigned } from "./metacensus/v1/prop.js";
 import type { Protocol, ProtocolCreateRequest, ProtocolGetRequest, ProtocolUpdateRequest } from "./metacensus/v1/protocol.js";
-import type { Hit, HitList, HitListRequest, Publication, PublicationCreateRequest, PublicationFile, PublicationFileCreateRequest, PublicationFileGetRequest, PublicationFileList, PublicationFileListRequest, PublicationFileSigned, PublicationGetRequest, PublicationVersion, PublicationVersionCreateRequest, PublicationVersionList, PublicationVersionListRequest } from "./metacensus/v1/publication.js";
+import type { HitList, HitListRequest, Publication, PublicationCreateRequest, PublicationFile, PublicationFileCreateRequest, PublicationFileGetRequest, PublicationFileList, PublicationFileListRequest, PublicationFileSigned, PublicationGetRequest, PublicationVersion, PublicationVersionCreateRequest, PublicationVersionList, PublicationVersionListRequest } from "./metacensus/v1/publication.js";
 import type { Answer, AnswerList, AnswerListRequest, AnswerSetRequest, Grade, GradeList, GradeListRequest, GradeSetRequest, Hold, HoldSetRequest, Question, QuestionGetRequest, QuestionList, QuestionListRequest } from "./metacensus/v1/question.js";
 import type { Judgment, JudgmentCreateRequest, JudgmentList, JudgmentListRequest, Result, ResultCreateRequest, ResultGetRequest, ResultList, ResultListRequest, ResultSummary, ReviewSet, ReviewSetCreateRequest, ReviewSetList, ReviewSetListRequest, Run, RunCreateRequest, RunGetRequest, RunList, RunListRequest, Vocabulary, VocabularyCreateRequest, VocabularyList, VocabularyListRequest } from "./metacensus/v1/run.js";
 import type { Member, MemberGetRequest, MemberList, MemberListRequest, Topic, TopicCreateRequest, TopicGetRequest, TopicList, TopicListRequest, TopicSigned } from "./metacensus/v1/topic.js";
@@ -276,8 +276,8 @@ export class UnsignedClient {
   }
 
   // PublicationRoutes.ListHits: GET /topic/{topicId}/hit
-  listHits(req: Omit<HitListRequest, "term"> & Partial<Pick<HitListRequest, "term">>): Promise<Hit[]> {
-    return this.#request<HitList>("GET", `/topic/${param(req.topicId)}/hit` + query({ term: req.term }), undefined).then((r) => r.items);
+  listHits(req: Omit<HitListRequest, "term"> & Partial<Pick<HitListRequest, "term">>): Promise<HitList> {
+    return this.#request<HitList>("GET", `/topic/${param(req.topicId)}/hit` + query({ term: req.term }), undefined);
   }
 
   // PublicationRoutes.ListPublicationVersions: GET /publication/{publicationId}/version

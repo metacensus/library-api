@@ -1210,8 +1210,10 @@ func (x *HitListRequest) GetTerm() string {
 }
 
 type HitList struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Items         []*Hit                 `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Items []*Hit                 `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	// When the provider answered `term`, which may precede this request.
+	Searched      *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=searched,proto3" json:"searched,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1249,6 +1251,13 @@ func (*HitList) Descriptor() ([]byte, []int) {
 func (x *HitList) GetItems() []*Hit {
 	if x != nil {
 		return x.Items
+	}
+	return nil
+}
+
+func (x *HitList) GetSearched() *timestamppb.Timestamp {
+	if x != nil {
+		return x.Searched
 	}
 	return nil
 }
@@ -1404,9 +1413,10 @@ const file_metacensus_v1_publication_proto_rawDesc = "" +
 	"identifierJ\x04\b\x01\x10\x02J\x04\b\x02\x10\x03R\x03doiR\x04pmid\"?\n" +
 	"\x0eHitListRequest\x12\x19\n" +
 	"\btopic_id\x18\x01 \x01(\tR\atopicId\x12\x12\n" +
-	"\x04term\x18\x02 \x01(\tR\x04term\"3\n" +
+	"\x04term\x18\x02 \x01(\tR\x04term\"k\n" +
 	"\aHitList\x12(\n" +
-	"\x05items\x18\x01 \x03(\v2\x12.metacensus.v1.HitR\x05items\"d\n" +
+	"\x05items\x18\x01 \x03(\v2\x12.metacensus.v1.HitR\x05items\x126\n" +
+	"\bsearched\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\bsearched\"d\n" +
 	"\x03Hit\x12<\n" +
 	"\vpublication\x18\x01 \x01(\v2\x1a.metacensus.v1.PublicationR\vpublication\x12\x19\n" +
 	"\bpaper_id\x18\x02 \x01(\tR\apaperId:\x04\x80\xb5\x18\x012\xfe\b\n" +
@@ -1486,28 +1496,29 @@ var file_metacensus_v1_publication_proto_depIdxs = []int32{
 	22, // 20: metacensus.v1.PublicationFileCreateRequest.user_signature:type_name -> metacensus.v1.Signature
 	3,  // 21: metacensus.v1.PublicationCreateRequest.identifier:type_name -> metacensus.v1.Identifier
 	19, // 22: metacensus.v1.HitList.items:type_name -> metacensus.v1.Hit
-	2,  // 23: metacensus.v1.Hit.publication:type_name -> metacensus.v1.Publication
-	15, // 24: metacensus.v1.PublicationRoutes.GetPublication:input_type -> metacensus.v1.PublicationGetRequest
-	16, // 25: metacensus.v1.PublicationRoutes.CreatePublication:input_type -> metacensus.v1.PublicationCreateRequest
-	17, // 26: metacensus.v1.PublicationRoutes.ListHits:input_type -> metacensus.v1.HitListRequest
-	8,  // 27: metacensus.v1.PublicationRoutes.ListPublicationVersions:input_type -> metacensus.v1.PublicationVersionListRequest
-	10, // 28: metacensus.v1.PublicationRoutes.CreatePublicationVersion:input_type -> metacensus.v1.PublicationVersionCreateRequest
-	11, // 29: metacensus.v1.PublicationRoutes.ListPublicationFiles:input_type -> metacensus.v1.PublicationFileListRequest
-	13, // 30: metacensus.v1.PublicationRoutes.CreatePublicationFile:input_type -> metacensus.v1.PublicationFileCreateRequest
-	14, // 31: metacensus.v1.PublicationRoutes.GetPublicationFile:input_type -> metacensus.v1.PublicationFileGetRequest
-	2,  // 32: metacensus.v1.PublicationRoutes.GetPublication:output_type -> metacensus.v1.Publication
-	2,  // 33: metacensus.v1.PublicationRoutes.CreatePublication:output_type -> metacensus.v1.Publication
-	18, // 34: metacensus.v1.PublicationRoutes.ListHits:output_type -> metacensus.v1.HitList
-	9,  // 35: metacensus.v1.PublicationRoutes.ListPublicationVersions:output_type -> metacensus.v1.PublicationVersionList
-	4,  // 36: metacensus.v1.PublicationRoutes.CreatePublicationVersion:output_type -> metacensus.v1.PublicationVersion
-	12, // 37: metacensus.v1.PublicationRoutes.ListPublicationFiles:output_type -> metacensus.v1.PublicationFileList
-	5,  // 38: metacensus.v1.PublicationRoutes.CreatePublicationFile:output_type -> metacensus.v1.PublicationFileSigned
-	25, // 39: metacensus.v1.PublicationRoutes.GetPublicationFile:output_type -> google.api.HttpBody
-	32, // [32:40] is the sub-list for method output_type
-	24, // [24:32] is the sub-list for method input_type
-	24, // [24:24] is the sub-list for extension type_name
-	24, // [24:24] is the sub-list for extension extendee
-	0,  // [0:24] is the sub-list for field type_name
+	20, // 23: metacensus.v1.HitList.searched:type_name -> google.protobuf.Timestamp
+	2,  // 24: metacensus.v1.Hit.publication:type_name -> metacensus.v1.Publication
+	15, // 25: metacensus.v1.PublicationRoutes.GetPublication:input_type -> metacensus.v1.PublicationGetRequest
+	16, // 26: metacensus.v1.PublicationRoutes.CreatePublication:input_type -> metacensus.v1.PublicationCreateRequest
+	17, // 27: metacensus.v1.PublicationRoutes.ListHits:input_type -> metacensus.v1.HitListRequest
+	8,  // 28: metacensus.v1.PublicationRoutes.ListPublicationVersions:input_type -> metacensus.v1.PublicationVersionListRequest
+	10, // 29: metacensus.v1.PublicationRoutes.CreatePublicationVersion:input_type -> metacensus.v1.PublicationVersionCreateRequest
+	11, // 30: metacensus.v1.PublicationRoutes.ListPublicationFiles:input_type -> metacensus.v1.PublicationFileListRequest
+	13, // 31: metacensus.v1.PublicationRoutes.CreatePublicationFile:input_type -> metacensus.v1.PublicationFileCreateRequest
+	14, // 32: metacensus.v1.PublicationRoutes.GetPublicationFile:input_type -> metacensus.v1.PublicationFileGetRequest
+	2,  // 33: metacensus.v1.PublicationRoutes.GetPublication:output_type -> metacensus.v1.Publication
+	2,  // 34: metacensus.v1.PublicationRoutes.CreatePublication:output_type -> metacensus.v1.Publication
+	18, // 35: metacensus.v1.PublicationRoutes.ListHits:output_type -> metacensus.v1.HitList
+	9,  // 36: metacensus.v1.PublicationRoutes.ListPublicationVersions:output_type -> metacensus.v1.PublicationVersionList
+	4,  // 37: metacensus.v1.PublicationRoutes.CreatePublicationVersion:output_type -> metacensus.v1.PublicationVersion
+	12, // 38: metacensus.v1.PublicationRoutes.ListPublicationFiles:output_type -> metacensus.v1.PublicationFileList
+	5,  // 39: metacensus.v1.PublicationRoutes.CreatePublicationFile:output_type -> metacensus.v1.PublicationFileSigned
+	25, // 40: metacensus.v1.PublicationRoutes.GetPublicationFile:output_type -> google.api.HttpBody
+	33, // [33:41] is the sub-list for method output_type
+	25, // [25:33] is the sub-list for method input_type
+	25, // [25:25] is the sub-list for extension type_name
+	25, // [25:25] is the sub-list for extension extendee
+	0,  // [0:25] is the sub-list for field type_name
 }
 
 func init() { file_metacensus_v1_publication_proto_init() }

@@ -16,10 +16,10 @@ import (
 )
 
 // Resolver looks a work up at a bibliographic provider (PubMed, doi.org): the
-// key, rate limits and caching are the backend's. Resolve returns the
-// publication that id, normalized as the service normalizes posted ones,
-// names, with every identifier the provider knows normalized the same way and
-// id and recorded unset.
+// key and rate limits are the backend's. Resolve returns the publication that
+// id, normalized as the service normalizes posted ones, names, with every
+// identifier the provider knows normalized the same way and id and recorded
+// unset.
 //
 // ErrUnresolved if the provider knows no such work, a scheme it does not
 // resolve included. Any other error means it could not be reached, and the
@@ -63,7 +63,7 @@ func (h *Handlers) GetPublication(ctx context.Context, req *v1.PublicationGetReq
 }
 
 // CreatePublication asks a provider only when no publication holds the posted
-// identifier, and refuses a work the provider answers that does not hold it.
+// identifier and Answers holds no fresh record of it, and refuses a work the provider answers that does not hold it.
 func (h *Handlers) CreatePublication(ctx context.Context, req *v1.PublicationCreateRequest) (*v1.Publication, error) {
 	if _, cerr := h.caller(ctx); cerr != nil {
 		return nil, cerr
@@ -85,12 +85,9 @@ func (h *Handlers) CreatePublication(ctx context.Context, req *v1.PublicationCre
 	if h.resolver == nil {
 		return nil, unavailable("no bibliographic provider is configured", nil)
 	}
-	resolved, err := h.resolver.Resolve(ctx, posted)
-	if errors.Is(err, ErrUnresolved) {
-		return nil, &server.Error{Status: http.StatusNotFound, Code: "not_found", Message: "no provider knows the identifier"}
-	}
+	resolved, err := h.resolve(ctx, posted)
 	if err != nil {
-		return nil, unavailable("the bibliographic provider is unavailable", err)
+		return nil, err
 	}
 	if !holds(resolved, posted) {
 		return nil, invalidContent("the provider resolved the identifier to a work that does not hold it")
@@ -111,6 +108,30 @@ func (h *Handlers) CreatePublication(ctx context.Context, req *v1.PublicationCre
 		return nil, mapErr(err)
 	}
 	return record, nil
+}
+
+// resolve answers id from a fresh record Answers holds, else the resolver,
+// whose answer Answers then holds.
+func (h *Handlers) resolve(ctx context.Context, id *v1.Identifier) (*v1.Publication, error) {
+	key := idKey(id)
+	held, err := h.freshRecords(ctx, []string{key})
+	if err != nil {
+		return nil, err
+	}
+	if pub := held[key]; pub != nil {
+		return pub, nil
+	}
+	resolved, err := h.resolver.Resolve(ctx, id)
+	if errors.Is(err, ErrUnresolved) {
+		return nil, &server.Error{Status: http.StatusNotFound, Code: "not_found", Message: "no provider knows the identifier"}
+	}
+	if err != nil {
+		return nil, unavailable("the bibliographic provider is unavailable", err)
+	}
+	if err := h.holdRecords(ctx, []*v1.Publication{resolved}); err != nil {
+		return nil, err
+	}
+	return resolved, nil
 }
 
 // holds reports whether pub is known by id.

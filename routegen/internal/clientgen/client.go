@@ -394,12 +394,12 @@ func classify(r model.Route, addRecord func(recordType), refs *[]tsRef) []client
 		return []clientMethod{m}
 	}
 
-	// A plain response: a body-carrying POST (a publication), a list
-	// of unsigned, id-less items (search hits), or a bare GET (the
-	// healthcheck).
+	// A plain response: a body-carrying POST (a publication), a list of
+	// unsigned, id-less items unwrapped to them (answers), or a bare GET (the
+	// healthcheck, and a list with a field beside its items, search hits).
 	m := base
 	m.Return = out.Name
-	if isList && r.Body != "*" {
+	if isList && r.Body != "*" && r.Descriptor.Output().Fields().Len() == 1 {
 		m.Kind, m.List, m.Return = "list", out.Name, elemRef.Name+"[]"
 	} else if r.Body == "*" {
 		m.Kind = "post"

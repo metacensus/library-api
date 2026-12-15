@@ -333,9 +333,10 @@ test("path params are percent-encoded per segment", async () => {
 
 test("a query field travels in the query string, and is left out at its zero value", async () => {
   const hit = { publication: { pmid: "1", title: "T" }, paperId: "" };
-  const { calls, fetch } = fetcher(json({ items: [hit] }));
+  const list = { items: [hit], searched: "2026-11-18T00:00:00Z" };
+  const { calls, fetch } = fetcher(json(list));
   const client = new UnsignedClient({ baseUrl: BASE, fetch });
-  assert.deepEqual(await client.listHits({ topicId: "t1", term: "cannabis[tiab] AND sleep & rest" }), [hit]);
+  assert.deepEqual(await client.listHits({ topicId: "t1", term: "cannabis[tiab] AND sleep & rest" }), list);
   assert.equal(calls[0].url, `${BASE}/metacensus/api/v1/topic/t1/hit?term=cannabis%5Btiab%5D+AND+sleep+%26+rest`);
   await client.listHits({ topicId: "t1", term: "" });
   assert.equal(calls[1].url, `${BASE}/metacensus/api/v1/topic/t1/hit`);

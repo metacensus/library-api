@@ -5,25 +5,43 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/internal/memstore"
 )
 
-// fakeSearcher answers every term with its works, and records what it was
-// asked.
+// fakeSearcher answers every term with its works' PMIDs, fetches them by
+// PMID, and records what it was asked.
 type fakeSearcher struct {
-	works []*v1.Publication
-	err   error
-	terms []string
-	max   int
+	works   []*v1.Publication
+	err     error
+	terms   []string
+	max     int
+	fetched [][]string
 }
 
-func (f *fakeSearcher) Search(_ context.Context, term string, max int) ([]*v1.Publication, error) {
+func (f *fakeSearcher) Search(_ context.Context, term string, max int) ([]string, error) {
 	f.terms, f.max = append(f.terms, term), max
-	return f.works, f.err
+	ids := make([]string, len(f.works))
+	for i, w := range f.works {
+		ids[i] = "pmid:" + pmidOf(w)
+	}
+	return ids, f.err
+}
+
+func (f *fakeSearcher) Fetch(_ context.Context, ids []string) ([]*v1.Publication, error) {
+	f.fetched = append(f.fetched, ids)
+	var pubs []*v1.Publication
+	for _, w := range f.works {
+		if slices.Contains(ids, "pmid:"+pmidOf(w)) {
+			pubs = append(pubs, w)
+		}
+	}
+	return pubs, f.err
 }
 
 // searching mounts a service over res and s and returns a client signed up
@@ -72,6 +90,113 @@ func TestHitsMarkWhatTheTopicHolds(t *testing.T) {
 	}
 	if p := items[2].GetPublication(); p.GetId() != "" || p.GetRecorded() != nil || pmidOf(p) != pmidOf(other) || items[2].GetPaperId() != "" {
 		t.Errorf("new hit = %v, want the provider's record, unstored", items[2])
+	}
+	if want := [][]string{{"pmid:" + pmidOf(other)}}; !slices.EqualFunc(s.fetched, want, slices.Equal) {
+		t.Errorf("fetched %v, want only the unstored work: %v", s.fetched, want)
+	}
+}
+
+func answering(t *testing.T, s Searcher, a Answers) *client {
+	t.Helper()
+	return signedUpWith(t, Config{Resolver: &fakeResolver{works: []*v1.Publication{dpyd}}, Searcher: s, Answers: a})
+}
+
+func TestWithoutAnswersEverySearchAsksTheProvider(t *testing.T) {
+	s := &fakeSearcher{works: []*v1.Publication{ugt}}
+	c := searching(t, nil, s)
+	topicID := c.topic()
+	c.hits(topicID, "ugt")
+	got := c.hits(topicID, "ugt")
+	if len(s.terms) != 2 || len(s.fetched) != 2 {
+		t.Errorf("searched %d and fetched %d times, want 2 and 2", len(s.terms), len(s.fetched))
+	}
+	if !got.GetSearched().AsTime().Equal(testNow) {
+		t.Errorf("searched %v, want %v", got.GetSearched().AsTime(), testNow)
+	}
+}
+
+func TestRepeatedTermAsksTheProviderNothing(t *testing.T) {
+	s := &fakeSearcher{works: []*v1.Publication{ugt}}
+	c := answering(t, s, NewMemoryAnswers())
+	topicID := c.topic()
+	c.hits(topicID, "ugt AND  toxicity")
+	got := c.hits(topicID, " ugt AND toxicity ")
+	if len(s.terms) != 1 || len(s.fetched) != 1 {
+		t.Errorf("searched %d and fetched %d times, want 1 and 1", len(s.terms), len(s.fetched))
+	}
+	if items := got.GetItems(); len(items) != 1 || pmidOf(items[0].GetPublication()) != pmidOf(ugt) {
+		t.Errorf("repeated hits = %v, want %s", items, pmidOf(ugt))
+	}
+}
+
+func TestNewTermOfStoredWorksOnlySearches(t *testing.T) {
+	ctx := context.Background()
+	a := NewMemoryAnswers()
+	a.PutRecords(ctx, map[string]*ProviderRecord{"pmid:" + pmidOf(ugt): {Publication: ugt, Fetched: testNow}})
+	s := &fakeSearcher{works: []*v1.Publication{dpyd, ugt}}
+	c := answering(t, s, a)
+	topicID := c.topic()
+	stored := c.publication(doiID(doiOf(dpyd)))
+
+	items := c.hits(topicID, "dpyd OR ugt").GetItems()
+	if len(s.terms) != 1 || len(s.fetched) != 0 {
+		t.Errorf("searched %d and fetched %v, want 1 search and no fetch", len(s.terms), s.fetched)
+	}
+	if len(items) != 2 || items[0].GetPublication().GetId() != stored.GetId() || pmidOf(items[1].GetPublication()) != pmidOf(ugt) {
+		t.Errorf("hits = %v, want %s then %s", items, stored.GetId(), pmidOf(ugt))
+	}
+}
+
+func TestExpiredAnswersAreAskedAgain(t *testing.T) {
+	const term = "ugt"
+	id := "pmid:" + pmidOf(ugt)
+	revised := work(doiOf(ugt), pmidOf(ugt), "UGT1A1, revised")
+	fresh, termExpired, recordExpired := testNow.Add(-time.Hour), testNow.Add(-termTTL), testNow.Add(-recordTTL)
+	for _, tt := range []struct {
+		name                    string
+		searched, fetched       time.Time
+		wantSearches, wantFetch int
+		wantSearched            time.Time
+		wantTitle               string
+	}{
+		{name: "both fresh", searched: fresh, fetched: fresh, wantSearched: fresh, wantTitle: ugt.GetTitle()},
+		{name: "term expired", searched: termExpired, fetched: fresh, wantSearches: 1, wantSearched: testNow, wantTitle: ugt.GetTitle()},
+		{name: "record expired", searched: fresh, fetched: recordExpired, wantFetch: 1, wantSearched: fresh, wantTitle: revised.GetTitle()},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx := context.Background()
+			a := NewMemoryAnswers()
+			a.PutTerm(ctx, term, &TermAnswer{IDs: []string{id}, Searched: tt.searched})
+			a.PutRecords(ctx, map[string]*ProviderRecord{id: {Publication: ugt, Fetched: tt.fetched}})
+			s := &fakeSearcher{works: []*v1.Publication{revised}}
+			c := answering(t, s, a)
+
+			got := c.hits(c.topic(), term)
+			if len(s.terms) != tt.wantSearches || len(s.fetched) != tt.wantFetch {
+				t.Errorf("searched %d and fetched %d times, want %d and %d", len(s.terms), len(s.fetched), tt.wantSearches, tt.wantFetch)
+			}
+			if !got.GetSearched().AsTime().Equal(tt.wantSearched) {
+				t.Errorf("searched %v, want when the provider answered, %v", got.GetSearched().AsTime(), tt.wantSearched)
+			}
+			if items := got.GetItems(); len(items) != 1 || items[0].GetPublication().GetTitle() != tt.wantTitle {
+				t.Errorf("hits = %v, want %q", items, tt.wantTitle)
+			}
+			if held, _ := a.Term(ctx, term); !held.Searched.Equal(tt.wantSearched) {
+				t.Errorf("held term searched %v, want %v", held.Searched, tt.wantSearched)
+			}
+			if held, _ := a.Records(ctx, []string{id}); held[id].Publication.GetTitle() != tt.wantTitle {
+				t.Errorf("held record %v, want %q", held[id].Publication, tt.wantTitle)
+			}
+		})
+	}
+}
+
+func TestPublicationFromAHeldRecord(t *testing.T) {
+	res := &fakeResolver{}
+	c := signedUpWith(t, Config{Resolver: res, Searcher: &fakeSearcher{works: []*v1.Publication{ugt}}, Answers: NewMemoryAnswers()})
+	c.hits(c.topic(), "ugt")
+	if pub := c.publication(pmidID(pmidOf(ugt))); pub.GetTitle() != ugt.GetTitle() || res.asked != 0 {
+		t.Errorf("publication %v after %d resolves, want %q and none", pub, res.asked, ugt.GetTitle())
 	}
 }
 

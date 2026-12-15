@@ -5952,7 +5952,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       },
       "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc"
     }
-  ]
+  ],
+  "searched": "2026-12-14T16:00:00Z"
 }
 ```
 
@@ -5986,7 +5987,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       },
       "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed"
     }
-  ]
+  ],
+  "searched": "2026-12-14T16:00:00Z"
 }
 ```
 
