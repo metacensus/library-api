@@ -76,10 +76,10 @@ func TestRefreshTTLDrivesCookieMaxAge(t *testing.T) {
 	})
 
 	c := newClient(t, mount(h))
-	user := &v1.User{Name: "Ada", Email: "ada@example.com"}
+	user := &v1.User{Name: "Ada", Email: "ada@example.com", Country: "GB"}
 	suInterp, suSig := c.sign(user)
 	signup := c.do("POST", "/signup", &v1.SignUpRequest{
-		Content: user, Password: "pw", Interpretation: suInterp, PublicKey: c.publicKey(), UserSignature: suSig,
+		Content: user, Password: testPassword, Interpretation: suInterp, PublicKey: c.publicKey(), UserSignature: suSig,
 	})
 	cookie := refreshCookie(signup)
 	if cookie == nil {
@@ -109,6 +109,9 @@ func newClient(t *testing.T, mux http.Handler) *client {
 
 // testOrigin is the origin the test client's participant assertions carry.
 const testOrigin = "http://localhost"
+
+// testPassword is a fixture password every sign-up in these tests uses.
+const testPassword = "correct horse battery staple"
 
 // keyID is the client's key thumbprint, what every Signature.key_id names.
 func (c *client) keyID() string {
@@ -200,7 +203,7 @@ func TestJourney(t *testing.T) {
 	var session v1.Session
 	decode(t, c.do("POST", "/signup", &v1.SignUpRequest{
 		Content:        user,
-		Password:       "correct horse battery staple",
+		Password:       testPassword,
 		Interpretation: suInterp,
 		PublicKey:      c.publicKey(),
 		UserSignature:  suSig,
@@ -308,11 +311,11 @@ func TestJourney(t *testing.T) {
 func TestCreatePropRefusesAPostedAuthor(t *testing.T) {
 	_, mux := newTestServer(t)
 	c := newClient(t, mux)
-	user := &v1.User{Name: "Ada", Email: "ada@example.com"}
+	user := &v1.User{Name: "Ada", Email: "ada@example.com", Country: "GB"}
 	suInterp, suSig := c.sign(user)
 	var session v1.Session
 	decode(t, c.do("POST", "/signup", &v1.SignUpRequest{
-		Content: user, Password: "pw", Interpretation: suInterp, PublicKey: c.publicKey(), UserSignature: suSig,
+		Content: user, Password: testPassword, Interpretation: suInterp, PublicKey: c.publicKey(), UserSignature: suSig,
 	}), &session)
 	c.token = session.GetToken()
 
@@ -346,11 +349,11 @@ func TestMintingPreservesSignature(t *testing.T) {
 	mem, mux := newTestServer(t)
 	c := newClient(t, mux)
 
-	user := &v1.User{Name: "Ada", Email: "ada@example.com"}
+	user := &v1.User{Name: "Ada", Email: "ada@example.com", Country: "GB"}
 	suInterp, suSig := c.sign(user)
 	var session v1.Session
 	decode(t, c.do("POST", "/signup", &v1.SignUpRequest{
-		Content: user, Password: "pw", Interpretation: suInterp, PublicKey: c.publicKey(), UserSignature: suSig,
+		Content: user, Password: testPassword, Interpretation: suInterp, PublicKey: c.publicKey(), UserSignature: suSig,
 	}), &session)
 	c.token = session.GetToken()
 	var self v1.UserSigned
@@ -383,11 +386,11 @@ func TestMintingPreservesSignature(t *testing.T) {
 func TestCreateTopicUnenrolledKey(t *testing.T) {
 	_, mux := newTestServer(t)
 	c := newClient(t, mux)
-	user := &v1.User{Name: "Ada", Email: "ada@example.com"}
+	user := &v1.User{Name: "Ada", Email: "ada@example.com", Country: "GB"}
 	suInterp, suSig := c.sign(user)
 	var session v1.Session
 	decode(t, c.do("POST", "/signup", &v1.SignUpRequest{
-		Content: user, Password: "pw", Interpretation: suInterp, PublicKey: c.publicKey(), UserSignature: suSig,
+		Content: user, Password: testPassword, Interpretation: suInterp, PublicKey: c.publicKey(), UserSignature: suSig,
 	}), &session)
 	c.token = session.GetToken()
 
@@ -419,17 +422,17 @@ func TestUnauthenticatedWithoutToken(t *testing.T) {
 func TestSignUpStructuralChecks(t *testing.T) {
 	_, mux := newTestServer(t)
 	c := newClient(t, mux)
-	user := &v1.User{Name: "Ada", Email: "ada@example.com"}
+	user := &v1.User{Name: "Ada", Email: "ada@example.com", Country: "GB"}
 
 	// No enrolling public key: rejected at the edge.
 	interp, sig := c.sign(user)
-	if rec := c.do("POST", "/signup", &v1.SignUpRequest{Content: user, Password: "pw", Interpretation: interp, UserSignature: sig}); rec.Code != http.StatusBadRequest {
+	if rec := c.do("POST", "/signup", &v1.SignUpRequest{Content: user, Password: testPassword, Interpretation: interp, UserSignature: sig}); rec.Code != http.StatusBadRequest {
 		t.Fatalf("missing key: status = %d, want 400", rec.Code)
 	}
 	// key_id does not thumbprint public_key: refused by the store's binding.
 	interp2, sig2 := c.sign(user)
 	sig2.KeyId = "not-the-thumbprint"
-	if rec := c.do("POST", "/signup", &v1.SignUpRequest{Content: user, Password: "pw", Interpretation: interp2, PublicKey: c.publicKey(), UserSignature: sig2}); rec.Code != http.StatusUnprocessableEntity {
+	if rec := c.do("POST", "/signup", &v1.SignUpRequest{Content: user, Password: testPassword, Interpretation: interp2, PublicKey: c.publicKey(), UserSignature: sig2}); rec.Code != http.StatusUnprocessableEntity {
 		t.Fatalf("mismatched key_id: status = %d, want 422", rec.Code)
 	}
 }
@@ -439,11 +442,11 @@ func TestSignUpStructuralChecks(t *testing.T) {
 func TestLoginUnknownAndWrongAreIdentical(t *testing.T) {
 	_, mux := newTestServer(t)
 	c := newClient(t, mux)
-	user := &v1.User{Name: "Ada", Email: "ada@example.com"}
+	user := &v1.User{Name: "Ada", Email: "ada@example.com", Country: "GB"}
 	interp, sig := c.sign(user)
 	var session v1.Session
 	decode(t, c.do("POST", "/signup", &v1.SignUpRequest{
-		Content: user, Password: "right", Interpretation: interp, PublicKey: c.publicKey(), UserSignature: sig,
+		Content: user, Password: testPassword, Interpretation: interp, PublicKey: c.publicKey(), UserSignature: sig,
 	}), &session)
 
 	unknown := c.do("POST", "/login", &v1.LoginRequest{Email: "nobody@example.com", Password: "x"})
@@ -452,7 +455,7 @@ func TestLoginUnknownAndWrongAreIdentical(t *testing.T) {
 		t.Fatalf("unknown=%d wrong=%d, want both 401", unknown.Code, wrong.Code)
 	}
 	// And the right password works.
-	ok := c.do("POST", "/login", &v1.LoginRequest{Email: "ada@example.com", Password: "right"})
+	ok := c.do("POST", "/login", &v1.LoginRequest{Email: "ada@example.com", Password: testPassword})
 	if ok.Code != http.StatusOK {
 		t.Fatalf("correct login: status = %d, want 200; body %s", ok.Code, ok.Body.String())
 	}

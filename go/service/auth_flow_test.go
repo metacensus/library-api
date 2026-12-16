@@ -68,10 +68,10 @@ func TestAuthTokenLifecycle(t *testing.T) {
 	c := newClient(t, mux)
 
 	// Sign up.
-	user := &v1.User{Name: "Ada", Email: "ada@example.com"}
+	user := &v1.User{Name: "Ada", Email: "ada@example.com", Country: "GB"}
 	suInterp, suSig := c.sign(user)
 	signup := c.do("POST", "/signup", &v1.SignUpRequest{
-		Content: user, Password: "pw", Interpretation: suInterp, PublicKey: c.publicKey(), UserSignature: suSig,
+		Content: user, Password: testPassword, Interpretation: suInterp, PublicKey: c.publicKey(), UserSignature: suSig,
 	})
 	var session v1.Session
 	decode(t, signup, &session)
@@ -161,10 +161,10 @@ func TestRefreshViaBodyToken(t *testing.T) {
 	_, mux := newTestServer(t)
 	c := newClient(t, mux)
 
-	user := &v1.User{Name: "Ada", Email: "ada@example.com"}
+	user := &v1.User{Name: "Ada", Email: "ada@example.com", Country: "GB"}
 	suInterp, suSig := c.sign(user)
 	signup := c.do("POST", "/signup", &v1.SignUpRequest{
-		Content: user, Password: "pw", Interpretation: suInterp, PublicKey: c.publicKey(), UserSignature: suSig,
+		Content: user, Password: testPassword, Interpretation: suInterp, PublicKey: c.publicKey(), UserSignature: suSig,
 	})
 	cookie := refreshCookie(signup)
 	if cookie == nil {
