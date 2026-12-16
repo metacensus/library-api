@@ -4,11 +4,13 @@ Cross-cutting decisions with no single declaration to sit beside. Per-declaratio
 
 ## Compatibility and versioning
 
-**`metacensus.v1` owes no compatibility yet** — its consumers ship together.
+**A release keeps the previous release's schema** unless a commit records the break, below.
 
 **Wire version and release tag are independent.** The `v1` in `metacensus.v1` and in its prefix versions the schema; the release tag versions the repository — one `v*` tag, one npm version, one Go module version.
 
-**`make breaking`** asks whether the schema breaks **what was released**, against the latest tag (what a module consumer holds), not the PR's merge base. The rule set is buf's `FILE` — the strictest there is; breaks invisible to any schema (a narrowed cap, a newly-required field, a value that changes meaning) are held by review. **Not enforced in CI** ([#14](https://github.com/metacensus/library-api/issues/14)); intact for running by hand. An intentional break stays red until the version carrying it ships. On a tag push it compares against the immediately preceding tag, so a release carrying a deliberate break fails its own gate while the Go module publishes from the tag regardless.
+**`make breaking`** asks whether the schema breaks **what was released**, against the latest tag (what a module consumer holds), not the PR's merge base. The rule set is buf's `FILE` — the strictest there is; breaks invisible to any schema (a narrowed cap, a newly-required field, a value that changes meaning) are held by review. CI runs it as the last step of Verify on every pull request, merge group and push to `main`, and the release's gate runs it again before tagging.
+
+**A deliberate break is recorded in a commit.** Add an empty commit after the breaking ones, on the same branch: `git commit --allow-empty -m "Record the break of <what>" --trailer "Breaking-Change: <why>"`. Until the next release, the check compares against the newest such commit instead of the tag, so the break, the pull requests after it and the release carrying it pass, and every later change is still checked. The next tag moves the baseline past the record, so nothing is removed. The baseline is that commit's tree, so merge `main` into the branch first when `main` has gained a break or an unreleased removal since it was cut. Two deliberate breaks from parallel branches in one release window cost the second branch a merge of `main` and a new record on top.
 
 ## How a store.Store change reaches the services
 

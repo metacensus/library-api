@@ -30,8 +30,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.ref }}
-          # Full history: only the (currently disabled, #14) breaking check
-          # needs it, kept so re-enabling is just an uncomment.
+          # Full history and tags: the breaking check compares against the
+          # latest release tag and the commits since it.
           fetch-depth: 0
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
@@ -63,21 +63,6 @@ jobs:
       - name: Build the pinned code generators
         run: make tools
 
-      # Breaking-change detection is disabled; see AGENTS.md, "Compatibility
-      # and versioning", and #14 for why and what re-enables it.
-      #
-      # - name: Check for breaking changes
-      #   run: |
-      #     if [ "${{ github.ref_type }}" = "tag" ]; then
-      #       against="$(git tag -l 'v*' --sort=v:refname \
-      #         | awk -v cur="${{ github.ref_name }}" \
-      #               '$0 == cur { exit } { last = $0 } END { print last }')"
-      #     else
-      #       against="$(git tag -l 'v*' --sort=v:refname | tail -1)"
-      #     fi
-      #     echo "comparing against ${against:-<nothing released yet>}"
-      #     make breaking BREAKING_AGAINST="$against"
-
       # `make check` — not a re-spelled list of steps — so CI and a local
       # `make check` can't drift.
       - name: Check
@@ -102,3 +87,8 @@ jobs:
             echo "$untracked"
             exit 1
           fi
+
+      # Last, so a break cannot hide the lint, tests or freshness. Left out of
+      # `make check` too: it asks about git history and tags, not the tree.
+      - name: Check for breaking changes
+        run: make breaking
