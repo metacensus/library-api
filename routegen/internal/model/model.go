@@ -353,7 +353,7 @@ func describe(pkg Package, md protoreflect.MethodDescriptor) (Route, error) {
 		Request:          string(md.Input().Name()),
 		Response:         response,
 		Signed:           signed,
-		Form:             formOf(md.Output()),
+		Form:             formOf(md.Output(), md.Input(), signed),
 		GoRequest:        req.typeName,
 		GoResponse:       goResponse,
 		PathFields:       pathFields,
@@ -366,17 +366,67 @@ func describe(pkg Package, md protoreflect.MethodDescriptor) (Route, error) {
 }
 
 // formOf is the form a route's response declares for its record: its own, or
-// a List response's items'. Empty when the record declares none.
-func formOf(response protoreflect.MessageDescriptor) string {
+// a List response's items'. A signed route whose response declares none takes
+// the form of the record its request stores. Empty when neither is found.
+func formOf(response, request protoreflect.MessageDescriptor, signed bool) string {
 	record := response
 	if items := response.Fields().ByName("items"); items != nil && items.IsList() && items.Message() != nil {
 		record = items.Message()
 	}
+	if form := formKind(record); form != "" {
+		return form
+	}
+	if !signed {
+		return ""
+	}
+	return storedForm(request.Fields().ByName(ContentField).Message(), contractMessages())
+}
+
+// formKind is the form a message declares, empty when it declares none.
+func formKind(record protoreflect.MessageDescriptor) string {
 	form := proto.GetExtension(record.Options(), v1.E_Form).(v1.Form_Kind)
 	if form == v1.Form_Unspecified {
 		return ""
 	}
 	return form.String()
+}
+
+// storedForm is the form of the one message among messages that declares a
+// form and holds content's type as its own content: the record a write of that
+// content stores. Zero such messages, or several, give "".
+func storedForm(content protoreflect.MessageDescriptor, messages []protoreflect.MessageDescriptor) string {
+	var found string
+	n := 0
+	for _, md := range messages {
+		form := formKind(md)
+		own := md.Fields().ByName(ContentField)
+		if form == "" || own == nil || own.Message() == nil || own.Message().FullName() != content.FullName() {
+			continue
+		}
+		found = form
+		n++
+	}
+	if n != 1 {
+		return ""
+	}
+	return found
+}
+
+// contractMessages is every top-level message of the contract's packages.
+func contractMessages() []protoreflect.MessageDescriptor {
+	var out []protoreflect.MessageDescriptor
+	protoregistry.GlobalFiles.RangeFiles(func(fd protoreflect.FileDescriptor) bool {
+		for _, pkg := range Packages {
+			if string(fd.Package()) != pkg.Proto {
+				continue
+			}
+			for i := 0; i < fd.Messages().Len(); i++ {
+				out = append(out, fd.Messages().Get(i))
+			}
+		}
+		return true
+	})
+	return out
 }
 
 // goType is what the server rendering knows about one generated Go message
