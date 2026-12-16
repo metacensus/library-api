@@ -29,8 +29,10 @@ $(error could not read the Go toolchain from go.mod; refusing to build the gener
 endif
 TOOLENV := GOWORK=off GOTOOLCHAIN=$(GOTOOLCHAIN_PIN)
 
-# Latest release tag; empty (no releases yet) makes `breaking` a no-op.
-BREAKING_AGAINST ?= $(shell git tag -l 'v*' --sort=v:refname | tail -1)
+# What `breaking` compares against: the newest commit since the latest release
+# tag whose message carries a `Breaking-Change:` trailer, else that tag.
+LATEST_TAG = $(shell git tag -l 'v*' --sort=v:refname | tail -1)
+BREAKING_AGAINST ?= $(or $(and $(LATEST_TAG),$(shell git log -1 --format=%H --grep='^Breaking-Change: ' $(LATEST_TAG)..HEAD)),$(LATEST_TAG))
 
 help:
 	@echo "MetaCensus API contract. Run from the repository root."
@@ -79,16 +81,16 @@ format: $(BIN)/buf
 format-check: $(BIN)/buf
 	$(BUF) format --diff --exit-code $(PROTO)
 
-## breaking — compare against BREAKING_AGAINST, skipping when it predates the contract
+## breaking — compare the schema against the latest release, or the commit recording a break since
 breaking: $(BIN)/buf
 	@if [ -z '$(BREAKING_AGAINST)' ]; then \
-		echo "nothing released yet; no published contract to break"; \
-	elif git cat-file -e '$(BREAKING_AGAINST):$(PROTO)/buf.yaml' 2>/dev/null; then \
-		$(BUF) breaking $(PROTO) \
-			--against '.git#ref=$(BREAKING_AGAINST),subdir=$(PROTO)'; \
-	else \
-		echo "no $(PROTO) at $(BREAKING_AGAINST); nothing to compare against"; \
-	fi
+		echo "no release tag found; fetch tags (git fetch --tags) or set BREAKING_AGAINST"; \
+		exit 1; \
+	fi; \
+	echo "comparing against $(BREAKING_AGAINST)"; \
+	$(BUF) breaking $(PROTO) --against '.git#ref=$(BREAKING_AGAINST),subdir=$(PROTO)' || { \
+		echo "A deliberate break is recorded with a Breaking-Change: commit trailer; see AGENTS.md, Compatibility and versioning."; \
+		exit 1; }
 
 ## test — the contract's own invariants, then the generator's
 #
