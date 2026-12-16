@@ -157,6 +157,9 @@ func (h *Handlers) CreateAnalysis(ctx context.Context, req *v1.AnalysisCreateReq
 	if spec.GetConfirmation() == nil {
 		return nil, mapErr(store.Unconfirmed)
 	}
+	if len(spec.GetPlan()) == 0 {
+		return nil, badRequest("analysis_invalid", "the revision's plan has no steps")
+	}
 	want, have := req.GetSandbox(), spec.GetSandbox()
 	switch {
 	case want == v1.AnalysisSandbox_Unspecified && have == v1.AnalysisSandbox_Unspecified:
