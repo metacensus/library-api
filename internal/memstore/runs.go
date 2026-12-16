@@ -101,8 +101,11 @@ func (s *Store) ListRuns(_ context.Context, topicID string) ([]*v1.Run, error) {
 
 func (s *Store) HoldsCell(_ context.Context, topicID, runID string, cell *v1.AnalysisCell) (bool, error) {
 	r, err := s.heldRun(topicID, runID)
-	if err != nil {
+	if store.KindOf(err) == store.NotFound {
 		return false, nil
+	}
+	if err != nil {
+		return false, err
 	}
 	for _, res := range r.results {
 		for _, row := range res.GetRows() {

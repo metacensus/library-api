@@ -482,6 +482,8 @@ func TestMapErr(t *testing.T) {
 		{store.Unconfirmed, http.StatusConflict, "unconfirmed"},
 		{store.NotRunner, http.StatusForbidden, "not_runner"},
 		{store.Finished, http.StatusConflict, "finished"},
+		{store.SandboxRequired, http.StatusConflict, "sandbox_required"},
+		{store.SandboxChanged, http.StatusConflict, "sandbox_changed"},
 	}
 	for _, tc := range cases {
 		if got := mapErr(tc.kind); got.Status != tc.want || got.Code != tc.code {

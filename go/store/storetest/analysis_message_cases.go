@@ -70,7 +70,7 @@ var replyAnalysisMessageCases = []storeCase{
 	},
 	{
 		name:    "a proposal of the latest revision in the session's sandbox",
-		promise: replyAnalysisMessageRefusals,
+		promise: "ReplyAnalysisMessage persists the agent's reply as the spec's next message, setting its seq.",
 		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent, replyDrafted, proposed(1, v1.AnalysisSandbox_StatsPython)},
 		call:    replyMessage,
 		then:    []step{messageSeq(2), messagesReadBack},

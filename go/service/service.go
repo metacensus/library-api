@@ -76,7 +76,8 @@ type Config struct {
 	Worker string
 
 	// Runs holds topics' runs and their results, vocabularies, review sets
-	// and judgments. Optional: without it, the run routes answer 501.
+	// and judgments. Optional: without it, the run routes answer 501, and so
+	// does a message about a cell.
 	Runs store.Runs
 
 	// Sessions resolves a token to a caller. Defaults to

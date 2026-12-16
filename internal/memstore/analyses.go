@@ -199,7 +199,7 @@ func (s *Store) SendAnalysisMessage(_ context.Context, record *v1.AnalysisMessag
 		}
 		sp.session = sp.latest().GetSandbox()
 	}
-	sp.append(record)
+	sp.appendMessage(record)
 	return nil
 }
 
@@ -219,13 +219,13 @@ func (s *Store) ReplyAnalysisMessage(_ context.Context, record *v1.AnalysisMessa
 			return store.SandboxChanged
 		}
 	}
-	sp.append(record)
+	sp.appendMessage(record)
 	return nil
 }
 
-// append stores a copy of record as the spec's next message, setting record's
+// appendMessage stores a copy of record as the spec's next message, setting record's
 // seq.
-func (sp *spec) append(record *v1.AnalysisMessage) {
+func (sp *spec) appendMessage(record *v1.AnalysisMessage) {
 	record.Seq = uint32(len(sp.messages)) + 1
 	sp.messages = append(sp.messages, proto.Clone(record).(*v1.AnalysisMessage))
 }

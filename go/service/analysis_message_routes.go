@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	"net/http"
 	"strings"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
@@ -121,10 +120,11 @@ func (h *Handlers) heldAbout(ctx context.Context, as store.Analyses, topicID, sp
 		return mapErr(err)
 	}
 	if cell := about.GetCell(); cell != nil {
-		if h.runs == nil {
-			return &server.Error{Status: http.StatusNotImplemented, Code: "unimplemented", Message: "no store for runs is configured"}
+		rs, rerr := h.runStore()
+		if rerr != nil {
+			return rerr
 		}
-		held, err := h.runs.HoldsCell(ctx, topicID, spec.GetSelection().GetRunId(), cell)
+		held, err := rs.HoldsCell(ctx, topicID, spec.GetSelection().GetRunId(), cell)
 		if err != nil {
 			return mapErr(err)
 		}

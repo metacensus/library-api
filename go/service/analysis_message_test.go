@@ -282,6 +282,21 @@ func TestReplyAnalysisMessage(t *testing.T) {
 	}
 }
 
+// A message about a cell needs the runs store that holds the cell.
+func TestSendAnalysisMessageAboutACellWithoutRuns(t *testing.T) {
+	c, topicID, _ := analysesUp(t)
+	content := specContent(topicID)
+	content.Sandbox = v1.AnalysisSandbox_StatsPython
+	spec := c.spec(content)
+	rec := c.do("POST", "/topic/"+topicID+"/analysis-spec/"+spec.GetId()+"/message", &v1.AnalysisMessageSendRequest{
+		TopicId: topicID, AnalysisSpecId: spec.GetId(), Text: "Why?",
+		About: &v1.AnalysisMessage_About{Cell: &v1.AnalysisCell{RowId: "row-1", Field: "n_events"}},
+	})
+	if rec.Code != http.StatusNotImplemented {
+		t.Errorf("a message about a cell with no runs store = %d, want 501", rec.Code)
+	}
+}
+
 // With no Worker configured, no caller replies.
 func TestReplyAnalysisMessageWithoutAWorker(t *testing.T) {
 	c, topicID, _ := analysesUp(t)
