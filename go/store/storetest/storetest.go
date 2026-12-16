@@ -361,7 +361,7 @@ var reviewsSuite = map[string][]storeCase{
 // method it covers.
 var analysesSuite = map[string][]storeCase{
 	"CreateAnalysisSpec":      createAnalysisSpecCases,
-	"UpdateAnalysisSpec":      updateAnalysisSpecCases,
+	"UpdateAnalysisSpec":      append(updateAnalysisSpecCases, updateAnalysisSpecSessionCases...),
 	"GetAnalysisSpec":         getAnalysisSpecCases,
 	"ListAnalysisSpecs":       listAnalysisSpecsCases,
 	"SetAnalysisConfirmation": setAnalysisConfirmationCases,
@@ -370,6 +370,11 @@ var analysesSuite = map[string][]storeCase{
 	"AnalysisRunner":          analysisRunnerCases,
 	"ListAnalyses":            listAnalysesCases,
 	"UpdateAnalysis":          updateAnalysisCases,
+
+	"SendAnalysisMessage":    sendAnalysisMessageCases,
+	"ReplyAnalysisMessage":   replyAnalysisMessageCases,
+	"ListAnalysisMessages":   listAnalysisMessagesCases,
+	"AnalysisSessionSandbox": analysisSessionSandboxCases,
 }
 
 // runsSuite is every case of RunRuns, keyed by the store.Runs method it
@@ -378,6 +383,7 @@ var runsSuite = map[string][]storeCase{
 	"CreateRun":           createRunCases,
 	"GetRun":              getRunCases,
 	"ListRuns":            listRunsCases,
+	"HoldsCell":           holdsCellCases,
 	"CreateResult":        createResultCases,
 	"GetResult":           getResultCases,
 	"ListResults":         listResultsCases,

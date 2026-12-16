@@ -28,6 +28,11 @@ type Runs interface {
 	// ListRuns returns every run of a topic.
 	ListRuns(ctx context.Context, topicID string) ([]*v1.Run, error)
 
+	// HoldsCell reports whether a result of the topic's run holds a row keyed
+	// cell's row_id with a cell of its field; false for a run the topic does
+	// not hold.
+	HoldsCell(ctx context.Context, topicID, runID string, cell *v1.AnalysisCell) (bool, error)
+
 	// CreateResult persists one paper's result of a run. NotFound if the topic
 	// holds no such run. Finished if the run is complete. AlreadyExists if the
 	// run holds a result of the paper, or on id collision.

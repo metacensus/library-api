@@ -78,6 +78,14 @@ const (
 	// Finished: the analysis is no longer running, or the run is complete and
 	// takes no more writes.
 	Finished Kind = "finished"
+
+	// SandboxRequired: a spec's first message would open its session in the
+	// latest revision's sandbox, and that is Unspecified.
+	SandboxRequired Kind = "sandbox_required"
+
+	// SandboxChanged: a revision or a proposal names a sandbox other than the
+	// one the spec's session opened in.
+	SandboxChanged Kind = "sandbox_changed"
 )
 
 func (k Kind) Error() string { return string(k) }

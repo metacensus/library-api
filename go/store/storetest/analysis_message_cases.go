@@ -1,0 +1,447 @@
+package storetest
+
+import (
+	"time"
+
+	v1 "github.com/metacensus/library-api/go/metacensus/v1"
+	"github.com/metacensus/library-api/go/store"
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/timestamppb"
+)
+
+const (
+	sendAnalysisMessageRefusals  = "NotFound if the topic holds no such spec. SandboxRequired if it opens the session and that sandbox is Unspecified."
+	replyAnalysisMessageRefusals = "NotFound if the topic holds no such spec. NotRunner if the spec has no session. Then, for a proposal, StaleRevision if its base_revision is not the spec's latest, and SandboxChanged if its sandbox is not the session's."
+)
+
+var sendAnalysisMessageCases = []storeCase{
+	{
+		name:    "the first opens the session, at seq 1",
+		promise: "SendAnalysisMessage persists a member's message as the spec's next, setting its seq, from 1. The first opens the spec's session in its latest revision's sandbox.",
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageDrafted},
+		call:    sendMessage,
+		then:    []step{messageSeq(1), messagesReadBack, sessionIs(v1.AnalysisSandbox_StatsPython)},
+	},
+	{
+		name:    "the next, at the next seq",
+		promise: "SendAnalysisMessage persists a member's message as the spec's next, setting its seq, from 1.",
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent, messageDrafted},
+		call:    sendMessage,
+		then:    []step{messageSeq(2), messagesReadBack},
+	},
+	{
+		name:    "the session opens in the latest revision's sandbox",
+		promise: "The first opens the spec's session in its latest revision's sandbox.",
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsR), specUpdatedIn(v1.AnalysisSandbox_StatsPython), messageDrafted},
+		call:    sendMessage,
+		then:    []step{sessionIs(v1.AnalysisSandbox_StatsPython)},
+	},
+	{
+		name:    "an unknown spec",
+		promise: sendAnalysisMessageRefusals,
+		given:   []step{specDrafted, messageDrafted},
+		call:    sendMessage,
+		want:    store.NotFound,
+	},
+	{
+		name:    "another topic's spec",
+		promise: sendAnalysisMessageRefusals,
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageDrafted, func(sc *scene) { sc.an.message.TopicId = store.NewID(store.TopicID) }},
+		call:    sendMessage,
+		want:    store.NotFound,
+	},
+	{
+		name:    "the latest revision names no sandbox",
+		promise: sendAnalysisMessageRefusals,
+		given:   []step{specHeld, messageDrafted},
+		call:    sendMessage,
+		want:    store.SandboxRequired,
+		then:    []step{sessionIs(v1.AnalysisSandbox_Unspecified), noMessages},
+	},
+}
+
+var replyAnalysisMessageCases = []storeCase{
+	{
+		name:    "the next message, at the next seq",
+		promise: "ReplyAnalysisMessage persists the agent's reply as the spec's next message, setting its seq.",
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent, replyDrafted},
+		call:    replyMessage,
+		then:    []step{messageSeq(2), messagesReadBack},
+	},
+	{
+		name:    "a proposal of the latest revision in the session's sandbox",
+		promise: replyAnalysisMessageRefusals,
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent, replyDrafted, proposed(1, v1.AnalysisSandbox_StatsPython)},
+		call:    replyMessage,
+		then:    []step{messageSeq(2), messagesReadBack},
+	},
+	{
+		name:    "an unknown spec",
+		promise: replyAnalysisMessageRefusals,
+		given:   []step{specDrafted, replyDrafted},
+		call:    replyMessage,
+		want:    store.NotFound,
+	},
+	{
+		name:    "another topic's spec",
+		promise: replyAnalysisMessageRefusals,
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent, replyDrafted, func(sc *scene) { sc.an.message.TopicId = store.NewID(store.TopicID) }},
+		call:    replyMessage,
+		want:    store.NotFound,
+		then:    []step{onlyTheSentRemain},
+	},
+	{
+		name:    "a spec with no session",
+		promise: "NotRunner if the spec has no session.",
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), replyDrafted},
+		call:    replyMessage,
+		want:    store.NotRunner,
+		then:    []step{noMessages},
+	},
+	{
+		name:    "a spec with no session, a stale proposal",
+		promise: "NotRunner if the spec has no session. Then, for a proposal, StaleRevision",
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), replyDrafted, proposed(2, v1.AnalysisSandbox_StatsPython)},
+		call:    replyMessage,
+		want:    store.NotRunner,
+		then:    []step{noMessages},
+	},
+	{
+		name:    "a proposal on a revision before the latest",
+		promise: "StaleRevision if its base_revision is not the spec's latest",
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent, specUpdated, replyDrafted, proposed(1, v1.AnalysisSandbox_StatsPython)},
+		call:    replyMessage,
+		want:    store.StaleRevision,
+		then:    []step{onlyTheSentRemain},
+	},
+	{
+		name:    "a proposal on a revision past the latest",
+		promise: "StaleRevision if its base_revision is not the spec's latest",
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent, replyDrafted, proposed(2, v1.AnalysisSandbox_StatsPython)},
+		call:    replyMessage,
+		want:    store.StaleRevision,
+		then:    []step{onlyTheSentRemain},
+	},
+	{
+		name:    "a proposal in another sandbox",
+		promise: "SandboxChanged if its sandbox is not the session's.",
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent, replyDrafted, proposed(1, v1.AnalysisSandbox_StatsR)},
+		call:    replyMessage,
+		want:    store.SandboxChanged,
+		then:    []step{onlyTheSentRemain},
+	},
+	{
+		name:    "a proposal in no sandbox",
+		promise: "SandboxChanged if its sandbox is not the session's.",
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent, replyDrafted, proposed(1, v1.AnalysisSandbox_Unspecified)},
+		call:    replyMessage,
+		want:    store.SandboxChanged,
+		then:    []step{onlyTheSentRemain},
+	},
+	{
+		name:    "a stale proposal in another sandbox",
+		promise: "StaleRevision if its base_revision is not the spec's latest, and SandboxChanged",
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent, replyDrafted, proposed(2, v1.AnalysisSandbox_StatsR)},
+		call:    replyMessage,
+		want:    store.StaleRevision,
+		then:    []step{onlyTheSentRemain},
+	},
+}
+
+var listAnalysisMessagesCases = []storeCase{
+	{
+		name:    "every message in seq order",
+		promise: "ListAnalysisMessages returns the spec's messages whose seq is greater than after, in seq order.",
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent, agentReplied, messageSent},
+		call:    listMessages(0, 3),
+	},
+	{
+		name:    "past a seq",
+		promise: "ListAnalysisMessages returns the spec's messages whose seq is greater than after, in seq order.",
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent, agentReplied, messageSent},
+		call:    listMessages(1, 2),
+	},
+	{
+		name:    "past the last seq",
+		promise: "ListAnalysisMessages returns the spec's messages whose seq is greater than after, in seq order.",
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent, agentReplied},
+		call:    listMessages(2, 0),
+	},
+	{
+		name:    "its own spec's alone",
+		promise: "ListAnalysisMessages returns the spec's messages whose seq is greater than after, in seq order.",
+		given: []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent, func(sc *scene) {
+			sent, held, topicID := sc.an.sent, sc.an.held, sc.an.topicID
+			specHeldIn(v1.AnalysisSandbox_StatsR)(sc)
+			messageDrafted(sc)
+			sc.must(sendMessage(sc), "send to another spec")
+			sc.an.sent, sc.an.held, sc.an.topicID = sent, held, topicID
+		}},
+		call: listMessages(0, 1),
+	},
+	{
+		name:    "a spec with no session",
+		promise: "ListAnalysisMessages returns the spec's messages whose seq is greater than after, in seq order.",
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython)},
+		call:    listMessages(0, 0),
+	},
+	{
+		name:    "an unknown spec",
+		promise: "NotFound if the topic holds no such spec.",
+		given:   []step{specDrafted},
+		call: func(sc *scene) error {
+			_, err := sc.as.ListAnalysisMessages(sc.ctx, sc.an.spec.GetTopicId(), sc.an.spec.GetId(), 0)
+			return err
+		},
+		want: store.NotFound,
+	},
+	{
+		name:    "another topic's spec",
+		promise: "NotFound if the topic holds no such spec.",
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent},
+		call: func(sc *scene) error {
+			_, err := sc.as.ListAnalysisMessages(sc.ctx, store.NewID(store.TopicID), sc.an.held[0].GetId(), 0)
+			return err
+		},
+		want: store.NotFound,
+	},
+}
+
+var analysisSessionSandboxCases = []storeCase{
+	{
+		name:    "the sandbox the session opened in",
+		promise: "AnalysisSessionSandbox returns the sandbox the spec's session opened in",
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsR), messageSent},
+		call:    readSession,
+		then:    []step{gotSandbox(v1.AnalysisSandbox_StatsR)},
+	},
+	{
+		name:    "no session",
+		promise: "or Unspecified when it has none.",
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsR)},
+		call:    readSession,
+		then:    []step{gotSandbox(v1.AnalysisSandbox_Unspecified)},
+	},
+	{
+		name:    "an unknown spec",
+		promise: "NotFound if the topic holds no such spec.",
+		given:   []step{specDrafted},
+		call:    readSession,
+		want:    store.NotFound,
+	},
+	{
+		name:    "another topic's spec",
+		promise: "NotFound if the topic holds no such spec.",
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsR), messageSent, func(sc *scene) { sc.an.topicID = store.NewID(store.TopicID) }},
+		call:    readSession,
+		want:    store.NotFound,
+	},
+}
+
+// The session's refusals of a revision, held where the spec's own cases are.
+var updateAnalysisSpecSessionCases = []storeCase{
+	{
+		name:    "a revision in the session's sandbox",
+		promise: "UpdateAnalysisSpec persists record as the spec's next revision, keeping every earlier one.",
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent, specEditedIn(v1.AnalysisSandbox_StatsPython)},
+		call:    updateSpec,
+		then:    []step{specReadsBack, heldSpecReadsBack},
+	},
+	{
+		name:    "a revision in another sandbox before the session opens",
+		promise: "UpdateAnalysisSpec persists record as the spec's next revision, keeping every earlier one.",
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), specEditedIn(v1.AnalysisSandbox_StatsR)},
+		call:    updateSpec,
+		then:    []step{specReadsBack},
+	},
+	{
+		name:    "a revision in another sandbox once the session opened",
+		promise: "SandboxChanged if the spec has a session and record's sandbox is not the session's",
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent, specEditedIn(v1.AnalysisSandbox_StatsR)},
+		call:    updateSpec,
+		want:    store.SandboxChanged,
+		then:    []step{latestIsHeld},
+	},
+	{
+		name:    "a revision in no sandbox once the session opened",
+		promise: "SandboxChanged if the spec has a session and record's sandbox is not the session's",
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent, specEditedIn(v1.AnalysisSandbox_Unspecified)},
+		call:    updateSpec,
+		want:    store.SandboxChanged,
+		then:    []step{latestIsHeld},
+	},
+	{
+		name:    "a stale revision in another sandbox",
+		promise: "a stale revision is refused first.",
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent, specEditedIn(v1.AnalysisSandbox_StatsR), func(sc *scene) { sc.an.spec.Revision = 3 }},
+		call:    updateSpec,
+		want:    store.StaleRevision,
+		then:    []step{latestIsHeld},
+	},
+}
+
+// specHeldIn is specHeld, its first revision in sandbox.
+func specHeldIn(sandbox v1.AnalysisSandbox_Kind) step {
+	return func(sc *scene) {
+		specDrafted(sc)
+		sc.an.spec.Sandbox = sandbox
+		sc.must(createSpec(sc), "create the spec")
+		sc.an.held = []*v1.AnalysisSpec{proto.Clone(sc.an.spec).(*v1.AnalysisSpec)}
+	}
+}
+
+// specUpdatedIn stores specEditedIn's revision.
+func specUpdatedIn(sandbox v1.AnalysisSandbox_Kind) step {
+	return func(sc *scene) {
+		specEditedIn(sandbox)(sc)
+		sc.must(updateSpec(sc), "update the spec")
+		sc.an.held = append(sc.an.held, proto.Clone(sc.an.spec).(*v1.AnalysisSpec))
+	}
+}
+
+// specEditedIn is specEdited, in sandbox.
+func specEditedIn(sandbox v1.AnalysisSandbox_Kind) step {
+	return func(sc *scene) {
+		specEdited(sc)
+		sc.an.spec.Sandbox = sandbox
+	}
+}
+
+// messageDrafted is a member's message to the held spec.
+func messageDrafted(sc *scene) {
+	s := sc.an.spec
+	if len(sc.an.held) > 0 {
+		s = sc.an.held[0]
+	}
+	sc.an.message = &v1.AnalysisMessage{
+		Recorded:       timestamppb.New(recordedAt.Add(time.Duration(len(sc.an.sent)) * time.Second)),
+		TopicId:        s.GetTopicId(),
+		AnalysisSpecId: s.GetId(),
+		Role:           v1.AnalysisMessage_Member,
+		UserId:         store.NewID(store.UserID),
+		Text:           "Why a random-effects model?",
+	}
+}
+
+// replyDrafted is the agent's reply to the held spec.
+func replyDrafted(sc *scene) {
+	messageDrafted(sc)
+	sc.an.message.Role = v1.AnalysisMessage_Agent
+	sc.an.message.UserId = ""
+	sc.an.message.Text = "The studies differ in design."
+}
+
+// proposed adds a proposal on baseRevision in sandbox to the reply drafted.
+func proposed(baseRevision uint32, sandbox v1.AnalysisSandbox_Kind) step {
+	return func(sc *scene) {
+		sc.an.message.Proposal = &v1.AnalysisMessage_Proposal{
+			BaseRevision: baseRevision,
+			Question:     "Does DPYD*2A raise the odds of any toxicity?",
+			Sandbox:      sandbox,
+		}
+	}
+}
+
+// messageSent stores a member's message and holds it as sent.
+func messageSent(sc *scene) {
+	messageDrafted(sc)
+	sc.must(sendMessage(sc), "send a message")
+	sc.an.sent = append(sc.an.sent, proto.Clone(sc.an.message).(*v1.AnalysisMessage))
+}
+
+// agentReplied stores the agent's reply and holds it as sent.
+func agentReplied(sc *scene) {
+	replyDrafted(sc)
+	sc.must(replyMessage(sc), "reply")
+	sc.an.sent = append(sc.an.sent, proto.Clone(sc.an.message).(*v1.AnalysisMessage))
+}
+
+// sendMessage and replyMessage write a copy and read its seq back into the
+// draft.
+func sendMessage(sc *scene) error {
+	m := proto.Clone(sc.an.message).(*v1.AnalysisMessage)
+	err := sc.as.SendAnalysisMessage(sc.ctx, m)
+	sc.an.message = m
+	return err
+}
+
+func replyMessage(sc *scene) error {
+	m := proto.Clone(sc.an.message).(*v1.AnalysisMessage)
+	err := sc.as.ReplyAnalysisMessage(sc.ctx, m)
+	sc.an.message = m
+	return err
+}
+
+func messageSeq(seq uint32) step {
+	return func(sc *scene) {
+		sc.t.Helper()
+		if got := sc.an.message.GetSeq(); got != seq {
+			sc.t.Fatalf("the message's seq = %d, want %d\n  promise: %s", got, seq, sc.c.promise)
+		}
+	}
+}
+
+// listedMessages is the spec's messages past after.
+func listedMessages(sc *scene, after uint32) []*v1.AnalysisMessage {
+	sc.t.Helper()
+	list, err := sc.as.ListAnalysisMessages(sc.ctx, sc.an.held[0].GetTopicId(), sc.an.held[0].GetId(), after)
+	sc.must(err, "list the messages")
+	return list
+}
+
+// messagesReadBack reads the spec's messages as the sent ones and the call's.
+func messagesReadBack(sc *scene) {
+	sc.t.Helper()
+	want := append(messages(sc.an.sent), sc.an.message)
+	assertInOrder(sc, messages(listedMessages(sc, 0)), want...)
+}
+
+// onlyTheSentRemain reads back the sent messages alone: a refusal stores
+// nothing.
+func onlyTheSentRemain(sc *scene) {
+	sc.t.Helper()
+	assertInOrder(sc, messages(listedMessages(sc, 0)), messages(sc.an.sent)...)
+}
+
+func noMessages(sc *scene) {
+	sc.t.Helper()
+	assertInOrder(sc, messages(listedMessages(sc, 0)))
+}
+
+// listMessages reads the messages past after and holds them to the last n of
+// the sent, as the case sent them.
+func listMessages(after uint32, n int) func(*scene) error {
+	return func(sc *scene) error {
+		list := listedMessages(sc, after)
+		assertInOrder(sc, messages(list), messages(sc.an.sent[len(sc.an.sent)-n:])...)
+		return nil
+	}
+}
+
+func readSession(sc *scene) (err error) {
+	id := sc.an.spec.GetId()
+	if len(sc.an.held) > 0 {
+		id = sc.an.held[0].GetId()
+	}
+	sc.an.sandbox, err = sc.as.AnalysisSessionSandbox(sc.ctx, sc.an.topicID, id)
+	return err
+}
+
+func gotSandbox(want v1.AnalysisSandbox_Kind) step {
+	return func(sc *scene) {
+		sc.t.Helper()
+		if sc.an.sandbox != want {
+			sc.t.Fatalf("the session's sandbox = %v, want %v\n  promise: %s", sc.an.sandbox, want, sc.c.promise)
+		}
+	}
+}
+
+// sessionIs reads the spec's session sandbox back.
+func sessionIs(want v1.AnalysisSandbox_Kind) step {
+	return func(sc *scene) {
+		sc.t.Helper()
+		sc.an.topicID = sc.an.held[0].GetTopicId()
+		sc.must(readSession(sc), "read the session's sandbox")
+		gotSandbox(want)(sc)
+	}
+}
