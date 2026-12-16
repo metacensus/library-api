@@ -21,7 +21,7 @@ import { encodeBase64 } from "./base64.js";
 // ApiError is any non-2xx response. failure is body decoded as a Failure;
 // undefined when it is not one, as a router's 404 or 405 is not. headers are
 // the response's; retryAfter is its Retry-After in whole seconds from now,
-// undefined when the response names none, as a 429 rate_limited does name one.
+// which a 429 rate_limited carries, undefined when it names none or none readably.
 export class ApiError extends Error {
   readonly failure: Failure | undefined;
   readonly retryAfter: number | undefined;
@@ -43,7 +43,9 @@ export class ApiError extends Error {
 // Retry-After is a count of seconds or an HTTP date; anything else names no time.
 function retryAfterSeconds(value: string | null): number | undefined {
   if (value === null) return undefined;
-  const seconds = /^\d+$/.test(value.trim()) ? Number(value.trim()) : (Date.parse(value) - Date.now()) / 1000;
+  const v = value.trim();
+  // An HTTP date names its day and month; a lenient Date.parse would read "-5" as a year.
+  const seconds = /^\d+$/.test(v) ? Number(v) : /[A-Za-z]/.test(v) ? (Date.parse(v) - Date.now()) / 1000 : NaN;
   return Number.isFinite(seconds) ? Math.max(0, Math.ceil(seconds)) : undefined;
 }
 
@@ -102,7 +104,7 @@ async function request<T>(
   if (token !== undefined) headers["Authorization"] = `Bearer ${token}`;
   const res = await f(url, { method, headers, body, credentials });
   if (res.status < 200 || res.status >= 300) {
-    throw new ApiError(method, url, res.status, await res.text(), new Headers(res.headers));
+    throw new ApiError(method, url, res.status, await res.text(), new Headers(res.headers ?? undefined));
   }
   const text = await res.text();
   return (text === "" ? {} : JSON.parse(text)) as T;
