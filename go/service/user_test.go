@@ -9,11 +9,11 @@ import (
 // signUpAs signs c up as name, with email.
 func signUpAs(t *testing.T, c *client, name, email string) {
 	t.Helper()
-	user := &v1.User{Name: name, Email: email}
+	user := &v1.User{Name: name, Email: email, Country: "GB"}
 	interp, sig := c.sign(user)
 	var session v1.Session
 	decode(t, c.do("POST", "/signup", &v1.SignUpRequest{
-		Content: user, Password: "pw", Interpretation: interp, PublicKey: c.publicKey(), UserSignature: sig,
+		Content: user, Password: testPassword, Interpretation: interp, PublicKey: c.publicKey(), UserSignature: sig,
 	}), &session)
 	c.token = session.GetToken()
 }

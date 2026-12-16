@@ -174,11 +174,11 @@ func TestProtocolWritesNeedAMember(t *testing.T) {
 	held := c.protocol(topicID, study())
 
 	other := newClient(t, c.mux)
-	user := &v1.User{Name: "Bob", Email: "bob@example.com"}
+	user := &v1.User{Name: "Bob", Email: "bob@example.com", Country: "GB"}
 	interp, sig := other.sign(user)
 	var session v1.Session
 	decode(t, other.do("POST", "/signup", &v1.SignUpRequest{
-		Content: user, Password: "pw", Interpretation: interp, PublicKey: other.publicKey(), UserSignature: sig,
+		Content: user, Password: testPassword, Interpretation: interp, PublicKey: other.publicKey(), UserSignature: sig,
 	}), &session)
 	other.token = session.GetToken()
 

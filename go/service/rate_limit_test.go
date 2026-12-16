@@ -61,15 +61,15 @@ func login(email, password string) *v1.LoginRequest {
 	return &v1.LoginRequest{Email: email, Password: password}
 }
 
-// enroll signs up email with password "right" from an address of its own.
+// enroll signs up email with password testPassword from an address of its own.
 func enroll(t *testing.T, mux http.Handler, email string) {
 	t.Helper()
 	c := newClient(t, mux)
-	user := &v1.User{Name: "Ada", Email: email}
+	user := &v1.User{Name: "Ada", Email: email, Country: "GB"}
 	interp, sig := c.sign(user)
 	var session v1.Session
 	decode(t, from(t, mux, "198.51.100.1", "/signup", &v1.SignUpRequest{
-		Content: user, Password: "right", Interpretation: interp, PublicKey: c.publicKey(), UserSignature: sig,
+		Content: user, Password: testPassword, Interpretation: interp, PublicKey: c.publicKey(), UserSignature: sig,
 	}), &session)
 }
 
@@ -102,7 +102,7 @@ func TestLoginPerEmailCountsFailuresOnly(t *testing.T) {
 
 	// Successes from one address each, more than the failure rate, count for nothing.
 	for i := range defaultRates.LoginFailsPerEmail.Max + 1 {
-		if rec := from(t, mux, fmt.Sprintf("10.1.0.%d", i), "/login", login("ada@example.com", "right")); rec.Code != http.StatusOK {
+		if rec := from(t, mux, fmt.Sprintf("10.1.0.%d", i), "/login", login("ada@example.com", testPassword)); rec.Code != http.StatusOK {
 			t.Fatalf("success %d: status %d, want 200", i, rec.Code)
 		}
 	}
@@ -114,8 +114,8 @@ func TestLoginPerEmailCountsFailuresOnly(t *testing.T) {
 			t.Fatalf("unknown %d: status %d, want 401", i, rec.Code)
 		}
 	}
-	enrolled := from(t, mux, "10.4.0.1", "/login", login("ada@example.com", "right"))
-	unknown := from(t, mux, "10.4.0.1", "/login", login("nobody@example.com", "right"))
+	enrolled := from(t, mux, "10.4.0.1", "/login", login("ada@example.com", testPassword))
+	unknown := from(t, mux, "10.4.0.1", "/login", login("nobody@example.com", testPassword))
 	wantRefused(t, enrolled, "900")
 	wantRefused(t, unknown, "900")
 	if enrolled.Body.String() != unknown.Body.String() {
@@ -126,39 +126,40 @@ func TestLoginPerEmailCountsFailuresOnly(t *testing.T) {
 	}
 
 	*now = now.Add(defaultRates.LoginFailsPerEmail.Window)
-	if rec := from(t, mux, "10.4.0.1", "/login", login("ada@example.com", "right")); rec.Code != http.StatusOK {
+	if rec := from(t, mux, "10.4.0.1", "/login", login("ada@example.com", testPassword)); rec.Code != http.StatusOK {
 		t.Errorf("after the window: status %d, want 200", rec.Code)
 	}
 }
 
 // TestSignUpLimits: every attempt counts, per address and per email, and one
-// running out leaves the others alone.
+// running out leaves the others alone. The content is invalid, so an attempt
+// under the limit is a 422 and one over it a 429: the limits are taken first.
 func TestSignUpLimits(t *testing.T) {
 	mux, now := limitedServer(t)
 	signUp := func(email string) *v1.SignUpRequest {
-		return &v1.SignUpRequest{Content: &v1.User{Email: email}, UserSignature: &v1.Signature{KeyId: "k"}}
+		return &v1.SignUpRequest{Content: &v1.User{Email: email, Country: "ZZ"}, Password: testPassword, UserSignature: &v1.Signature{KeyId: "k"}}
 	}
 
 	for i := range defaultRates.SignUpPerIP.Max {
-		if rec := from(t, mux, "10.0.0.1", "/signup", signUp(fmt.Sprintf("u%d@example.com", i))); rec.Code != http.StatusBadRequest {
-			t.Fatalf("attempt %d: status %d, want 400", i, rec.Code)
+		if rec := from(t, mux, "10.0.0.1", "/signup", signUp(fmt.Sprintf("u%d@example.com", i))); rec.Code != http.StatusUnprocessableEntity {
+			t.Fatalf("attempt %d: status %d, want 422", i, rec.Code)
 		}
 	}
 	wantRefused(t, from(t, mux, "10.0.0.1", "/signup", signUp("v@example.com")), "3600")
 
 	for i := range defaultRates.SignUpPerEmail.Max {
-		if rec := from(t, mux, fmt.Sprintf("10.1.0.%d", i), "/signup", signUp("ADA@example.com")); rec.Code != http.StatusBadRequest {
-			t.Fatalf("email attempt %d: status %d, want 400", i, rec.Code)
+		if rec := from(t, mux, fmt.Sprintf("10.1.0.%d", i), "/signup", signUp("ADA@example.com")); rec.Code != http.StatusUnprocessableEntity {
+			t.Fatalf("email attempt %d: status %d, want 422", i, rec.Code)
 		}
 	}
 	wantRefused(t, from(t, mux, "10.2.0.1", "/signup", signUp("ada@example.com")), "3600")
-	if rec := from(t, mux, "10.2.0.1", "/signup", signUp("eve@example.com")); rec.Code != http.StatusBadRequest {
-		t.Errorf("another email: status %d, want 400", rec.Code)
+	if rec := from(t, mux, "10.2.0.1", "/signup", signUp("eve@example.com")); rec.Code != http.StatusUnprocessableEntity {
+		t.Errorf("another email: status %d, want 422", rec.Code)
 	}
 
 	*now = now.Add(time.Hour)
-	if rec := from(t, mux, "10.0.0.1", "/signup", signUp("ada@example.com")); rec.Code != http.StatusBadRequest {
-		t.Errorf("after the window: status %d, want 400", rec.Code)
+	if rec := from(t, mux, "10.0.0.1", "/signup", signUp("ada@example.com")); rec.Code != http.StatusUnprocessableEntity {
+		t.Errorf("after the window: status %d, want 422", rec.Code)
 	}
 }
 
@@ -322,7 +323,7 @@ func TestEmailLimiterFailsOpenWhenFull(t *testing.T) {
 func TestSeedLoadFitsTheDefaults(t *testing.T) {
 	mux, _ := limitedServer(t)
 	for i := range 25 {
-		req := &v1.SignUpRequest{Content: &v1.User{Email: fmt.Sprintf("seed%d@example.com", i)}, UserSignature: &v1.Signature{KeyId: "k"}}
+		req := &v1.SignUpRequest{Content: &v1.User{Email: fmt.Sprintf("seed%d@example.com", i), Country: "GB"}, Password: testPassword, UserSignature: &v1.Signature{KeyId: "k"}}
 		if rec := from(t, mux, "10.0.0.7", "/signup", req); rec.Code == http.StatusTooManyRequests {
 			t.Fatalf("sign-up %d refused: %s", i, rec.Body.String())
 		}

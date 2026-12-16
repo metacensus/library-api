@@ -2,7 +2,9 @@ package service
 
 import (
 	"context"
+	"net/mail"
 	"time"
+	"unicode/utf8"
 
 	"github.com/metacensus/library-api/go/auth"
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
@@ -53,12 +55,19 @@ func (h *Handlers) Login(ctx context.Context, req *v1.LoginRequest) (*v1.Session
 // binds it under the signature's key_id, which must thumbprint it. The signature
 // carries no signer id: the id is minted here, and the author is the enrolled
 // key's owner, never a client claim. Every attempt counts against the caller's
-// address and the email, checked before bcrypt.
+// address and the email, checked before the content. The content is refused,
+// never rewritten, as invalid_content unless the country is an assigned
+// ISO 3166-1 alpha-2 code or XK, the email is a bare address of at most 254
+// bytes, and the password has at least 10 characters and at most 72 bytes
+// (bcrypt's limit). All of it is checked before bcrypt.
 func (h *Handlers) SignUp(ctx context.Context, req *v1.SignUpRequest) (*v1.Session, error) {
 	if err := takeIP(ctx, h.signUpIP); err != nil {
 		return nil, err
 	}
 	if _, err := h.signUpEmail.take(emailKey(req.GetContent().GetEmail())); err != nil {
+		return nil, err
+	}
+	if err := validateSignUp(req); err != nil {
 		return nil, err
 	}
 	if req.GetPublicKey() == "" {
@@ -81,6 +90,21 @@ func (h *Handlers) SignUp(ctx context.Context, req *v1.SignUpRequest) (*v1.Sessi
 		return nil, mapErr(err)
 	}
 	return h.issue(ctx, record.Id)
+}
+
+// validateSignUp refuses the content the store would keep unchecked.
+func validateSignUp(req *v1.SignUpRequest) error {
+	if _, ok := countryCodes[req.GetContent().GetCountry()]; !ok {
+		return invalidContent("country must be an ISO 3166-1 alpha-2 code in upper case, or XK")
+	}
+	email := req.GetContent().GetEmail()
+	if addr, err := mail.ParseAddress(email); err != nil || addr.Address != email || len(email) > 254 {
+		return invalidContent("email must be one address of at most 254 bytes, without a name")
+	}
+	if p := req.GetPassword(); utf8.RuneCountInString(p) < 10 || len(p) > 72 {
+		return invalidContent("password must have at least 10 characters and at most 72 bytes")
+	}
+	return nil
 }
 
 // Refresh rotates the refresh token, minting a fresh session. It prefers the
