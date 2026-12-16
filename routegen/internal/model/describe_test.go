@@ -127,6 +127,14 @@ func TestDescribeRejects(t *testing.T) {
 			}),
 			wants: "does not carry it",
 		},
+		{
+			name: "bytes over POST",
+			rpc: rpc("BytesOverPost", "PublicationFileGetRequest", "."+HttpBody, &annotations.HttpRule{
+				Pattern: &annotations.HttpRule_Post{Post: "/publication/{publication_id}/file/{publication_file_id}"},
+				Body:    "*",
+			}),
+			wants: "served over GET without a body",
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			md := method(t, tc.rpc)
@@ -155,6 +163,8 @@ func TestDescribeAccepts(t *testing.T) {
 		body          string
 		signed        bool
 		contentParams []string
+		raw           bool
+		bytesField    string
 	}{
 		{
 			name: "no path parameters, no body",
@@ -191,6 +201,24 @@ func TestDescribeAccepts(t *testing.T) {
 			}),
 			path: "/signup", body: "*", signed: true,
 		},
+		{
+			name: "bytes served over a bodiless GET",
+			rpc: rpc("GetFile", "PublicationFileGetRequest", "."+HttpBody, &annotations.HttpRule{
+				Pattern: &annotations.HttpRule_Get{Get: "/publication/{publication_id}/file/{publication_file_id}"},
+			}),
+			path:   "/publication/{publicationId}/file/{publicationFileId}",
+			params: []string{"publicationId", "publicationFileId"}, raw: true,
+		},
+		{
+			name: "a file uploaded beside signed content",
+			rpc: rpc("CreateFile", "PublicationFileCreateRequest", "PublicationFileSigned", &annotations.HttpRule{
+				Pattern: &annotations.HttpRule_Post{Post: "/publication-version/{publication_version_id}/file"},
+				Body:    "*",
+			}),
+			path:   "/publication-version/{publicationVersionId}/file",
+			params: []string{"publicationVersionId"}, body: "*",
+			signed: true, contentParams: []string{"publicationVersionId"}, bytesField: "Bytes",
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			r, err := describe(testPkg, method(t, tc.rpc))
@@ -219,13 +247,19 @@ func TestDescribeAccepts(t *testing.T) {
 			if strings.Join(got, ",") != strings.Join(tc.contentParams, ",") {
 				t.Errorf("content params %v, want %v", got, tc.contentParams)
 			}
+			if r.Raw() != tc.raw {
+				t.Errorf("raw %v, want %v", r.Raw(), tc.raw)
+			}
+			if r.BytesGoField != tc.bytesField {
+				t.Errorf("bytes field %q, want %q", r.BytesGoField, tc.bytesField)
+			}
 		})
 	}
 }
 
 // No real message carries one signing field without the other, so these two
 // shapes are synthesized. describeSigned is called directly since a
-// synthetic message has no generated Go type and can't survive goNames.
+// synthetic message has no generated Go type and can't survive goTypeOf.
 func TestDescribeSignedPairing(t *testing.T) {
 	for _, tc := range []struct {
 		name  string
@@ -315,13 +349,17 @@ func packageNamed(proto string) Package {
 	panic("no contract package " + proto)
 }
 
-// rpc builds one synthetic method over real metacensus.v1 messages. rule nil
-// means no google.api.http option at all.
+// rpc builds one synthetic method over real metacensus.v1 messages, or a
+// response named in full from its leading dot. rule nil means no
+// google.api.http option at all.
 func rpc(name, in, out string, rule *annotations.HttpRule) *descriptorpb.MethodDescriptorProto {
+	if !strings.HasPrefix(out, ".") {
+		out = "." + testPkg.Proto + "." + out
+	}
 	m := &descriptorpb.MethodDescriptorProto{
 		Name:       proto.String(name),
 		InputType:  proto.String("." + testPkg.Proto + "." + in),
-		OutputType: proto.String("." + testPkg.Proto + "." + out),
+		OutputType: proto.String(out),
 	}
 	if rule != nil {
 		m.Options = &descriptorpb.MethodOptions{}
@@ -332,7 +370,7 @@ func rpc(name, in, out string, rule *annotations.HttpRule) *descriptorpb.MethodD
 
 // method compiles a throwaway file holding one service and returns its
 // single method, so md.Input() and md.Output() resolve to the same real
-// descriptors Walk and goNames use.
+// descriptors Walk and goTypeOf use.
 func method(t *testing.T, m *descriptorpb.MethodDescriptorProto) protoreflect.MethodDescriptor {
 	t.Helper()
 
@@ -340,7 +378,7 @@ func method(t *testing.T, m *descriptorpb.MethodDescriptorProto) protoreflect.Me
 		Name:       proto.String("routegen/describe_test.proto"),
 		Package:    proto.String(testPkg.Proto),
 		Syntax:     proto.String("proto3"),
-		Dependency: contractDeps(),
+		Dependency: append(contractDeps(), "google/api/httpbody.proto"),
 		Service: []*descriptorpb.ServiceDescriptorProto{{
 			Name:   proto.String("DescribeTestRoutes"),
 			Method: []*descriptorpb.MethodDescriptorProto{m},
@@ -352,4 +390,20 @@ func method(t *testing.T, m *descriptorpb.MethodDescriptorProto) protoreflect.Me
 		t.Fatalf("building the synthetic file: %v", err)
 	}
 	return fd.Services().Get(0).Methods().Get(0)
+}
+
+// No contract message carries a file without signed content, so the refusal
+// is held on its own.
+func TestRefuseUnsignedUpload(t *testing.T) {
+	if err := refuseUnsignedUpload("Bytes", false); err == nil || !strings.Contains(err.Error(), "signed write") {
+		t.Errorf("an unsigned upload: error %v, want a refusal naming the signed write", err)
+	}
+	for _, tc := range []struct {
+		field  string
+		signed bool
+	}{{"Bytes", true}, {"", false}, {"", true}} {
+		if err := refuseUnsignedUpload(tc.field, tc.signed); err != nil {
+			t.Errorf("field %q signed %v: %v", tc.field, tc.signed, err)
+		}
+	}
 }

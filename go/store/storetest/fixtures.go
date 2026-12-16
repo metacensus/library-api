@@ -77,7 +77,7 @@ func (sc *scene) topicBy(p *participant, content *v1.Topic) *v1.TopicSigned {
 func (sc *scene) propBy(p *participant, content *v1.Prop) *v1.PropSigned {
 	sc.t.Helper()
 	interp, sig := sc.sign(p.key, p.keyID, content)
-	return &v1.PropSigned{Id: store.NewID(store.PropID), Recorded: timestamppb.New(recordedAt), Content: content, Interpretation: interp, UserSignature: sig}
+	return &v1.PropSigned{Id: store.NewID(store.PropID), Recorded: timestamppb.New(recordedAt), AuthorId: p.user.GetId(), Content: content, Interpretation: interp, UserSignature: sig}
 }
 
 func (sc *scene) voteBy(p *participant, content *v1.Vote) *v1.VoteSigned {

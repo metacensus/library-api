@@ -18,8 +18,32 @@ const (
 	TopicID IDKind = "topc"
 	PropID  IDKind = "prop"
 
-	PublicationID IDKind = "publ"
-	PaperID       IDKind = "papr"
+	PublicationID        IDKind = "publ"
+	PublicationVersionID IDKind = "version"
+	PublicationFileID    IDKind = "file"
+	PaperID              IDKind = "papr"
+
+	ProtocolID        IDKind = "prtc"
+	ProtocolSectionID IDKind = "psec"
+	ProtocolElementID IDKind = "pelm"
+
+	MethodologyID IDKind = "methodology"
+	QuestionID    IDKind = "question"
+
+	AnalysisSpecID IDKind = "analysisspec"
+	AnalysisID     IDKind = "analysis"
+
+	// The parts of a methodology.
+	MethodologyScaleID     IDKind = "scal"
+	MethodologyGroupID     IDKind = "mgrp"
+	MethodologyCriterionID IDKind = "crit"
+
+	// A run, and what it holds.
+	RunID        IDKind = "run"
+	ResultID     IDKind = "result"
+	VocabularyID IDKind = "vocabulary"
+	ReviewSetID  IDKind = "review-set"
+	JudgmentID   IDKind = "judgment"
 )
 
 // NewID mints a fresh id of kind k.

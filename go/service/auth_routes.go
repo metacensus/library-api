@@ -2,7 +2,9 @@ package service
 
 import (
 	"context"
+	"net/mail"
 	"time"
+	"unicode/utf8"
 
 	"github.com/metacensus/library-api/go/auth"
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
@@ -21,8 +23,21 @@ func (h *Handlers) Healthcheck(_ context.Context, _ *v1.HealthcheckRequest) (*v1
 // hands back the stored hash; the bcrypt comparison happens here, above the
 // seam, so the plaintext is never an invocation argument. An unknown email and
 // a wrong password return the identical 401, and cost the same bcrypt work, so
-// neither the status nor the timing reveals which emails are enrolled.
+// neither the status nor the timing reveals which emails are enrolled. Every
+// attempt counts against the caller's address, only a failure against the
+// email, and both are checked before bcrypt. A stranger who keeps failing at
+// the rate keeps the email locked out for as long as they do.
 func (h *Handlers) Login(ctx context.Context, req *v1.LoginRequest) (*v1.Session, error) {
+	email := emailKey(req.GetEmail())
+	if err := takeIP(ctx, h.loginIP); err != nil {
+		return nil, err
+	}
+	// The failure is reserved before bcrypt, so parallel guesses cannot all
+	// pass the check; a success gives it back.
+	ends, limited := h.loginEmail.take(email)
+	if limited != nil {
+		return nil, limited
+	}
 	id, hash, err := h.store.Credential(ctx, req.GetEmail())
 	if err != nil {
 		_ = bcrypt.CompareHashAndPassword(h.dummyHash, []byte(req.GetPassword()))
@@ -31,6 +46,7 @@ func (h *Handlers) Login(ctx context.Context, req *v1.LoginRequest) (*v1.Session
 	if bcrypt.CompareHashAndPassword([]byte(hash), []byte(req.GetPassword())) != nil {
 		return nil, unauthenticated("authentication required")
 	}
+	h.loginEmail.refund(email, ends)
 	return h.issue(ctx, id)
 }
 
@@ -38,8 +54,22 @@ func (h *Handlers) Login(ctx context.Context, req *v1.LoginRequest) (*v1.Session
 // travels on the request (trust on first use), not on the signature — the store
 // binds it under the signature's key_id, which must thumbprint it. The signature
 // carries no signer id: the id is minted here, and the author is the enrolled
-// key's owner, never a client claim.
+// key's owner, never a client claim. Every attempt counts against the caller's
+// address and the email, checked before the content. The content is refused,
+// never rewritten, as invalid_content unless the country is an assigned
+// ISO 3166-1 alpha-2 code or XK, the email is a bare address of at most 254
+// bytes, and the password has at least 10 characters and at most 72 bytes
+// (bcrypt's limit). All of it is checked before bcrypt.
 func (h *Handlers) SignUp(ctx context.Context, req *v1.SignUpRequest) (*v1.Session, error) {
+	if err := takeIP(ctx, h.signUpIP); err != nil {
+		return nil, err
+	}
+	if _, err := h.signUpEmail.take(emailKey(req.GetContent().GetEmail())); err != nil {
+		return nil, err
+	}
+	if err := validateSignUp(req); err != nil {
+		return nil, err
+	}
 	if req.GetPublicKey() == "" {
 		return nil, badRequest("field_invalid", "sign-up must carry the enrolling public key in public_key")
 	}
@@ -60,6 +90,21 @@ func (h *Handlers) SignUp(ctx context.Context, req *v1.SignUpRequest) (*v1.Sessi
 		return nil, mapErr(err)
 	}
 	return h.issue(ctx, record.Id)
+}
+
+// validateSignUp refuses the content the store would keep unchecked.
+func validateSignUp(req *v1.SignUpRequest) error {
+	if _, ok := countryCodes[req.GetContent().GetCountry()]; !ok {
+		return invalidContent("country must be an ISO 3166-1 alpha-2 code in upper case, or XK")
+	}
+	email := req.GetContent().GetEmail()
+	if addr, err := mail.ParseAddress(email); err != nil || addr.Address != email || len(email) > 254 {
+		return invalidContent("email must be one address of at most 254 bytes, without a name")
+	}
+	if p := req.GetPassword(); utf8.RuneCountInString(p) < 10 || len(p) > 72 {
+		return invalidContent("password must have at least 10 characters and at most 72 bytes")
+	}
+	return nil
 }
 
 // Refresh rotates the refresh token, minting a fresh session. It prefers the

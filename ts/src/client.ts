@@ -3,18 +3,26 @@
 // A batteries-included client per MetaCensus surface, over fetch. See README.md,
 // "The generated client", and ts/README.md.
 
+import type { Analysis, AnalysisConfirmation, AnalysisConfirmationSetRequest, AnalysisCreateRequest, AnalysisGetRequest, AnalysisList, AnalysisListRequest, AnalysisMessage, AnalysisMessageList, AnalysisMessageListRequest, AnalysisMessageReplyRequest, AnalysisMessageSendRequest, AnalysisSpec, AnalysisSpecCreateRequest, AnalysisSpecGetRequest, AnalysisSpecList, AnalysisSpecListRequest, AnalysisSpecUpdateRequest, AnalysisUpdateRequest } from "./metacensus/v1/analysis.js";
 import type { LoginRequest, LogoutRequest, LogoutResponse, RefreshRequest, Session, SignUpRequest } from "./metacensus/v1/auth.js";
-import type { HealthcheckRequest, HealthcheckResponse, Interpretation, Signature, User } from "./metacensus/v1/common.js";
+import type { Failure, HealthcheckRequest, HealthcheckResponse, Interpretation, Signature, User } from "./metacensus/v1/common.js";
+import type { Methodology, MethodologyGetRequest, MethodologyList, MethodologyListRequest } from "./metacensus/v1/methodology.js";
 import type { Paper, PaperCreateRequest, PaperGetRequest, PaperList, PaperListRequest, PaperSigned } from "./metacensus/v1/paper.js";
-import type { Prop, PropCreateRequest, PropGetRequest, PropList, PropListRequest, PropSigned, Vote, VoteList, VoteListRequest, VoteSetRequest, VoteSigned } from "./metacensus/v1/prop.js";
-import type { Hit, HitList, HitListRequest, Publication, PublicationCreateRequest, PublicationGetRequest } from "./metacensus/v1/publication.js";
+import type { Prop, PropCreateRequest, PropGetRequest, PropList, PropListRequest, PropSigned, TopicVoteListRequest, Vote, VoteList, VoteListRequest, VoteSetRequest, VoteSigned } from "./metacensus/v1/prop.js";
+import type { Protocol, ProtocolCreateRequest, ProtocolGetRequest, ProtocolUpdateRequest } from "./metacensus/v1/protocol.js";
+import type { HitList, HitListRequest, Publication, PublicationCreateRequest, PublicationFile, PublicationFileCreateRequest, PublicationFileGetRequest, PublicationFileList, PublicationFileListRequest, PublicationFileSigned, PublicationGetRequest, PublicationVersion, PublicationVersionCreateRequest, PublicationVersionList, PublicationVersionListRequest } from "./metacensus/v1/publication.js";
+import type { Answer, AnswerList, AnswerListRequest, AnswerSetRequest, Grade, GradeList, GradeListRequest, GradeSetRequest, Hold, HoldSetRequest, Question, QuestionGetRequest, QuestionList, QuestionListRequest } from "./metacensus/v1/question.js";
+import type { Judgment, JudgmentCreateRequest, JudgmentList, JudgmentListRequest, Result, ResultCreateRequest, ResultGetRequest, ResultList, ResultListRequest, ResultSummary, ReviewSet, ReviewSetCreateRequest, ReviewSetList, ReviewSetListRequest, Run, RunCreateRequest, RunGetRequest, RunList, RunListRequest, Vocabulary, VocabularyCreateRequest, VocabularyList, VocabularyListRequest } from "./metacensus/v1/run.js";
 import type { Member, MemberGetRequest, MemberList, MemberListRequest, Topic, TopicCreateRequest, TopicGetRequest, TopicList, TopicListRequest, TopicSigned } from "./metacensus/v1/topic.js";
 import type { SelfGetRequest, UserGetRequest, UserList, UserListRequest, UserSigned } from "./metacensus/v1/user.js";
 import { apiPrefix } from "./route-manifest.js";
+import { encodeBase64 } from "./base64.js";
 
-// ApiError is any non-2xx response. body is the response text, unparsed: a 404
-// or 405 comes from the router, not a handler, so parse it defensively.
+// ApiError is any non-2xx response. failure is body decoded as a Failure;
+// undefined when it is not one, as a router's 404 or 405 is not.
 export class ApiError extends Error {
+  readonly failure: Failure | undefined;
+
   constructor(
     readonly method: string,
     readonly url: string,
@@ -23,7 +31,20 @@ export class ApiError extends Error {
   ) {
     super(`${method} ${url}: HTTP ${status}`);
     this.name = "ApiError";
+    this.failure = decodeFailure(body);
   }
+}
+
+function decodeFailure(body: string): Failure | undefined {
+  try {
+    const v: unknown = JSON.parse(body);
+    if (typeof v === "object" && v !== null && "error" in v && "code" in v && typeof v.error === "string" && typeof v.code === "string") {
+      return { error: v.error, code: v.code };
+    }
+  } catch {
+    return undefined;
+  }
+  return undefined;
 }
 
 // What a signer returns: the record's Interpretation, the Signature over it,
@@ -75,68 +96,315 @@ async function request<T>(
   return (text === "" ? {} : JSON.parse(text)) as T;
 }
 
-export type PaperRecord = Pick<PaperSigned, "id" | "recorded"> & Paper;
-export type PropRecord = Pick<PropSigned, "id" | "recorded"> & Prop;
-export type TopicRecord = Pick<TopicSigned, "id" | "recorded"> & Topic;
-export type UserRecord = Pick<UserSigned, "id" | "recorded"> & User;
-export type VoteRecord = Pick<VoteSigned, "recorded"> & Vote;
+export type PaperRecord = Pick<PaperSigned, "id" | "recorded" | "publication" | "removal"> & Paper;
+export type PropRecord = Pick<PropSigned, "id" | "recorded" | "authorId" | "removal"> & Prop;
+export type PublicationFileRecord = Pick<PublicationFileSigned, "id" | "recorded" | "authorId" | "removal"> & PublicationFile;
+export type TopicRecord = Pick<TopicSigned, "id" | "recorded" | "removal"> & Topic;
+export type UserRecord = Pick<UserSigned, "id" | "recorded" | "removal"> & User;
+export type VoteRecord = Pick<VoteSigned, "recorded" | "removal"> & Vote;
 
 function flattenPaper(r: PaperSigned): PaperRecord {
-  return { id: r.id, recorded: r.recorded, ...(r.content as Paper) };
+  return { id: r.id, recorded: r.recorded, publication: r.publication, ...(r.removal && { removal: r.removal }), ...(r.content as Paper) };
 }
 
 function flattenProp(r: PropSigned): PropRecord {
-  return { id: r.id, recorded: r.recorded, ...(r.content as Prop) };
+  return { id: r.id, recorded: r.recorded, authorId: r.authorId, ...(r.removal && { removal: r.removal }), ...(r.content as Prop) };
+}
+
+function flattenPublicationFile(r: PublicationFileSigned): PublicationFileRecord {
+  return { id: r.id, recorded: r.recorded, authorId: r.authorId, ...(r.removal && { removal: r.removal }), ...(r.content as PublicationFile) };
 }
 
 function flattenTopic(r: TopicSigned): TopicRecord {
-  return { id: r.id, recorded: r.recorded, ...(r.content as Topic) };
+  return { id: r.id, recorded: r.recorded, ...(r.removal && { removal: r.removal }), ...(r.content as Topic) };
 }
 
 function flattenUser(r: UserSigned): UserRecord {
-  return { id: r.id, recorded: r.recorded, ...(r.content as User) };
+  return { id: r.id, recorded: r.recorded, ...(r.removal && { removal: r.removal }), ...(r.content as User) };
 }
 
 function flattenVote(r: VoteSigned): VoteRecord {
-  return { recorded: r.recorded, ...(r.content as Vote) };
+  return { recorded: r.recorded, ...(r.removal && { removal: r.removal }), ...(r.content as Vote) };
 }
 
-export interface ClientOptions {
+export interface UnsignedClientOptions {
   readonly baseUrl: string;
   readonly fetch?: typeof globalThis.fetch;
-  readonly signer?: Signer;
-  readonly token?: string;
   readonly prefix?: string;
+  // The bearer token to start from, to resume a session.
+  readonly token?: string;
   // Passed to every fetch. Set "include" in a browser so the `HttpOnly` refresh
   // cookie rides the `refresh()` and `logout()` calls; omit it server-side.
   readonly credentials?: RequestCredentials;
 }
 
-// Client calls the authenticated API.
-export class Client {
+// The session the clients share: where calls go, and the token as login,
+// refresh and logout change it. A Client hands its Transport to its
+// UnsignedClient, so one login authenticates both. Not exported from the package.
+export class Transport {
+  token: string | undefined;
   readonly #baseUrl: string;
   readonly #fetch: typeof globalThis.fetch;
   readonly #prefix: string;
-  readonly #signer?: Signer;
   readonly #credentials?: RequestCredentials;
-  #token?: string;
 
-  constructor(options: ClientOptions) {
+  constructor(options: UnsignedClientOptions) {
     this.#baseUrl = options.baseUrl;
     this.#fetch = options.fetch ?? globalThis.fetch.bind(globalThis);
     this.#prefix = options.prefix ?? apiPrefix;
-    this.#signer = options.signer;
     this.#credentials = options.credentials;
-    this.#token = options.token;
+    this.token = options.token;
+  }
+
+  // The URL a path is served at, for a route whose bytes the caller fetches.
+  url(path: string): string {
+    return this.#baseUrl + this.#prefix + path;
+  }
+
+  call<T>(method: string, path: string, body?: string): Promise<T> {
+    return request<T>(this.#fetch, this.#baseUrl + this.#prefix + path, method, body, this.token, this.#credentials);
+  }
+}
+
+// UnsignedClient reads and writes the authenticated API's unsigned records. It takes no
+// signer and never signs. Construct it on its own, or use the one a Client
+// holds as `client.unsigned`, which shares that client's session.
+export class UnsignedClient {
+  readonly #transport: Transport;
+
+  constructor(options: UnsignedClientOptions | Transport) {
+    this.#transport = options instanceof Transport ? options : new Transport(options);
+  }
+
+  #request<T>(method: string, path: string, body?: string): Promise<T> {
+    return this.#transport.call<T>(method, path, body);
+  }
+
+  // AnalysisRoutes.ListAnalysisSpecs: GET /topic/{topicId}/analysis-spec
+  listAnalysisSpecs(req: AnalysisSpecListRequest): Promise<AnalysisSpec[]> {
+    return this.#request<AnalysisSpecList>("GET", `/topic/${param(req.topicId)}/analysis-spec`, undefined).then((r) => r.items);
+  }
+
+  // AnalysisRoutes.GetAnalysisSpec: GET /topic/{topicId}/analysis-spec/{analysisSpecId}
+  getAnalysisSpec(req: Omit<AnalysisSpecGetRequest, "revision"> & Partial<Pick<AnalysisSpecGetRequest, "revision">>): Promise<AnalysisSpec> {
+    return this.#request<AnalysisSpec>("GET", `/topic/${param(req.topicId)}/analysis-spec/${param(req.analysisSpecId)}` + query({ revision: req.revision }), undefined);
+  }
+
+  // AnalysisRoutes.CreateAnalysisSpec: POST /topic/{topicId}/analysis-spec
+  createAnalysisSpec(req: AnalysisSpecCreateRequest): Promise<AnalysisSpec> {
+    return this.#request<AnalysisSpec>("POST", `/topic/${param(req.topicId)}/analysis-spec`, JSON.stringify(req));
+  }
+
+  // AnalysisRoutes.UpdateAnalysisSpec: POST /topic/{topicId}/analysis-spec/{analysisSpecId}
+  updateAnalysisSpec(req: AnalysisSpecUpdateRequest): Promise<AnalysisSpec> {
+    return this.#request<AnalysisSpec>("POST", `/topic/${param(req.topicId)}/analysis-spec/${param(req.analysisSpecId)}`, JSON.stringify(req));
+  }
+
+  // AnalysisRoutes.SetAnalysisConfirmation: POST /topic/{topicId}/analysis-spec/{analysisSpecId}/confirmation
+  setAnalysisConfirmation(req: AnalysisConfirmationSetRequest): Promise<AnalysisConfirmation> {
+    return this.#request<AnalysisConfirmation>("POST", `/topic/${param(req.topicId)}/analysis-spec/${param(req.analysisSpecId)}/confirmation`, JSON.stringify(req));
+  }
+
+  // AnalysisRoutes.ListAnalyses: GET /topic/{topicId}/analysis
+  listAnalyses(req: AnalysisListRequest): Promise<Analysis[]> {
+    return this.#request<AnalysisList>("GET", `/topic/${param(req.topicId)}/analysis`, undefined).then((r) => r.items);
+  }
+
+  // AnalysisRoutes.GetAnalysis: GET /topic/{topicId}/analysis/{analysisId}
+  getAnalysis(req: AnalysisGetRequest): Promise<Analysis> {
+    return this.#request<Analysis>("GET", `/topic/${param(req.topicId)}/analysis/${param(req.analysisId)}`, undefined);
+  }
+
+  // AnalysisRoutes.CreateAnalysis: POST /topic/{topicId}/analysis
+  createAnalysis(req: AnalysisCreateRequest): Promise<Analysis> {
+    return this.#request<Analysis>("POST", `/topic/${param(req.topicId)}/analysis`, JSON.stringify(req));
+  }
+
+  // AnalysisRoutes.UpdateAnalysis: POST /topic/{topicId}/analysis/{analysisId}
+  updateAnalysis(req: AnalysisUpdateRequest): Promise<Analysis> {
+    return this.#request<Analysis>("POST", `/topic/${param(req.topicId)}/analysis/${param(req.analysisId)}`, JSON.stringify(req));
+  }
+
+  // AnalysisRoutes.SendAnalysisMessage: POST /topic/{topicId}/analysis-spec/{analysisSpecId}/message
+  sendAnalysisMessage(req: AnalysisMessageSendRequest): Promise<AnalysisMessage> {
+    return this.#request<AnalysisMessage>("POST", `/topic/${param(req.topicId)}/analysis-spec/${param(req.analysisSpecId)}/message`, JSON.stringify(req));
+  }
+
+  // AnalysisRoutes.ReplyAnalysisMessage: POST /topic/{topicId}/analysis-spec/{analysisSpecId}/reply
+  replyAnalysisMessage(req: AnalysisMessageReplyRequest): Promise<AnalysisMessage> {
+    return this.#request<AnalysisMessage>("POST", `/topic/${param(req.topicId)}/analysis-spec/${param(req.analysisSpecId)}/reply`, JSON.stringify(req));
+  }
+
+  // AnalysisRoutes.ListAnalysisMessages: GET /topic/{topicId}/analysis-spec/{analysisSpecId}/message
+  listAnalysisMessages(req: Omit<AnalysisMessageListRequest, "after"> & Partial<Pick<AnalysisMessageListRequest, "after">>): Promise<AnalysisMessage[]> {
+    return this.#request<AnalysisMessageList>("GET", `/topic/${param(req.topicId)}/analysis-spec/${param(req.analysisSpecId)}/message` + query({ after: req.after }), undefined).then((r) => r.items);
+  }
+
+  // MethodologyRoutes.ListMethodologies: GET /methodology
+  listMethodologies(req: MethodologyListRequest): Promise<Methodology[]> {
+    return this.#request<MethodologyList>("GET", "/methodology", undefined).then((r) => r.items);
+  }
+
+  // MethodologyRoutes.GetMethodology: GET /methodology/{methodologyId}
+  getMethodology(req: MethodologyGetRequest): Promise<Methodology> {
+    return this.#request<Methodology>("GET", `/methodology/${param(req.methodologyId)}`, undefined);
+  }
+
+  // ProtocolRoutes.GetProtocol: GET /topic/{topicId}/protocol
+  getProtocol(req: ProtocolGetRequest): Promise<Protocol> {
+    return this.#request<Protocol>("GET", `/topic/${param(req.topicId)}/protocol`, undefined);
+  }
+
+  // ProtocolRoutes.CreateProtocol: POST /topic/{topicId}/protocol
+  createProtocol(req: ProtocolCreateRequest): Promise<Protocol> {
+    return this.#request<Protocol>("POST", `/topic/${param(req.topicId)}/protocol`, JSON.stringify(req));
+  }
+
+  // ProtocolRoutes.UpdateProtocol: POST /topic/{topicId}/protocol/{protocolId}
+  updateProtocol(req: ProtocolUpdateRequest): Promise<Protocol> {
+    return this.#request<Protocol>("POST", `/topic/${param(req.topicId)}/protocol/${param(req.protocolId)}`, JSON.stringify(req));
+  }
+
+  // PublicationRoutes.GetPublication: GET /publication/{publicationId}
+  getPublication(req: PublicationGetRequest): Promise<Publication> {
+    return this.#request<Publication>("GET", `/publication/${param(req.publicationId)}`, undefined);
+  }
+
+  // PublicationRoutes.CreatePublication: POST /publication
+  createPublication(req: PublicationCreateRequest): Promise<Publication> {
+    return this.#request<Publication>("POST", "/publication", JSON.stringify(req));
+  }
+
+  // PublicationRoutes.ListHits: GET /topic/{topicId}/hit
+  listHits(req: Omit<HitListRequest, "term"> & Partial<Pick<HitListRequest, "term">>): Promise<HitList> {
+    return this.#request<HitList>("GET", `/topic/${param(req.topicId)}/hit` + query({ term: req.term }), undefined);
+  }
+
+  // PublicationRoutes.ListPublicationVersions: GET /publication/{publicationId}/version
+  listPublicationVersions(req: PublicationVersionListRequest): Promise<PublicationVersion[]> {
+    return this.#request<PublicationVersionList>("GET", `/publication/${param(req.publicationId)}/version`, undefined).then((r) => r.items);
+  }
+
+  // PublicationRoutes.CreatePublicationVersion: POST /publication/{publicationId}/version
+  createPublicationVersion(req: PublicationVersionCreateRequest): Promise<PublicationVersion> {
+    return this.#request<PublicationVersion>("POST", `/publication/${param(req.publicationId)}/version`, JSON.stringify(req));
+  }
+
+  // QuestionRoutes.ListQuestions: GET /topic/{topicId}/question
+  listQuestions(req: QuestionListRequest): Promise<Question[]> {
+    return this.#request<QuestionList>("GET", `/topic/${param(req.topicId)}/question`, undefined).then((r) => r.items);
+  }
+
+  // QuestionRoutes.GetQuestion: GET /topic/{topicId}/question/{questionId}
+  getQuestion(req: QuestionGetRequest): Promise<Question> {
+    return this.#request<Question>("GET", `/topic/${param(req.topicId)}/question/${param(req.questionId)}`, undefined);
+  }
+
+  // QuestionRoutes.SetHold: POST /topic/{topicId}/question/{questionId}/hold
+  setHold(req: HoldSetRequest): Promise<Hold> {
+    return this.#request<Hold>("POST", `/topic/${param(req.topicId)}/question/${param(req.questionId)}/hold`, JSON.stringify(req));
+  }
+
+  // QuestionRoutes.ListAnswers: GET /topic/{topicId}/question/{questionId}/answer
+  listAnswers(req: Omit<AnswerListRequest, "paperId" | "userId"> & Partial<Pick<AnswerListRequest, "paperId" | "userId">>): Promise<Answer[]> {
+    return this.#request<AnswerList>("GET", `/topic/${param(req.topicId)}/question/${param(req.questionId)}/answer` + query({ paperId: req.paperId, userId: req.userId }), undefined).then((r) => r.items);
+  }
+
+  // QuestionRoutes.SetAnswer: POST /topic/{topicId}/question/{questionId}/answer
+  setAnswer(req: AnswerSetRequest): Promise<Answer> {
+    return this.#request<Answer>("POST", `/topic/${param(req.topicId)}/question/${param(req.questionId)}/answer`, JSON.stringify(req));
+  }
+
+  // QuestionRoutes.ListGrades: GET /topic/{topicId}/question/{questionId}/grade
+  listGrades(req: Omit<GradeListRequest, "userId"> & Partial<Pick<GradeListRequest, "userId">>): Promise<Grade[]> {
+    return this.#request<GradeList>("GET", `/topic/${param(req.topicId)}/question/${param(req.questionId)}/grade` + query({ userId: req.userId }), undefined).then((r) => r.items);
+  }
+
+  // QuestionRoutes.SetGrade: POST /topic/{topicId}/question/{questionId}/grade
+  setGrade(req: GradeSetRequest): Promise<Grade> {
+    return this.#request<Grade>("POST", `/topic/${param(req.topicId)}/question/${param(req.questionId)}/grade`, JSON.stringify(req));
+  }
+
+  // RunRoutes.ListRuns: GET /topic/{topicId}/run
+  listRuns(req: RunListRequest): Promise<Run[]> {
+    return this.#request<RunList>("GET", `/topic/${param(req.topicId)}/run`, undefined).then((r) => r.items);
+  }
+
+  // RunRoutes.GetRun: GET /topic/{topicId}/run/{runId}
+  getRun(req: RunGetRequest): Promise<Run> {
+    return this.#request<Run>("GET", `/topic/${param(req.topicId)}/run/${param(req.runId)}`, undefined);
+  }
+
+  // RunRoutes.CreateRun: POST /topic/{topicId}/run
+  createRun(req: RunCreateRequest): Promise<Run> {
+    return this.#request<Run>("POST", `/topic/${param(req.topicId)}/run`, JSON.stringify(req));
+  }
+
+  // RunRoutes.GetResult: GET /topic/{topicId}/run/{runId}/result/{resultId}
+  getResult(req: ResultGetRequest): Promise<Result> {
+    return this.#request<Result>("GET", `/topic/${param(req.topicId)}/run/${param(req.runId)}/result/${param(req.resultId)}`, undefined);
+  }
+
+  // RunRoutes.CreateResult: POST /topic/{topicId}/run/{runId}/result
+  createResult(req: ResultCreateRequest): Promise<Result> {
+    return this.#request<Result>("POST", `/topic/${param(req.topicId)}/run/${param(req.runId)}/result`, JSON.stringify(req));
+  }
+
+  // RunRoutes.ListVocabularies: GET /topic/{topicId}/run/{runId}/vocabulary
+  listVocabularies(req: Omit<VocabularyListRequest, "name"> & Partial<Pick<VocabularyListRequest, "name">>): Promise<Vocabulary[]> {
+    return this.#request<VocabularyList>("GET", `/topic/${param(req.topicId)}/run/${param(req.runId)}/vocabulary` + query({ name: req.name }), undefined).then((r) => r.items);
+  }
+
+  // RunRoutes.CreateVocabulary: POST /topic/{topicId}/run/{runId}/vocabulary
+  createVocabulary(req: VocabularyCreateRequest): Promise<Vocabulary> {
+    return this.#request<Vocabulary>("POST", `/topic/${param(req.topicId)}/run/${param(req.runId)}/vocabulary`, JSON.stringify(req));
+  }
+
+  // RunRoutes.ListReviewSets: GET /topic/{topicId}/run/{runId}/review-set
+  listReviewSets(req: Omit<ReviewSetListRequest, "paperId"> & Partial<Pick<ReviewSetListRequest, "paperId">>): Promise<ReviewSet[]> {
+    return this.#request<ReviewSetList>("GET", `/topic/${param(req.topicId)}/run/${param(req.runId)}/review-set` + query({ paperId: req.paperId }), undefined).then((r) => r.items);
+  }
+
+  // RunRoutes.CreateReviewSet: POST /topic/{topicId}/run/{runId}/review-set
+  createReviewSet(req: ReviewSetCreateRequest): Promise<ReviewSet> {
+    return this.#request<ReviewSet>("POST", `/topic/${param(req.topicId)}/run/${param(req.runId)}/review-set`, JSON.stringify(req));
+  }
+
+  // RunRoutes.ListJudgments: GET /topic/{topicId}/run/{runId}/judgment
+  listJudgments(req: Omit<JudgmentListRequest, "userId" | "itemKey"> & Partial<Pick<JudgmentListRequest, "userId" | "itemKey">>): Promise<Judgment[]> {
+    return this.#request<JudgmentList>("GET", `/topic/${param(req.topicId)}/run/${param(req.runId)}/judgment` + query({ userId: req.userId, itemKey: req.itemKey }), undefined).then((r) => r.items);
+  }
+
+  // RunRoutes.CreateJudgment: POST /topic/{topicId}/run/{runId}/judgment
+  createJudgment(req: JudgmentCreateRequest): Promise<Judgment> {
+    return this.#request<Judgment>("POST", `/topic/${param(req.topicId)}/run/${param(req.runId)}/judgment`, JSON.stringify(req));
+  }
+}
+
+export interface ClientOptions extends UnsignedClientOptions {
+  readonly signer?: Signer;
+}
+
+// Client calls the authenticated API.
+export class Client {
+  readonly #transport: Transport;
+  readonly #signer?: Signer;
+  // The unsigned records, over this client's session.
+  readonly unsigned: UnsignedClient;
+
+  constructor(options: ClientOptions) {
+    this.#transport = new Transport(options);
+    this.#signer = options.signer;
+    this.unsigned = new UnsignedClient(this.#transport);
   }
 
   // The session token from the last login/signUp, for persisting a session.
   get token(): string | undefined {
-    return this.#token;
+    return this.#transport.token;
   }
 
   #request<T>(method: string, path: string, body?: string): Promise<T> {
-    return request<T>(this.#fetch, this.#baseUrl + this.#prefix + path, method, body, this.#token, this.#credentials);
+    return this.#transport.call<T>(method, path, body);
   }
 
   #sign(content: unknown, contentType: string): Promise<SignResult> {
@@ -149,7 +417,7 @@ export class Client {
   // AuthRoutes.Login: POST /login
   async login(req: LoginRequest): Promise<Session> {
     const session = await this.#request<Session>("POST", "/login", JSON.stringify(req));
-    this.#token = session.token;
+    this.#transport.token = session.token;
     return session;
   }
 
@@ -157,21 +425,21 @@ export class Client {
   async signUp(req: Omit<SignUpRequest, "userSignature" | "interpretation" | "publicKey">): Promise<Session> {
     const { interpretation, signature, publicKey } = await this.#sign(req.content, "metacensus.v1.User");
     const session = await this.#request<Session>("POST", "/signup", JSON.stringify({ ...req, interpretation, publicKey, userSignature: signature }));
-    this.#token = session.token;
+    this.#transport.token = session.token;
     return session;
   }
 
   // AuthRoutes.Refresh: POST /refresh
   async refresh(req: RefreshRequest): Promise<Session> {
     const session = await this.#request<Session>("POST", "/refresh", JSON.stringify(req));
-    this.#token = session.token;
+    this.#transport.token = session.token;
     return session;
   }
 
   // AuthRoutes.Logout: POST /logout
   async logout(req: LogoutRequest): Promise<LogoutResponse> {
     const res = await this.#request<LogoutResponse>("POST", "/logout", JSON.stringify(req));
-    this.#token = undefined;
+    this.#transport.token = undefined;
     return res;
   }
 
@@ -208,13 +476,13 @@ export class Client {
   }
 
   // PropRoutes.ListProps: GET /topic/{topicId}/prop
-  listProps(req: PropListRequest): Promise<PropRecord[]> {
-    return this.#request<PropList>("GET", `/topic/${param(req.topicId)}/prop`, undefined).then((r) => r.items.map(flattenProp));
+  listProps(req: Omit<PropListRequest, "type" | "paperId"> & Partial<Pick<PropListRequest, "type" | "paperId">>): Promise<PropRecord[]> {
+    return this.#request<PropList>("GET", `/topic/${param(req.topicId)}/prop` + query({ type: req.type, paperId: req.paperId }), undefined).then((r) => r.items.map(flattenProp));
   }
 
   // PropRoutes.ListProps: GET /topic/{topicId}/prop
-  listPropsSigned(req: PropListRequest): Promise<PropSigned[]> {
-    return this.#request<PropList>("GET", `/topic/${param(req.topicId)}/prop`, undefined).then((r) => r.items);
+  listPropsSigned(req: Omit<PropListRequest, "type" | "paperId"> & Partial<Pick<PropListRequest, "type" | "paperId">>): Promise<PropSigned[]> {
+    return this.#request<PropList>("GET", `/topic/${param(req.topicId)}/prop` + query({ type: req.type, paperId: req.paperId }), undefined).then((r) => r.items);
   }
 
   // PropRoutes.GetProp: GET /topic/{topicId}/prop/{propId}
@@ -244,6 +512,16 @@ export class Client {
     return this.#request<VoteList>("GET", `/topic/${param(req.topicId)}/prop/${param(req.propId)}/vote`, undefined).then((r) => r.items);
   }
 
+  // PropRoutes.ListTopicVotes: GET /topic/{topicId}/vote
+  listTopicVotes(req: Omit<TopicVoteListRequest, "userId"> & Partial<Pick<TopicVoteListRequest, "userId">>): Promise<VoteRecord[]> {
+    return this.#request<VoteList>("GET", `/topic/${param(req.topicId)}/vote` + query({ userId: req.userId }), undefined).then((r) => r.items.map(flattenVote));
+  }
+
+  // PropRoutes.ListTopicVotes: GET /topic/{topicId}/vote
+  listTopicVotesSigned(req: Omit<TopicVoteListRequest, "userId"> & Partial<Pick<TopicVoteListRequest, "userId">>): Promise<VoteSigned[]> {
+    return this.#request<VoteList>("GET", `/topic/${param(req.topicId)}/vote` + query({ userId: req.userId }), undefined).then((r) => r.items);
+  }
+
   // PropRoutes.SetVote: POST /topic/{topicId}/prop/{propId}/vote
   async setVote(req: Omit<VoteSetRequest, "userSignature" | "interpretation" | "publicKey">): Promise<VoteRecord> {
     const { topicId, propId, ...rest } = req;
@@ -251,29 +529,42 @@ export class Client {
     return flattenVote(await this.#request<VoteSigned>("POST", `/topic/${param(topicId)}/prop/${param(propId)}/vote`, JSON.stringify({ ...rest, interpretation, userSignature: signature })));
   }
 
-  // PublicationRoutes.GetPublication: GET /publication/{publicationId}
-  getPublication(req: PublicationGetRequest): Promise<Publication> {
-    return this.#request<Publication>("GET", `/publication/${param(req.publicationId)}`, undefined);
+  // PublicationRoutes.ListPublicationFiles: GET /publication/{publicationId}/file
+  listPublicationFiles(req: PublicationFileListRequest): Promise<PublicationFileRecord[]> {
+    return this.#request<PublicationFileList>("GET", `/publication/${param(req.publicationId)}/file`, undefined).then((r) => r.items.map(flattenPublicationFile));
   }
 
-  // PublicationRoutes.CreatePublication: POST /publication
-  createPublication(req: PublicationCreateRequest): Promise<Publication> {
-    return this.#request<Publication>("POST", "/publication", JSON.stringify(req));
+  // PublicationRoutes.ListPublicationFiles: GET /publication/{publicationId}/file
+  listPublicationFilesSigned(req: PublicationFileListRequest): Promise<PublicationFileSigned[]> {
+    return this.#request<PublicationFileList>("GET", `/publication/${param(req.publicationId)}/file`, undefined).then((r) => r.items);
   }
 
-  // PublicationRoutes.ListHits: GET /topic/{topicId}/hit
-  listHits(req: HitListRequest): Promise<Hit[]> {
-    return this.#request<HitList>("GET", `/topic/${param(req.topicId)}/hit` + query({ term: req.term }), undefined).then((r) => r.items);
+  // PublicationRoutes.CreatePublicationFile: POST /publication-version/{publicationVersionId}/file
+  async createPublicationFile(req: Omit<PublicationFileCreateRequest, "userSignature" | "interpretation" | "publicKey">): Promise<PublicationFileRecord> {
+    const { publicationVersionId, ...rest } = req;
+    const { interpretation, signature } = await this.#sign(rest.content, "metacensus.v1.PublicationFile");
+    return flattenPublicationFile(await this.#request<PublicationFileSigned>("POST", `/publication-version/${param(publicationVersionId)}/file`, JSON.stringify({ ...rest, bytes: encodeBase64(rest.bytes), interpretation, userSignature: signature })));
+  }
+
+  // PublicationRoutes.GetPublicationFile: GET /publication/{publicationId}/file/{publicationFileId}
+  // The URL its bytes are served at; fetch it with this client's token.
+  getPublicationFile(req: PublicationFileGetRequest): string {
+    return this.#transport.url(`/publication/${param(req.publicationId)}/file/${param(req.publicationFileId)}`);
+  }
+
+  // RunRoutes.ListResults: GET /topic/{topicId}/run/{runId}/result
+  listResults(req: Omit<ResultListRequest, "paperId"> & Partial<Pick<ResultListRequest, "paperId">>): Promise<ResultSummary[]> {
+    return this.#request<ResultList>("GET", `/topic/${param(req.topicId)}/run/${param(req.runId)}/result` + query({ paperId: req.paperId }), undefined).then((r) => r.items);
   }
 
   // TopicRoutes.ListTopics: GET /topic
-  listTopics(req: TopicListRequest): Promise<TopicRecord[]> {
-    return this.#request<TopicList>("GET", "/topic", undefined).then((r) => r.items.map(flattenTopic));
+  listTopics(req: Omit<TopicListRequest, "memberId"> & Partial<Pick<TopicListRequest, "memberId">>): Promise<TopicRecord[]> {
+    return this.#request<TopicList>("GET", "/topic" + query({ memberId: req.memberId }), undefined).then((r) => r.items.map(flattenTopic));
   }
 
   // TopicRoutes.ListTopics: GET /topic
-  listTopicsSigned(req: TopicListRequest): Promise<TopicSigned[]> {
-    return this.#request<TopicList>("GET", "/topic", undefined).then((r) => r.items);
+  listTopicsSigned(req: Omit<TopicListRequest, "memberId"> & Partial<Pick<TopicListRequest, "memberId">>): Promise<TopicSigned[]> {
+    return this.#request<TopicList>("GET", "/topic" + query({ memberId: req.memberId }), undefined).then((r) => r.items);
   }
 
   // TopicRoutes.GetTopic: GET /topic/{topicId}

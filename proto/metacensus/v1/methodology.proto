@@ -1,0 +1,194 @@
+// Methodologies: how a topic's evidence questions are reviewed, paper by paper
+// and then across papers, as data a question names.
+//
+// Every route answers 503 `unavailable` where no reviews store is configured.
+syntax = "proto3";
+
+package metacensus.v1;
+
+import "google/api/annotations.proto";
+import "google/protobuf/timestamp.proto";
+import "metacensus/v1/common.proto";
+
+option go_package = "github.com/metacensus/library-api/go/metacensus/v1;metacensusv1";
+
+service MethodologyRoutes {
+  // Every methodology version. Any signed-in user reads them: a methodology
+  // belongs to no topic.
+  //
+  // Answers 401 `unauthenticated` and 503 `unavailable`.
+  rpc ListMethodologies(MethodologyListRequest) returns (MethodologyList) {
+    option (google.api.http) = {get: "/methodology"};
+  }
+
+  // 404 for an unknown id.
+  //
+  // Answers 401 `unauthenticated`, 404 `not_found` and 503 `unavailable`.
+  rpc GetMethodology(MethodologyGetRequest) returns (Methodology) {
+    option (google.api.http) = {get: "/methodology/{methodology_id}"};
+  }
+}
+
+// One version of a review methodology: the criteria a reviewer answers for
+// each paper and across a question's papers, the scales they answer on, and
+// the grade an overall answer takes. A version is never edited; a change is a
+// new version, so an answer always reads against the criteria it was given
+// under. Nothing in it computes a grade or a rating: an option is a choice,
+// never a weight.
+message Methodology {
+  option (form) = Unsigned;
+
+  // Minted by the server, one per version.
+  string id = 1;
+
+  // Server's observation.
+  google.protobuf.Timestamp recorded = 2;
+
+  // The methodology, the same across its versions.
+  string name = 3;
+
+  // This version, as its publisher names it.
+  string version = 4;
+
+  // Where its text is published; empty where it is not.
+  string source_url = 5;
+
+  // What it calls the statement a question reviews: "major finding",
+  // "outcome".
+  string unit = 6;
+
+  // Every scale its criteria, its grade and its strengths answer on.
+  repeated MethodologyScale scales = 7;
+
+  // In order. Every `Paper` group comes before every `Question` group: a
+  // reviewer answers the `Paper` groups for one paper, then the next paper,
+  // then the `Question` groups once.
+  repeated MethodologyGroup groups = 8;
+
+  // The overall answer: its scale's options are the grades, and it is always
+  // set. A `Grade` answers it.
+  MethodologyCriterion grade = 9;
+
+  // The scale a guideline statement's recommendation strength takes, as
+  // `MethodologyScale.scale_id`; empty where the methodology grades no
+  // recommendation.
+  string strength_scale_id = 10;
+}
+
+// A set of options a criterion is answered with.
+message MethodologyScale {
+  // Minted by the server.
+  string scale_id = 1;
+
+  // The scale's key in an export.
+  string name = 2;
+
+  // In display order; at least one.
+  repeated MethodologyOption options = 3;
+}
+
+// One choice on a scale.
+message MethodologyOption {
+  // What an answer stores when it is chosen; stable across the methodology's
+  // versions.
+  string value = 1;
+
+  // What the reviewer reads.
+  string label = 2;
+
+  // The methodology's own words for it; empty where it gives none.
+  string definition = 3;
+
+  // Choosing it says the criterion does not apply to the paper, which is not
+  // leaving it blank. At most one option of a scale.
+  bool not_applicable = 4;
+}
+
+// Criteria the methodology asks together, under one heading.
+message MethodologyGroup {
+  enum Scope {
+    Unspecified = 0;
+
+    // Answered once for each of the question's papers.
+    Paper = 1;
+
+    // Answered once for the question, across its papers.
+    Question = 2;
+  }
+
+  // Minted by the server.
+  string group_id = 1;
+
+  string title = 2;
+
+  // Never Unspecified.
+  Scope scope = 3;
+
+  // The methodology's own words that open the group; empty where it has none.
+  string source = 4;
+
+  // In order; at least one.
+  repeated MethodologyCriterion criteria = 5;
+}
+
+// One thing a reviewer answers.
+message MethodologyCriterion {
+  // Whether an answer carries a reason.
+  enum Reason {
+    Unspecified = 0;
+
+    // Not asked: a reason sent anyway is refused.
+    Omitted = 1;
+
+    // Asked, and may stay empty.
+    Optional = 2;
+
+    // A submission is refused where the reason is empty and the answer has a
+    // value or the criterion is required.
+    Required = 3;
+  }
+
+  // Minted by the server.
+  string criterion_id = 1;
+
+  // The criterion's key in an export; stable across the methodology's
+  // versions.
+  string name = 2;
+
+  // Its short name, for a list.
+  string label = 3;
+
+  // What the reviewer answers, as one neutral question.
+  string prompt = 4;
+
+  // The methodology's own words the prompt asks; empty where they are the
+  // prompt.
+  string source = 5;
+
+  // The heading it sits under within its group, shared by the criteria
+  // beside it; empty for none.
+  string subgroup = 6;
+
+  // As `MethodologyScale.scale_id`.
+  string scale_id = 7;
+
+  // A submission without an answer to it is refused.
+  bool required = 8;
+
+  // Never Unspecified.
+  Reason reason = 9;
+
+  // The methodology's rule for answering it, shown on demand; empty where it
+  // gives none.
+  string guidance = 10;
+}
+
+message MethodologyListRequest {}
+
+message MethodologyList {
+  repeated Methodology items = 1;
+}
+
+message MethodologyGetRequest {
+  string methodology_id = 1;
+}

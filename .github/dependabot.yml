@@ -15,6 +15,9 @@ updates:
     directory: /ts
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 1
+      exclude: ["@metacensus/*"]
     groups:
       npm-packages:
         applies-to: version-updates

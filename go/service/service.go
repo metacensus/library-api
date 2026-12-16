@@ -1,8 +1,8 @@
 // Package service is the middle of the MetaCensus API: it implements the
-// generated handler interfaces (go/server) in terms of the persistence port
-// (go/store) and the session port (go/auth). A backend supplies only its own
-// store and sessions, and either serves the handlers (Serve) or mounts them on
-// its own mux (Register).
+// generated handler interfaces (go/server) in terms of the persistence ports
+// (go/store's Store, Unsigned, Protocols, Reviews, Analyses, Runs and Bytes) and the session port (go/auth). A backend
+// supplies only its own stores and sessions, and either serves the handlers
+// (Serve) or mounts them on its own mux (Register).
 //
 // Its job is everything that is neither routing nor persistence:
 //
@@ -22,10 +22,10 @@
 // It never verifies a signature — that happens inside the store boundary (see
 // go/store). It fails fast only on checks that are O(1), state-independent, and
 // re-enforced authoritatively below: that a caller is present, and that a vote's
-// user_id equals the session caller. Binding the author to the caller — the key
-// the author signature's key_id resolves to must be the caller's — needs the key
-// history, so it is the store's, below the seam; no record carries a signer id
-// or a verification key for the edge to shortcut with.
+// user_id equals the session caller. It sets a prop's author_id from the caller;
+// holding the caller to the owner the author signature's key_id resolves to
+// needs the key history, so it is the store's, below the seam; no record carries
+// a verification key for the edge to shortcut with.
 package service
 
 import (
@@ -47,6 +47,32 @@ const defaultBcryptCost = 12
 type Config struct {
 	// Store is the persistence backend. Required.
 	Store store.Store
+
+	// Unsigned holds the unsigned records. Optional: without it, Store holds
+	// them if it is a store.Unsigned, and otherwise the publication routes,
+	// and a search's lookup of what is held, answer 503.
+	Unsigned store.Unsigned
+
+	// Bytes holds files' bytes. Optional: without it, uploading and reading a
+	// file answer 503.
+	Bytes store.Bytes
+
+	// Protocols holds topics' protocols. Optional: without it, the protocol
+	// routes answer 503.
+	Protocols store.Protocols
+
+	// Reviews holds methodologies, questions and their holds, answers and
+	// grades. Optional: without it, the methodology and question routes answer
+	// 503.
+	Reviews store.Reviews
+
+	// Analyses holds analysis specs, their confirmations and analyses.
+	// Optional: without it, the analysis routes answer 501.
+	Analyses store.Analyses
+
+	// Runs holds topics' runs and their results, vocabularies, review sets
+	// and judgments. Optional: without it, the run routes answer 501.
+	Runs store.Runs
 
 	// Sessions resolves a token to a caller. Defaults to
 	// auth.NewMemorySessions — a development placeholder, not a security
@@ -73,7 +99,8 @@ type Config struct {
 	// "mc_refresh".
 	RefreshCookieName string
 
-	// Resolver looks a posted DOI or PMID up at the bibliographic provider.
+	// Resolver looks a posted identifier up at the bibliographic providers,
+	// Resolvers{pubmed.New(...), doi.New(...)} for several.
 	// Optional: without one, creating a publication no store holds answers 503.
 	Resolver Resolver
 
@@ -81,15 +108,22 @@ type Config struct {
 	// search answers 503. pubmed.Client is both.
 	Searcher Searcher
 
+	// Answers is optional: without it, every search, and every lookup no
+	// stored publication answers, goes to the provider.
+	Answers Answers
+
 	// InsecureCookies drops the Secure attribute from the refresh cookie so it
 	// round-trips over plain http. For tests only; never set in production.
 	InsecureCookies bool
+
+	// RateLimits sets how fast Login and SignUp may be attempted; the zero
+	// value takes the defaults, and RateLimits.Disabled turns them off.
+	RateLimits RateLimits
 }
 
 // Handlers implements every generated server route interface. It embeds each
-// Unimplemented set, so a route with no store behind it (the topic Member
-// routes, which store deliberately omits) answers 501 rather than failing to
-// compile.
+// Unimplemented set, so a route with no store behind it answers 501 rather than
+// failing to compile.
 type Handlers struct {
 	server.UnimplementedAuthRoutes
 	server.UnimplementedHealthRoutes
@@ -98,16 +132,31 @@ type Handlers struct {
 	server.UnimplementedPropRoutes
 	server.UnimplementedPublicationRoutes
 	server.UnimplementedPaperRoutes
+	server.UnimplementedProtocolRoutes
+	server.UnimplementedMethodologyRoutes
+	server.UnimplementedQuestionRoutes
+	server.UnimplementedAnalysisRoutes
 
 	store        store.Store
+	unsigned     store.Unsigned  // nil if no backend holds unsigned records
+	bytes        store.Bytes     // nil if no backend holds files' bytes
+	protocols    store.Protocols // nil if no backend holds protocols
+	reviews      store.Reviews   // nil if no backend holds reviews
+	analyses     store.Analyses  // nil if no backend holds analyses
+	runs         store.Runs      // nil if no backend holds runs
 	resolver     Resolver
 	searcher     Searcher
+	answers      Answers
 	sessions     auth.Sessions
 	now          func() time.Time
 	bcryptCost   int
 	cookieName   string
 	cookieSecure bool
 	refreshTTL   time.Duration
+
+	// Each limiter holds one of Config.RateLimits' rates; nil when disabled.
+	loginIP, loginEmail, signUpIP, signUpEmail *limiter
+	trustedHops                                int
 
 	// dummyHash is compared against on a login for an unknown email, so a miss
 	// costs the same bcrypt work as a wrong password and cannot be timed apart.
@@ -149,10 +198,21 @@ func New(cfg Config) *Handlers {
 	if cookieName == "" {
 		cookieName = "mc_refresh"
 	}
+	unsigned := cfg.Unsigned
+	if unsigned == nil {
+		unsigned, _ = cfg.Store.(store.Unsigned)
+	}
 	return &Handlers{
 		store:        cfg.Store,
+		unsigned:     unsigned,
+		bytes:        cfg.Bytes,
+		protocols:    cfg.Protocols,
+		reviews:      cfg.Reviews,
+		analyses:     cfg.Analyses,
+		runs:         cfg.Runs,
 		resolver:     cfg.Resolver,
 		searcher:     cfg.Searcher,
+		answers:      cfg.Answers,
 		sessions:     sessions,
 		now:          now,
 		bcryptCost:   cost,
@@ -160,6 +220,11 @@ func New(cfg Config) *Handlers {
 		cookieSecure: !cfg.InsecureCookies,
 		refreshTTL:   refreshTTL,
 		dummyHash:    dummy,
+		trustedHops:  cfg.RateLimits.TrustedProxyHops,
+		loginIP:      cfg.RateLimits.limiterFor(cfg.RateLimits.LoginPerIP, defaultRates.LoginPerIP, now),
+		loginEmail:   failingOpen(cfg.RateLimits.limiterFor(cfg.RateLimits.LoginFailsPerEmail, defaultRates.LoginFailsPerEmail, now)),
+		signUpIP:     cfg.RateLimits.limiterFor(cfg.RateLimits.SignUpPerIP, defaultRates.SignUpPerIP, now),
+		signUpEmail:  failingOpen(cfg.RateLimits.limiterFor(cfg.RateLimits.SignUpPerEmail, defaultRates.SignUpPerEmail, now)),
 	}
 }
 
@@ -173,7 +238,11 @@ func (h *Handlers) Register(mux server.Mux, rt *server.Runtime) {
 	// panic if they forgot server.EscapedPathValue.
 	rt = resolvePathValue(mux, rt)
 	authed := middlewareMux{inner: mux, mw: auth.Middleware(h.sessions)}
-	cookie := middlewareMux{inner: mux, mw: auth.CookieAdapter(h.cookieConfig(rt))}
+	// The auth routes carry the caller's address, which their rate limits key on.
+	cookieMW := auth.CookieAdapter(h.cookieConfig(rt))
+	cookie := middlewareMux{inner: mux, mw: func(next http.Handler) http.Handler {
+		return withClientIP(h.trustedHops, cookieMW(next))
+	}}
 
 	server.RegisterHealthRoutes(mux, rt, h)
 	server.RegisterUserRoutes(authed, rt, h)
@@ -181,6 +250,11 @@ func (h *Handlers) Register(mux server.Mux, rt *server.Runtime) {
 	server.RegisterPropRoutes(authed, rt, h)
 	server.RegisterPublicationRoutes(authed, rt, h)
 	server.RegisterPaperRoutes(authed, rt, h)
+	server.RegisterProtocolRoutes(authed, rt, h)
+	server.RegisterMethodologyRoutes(authed, rt, h)
+	server.RegisterQuestionRoutes(authed, rt, h)
+	server.RegisterAnalysisRoutes(authed, rt, h)
+	server.RegisterRunRoutes(authed, rt, h)
 	// Every auth route establishes or ends a session, so none can require a
 	// live access token: all four mount behind the cookie adapter (which reads
 	// and writes the refresh cookie) and none behind the bearer middleware.
@@ -236,6 +310,37 @@ func resolvePathValue(mux server.Mux, rt *server.Runtime) *server.Runtime {
 	return &cp
 }
 
+// unsignedStore is the backend holding unsigned records, or a 503 if none
+// does.
+func (h *Handlers) unsignedStore() (store.Unsigned, *server.Error) {
+	if h.unsigned == nil {
+		return nil, unavailable("no store for unsigned records is configured", nil)
+	}
+	return h.unsigned, nil
+}
+
+// reviewStore is the backend holding reviews, or a 503 if none does.
+func (h *Handlers) reviewStore() (store.Reviews, *server.Error) {
+	if h.reviews == nil {
+		return nil, unavailable("no store for reviews is configured", nil)
+	}
+	return h.reviews, nil
+}
+
+// reviewer is the reviews backend and the caller, once the caller is a member
+// of the topic.
+func (h *Handlers) reviewer(ctx context.Context, topicID string) (store.Reviews, string, *server.Error) {
+	rs, rerr := h.reviewStore()
+	if rerr != nil {
+		return nil, "", rerr
+	}
+	caller, merr := h.member(ctx, topicID)
+	if merr != nil {
+		return nil, "", merr
+	}
+	return rs, caller, nil
+}
+
 // caller returns the session caller, or a 401 if the request carried none —
 // which only happens on a route the middleware did not wrap, i.e. a bug.
 func (h *Handlers) caller(ctx context.Context) (string, *server.Error) {
@@ -262,6 +367,22 @@ func mapErr(err error) *server.Error {
 		return &server.Error{Status: http.StatusUnauthorized, Code: "unauthenticated", Message: "authentication required", Err: err}
 	case store.Unavailable:
 		return &server.Error{Status: http.StatusServiceUnavailable, Code: "unavailable", Message: "the backend is temporarily unavailable", Err: err}
+	case store.NotHolder:
+		return &server.Error{Status: http.StatusForbidden, Code: "not_holder", Message: "the caller does not hold the question", Err: err}
+	case store.Submitted:
+		return &server.Error{Status: http.StatusConflict, Code: "submitted", Message: "the caller has submitted their review of the question", Err: err}
+	case store.Incomplete:
+		return &server.Error{Status: http.StatusBadRequest, Code: "incomplete", Message: "the submission lacks the grade, a required answer or a required reason", Err: err}
+	case store.ReasonOmitted:
+		return &server.Error{Status: http.StatusBadRequest, Code: "reason_omitted", Message: "a reason is set where the criterion asks none", Err: err}
+	case store.StaleRevision:
+		return &server.Error{Status: http.StatusConflict, Code: "stale_revision", Message: "the revision is not the record's latest", Err: err}
+	case store.Unconfirmed:
+		return &server.Error{Status: http.StatusConflict, Code: "unconfirmed", Message: "no member has confirmed the spec revision", Err: err}
+	case store.NotRunner:
+		return &server.Error{Status: http.StatusForbidden, Code: "not_runner", Message: "the caller is not the worker bound to the write", Err: err}
+	case store.Finished:
+		return &server.Error{Status: http.StatusConflict, Code: "finished", Message: "the analysis is no longer running, or the run is complete", Err: err}
 	default:
 		return &server.Error{Status: http.StatusInternalServerError, Code: "internal", Message: "internal error", Err: err}
 	}
@@ -277,6 +398,10 @@ func internal(err error) *server.Error {
 
 func badRequest(code, msg string) *server.Error {
 	return &server.Error{Status: http.StatusBadRequest, Code: code, Message: msg}
+}
+
+func notMember(msg string) *server.Error {
+	return &server.Error{Status: http.StatusForbidden, Code: "not_member", Message: msg}
 }
 
 func invalidContent(msg string) *server.Error {

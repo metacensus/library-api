@@ -1,10 +1,30 @@
-// Package storetest is the conformance suite for store.Store: every
+// Package storetest is the conformance suite for store.Store, store.Unsigned,
+// store.Bytes, store.Protocols, store.Reviews, store.Analyses and store.Runs: every
 // implementation runs it to prove it honours go/store's doc comments.
 //
 //	func TestConformance(t *testing.T) {
 //		storetest.Run(t, storetest.Harness{
 //			Open:       func(t *testing.T) store.Store { return myStore(t) },
+//			Unsigned:   func(t *testing.T) store.Unsigned { return myUnsigned(t) },
 //			Signatures: storetest.Hard,
+//		})
+//		storetest.RunUnsigned(t, storetest.UnsignedHarness{
+//			Open: func(t *testing.T) store.Unsigned { return myUnsigned(t) },
+//		})
+//		storetest.RunBytes(t, storetest.BytesHarness{
+//			Open: func(t *testing.T) store.Bytes { return myBytes(t) },
+//		})
+//		storetest.RunProtocols(t, storetest.ProtocolsHarness{
+//			Open: func(t *testing.T) store.Protocols { return myProtocols(t) },
+//		})
+//		storetest.RunReviews(t, storetest.ReviewsHarness{
+//			Open: func(t *testing.T) store.Reviews { return myReviews(t) },
+//		})
+//		storetest.RunAnalyses(t, storetest.AnalysesHarness{
+//			Open: func(t *testing.T) store.Analyses { return myAnalyses(t) },
+//		})
+//		storetest.RunRuns(t, storetest.RunsHarness{
+//			Open: func(t *testing.T) store.Runs { return myRuns(t) },
 //		})
 //	}
 //
@@ -13,11 +33,11 @@
 // are silent or disagree, the case is omitted and marked where it would sit.
 //
 // Every case mints its own ids (store.NewID) and emails, never deletes, and checks a global
-// list only for its own records, so a store may be fresh or shared.
+// list only for its own records, so a store may be fresh or shared; a tamper case restores what it altered.
 //
 // Not covered, as not provokable through the interface: a failure partway
-// through a commit, Unavailable, agreement between replicas, and
-// context cancellation.
+// through a commit, Unavailable, agreement between replicas, and context
+// cancellation.
 package storetest
 
 import (
@@ -25,10 +45,12 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
+	"slices"
 	"sync/atomic"
 	"testing"
 
 	"github.com/metacensus/library-api/go/store"
+	"google.golang.org/protobuf/proto"
 )
 
 // Origin and RPID are what every fixture's participant assertion carries: the
@@ -71,7 +93,42 @@ type Harness struct {
 	// return a fresh store or a shared one.
 	Open func(t *testing.T) store.Store
 
+	// Unsigned returns the unsigned store the papers' publications are created
+	// in, called once per case after Open. Optional: without it they are
+	// created in Open's store, which must then be a store.Unsigned.
+	Unsigned func(t *testing.T) store.Unsigned
+
 	Signatures Verification
+
+	// Tamper alters the stored content of record, an anchored record s holds,
+	// so that it no longer yields its user signature's challenge. Optional: a
+	// store that sets it is held to failing a read of the record; without it
+	// those cases are skipped by name. Cases run one at a time. restore must
+	// be non-nil: it undoes the tamper when the case ends, so a shared store is
+	// left as found.
+	Tamper func(t *testing.T, s store.Store, record proto.Message) (restore func())
+
+	// Alter is Tamper's counterpart that keeps the content: it changes the
+	// stored content of record, an anchored record s holds, without clearing
+	// it. Optional, and held to the same read failure, which must carry no
+	// Kind: a backend answers 500 for it.
+	Alter func(t *testing.T, s store.Store, record proto.Message) (restore func())
+}
+
+// unsigned is the unsigned store a case beside s reaches publications
+// through, or nil if it has none.
+func (h Harness) unsigned(t *testing.T, s store.Store) store.Unsigned {
+	if h.Unsigned != nil {
+		return h.Unsigned(t)
+	}
+	u, _ := s.(store.Unsigned)
+	return u
+}
+
+type UnsignedHarness struct {
+	// Open returns the unsigned store one case runs against, as Harness.Open
+	// does.
+	Open func(t *testing.T) store.Unsigned
 }
 
 func (h Harness) validate() error {
@@ -84,7 +141,8 @@ func (h Harness) validate() error {
 	return nil
 }
 
-// Run runs every conformance case against the store h opens.
+// Run runs every conformance case against the store h opens; the cases of
+// store.Remover's methods run only if it is one.
 func Run(t *testing.T, h Harness) {
 	t.Helper()
 	if err := h.validate(); err != nil {
@@ -100,34 +158,267 @@ func Run(t *testing.T, h Harness) {
 	}
 }
 
-// suite is every case, keyed by the store.Store method it covers.
-var suite = map[string][]storeCase{
-	"EnrollUser":        enrollUserCases,
-	"Credential":        credentialCases,
-	"GetUser":           getUserCases,
-	"ListUsers":         listUsersCases,
-	"CreateTopic":       createTopicCases,
-	"GetTopic":          getTopicCases,
-	"ListTopics":        listTopicsCases,
-	"CreateProp":        createPropCases,
-	"GetProp":           getPropCases,
-	"ListProps":         listPropsCases,
-	"SetVote":           setVoteCases,
-	"ListVotes":         listVotesCases,
-	"CreatePublication": createPublicationCases,
-	"GetPublication":    getPublicationCases,
-	"FindPublication":   findPublicationCases,
-	"CreatePaper":       createPaperCases,
-	"GetPaper":          getPaperCases,
-	"ListPapers":        listPapersCases,
-	"FindPaper":         findPaperCases,
+// RunUnsigned runs every conformance case of store.Unsigned against the
+// unsigned store h opens.
+func RunUnsigned(t *testing.T, h UnsignedHarness) {
+	t.Helper()
+	if h.Open == nil {
+		t.Fatal("storetest: UnsignedHarness.Open is nil")
+	}
+	for _, method := range unsignedMethods() {
+		t.Run(method, func(t *testing.T) {
+			for _, c := range unsignedSuite[method] {
+				t.Run(c.title(), func(t *testing.T) { c.runUnsigned(t, h) })
+			}
+		})
+	}
 }
 
+type BytesHarness struct {
+	// Open returns the bytes store one case runs against, as Harness.Open
+	// does.
+	Open func(t *testing.T) store.Bytes
+}
+
+// RunBytes runs every conformance case of store.Bytes against the bytes store
+// h opens.
+func RunBytes(t *testing.T, h BytesHarness) {
+	t.Helper()
+	if h.Open == nil {
+		t.Fatal("storetest: BytesHarness.Open is nil")
+	}
+	for _, method := range bytesMethods() {
+		t.Run(method, func(t *testing.T) {
+			for _, c := range bytesSuite[method] {
+				t.Run(c.title(), func(t *testing.T) { c.runBytes(t, h) })
+			}
+		})
+	}
+}
+
+type ProtocolsHarness struct {
+	// Open returns the protocols store one case runs against, as Harness.Open
+	// does.
+	Open func(t *testing.T) store.Protocols
+}
+
+// RunProtocols runs every conformance case of store.Protocols against the
+// protocols store h opens.
+func RunProtocols(t *testing.T, h ProtocolsHarness) {
+	t.Helper()
+	if h.Open == nil {
+		t.Fatal("storetest: ProtocolsHarness.Open is nil")
+	}
+	for _, method := range protocolsMethods() {
+		t.Run(method, func(t *testing.T) {
+			for _, c := range protocolsSuite[method] {
+				t.Run(c.title(), func(t *testing.T) { c.runProtocols(t, h) })
+			}
+		})
+	}
+}
+
+type ReviewsHarness struct {
+	// Open returns the reviews store one case runs against, as Harness.Open
+	// does.
+	Open func(t *testing.T) store.Reviews
+}
+
+// RunReviews runs every conformance case of store.Reviews against the reviews
+// store h opens.
+func RunReviews(t *testing.T, h ReviewsHarness) {
+	t.Helper()
+	if h.Open == nil {
+		t.Fatal("storetest: ReviewsHarness.Open is nil")
+	}
+	for _, method := range reviewsMethods() {
+		t.Run(method, func(t *testing.T) {
+			for _, c := range reviewsSuite[method] {
+				t.Run(c.title(), func(t *testing.T) { c.runReviews(t, h) })
+			}
+		})
+	}
+}
+
+type AnalysesHarness struct {
+	// Open returns the analyses store one case runs against, as Harness.Open
+	// does.
+	Open func(t *testing.T) store.Analyses
+}
+
+// RunAnalyses runs every conformance case of store.Analyses against the
+// analyses store h opens.
+func RunAnalyses(t *testing.T, h AnalysesHarness) {
+	t.Helper()
+	if h.Open == nil {
+		t.Fatal("storetest: AnalysesHarness.Open is nil")
+	}
+	for _, method := range analysesMethods() {
+		t.Run(method, func(t *testing.T) {
+			for _, c := range analysesSuite[method] {
+				t.Run(c.title(), func(t *testing.T) { c.runAnalyses(t, h) })
+			}
+		})
+	}
+}
+
+type RunsHarness struct {
+	// Open returns the runs store one case runs against, as Harness.Open does.
+	Open func(t *testing.T) store.Runs
+}
+
+// RunRuns runs every conformance case of store.Runs against the runs store h
+// opens.
+func RunRuns(t *testing.T, h RunsHarness) {
+	t.Helper()
+	if h.Open == nil {
+		t.Fatal("storetest: RunsHarness.Open is nil")
+	}
+	for _, method := range runsMethods() {
+		t.Run(method, func(t *testing.T) {
+			for _, c := range runsSuite[method] {
+				t.Run(c.title(), func(t *testing.T) { c.runRuns(t, h) })
+			}
+		})
+	}
+}
+
+// suite is every case of Run, keyed by the store.Store or store.Remover
+// method it covers.
+var suite = map[string][]storeCase{
+	"EnrollUser":       enrollUserCases,
+	"Credential":       credentialCases,
+	"GetUser":          append(getUserCases, failsOnTamperedUser...),
+	"ListUsers":        listUsersCases,
+	"CreateTopic":      createTopicCases,
+	"GetTopic":         append(getTopicCases, failsOnTamperedTopic...),
+	"ListTopics":       listTopicsCases,
+	"ListMemberTopics": append(listMemberTopicsCases, failsOnTamperedMemberTopic...),
+	"ListMembers":      listMembersCases,
+	"GetMember":        getMemberCases,
+	"CreateProp":       createPropCases,
+	"GetProp":          append(getPropCases, failsOnTamperedProp...),
+	"ListProps":        listPropsCases,
+	"SetVote":          setVoteCases,
+	"ListVotes":        append(listVotesCases, failsOnTamperedVote...),
+	"ListTopicVotes":   append(listTopicVotesCases, failsOnTamperedTopicVote...),
+	"CreatePaper":      createPaperCases,
+	"GetPaper":         append(getPaperCases, failsOnTamperedPaper...),
+	"ListPapers":       listPapersCases,
+	"FindPaper":        findPaperCases,
+
+	"CreatePublicationFile": createPublicationFileCases,
+	"GetPublicationFile":    append(getPublicationFileCases, failsOnTamperedFile...),
+	"ListPublicationFiles":  append(listPublicationFilesCases, failsOnTamperedListedFile...),
+
+	"RemoveContent": slices.Concat(removeContentCases, removeAgainCases),
+}
+
+// unsignedSuite is every case of RunUnsigned, keyed by the store.Unsigned
+// method it covers.
+var unsignedSuite = map[string][]storeCase{
+	"CreatePublication":            createPublicationCases,
+	"GetPublication":               getPublicationCases,
+	"FindPublicationByIdentifiers": findPublicationCases,
+
+	"CreatePublicationVersion": createPublicationVersionCases,
+	"GetPublicationVersion":    getPublicationVersionCases,
+	"ListPublicationVersions":  listPublicationVersionsCases,
+}
+
+// bytesSuite is every case of RunBytes, keyed by the store.Bytes method it
+// covers.
+var bytesSuite = map[string][]storeCase{
+	"PutBytes": putBytesCases,
+	"GetBytes": getBytesCases,
+}
+
+// protocolsSuite is every case of RunProtocols, keyed by the store.Protocols
+// method it covers.
+var protocolsSuite = map[string][]storeCase{
+	"CreateProtocol": createProtocolCases,
+	"GetProtocol":    getProtocolCases,
+	"UpdateProtocol": updateProtocolCases,
+}
+
+// reviewsSuite is every case of RunReviews, keyed by the store.Reviews method
+// it covers.
+var reviewsSuite = map[string][]storeCase{
+	"CreateMethodology": createMethodologyCases,
+	"GetMethodology":    getMethodologyCases,
+	"ListMethodologies": listMethodologiesCases,
+	"CreateQuestion":    createQuestionCases,
+	"GetQuestion":       getQuestionCases,
+	"ListQuestions":     listQuestionsCases,
+	"SetHold":           setHoldCases,
+	"SetAnswer":         setAnswerCases,
+	"ListAnswers":       listAnswersCases,
+	"SetGrade":          setGradeCases,
+	"ListGrades":        listGradesCases,
+}
+
+// analysesSuite is every case of RunAnalyses, keyed by the store.Analyses
+// method it covers.
+var analysesSuite = map[string][]storeCase{
+	"CreateAnalysisSpec":      createAnalysisSpecCases,
+	"UpdateAnalysisSpec":      updateAnalysisSpecCases,
+	"GetAnalysisSpec":         getAnalysisSpecCases,
+	"ListAnalysisSpecs":       listAnalysisSpecsCases,
+	"SetAnalysisConfirmation": setAnalysisConfirmationCases,
+	"CreateAnalysis":          createAnalysisCases,
+	"GetAnalysis":             getAnalysisCases,
+	"AnalysisRunner":          analysisRunnerCases,
+	"ListAnalyses":            listAnalysesCases,
+	"UpdateAnalysis":          updateAnalysisCases,
+}
+
+// runsSuite is every case of RunRuns, keyed by the store.Runs method it
+// covers.
+var runsSuite = map[string][]storeCase{
+	"CreateRun":           createRunCases,
+	"GetRun":              getRunCases,
+	"ListRuns":            listRunsCases,
+	"CreateResult":        createResultCases,
+	"GetResult":           getResultCases,
+	"ListResults":         listResultsCases,
+	"ListResultSummaries": listResultSummariesCases,
+	"CreateVocabulary":    createVocabularyCases,
+	"ListVocabularies":    listVocabulariesCases,
+	"CreateReviewSet":     createReviewSetCases,
+	"ListReviewSets":      listReviewSetsCases,
+	"CreateJudgment":      createJudgmentCases,
+	"ListJudgments":       listJudgmentsCases,
+}
+
+// storeMethods is every method of store.Store, then of store.Remover.
 func storeMethods() []string {
-	iface := reflect.TypeFor[store.Store]()
-	out := make([]string, iface.NumMethod())
-	for i := range out {
-		out[i] = iface.Method(i).Name
+	return methodsOf(reflect.TypeFor[store.Store](), reflect.TypeFor[store.Remover]())
+}
+
+// unsignedMethods is every method of store.Unsigned.
+func unsignedMethods() []string { return methodsOf(reflect.TypeFor[store.Unsigned]()) }
+
+// bytesMethods is every method of store.Bytes.
+func bytesMethods() []string { return methodsOf(reflect.TypeFor[store.Bytes]()) }
+
+// protocolsMethods is every method of store.Protocols.
+func protocolsMethods() []string { return methodsOf(reflect.TypeFor[store.Protocols]()) }
+
+// reviewsMethods is every method of store.Reviews.
+func reviewsMethods() []string { return methodsOf(reflect.TypeFor[store.Reviews]()) }
+
+// analysesMethods is every method of store.Analyses.
+func analysesMethods() []string { return methodsOf(reflect.TypeFor[store.Analyses]()) }
+
+// runsMethods is every method of store.Runs.
+func runsMethods() []string { return methodsOf(reflect.TypeFor[store.Runs]()) }
+
+func methodsOf(ifaces ...reflect.Type) []string {
+	var out []string
+	for _, iface := range ifaces {
+		for i := range iface.NumMethod() {
+			out = append(out, iface.Method(i).Name)
+		}
 	}
 	return out
 }

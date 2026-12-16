@@ -28,7 +28,11 @@ import (
 //     trusted by every later read; reads resolve state, they do not re-verify.
 //     So a read returns the record exactly as it was written — every field,
 //     every timestamp to the nanosecond — or a signature over it (whose time
-//     is inside the digest) would no longer verify.
+//     is inside the digest) would no longer verify. The one check a read makes
+//     is an anchored record's (FormOf): its content against the stored user
+//     signature's challenge (clientDataJSON.challenge, base64url), which Digest
+//     recomputes, failing rather than return content that no longer yields it.
+//     A record whose content a Remover removed reads back as RemoveContent says.
 //
 // A write's callerID is the session's authenticated user, resolved above this
 // seam and never a body field; it must equal the owner the author signature's
@@ -93,12 +97,43 @@ type Store interface {
 	// ListTopics returns every topic, as ListUsers does.
 	ListTopics(ctx context.Context) ([]*v1.TopicSigned, error)
 
+	// ListMemberTopics returns every topic userID is a member of, membership
+	// derived as ListMembers derives it; none for a user who belongs to no
+	// topic, and none for an empty userID.
+	ListMemberTopics(ctx context.Context, userID string) ([]*v1.TopicSigned, error)
+
+	// ListMembers returns a topic's members. A member is derived, never
+	// written: the topic's author is its first member, joined when the topic
+	// was recorded. Passed UserAdmit and UserExpulse props add and remove
+	// members once library-api#132 decides when a prop passes.
+	// NotFound if the topic does not exist.
+	ListMembers(ctx context.Context, topicID string) ([]*v1.Member, error)
+
+	// GetMember returns one member of a topic, derived as ListMembers derives
+	// it. NotFound if the topic does not exist or userID is not its member.
+	GetMember(ctx context.Context, topicID, userID string) (*v1.Member, error)
+
 	// CreateProp persists a new prop under its content.topic_id; the record is
 	// fully minted.
 	//
 	// InvalidContent if topic_id is absent or names a topic that does not
-	// exist, or if the id is not a prop id. Unauthenticated if callerID is not the author. AlreadyExists on id
-	// collision. SignatureInvalid if the signature does not stand.
+	// exist, or if the id is not a prop id. Unauthenticated if callerID is not
+	// the author; that is checked first. Checked after it, InvalidContent
+	// also for:
+	//   - an author_id that is not callerID;
+	//   - a UserAdmit whose target is unset or has an empty user_id, names no
+	//     enrolled user, or names a current member of content.topic_id;
+	//   - a UserExpulse whose target is unset or has an empty user_id, or names
+	//     no current member of the topic;
+	//   - any other type with target set;
+	//   - a PaperScreen, PaperEligible, PaperExtractionComplete or
+	//     PaperIncludeMetaAnalysis whose subject is unset or has an empty
+	//     paper_id, or names no paper of content.topic_id (a paper whose
+	//     content is removed is still one);
+	//   - any other type with subject set.
+	//
+	// AlreadyExists on id collision. SignatureInvalid if the signature does not
+	// stand.
 	CreateProp(ctx context.Context, callerID string, record *v1.PropSigned) error
 
 	// GetProp returns one prop, addressed by the (topic, prop) tuple rather
@@ -115,35 +150,24 @@ type Store interface {
 	// callerID (and so the owner the author key_id resolves to), and
 	// content.topic_id/prop_id must name an existing prop.
 	//
+	// A vote whose content is removed stays the user's vote on the prop: a
+	// signed record is never overwritten, so SetVote refuses it.
+	//
 	// InvalidContent if any of the three ids is absent, if user_id disagrees
 	// with the author, or if the prop does not exist. Unauthenticated if
 	// callerID is not the author. SignatureInvalid if the signature does not
-	// stand.
+	// stand. AlreadyExists if the user's vote on the prop is removed.
 	SetVote(ctx context.Context, callerID string, record *v1.VoteSigned) error
 
-	// ListVotes returns every vote on one prop — the only way to read votes;
-	// there is no GetVote, because a vote is addressed only as one member's
-	// position within a prop's full tally.
+	// ListVotes returns every vote on one prop. With ListTopicVotes, the only
+	// ways to read votes; there is no GetVote, because a vote is addressed only
+	// as one member's position within a tally.
 	ListVotes(ctx context.Context, topicID, propID string) ([]*v1.VoteSigned, error)
 
-	// CreatePublication persists a new publication; the record is fully
-	// minted, its ids already normalized and resolved through the provider
-	// above this seam. It is unsigned, so it takes no callerID: nobody authors
-	// a publication, and a member signs the Paper that takes one up. Ids are
-	// compared byte-exact.
-	//
-	// InvalidContent if the id is not a publication id, or if the record has
-	// neither a DOI nor a PMID. AlreadyExists on id collision, or if another
-	// publication already holds its DOI or its PMID.
-	CreatePublication(ctx context.Context, record *v1.Publication) error
-
-	// GetPublication returns one publication by id. NotFound if absent.
-	GetPublication(ctx context.Context, id string) (*v1.Publication, error)
-
-	// FindPublication returns the publication holding doi or, failing that,
-	// the one holding pmid; an empty argument matches nothing. NotFound if
-	// neither is held.
-	FindPublication(ctx context.Context, doi, pmid string) (*v1.Publication, error)
+	// ListTopicVotes returns every vote in one topic across its props, or, when
+	// userID is set, only that user's: one per prop they voted on.
+	// NotFound if the topic does not exist.
+	ListTopicVotes(ctx context.Context, topicID, userID string) ([]*v1.VoteSigned, error)
 
 	// CreatePaper persists a new paper under its content.topic_id; the record
 	// is fully minted.
@@ -165,4 +189,24 @@ type Store interface {
 	// FindPaper returns the paper by which a topic includes a publication.
 	// NotFound if the topic does not include it.
 	FindPaper(ctx context.Context, topicID, publicationID string) (*v1.PaperSigned, error)
+
+	// CreatePublicationFile persists a new file of the version its
+	// content.publication_version_id names; the record is fully minted. Its
+	// bytes are not the store's: they go through Bytes, by content.sha256.
+	//
+	// InvalidContent if the id is not a file id, if publication_version_id
+	// names no version, or if sha256 is not 64 lowercase hex characters.
+	// Unauthenticated if callerID is not the author. AlreadyExists on id
+	// collision, or if the version already holds a file of that sha256.
+	// SignatureInvalid if the signature does not stand.
+	CreatePublicationFile(ctx context.Context, callerID string, record *v1.PublicationFileSigned) error
+
+	// GetPublicationFile returns one file, addressed by the publication its
+	// version belongs to and its own id. NotFound if absent, or if it is a
+	// file of none of that publication's versions.
+	GetPublicationFile(ctx context.Context, publicationID, fileID string) (*v1.PublicationFileSigned, error)
+
+	// ListPublicationFiles returns every file of every version of one
+	// publication. NotFound for an unknown publication.
+	ListPublicationFiles(ctx context.Context, publicationID string) ([]*v1.PublicationFileSigned, error)
 }

@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
@@ -43,6 +44,24 @@ func newTestServer(t *testing.T) (*memstore.Store, http.Handler) {
 	return mem, mount(h)
 }
 
+// TestRegisterMountsEveryRoute: every route in the manifest resolves to a
+// handler Register mounted, so a route with no store behind it answers 501,
+// never 404.
+func TestRegisterMountsEveryRoute(t *testing.T) {
+	mux := http.NewServeMux()
+	New(Config{Store: memstore.New(nil)}).Register(server.StdMux{ServeMux: mux}, &server.Runtime{Prefix: routes.Prefix})
+	for _, r := range routes.Routes {
+		path := r.Path
+		for _, p := range r.Params {
+			path = strings.Replace(path, "{"+p+"}", "x", 1)
+		}
+		_, pattern := mux.Handler(httptest.NewRequest(r.Method, r.Prefix+path, nil))
+		if pattern != r.Method+" "+r.Prefix+r.Path {
+			t.Errorf("%s %s resolved to pattern %q", r.Method, path, pattern)
+		}
+	}
+}
+
 // TestRefreshTTLDrivesCookieMaxAge: Config.RefreshTTL sets the refresh cookie's
 // Max-Age, so it cannot fall back to a hardcoded default and drift from the
 // TTL the store actually enforces.
@@ -57,10 +76,10 @@ func TestRefreshTTLDrivesCookieMaxAge(t *testing.T) {
 	})
 
 	c := newClient(t, mount(h))
-	user := &v1.User{Name: "Ada", Email: "ada@example.com"}
+	user := &v1.User{Name: "Ada", Email: "ada@example.com", Country: "GB"}
 	suInterp, suSig := c.sign(user)
 	signup := c.do("POST", "/signup", &v1.SignUpRequest{
-		Content: user, Password: "pw", Interpretation: suInterp, PublicKey: c.publicKey(), UserSignature: suSig,
+		Content: user, Password: testPassword, Interpretation: suInterp, PublicKey: c.publicKey(), UserSignature: suSig,
 	})
 	cookie := refreshCookie(signup)
 	if cookie == nil {
@@ -90,6 +109,9 @@ func newClient(t *testing.T, mux http.Handler) *client {
 
 // testOrigin is the origin the test client's participant assertions carry.
 const testOrigin = "http://localhost"
+
+// testPassword is a fixture password every sign-up in these tests uses.
+const testPassword = "correct horse battery staple"
 
 // keyID is the client's key thumbprint, what every Signature.key_id names.
 func (c *client) keyID() string {
@@ -181,7 +203,7 @@ func TestJourney(t *testing.T) {
 	var session v1.Session
 	decode(t, c.do("POST", "/signup", &v1.SignUpRequest{
 		Content:        user,
-		Password:       "correct horse battery staple",
+		Password:       testPassword,
 		Interpretation: suInterp,
 		PublicKey:      c.publicKey(),
 		UserSignature:  suSig,
@@ -234,6 +256,10 @@ func TestJourney(t *testing.T) {
 		t.Fatalf("create prop minted id: %v", err)
 	}
 
+	if propRec.GetAuthorId() != id {
+		t.Fatalf("prop author_id = %q, want the caller %q", propRec.GetAuthorId(), id)
+	}
+
 	// Vote on the prop.
 	vote := &v1.Vote{TopicId: topicID, PropId: propID, UserId: id}
 	vInterp, vSig := c.sign(vote)
@@ -252,6 +278,66 @@ func TestJourney(t *testing.T) {
 	if len(votes.GetItems()) != 1 || votes.GetItems()[0].GetContent().GetUserId() != id {
 		t.Fatalf("vote not read back: %+v", &votes)
 	}
+
+	// Read the topic's votes, all and the caller's.
+	for _, query := range []string{"", "?userId=" + id} {
+		var topicVotes v1.VoteList
+		decode(t, c.do("GET", "/topic/"+topicID+"/vote"+query, nil), &topicVotes)
+		if len(topicVotes.GetItems()) != 1 || topicVotes.GetItems()[0].GetContent().GetPropId() != propID {
+			t.Fatalf("topic votes%s: %+v", query, &topicVotes)
+		}
+	}
+
+	// The author is the topic's member, and the topic is theirs.
+	var members v1.MemberList
+	decode(t, c.do("GET", "/topic/"+topicID+"/member", nil), &members)
+	if len(members.GetItems()) != 1 || members.GetItems()[0].GetId() != id {
+		t.Fatalf("members: %+v", &members)
+	}
+	var member v1.Member
+	decode(t, c.do("GET", "/topic/"+topicID+"/member/"+id, nil), &member)
+	if !proto.Equal(member.GetJoined(), topicRec.GetRecorded()) {
+		t.Fatalf("joined = %v, want the topic's recorded %v", member.GetJoined(), topicRec.GetRecorded())
+	}
+	var mine v1.TopicList
+	decode(t, c.do("GET", "/topic?memberId="+id, nil), &mine)
+	if len(mine.GetItems()) != 1 || mine.GetItems()[0].GetId() != topicID {
+		t.Fatalf("member topics: %+v", &mine)
+	}
+}
+
+// TestCreatePropRefusesAPostedAuthor: the server sets a prop's author_id, so a
+// request that posts one is a 400.
+func TestCreatePropRefusesAPostedAuthor(t *testing.T) {
+	_, mux := newTestServer(t)
+	c := newClient(t, mux)
+	user := &v1.User{Name: "Ada", Email: "ada@example.com", Country: "GB"}
+	suInterp, suSig := c.sign(user)
+	var session v1.Session
+	decode(t, c.do("POST", "/signup", &v1.SignUpRequest{
+		Content: user, Password: testPassword, Interpretation: suInterp, PublicKey: c.publicKey(), UserSignature: suSig,
+	}), &session)
+	c.token = session.GetToken()
+
+	topic := &v1.Topic{Name: "T"}
+	tInterp, tSig := c.sign(topic)
+	var topicRec v1.TopicSigned
+	decode(t, c.do("POST", "/topic", &v1.TopicCreateRequest{Content: topic, Interpretation: tInterp, UserSignature: tSig}), &topicRec)
+
+	prop := &v1.Prop{TopicId: topicRec.GetId(), Description: "ranked choice"}
+	interp, sig := c.sign(prop)
+	raw, err := contract.Marshal(&v1.PropCreateRequest{TopicId: topicRec.GetId(), Content: prop, Interpretation: interp, UserSignature: sig})
+	if err != nil {
+		t.Fatalf("marshal request: %v", err)
+	}
+	body := strings.Replace(string(raw), "{", `{"authorId":"user:someone-else",`, 1)
+	r := httptest.NewRequest("POST", routes.Prefix+"/topic/"+topicRec.GetId()+"/prop", strings.NewReader(body))
+	r.Header.Set("Authorization", "Bearer "+c.token)
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, r)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("status = %d, want 400; body %s", rec.Code, rec.Body.String())
+	}
 }
 
 // --- unit tests -------------------------------------------------------------
@@ -263,11 +349,11 @@ func TestMintingPreservesSignature(t *testing.T) {
 	mem, mux := newTestServer(t)
 	c := newClient(t, mux)
 
-	user := &v1.User{Name: "Ada", Email: "ada@example.com"}
+	user := &v1.User{Name: "Ada", Email: "ada@example.com", Country: "GB"}
 	suInterp, suSig := c.sign(user)
 	var session v1.Session
 	decode(t, c.do("POST", "/signup", &v1.SignUpRequest{
-		Content: user, Password: "pw", Interpretation: suInterp, PublicKey: c.publicKey(), UserSignature: suSig,
+		Content: user, Password: testPassword, Interpretation: suInterp, PublicKey: c.publicKey(), UserSignature: suSig,
 	}), &session)
 	c.token = session.GetToken()
 	var self v1.UserSigned
@@ -300,11 +386,11 @@ func TestMintingPreservesSignature(t *testing.T) {
 func TestCreateTopicUnenrolledKey(t *testing.T) {
 	_, mux := newTestServer(t)
 	c := newClient(t, mux)
-	user := &v1.User{Name: "Ada", Email: "ada@example.com"}
+	user := &v1.User{Name: "Ada", Email: "ada@example.com", Country: "GB"}
 	suInterp, suSig := c.sign(user)
 	var session v1.Session
 	decode(t, c.do("POST", "/signup", &v1.SignUpRequest{
-		Content: user, Password: "pw", Interpretation: suInterp, PublicKey: c.publicKey(), UserSignature: suSig,
+		Content: user, Password: testPassword, Interpretation: suInterp, PublicKey: c.publicKey(), UserSignature: suSig,
 	}), &session)
 	c.token = session.GetToken()
 
@@ -336,17 +422,17 @@ func TestUnauthenticatedWithoutToken(t *testing.T) {
 func TestSignUpStructuralChecks(t *testing.T) {
 	_, mux := newTestServer(t)
 	c := newClient(t, mux)
-	user := &v1.User{Name: "Ada", Email: "ada@example.com"}
+	user := &v1.User{Name: "Ada", Email: "ada@example.com", Country: "GB"}
 
 	// No enrolling public key: rejected at the edge.
 	interp, sig := c.sign(user)
-	if rec := c.do("POST", "/signup", &v1.SignUpRequest{Content: user, Password: "pw", Interpretation: interp, UserSignature: sig}); rec.Code != http.StatusBadRequest {
+	if rec := c.do("POST", "/signup", &v1.SignUpRequest{Content: user, Password: testPassword, Interpretation: interp, UserSignature: sig}); rec.Code != http.StatusBadRequest {
 		t.Fatalf("missing key: status = %d, want 400", rec.Code)
 	}
 	// key_id does not thumbprint public_key: refused by the store's binding.
 	interp2, sig2 := c.sign(user)
 	sig2.KeyId = "not-the-thumbprint"
-	if rec := c.do("POST", "/signup", &v1.SignUpRequest{Content: user, Password: "pw", Interpretation: interp2, PublicKey: c.publicKey(), UserSignature: sig2}); rec.Code != http.StatusUnprocessableEntity {
+	if rec := c.do("POST", "/signup", &v1.SignUpRequest{Content: user, Password: testPassword, Interpretation: interp2, PublicKey: c.publicKey(), UserSignature: sig2}); rec.Code != http.StatusUnprocessableEntity {
 		t.Fatalf("mismatched key_id: status = %d, want 422", rec.Code)
 	}
 }
@@ -356,11 +442,11 @@ func TestSignUpStructuralChecks(t *testing.T) {
 func TestLoginUnknownAndWrongAreIdentical(t *testing.T) {
 	_, mux := newTestServer(t)
 	c := newClient(t, mux)
-	user := &v1.User{Name: "Ada", Email: "ada@example.com"}
+	user := &v1.User{Name: "Ada", Email: "ada@example.com", Country: "GB"}
 	interp, sig := c.sign(user)
 	var session v1.Session
 	decode(t, c.do("POST", "/signup", &v1.SignUpRequest{
-		Content: user, Password: "right", Interpretation: interp, PublicKey: c.publicKey(), UserSignature: sig,
+		Content: user, Password: testPassword, Interpretation: interp, PublicKey: c.publicKey(), UserSignature: sig,
 	}), &session)
 
 	unknown := c.do("POST", "/login", &v1.LoginRequest{Email: "nobody@example.com", Password: "x"})
@@ -369,7 +455,7 @@ func TestLoginUnknownAndWrongAreIdentical(t *testing.T) {
 		t.Fatalf("unknown=%d wrong=%d, want both 401", unknown.Code, wrong.Code)
 	}
 	// And the right password works.
-	ok := c.do("POST", "/login", &v1.LoginRequest{Email: "ada@example.com", Password: "right"})
+	ok := c.do("POST", "/login", &v1.LoginRequest{Email: "ada@example.com", Password: testPassword})
 	if ok.Code != http.StatusOK {
 		t.Fatalf("correct login: status = %d, want 200; body %s", ok.Code, ok.Body.String())
 	}
@@ -380,21 +466,84 @@ func TestMapErr(t *testing.T) {
 	cases := []struct {
 		kind store.Kind
 		want int
+		code string
 	}{
-		{store.NotFound, http.StatusNotFound},
-		{store.AlreadyExists, http.StatusConflict},
-		{store.InvalidContent, http.StatusUnprocessableEntity},
-		{store.SignatureInvalid, http.StatusBadRequest},
-		{store.Unauthenticated, http.StatusUnauthorized},
-		{store.Unavailable, http.StatusServiceUnavailable},
+		{store.NotFound, http.StatusNotFound, "not_found"},
+		{store.AlreadyExists, http.StatusConflict, "already_exists"},
+		{store.InvalidContent, http.StatusUnprocessableEntity, "invalid_content"},
+		{store.SignatureInvalid, http.StatusBadRequest, "signature_invalid"},
+		{store.Unauthenticated, http.StatusUnauthorized, "unauthenticated"},
+		{store.Unavailable, http.StatusServiceUnavailable, "unavailable"},
+		{store.NotHolder, http.StatusForbidden, "not_holder"},
+		{store.Submitted, http.StatusConflict, "submitted"},
+		{store.Incomplete, http.StatusBadRequest, "incomplete"},
+		{store.ReasonOmitted, http.StatusBadRequest, "reason_omitted"},
+		{store.StaleRevision, http.StatusConflict, "stale_revision"},
+		{store.Unconfirmed, http.StatusConflict, "unconfirmed"},
+		{store.NotRunner, http.StatusForbidden, "not_runner"},
+		{store.Finished, http.StatusConflict, "finished"},
 	}
 	for _, tc := range cases {
-		if got := mapErr(tc.kind).Status; got != tc.want {
-			t.Errorf("mapErr(%s).Status = %d, want %d", tc.kind, got, tc.want)
+		if got := mapErr(tc.kind); got.Status != tc.want || got.Code != tc.code {
+			t.Errorf("mapErr(%s) = %d %q, want %d %q", tc.kind, got.Status, got.Code, tc.want, tc.code)
 		}
 	}
 	// An error carrying no Kind is an internal 500.
 	if got := mapErr(fmt.Errorf("raw backend boom")).Status; got != http.StatusInternalServerError {
 		t.Errorf("unkinded error mapped to %d, want 500", got)
+	}
+}
+
+// propsStore answers ListProps with a fixed set, which the filters of
+// ListProps then narrow.
+type propsStore struct {
+	store.Store
+	props []*v1.PropSigned
+}
+
+func (s propsStore) ListProps(context.Context, string) ([]*v1.PropSigned, error) {
+	return s.props, nil
+}
+
+// TestListPropsFilters: type and paper_id each narrow the topic's props, a zero
+// value filters nothing, and both together intersect.
+func TestListPropsFilters(t *testing.T) {
+	prop := func(id string, typ v1.Prop_Type, paperID string) *v1.PropSigned {
+		p := &v1.Prop{TopicId: "topc:t", Type: typ}
+		if paperID != "" {
+			p.Subject = &v1.PropSubject{PaperId: paperID}
+		}
+		return &v1.PropSigned{Id: id, Content: p}
+	}
+	h := New(Config{Store: propsStore{props: []*v1.PropSigned{
+		prop("a", v1.Prop_PaperScreen, "paper:1"),
+		prop("b", v1.Prop_PaperEligible, "paper:1"),
+		prop("c", v1.Prop_PaperScreen, "paper:2"),
+		prop("d", v1.Prop_Statement, ""),
+	}}})
+	for _, tt := range []struct {
+		name string
+		req  *v1.PropListRequest
+		want string
+	}{
+		{"no filter", &v1.PropListRequest{TopicId: "topc:t"}, "abcd"},
+		{"type", &v1.PropListRequest{TopicId: "topc:t", Type: v1.Prop_PaperScreen}, "ac"},
+		{"paper", &v1.PropListRequest{TopicId: "topc:t", PaperId: "paper:1"}, "ab"},
+		{"both", &v1.PropListRequest{TopicId: "topc:t", Type: v1.Prop_PaperScreen, PaperId: "paper:1"}, "a"},
+		{"none match", &v1.PropListRequest{TopicId: "topc:t", Type: v1.Prop_Statement, PaperId: "paper:1"}, ""},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			list, err := h.ListProps(t.Context(), tt.req)
+			if err != nil {
+				t.Fatalf("ListProps: %v", err)
+			}
+			got := ""
+			for _, p := range list.GetItems() {
+				got += p.GetId()
+			}
+			if got != tt.want {
+				t.Errorf("ListProps = %q, want %q", got, tt.want)
+			}
+		})
 	}
 }

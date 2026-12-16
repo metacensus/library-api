@@ -30,10 +30,28 @@ const (
 // unsignedWrites lists routes that write but carry no signature, each with
 // its reason; TestEveryWriteCarriesASignature fails if either side drifts.
 var unsignedWrites = map[string]string{
-	"POST /metacensus/api/v1/login":       "moves no content; the password is the credential and is never signed",
-	"POST /metacensus/api/v1/refresh":     "moves no content; it exchanges a refresh token for a fresh access token",
-	"POST /metacensus/api/v1/logout":      "moves no content; it surrenders a token",
-	"POST /metacensus/api/v1/publication": "moves no content a member authors: the server fills the publication in from the provider, and the member signs the Paper that takes it up",
+	"POST /metacensus/api/v1/login":                                                       "moves no content; the password is the credential and is never signed",
+	"POST /metacensus/api/v1/refresh":                                                     "moves no content; it exchanges a refresh token for a fresh access token",
+	"POST /metacensus/api/v1/logout":                                                      "moves no content; it surrenders a token",
+	"POST /metacensus/api/v1/publication/{publicationId}/version":                         "moves no content a member authors: a version is named by its stage and identifiers, unsigned and correctable like its Publication, and the member signs the PublicationFile that copies it",
+	"POST /metacensus/api/v1/publication":                                                 "moves no content a member authors: the server fills the publication in from the provider, and the member signs the Paper that takes it up",
+	"POST /metacensus/api/v1/topic/{topicId}/protocol":                                    "a protocol is Unsigned until its attestation is decided (#209): a topic's member writes it, and nobody signs it",
+	"POST /metacensus/api/v1/topic/{topicId}/protocol/{protocolId}":                       "as creating a protocol",
+	"POST /metacensus/api/v1/topic/{topicId}/question/{questionId}/hold":                  "a hold is Unsigned until the review's forms are decided (strategy#1044): a member claims or leaves a question, and nobody signs it",
+	"POST /metacensus/api/v1/topic/{topicId}/question/{questionId}/answer":                "as a hold: a member's answer to one criterion",
+	"POST /metacensus/api/v1/topic/{topicId}/question/{questionId}/grade":                 "as a hold: a member's overall answer, and its submission",
+	"POST /metacensus/api/v1/topic/{topicId}/analysis-spec":                               "an analysis spec is Unsigned (library-api#280, strategy#1052): a member or the agent acting for them revises it, and nobody signs it",
+	"POST /metacensus/api/v1/topic/{topicId}/analysis-spec/{analysisSpecId}":              "as creating a spec",
+	"POST /metacensus/api/v1/topic/{topicId}/analysis-spec/{analysisSpecId}/confirmation": "as a spec: a member's confirmation of one revision",
+	"POST /metacensus/api/v1/topic/{topicId}/analysis":                                    "an analysis is Unsigned (library-api#280): a member starts it, and nobody signs it",
+	"POST /metacensus/api/v1/topic/{topicId}/analysis/{analysisId}":                       "as starting one: the worker's findings or failure",
+	"POST /metacensus/api/v1/topic/{topicId}/analysis-spec/{analysisSpecId}/message":      "a message is Unsigned and not evidence (library-api#280): a member's words to the spec's agent, and nobody signs them",
+	"POST /metacensus/api/v1/topic/{topicId}/analysis-spec/{analysisSpecId}/reply":        "as a message: the agent's reply, posted by the worker bound to the spec's session",
+	"POST /metacensus/api/v1/topic/{topicId}/run":                                         "a run is Unsigned until sealing is designed (library-api#232): a member records the engine's finished output, and nobody signs it",
+	"POST /metacensus/api/v1/topic/{topicId}/run/{runId}/result":                          "as recording a run: one paper's result, written once by the run's recorder",
+	"POST /metacensus/api/v1/topic/{topicId}/run/{runId}/vocabulary":                      "as recording a run: one of its vocabularies",
+	"POST /metacensus/api/v1/topic/{topicId}/run/{runId}/review-set":                      "as recording a run: its review set",
+	"POST /metacensus/api/v1/topic/{topicId}/run/{runId}/judgment":                        "a judgment is Unsigned and records its actor (library-api#232)",
 }
 
 // TestEveryWriteCarriesASignature: a login token says who is connected, not
@@ -142,28 +160,24 @@ func TestContentHasNoSingularMessageFields(t *testing.T) {
 	})
 }
 
-// Every stored signed record reserves the field just past its last, so the next
-// signature layer is a pure field addition the wire already protects. See
-// README.md ("The signing chain").
+// Every stored signed record reserves the field just past its last signature,
+// so the next signature layer is a pure field addition the wire already
+// protects. See README.md ("The signing chain").
 func TestSignedRecordsReserveTheNextField(t *testing.T) {
 	forEachContractMessage(t, func(md protoreflect.MessageDescriptor) {
 		fields := md.Fields()
-		var highest protoreflect.FieldNumber
-		signed := false
+		var last protoreflect.FieldNumber
 		for i := 0; i < fields.Len(); i++ {
 			fd := fields.Get(i)
-			if fd.Number() > highest {
-				highest = fd.Number()
-			}
-			if fd.Message() != nil && fd.Message().FullName() == "metacensus.v1.Signature" {
-				signed = true
+			if fd.Message() != nil && fd.Message().FullName() == signatureType && fd.Number() > last {
+				last = fd.Number()
 			}
 		}
 		// Requests carry a signature too but are never stored.
-		if !signed || strings.HasSuffix(string(md.Name()), "Request") {
+		if last == 0 || strings.HasSuffix(string(md.Name()), "Request") {
 			return
 		}
-		want := highest + 1
+		want := last + 1
 		ranges := md.ReservedRanges()
 		for i := 0; i < ranges.Len(); i++ {
 			if r := ranges.Get(i); want >= r[0] && want < r[1] {
@@ -180,7 +194,7 @@ func TestSignedRecordsReserveTheNextField(t *testing.T) {
 // serverOwnedFields are the fields the server writes onto a stored record;
 // posted content that declared one would be a value the client signs and the
 // server then has to overwrite or trust.
-var serverOwnedFields = []string{"id", "recorded"}
+var serverOwnedFields = []string{"id", "recorded", "authorId"}
 
 func serverOwnedIn(content protoreflect.MessageDescriptor) []string {
 	var owned []string
@@ -200,6 +214,7 @@ func TestServerOwnedIn(t *testing.T) {
 	}{
 		{"error - id", []string{"id"}, []string{"id"}},
 		{"error - recorded", []string{"name", "recorded"}, []string{"recorded"}},
+		{"error - authorId", []string{"author_id"}, []string{"authorId"}},
 		{"error - both in rule order", []string{"recorded", "id"}, []string{"id", "recorded"}},
 		{"success - empty", nil, nil},
 		{"success - ordinary content", []string{"name", "description"}, nil},

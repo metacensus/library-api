@@ -1,5 +1,8 @@
-// Package memstore is an in-memory store.Store; it passes storetest under both
-// Soft and Hard.
+// Package memstore is an in-memory store.Store, store.Remover,
+// store.Unsigned, store.Bytes, store.Protocols, store.Reviews,
+// store.Analyses and store.Runs; it passes storetest's Run under both Soft and
+// Hard, its RunUnsigned, its RunBytes, its RunProtocols, its RunReviews, its
+// RunAnalyses and its RunRuns.
 //
 // It is internal so that exporting a store from the published module is
 // decided when a consumer asks, not by an import.
@@ -8,14 +11,20 @@ package memstore
 import (
 	"context"
 	"crypto/ecdsa"
+	"fmt"
+	"regexp"
+	"slices"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/signing"
 	"github.com/metacensus/library-api/go/store"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
-// Store is the in-memory store.Store. It is not safe for concurrent use.
+// Store is the in-memory store.Store, and its store.Unsigned, store.Bytes,
+// store.Protocols, store.Reviews, store.Analyses and store.Runs. It is not
+// safe for concurrent use.
 type Store struct {
 	verify    *signing.Policy
 	usersByID map[string]*v1.UserSigned
@@ -27,10 +36,25 @@ type Store struct {
 	votes     map[string]map[string]map[string]*v1.VoteSigned // topicID -> propID -> userID -> vote
 
 	publications map[string]*v1.Publication
-	pubByDOI     map[string]string                     // doi -> publicationID
-	pubByPMID    map[string]string                     // pmid -> publicationID
 	papers       map[string]map[string]*v1.PaperSigned // topicID -> paperID -> paper
 	paperByPub   map[string]map[string]string          // topicID -> publicationID -> paperID
+
+	versions map[string]*v1.PublicationVersion
+	files    map[string]*v1.PublicationFileSigned
+	filePub  map[string]string // fileID -> publicationID, kept apart from content a removal clears
+	bytes    map[string][]byte // sha256 -> body
+
+	protocols map[string]*v1.Protocol // topicID -> protocol
+
+	methodologies []*v1.Methodology
+	questions     []*v1.Question
+	reviews       map[string]*review // questionID -> its holds, answers and grades
+
+	specs    []*spec
+	analyses []*analysis
+
+	runs     map[string]*run // runID -> the run and what it holds
+	runOrder []string        // runIDs, oldest first
 }
 
 type enrolledKey struct {
@@ -52,14 +76,33 @@ func New(verify *signing.Policy) *Store {
 		votes:     map[string]map[string]map[string]*v1.VoteSigned{},
 
 		publications: map[string]*v1.Publication{},
-		pubByDOI:     map[string]string{},
-		pubByPMID:    map[string]string{},
 		papers:       map[string]map[string]*v1.PaperSigned{},
 		paperByPub:   map[string]map[string]string{},
+
+		versions: map[string]*v1.PublicationVersion{},
+		files:    map[string]*v1.PublicationFileSigned{},
+		filePub:  map[string]string{},
+		bytes:    map[string][]byte{},
+
+		protocols: map[string]*v1.Protocol{},
+
+		reviews: map[string]*review{},
+
+		runs: map[string]*run{},
 	}
 }
 
-var _ store.Store = (*Store)(nil)
+var (
+	_ store.Store    = (*Store)(nil)
+	_ store.Remover  = (*Store)(nil)
+	_ store.Unsigned = (*Store)(nil)
+	_ store.Bytes    = (*Store)(nil)
+
+	_ store.Protocols = (*Store)(nil)
+	_ store.Reviews   = (*Store)(nil)
+	_ store.Analyses  = (*Store)(nil)
+	_ store.Runs      = (*Store)(nil)
+)
 
 func (s *Store) authorize(callerID string, content proto.Message, interp *v1.Interpretation, sig *v1.Signature) error {
 	k, ok := s.keys[sig.GetKeyId()]
@@ -82,6 +125,60 @@ func (s *Store) stands(pub *ecdsa.PublicKey, content proto.Message, interp *v1.I
 // clone: a write after the call must not reach what was stored.
 func clone[M proto.Message](m M) M { return proto.Clone(m).(M) }
 
+// read returns a copy of the anchored record m, once its content, unless
+// removed, still yields the challenge its user signature carries.
+func read[M proto.Message](m M) (M, error) {
+	r := m.ProtoReflect()
+	if !r.Has(r.Descriptor().Fields().ByName("removal")) {
+		if err := yieldsChallenge(m); err != nil {
+			var zero M
+			return zero, err
+		}
+	}
+	return clone(m), nil
+}
+
+// yieldsChallenge checks that m's content recomputes the challenge in its user
+// signature's clientDataJSON.
+func yieldsChallenge(m proto.Message) error {
+	r := m.ProtoReflect()
+	name := r.Descriptor().FullName()
+	d, err := store.Digest(m)
+	if err != nil {
+		return fmt.Errorf("memstore: %s no longer yields its signature's challenge", name)
+	}
+	sig := r.Get(r.Descriptor().Fields().ByName("user_signature")).Message().Interface().(*v1.Signature)
+	if err := signing.CarriesChallenge(sig.GetAssertion(), d); err != nil {
+		return fmt.Errorf("memstore: %s no longer yields its signature's challenge: %w", name, err)
+	}
+	return nil
+}
+
+// admit refuses a record to write whose content is missing or whose user
+// signature does not carry the challenge its content yields.
+func admit(record proto.Message) error {
+	if _, err := store.Digest(record); err != nil {
+		return err
+	}
+	if err := yieldsChallenge(record); err != nil {
+		return fmt.Errorf("%w: %v", store.SignatureInvalid, err)
+	}
+	return nil
+}
+
+// readAll reads every record of byKey.
+func readAll[M proto.Message](byKey map[string]M) ([]M, error) {
+	out := make([]M, 0, len(byKey))
+	for _, m := range byKey {
+		r, err := read(m)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	return out, nil
+}
+
 func (s *Store) EnrollUser(_ context.Context, record *v1.UserSigned, publicKey, passwordHash string) error {
 	if _, err := store.ParseID(store.UserID, record.GetId()); err != nil {
 		return err
@@ -103,6 +200,9 @@ func (s *Store) EnrollUser(_ context.Context, record *v1.UserSigned, publicKey, 
 	if _, taken := s.keys[sig.GetKeyId()]; taken {
 		return store.AlreadyExists
 	}
+	if err := admit(record); err != nil {
+		return err
+	}
 	s.usersByID[record.GetId()] = clone(record)
 	s.idByEmail[record.GetContent().GetEmail()] = record.GetId()
 	s.hashByID[record.GetId()] = passwordHash
@@ -123,15 +223,11 @@ func (s *Store) GetUser(_ context.Context, id string) (*v1.UserSigned, error) {
 	if !ok {
 		return nil, store.NotFound
 	}
-	return clone(u), nil
+	return read(u)
 }
 
 func (s *Store) ListUsers(_ context.Context) ([]*v1.UserSigned, error) {
-	out := make([]*v1.UserSigned, 0, len(s.usersByID))
-	for _, u := range s.usersByID {
-		out = append(out, clone(u))
-	}
-	return out, nil
+	return readAll(s.usersByID)
 }
 
 func (s *Store) CreateTopic(_ context.Context, callerID string, record *v1.TopicSigned) error {
@@ -144,6 +240,9 @@ func (s *Store) CreateTopic(_ context.Context, callerID string, record *v1.Topic
 	if _, taken := s.topics[record.GetId()]; taken {
 		return store.AlreadyExists
 	}
+	if err := admit(record); err != nil {
+		return err
+	}
 	s.topics[record.GetId()] = clone(record)
 	return nil
 }
@@ -153,26 +252,74 @@ func (s *Store) GetTopic(_ context.Context, id string) (*v1.TopicSigned, error) 
 	if !ok {
 		return nil, store.NotFound
 	}
-	return clone(t), nil
+	return read(t)
 }
 
 func (s *Store) ListTopics(_ context.Context) ([]*v1.TopicSigned, error) {
-	out := make([]*v1.TopicSigned, 0, len(s.topics))
+	return readAll(s.topics)
+}
+
+// memberOf reports whether userID is a member of the topic: its author, until
+// passed admission props add and remove others.
+func (s *Store) memberOf(topic *v1.TopicSigned, userID string) bool {
+	return s.keys[topic.GetUserSignature().GetKeyId()].owner == userID
+}
+
+func (s *Store) ListMemberTopics(ctx context.Context, userID string) ([]*v1.TopicSigned, error) {
+	var out []*v1.TopicSigned
+	if userID == "" {
+		return out, nil
+	}
 	for _, t := range s.topics {
-		out = append(out, clone(t))
+		if !s.memberOf(t, userID) {
+			continue
+		}
+		r, err := read(t)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, r)
 	}
 	return out, nil
+}
+
+func (s *Store) ListMembers(_ context.Context, topicID string) ([]*v1.Member, error) {
+	t, ok := s.topics[topicID]
+	if !ok {
+		return nil, store.NotFound
+	}
+	return []*v1.Member{{Id: s.keys[t.GetUserSignature().GetKeyId()].owner, Joined: clone(t.GetRecorded())}}, nil
+}
+
+func (s *Store) GetMember(ctx context.Context, topicID, userID string) (*v1.Member, error) {
+	members, err := s.ListMembers(ctx, topicID)
+	if err != nil {
+		return nil, err
+	}
+	for _, m := range members {
+		if m.GetId() == userID {
+			return m, nil
+		}
+	}
+	return nil, store.NotFound
 }
 
 func (s *Store) CreateProp(_ context.Context, callerID string, record *v1.PropSigned) error {
 	if err := s.authorize(callerID, record.GetContent(), record.GetInterpretation(), record.GetUserSignature()); err != nil {
 		return err
 	}
+	if record.GetAuthorId() != callerID {
+		return store.InvalidContent
+	}
 	if _, err := store.ParseID(store.PropID, record.GetId()); err != nil {
 		return err
 	}
 	topicID := record.GetContent().GetTopicId()
-	if _, ok := s.topics[topicID]; !ok {
+	topic, ok := s.topics[topicID]
+	if !ok {
+		return store.InvalidContent
+	}
+	if !s.targetStands(topic, record.GetContent()) || !s.subjectStands(record.GetContent()) {
 		return store.InvalidContent
 	}
 	if s.props[topicID] == nil {
@@ -181,8 +328,39 @@ func (s *Store) CreateProp(_ context.Context, callerID string, record *v1.PropSi
 	if _, taken := s.props[topicID][record.GetId()]; taken {
 		return store.AlreadyExists
 	}
+	if err := admit(record); err != nil {
+		return err
+	}
 	s.props[topicID][record.GetId()] = clone(record)
 	return nil
+}
+
+// targetStands reports whether the prop's target is what its type calls for: a
+// UserAdmit names an enrolled user who is not yet a member of the topic, a
+// UserExpulse names a current member, and no other type names anyone.
+func (s *Store) targetStands(topic *v1.TopicSigned, prop *v1.Prop) bool {
+	target := prop.GetTarget()
+	userID := target.GetUserId()
+	switch prop.GetType() {
+	case v1.Prop_UserAdmit:
+		_, enrolled := s.usersByID[userID]
+		return enrolled && !s.memberOf(topic, userID)
+	case v1.Prop_UserExpulse:
+		return userID != "" && s.memberOf(topic, userID)
+	}
+	return target == nil
+}
+
+// subjectStands reports whether the prop's subject is what its type calls for:
+// a paper type names a paper of the prop's topic, and no other type names any.
+func (s *Store) subjectStands(prop *v1.Prop) bool {
+	subject := prop.GetSubject()
+	switch prop.GetType() {
+	case v1.Prop_PaperScreen, v1.Prop_PaperEligible, v1.Prop_PaperExtractionComplete, v1.Prop_PaperIncludeMetaAnalysis:
+		_, held := s.papers[prop.GetTopicId()][subject.GetPaperId()]
+		return held
+	}
+	return subject == nil
 }
 
 func (s *Store) GetProp(_ context.Context, topicID, propID string) (*v1.PropSigned, error) {
@@ -190,15 +368,11 @@ func (s *Store) GetProp(_ context.Context, topicID, propID string) (*v1.PropSign
 	if !ok {
 		return nil, store.NotFound
 	}
-	return clone(p), nil
+	return read(p)
 }
 
 func (s *Store) ListProps(_ context.Context, topicID string) ([]*v1.PropSigned, error) {
-	out := make([]*v1.PropSigned, 0, len(s.props[topicID]))
-	for _, p := range s.props[topicID] {
-		out = append(out, clone(p))
-	}
-	return out, nil
+	return readAll(s.props[topicID])
 }
 
 func (s *Store) SetVote(_ context.Context, callerID string, record *v1.VoteSigned) error {
@@ -214,6 +388,12 @@ func (s *Store) SetVote(_ context.Context, callerID string, record *v1.VoteSigne
 	if _, ok := s.props[c.GetTopicId()][c.GetPropId()]; !ok {
 		return store.InvalidContent
 	}
+	if err := admit(record); err != nil {
+		return err
+	}
+	if standing := s.votes[c.GetTopicId()][c.GetPropId()][c.GetUserId()]; standing.GetRemoval() != nil {
+		return store.AlreadyExists
+	}
 	if s.votes[c.GetTopicId()] == nil {
 		s.votes[c.GetTopicId()] = map[string]map[string]*v1.VoteSigned{}
 	}
@@ -225,10 +405,25 @@ func (s *Store) SetVote(_ context.Context, callerID string, record *v1.VoteSigne
 }
 
 func (s *Store) ListVotes(_ context.Context, topicID, propID string) ([]*v1.VoteSigned, error) {
-	m := s.votes[topicID][propID]
-	out := make([]*v1.VoteSigned, 0, len(m))
-	for _, v := range m {
-		out = append(out, clone(v))
+	return readAll(s.votes[topicID][propID])
+}
+
+func (s *Store) ListTopicVotes(_ context.Context, topicID, userID string) ([]*v1.VoteSigned, error) {
+	if _, ok := s.topics[topicID]; !ok {
+		return nil, store.NotFound
+	}
+	var out []*v1.VoteSigned
+	for _, byUser := range s.votes[topicID] {
+		for uid, v := range byUser {
+			if userID != "" && uid != userID {
+				continue
+			}
+			r, err := read(v)
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, r)
+		}
 	}
 	return out, nil
 }
@@ -237,26 +432,21 @@ func (s *Store) CreatePublication(_ context.Context, record *v1.Publication) err
 	if _, err := store.ParseID(store.PublicationID, record.GetId()); err != nil {
 		return err
 	}
-	doi, pmid := record.GetDoi(), record.GetPmid()
-	if doi == "" && pmid == "" {
+	if len(record.GetIdentifiers()) == 0 {
 		return store.InvalidContent
+	}
+	for _, id := range record.GetIdentifiers() {
+		if id.GetScheme() == v1.Identifier_Unspecified || id.GetValue() == "" {
+			return store.InvalidContent
+		}
 	}
 	if _, taken := s.publications[record.GetId()]; taken {
 		return store.AlreadyExists
 	}
-	if _, taken := s.pubByDOI[doi]; doi != "" && taken {
-		return store.AlreadyExists
-	}
-	if _, taken := s.pubByPMID[pmid]; pmid != "" && taken {
+	if s.holdsAny(record.GetIdentifiers()) {
 		return store.AlreadyExists
 	}
 	s.publications[record.GetId()] = clone(record)
-	if doi != "" {
-		s.pubByDOI[doi] = record.GetId()
-	}
-	if pmid != "" {
-		s.pubByPMID[pmid] = record.GetId()
-	}
 	return nil
 }
 
@@ -268,12 +458,13 @@ func (s *Store) GetPublication(_ context.Context, id string) (*v1.Publication, e
 	return clone(p), nil
 }
 
-func (s *Store) FindPublication(ctx context.Context, doi, pmid string) (*v1.Publication, error) {
-	if id, ok := s.pubByDOI[doi]; doi != "" && ok {
-		return s.GetPublication(ctx, id)
-	}
-	if id, ok := s.pubByPMID[pmid]; pmid != "" && ok {
-		return s.GetPublication(ctx, id)
+func (s *Store) FindPublicationByIdentifiers(ctx context.Context, ids []*v1.Identifier) (*v1.Publication, error) {
+	for _, id := range ids {
+		for _, p := range s.publications {
+			if sharesIdentifier(p.GetIdentifiers(), []*v1.Identifier{id}) {
+				return clone(p), nil
+			}
+		}
 	}
 	return nil, store.NotFound
 }
@@ -302,6 +493,9 @@ func (s *Store) CreatePaper(_ context.Context, callerID string, record *v1.Paper
 	if _, taken := s.paperByPub[topicID][pubID]; taken {
 		return store.AlreadyExists
 	}
+	if err := admit(record); err != nil {
+		return err
+	}
 	s.papers[topicID][record.GetId()] = clone(record)
 	s.paperByPub[topicID][pubID] = record.GetId()
 	return nil
@@ -312,15 +506,11 @@ func (s *Store) GetPaper(_ context.Context, topicID, paperID string) (*v1.PaperS
 	if !ok {
 		return nil, store.NotFound
 	}
-	return clone(p), nil
+	return read(p)
 }
 
 func (s *Store) ListPapers(_ context.Context, topicID string) ([]*v1.PaperSigned, error) {
-	out := make([]*v1.PaperSigned, 0, len(s.papers[topicID]))
-	for _, p := range s.papers[topicID] {
-		out = append(out, clone(p))
-	}
-	return out, nil
+	return readAll(s.papers[topicID])
 }
 
 func (s *Store) FindPaper(ctx context.Context, topicID, publicationID string) (*v1.PaperSigned, error) {
@@ -329,4 +519,317 @@ func (s *Store) FindPaper(ctx context.Context, topicID, publicationID string) (*
 		return nil, store.NotFound
 	}
 	return s.GetPaper(ctx, topicID, id)
+}
+
+func (s *Store) CreatePublicationVersion(_ context.Context, record *v1.PublicationVersion) error {
+	if _, err := store.ParseID(store.PublicationVersionID, record.GetId()); err != nil {
+		return err
+	}
+	if _, ok := s.publications[record.GetPublicationId()]; !ok {
+		return store.InvalidContent
+	}
+	if record.GetStage() == v1.PublicationVersion_Unspecified {
+		return store.InvalidContent
+	}
+	for _, id := range record.GetIdentifiers() {
+		if id.GetScheme() == v1.Identifier_Unspecified || id.GetValue() == "" {
+			return store.InvalidContent
+		}
+	}
+	if _, taken := s.versions[record.GetId()]; taken {
+		return store.AlreadyExists
+	}
+	for _, v := range s.versions {
+		if v.GetPublicationId() == record.GetPublicationId() && v.GetStage() == record.GetStage() && v.GetPublished() == record.GetPublished() {
+			return store.AlreadyExists
+		}
+	}
+	if s.holdsAny(record.GetIdentifiers()) {
+		return store.AlreadyExists
+	}
+	s.versions[record.GetId()] = clone(record)
+	return nil
+}
+
+// sharesIdentifier reports whether a and b hold an identifier in common, one
+// with no scheme or no value matching nothing.
+func sharesIdentifier(a, b []*v1.Identifier) bool {
+	for _, x := range a {
+		if x.GetScheme() == v1.Identifier_Unspecified || x.GetValue() == "" {
+			continue
+		}
+		for _, y := range b {
+			if x.GetScheme() == y.GetScheme() && x.GetValue() == y.GetValue() {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// holdsAny reports whether any publication or version holds one of ids.
+func (s *Store) holdsAny(ids []*v1.Identifier) bool {
+	for _, p := range s.publications {
+		if sharesIdentifier(p.GetIdentifiers(), ids) {
+			return true
+		}
+	}
+	for _, v := range s.versions {
+		if sharesIdentifier(v.GetIdentifiers(), ids) {
+			return true
+		}
+	}
+	return false
+}
+
+func (s *Store) GetPublicationVersion(_ context.Context, id string) (*v1.PublicationVersion, error) {
+	v, ok := s.versions[id]
+	if !ok {
+		return nil, store.NotFound
+	}
+	return clone(v), nil
+}
+
+func (s *Store) ListPublicationVersions(_ context.Context, publicationID string) ([]*v1.PublicationVersion, error) {
+	if _, ok := s.publications[publicationID]; !ok {
+		return nil, store.NotFound
+	}
+	out := []*v1.PublicationVersion{}
+	for _, v := range s.versions {
+		if v.GetPublicationId() == publicationID {
+			out = append(out, clone(v))
+		}
+	}
+	return out, nil
+}
+
+var sha256Shape = regexp.MustCompile(`^[0-9a-f]{64}$`)
+
+func (s *Store) CreatePublicationFile(_ context.Context, callerID string, record *v1.PublicationFileSigned) error {
+	if err := s.authorize(callerID, record.GetContent(), record.GetInterpretation(), record.GetUserSignature()); err != nil {
+		return err
+	}
+	if _, err := store.ParseID(store.PublicationFileID, record.GetId()); err != nil {
+		return err
+	}
+	c := record.GetContent()
+	version, ok := s.versions[c.GetPublicationVersionId()]
+	if !ok {
+		return store.InvalidContent
+	}
+	if !sha256Shape.MatchString(c.GetSha256()) {
+		return store.InvalidContent
+	}
+	if _, taken := s.files[record.GetId()]; taken {
+		return store.AlreadyExists
+	}
+	for _, f := range s.files {
+		if f.GetContent().GetPublicationVersionId() == c.GetPublicationVersionId() && f.GetContent().GetSha256() == c.GetSha256() {
+			return store.AlreadyExists
+		}
+	}
+	if err := admit(record); err != nil {
+		return err
+	}
+	s.files[record.GetId()] = clone(record)
+	s.filePub[record.GetId()] = version.GetPublicationId()
+	return nil
+}
+
+func (s *Store) GetPublicationFile(_ context.Context, publicationID, fileID string) (*v1.PublicationFileSigned, error) {
+	f, ok := s.files[fileID]
+	if !ok || s.filePub[fileID] != publicationID {
+		return nil, store.NotFound
+	}
+	return read(f)
+}
+
+func (s *Store) ListPublicationFiles(_ context.Context, publicationID string) ([]*v1.PublicationFileSigned, error) {
+	if _, ok := s.publications[publicationID]; !ok {
+		return nil, store.NotFound
+	}
+	out := []*v1.PublicationFileSigned{}
+	for id, f := range s.files {
+		if s.filePub[id] != publicationID {
+			continue
+		}
+		r, err := read(f)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	return out, nil
+}
+
+func (s *Store) PutBytes(_ context.Context, sha256 string, body []byte) error {
+	if _, held := s.bytes[sha256]; !held {
+		s.bytes[sha256] = slices.Clone(body)
+	}
+	return nil
+}
+
+func (s *Store) GetBytes(_ context.Context, sha256 string) ([]byte, error) {
+	b, ok := s.bytes[sha256]
+	if !ok {
+		return nil, store.NotFound
+	}
+	return slices.Clone(b), nil
+}
+
+func (s *Store) RemoveContent(_ context.Context, record proto.Message, removal *v1.Removal) error {
+	if store.FormOf(record) != v1.Form_Anchored {
+		return store.InvalidContent
+	}
+	stored := s.held(record)
+	if stored == nil {
+		return store.NotFound
+	}
+	m := stored.ProtoReflect()
+	fields := m.Descriptor().Fields()
+	if m.Has(fields.ByName("removal")) {
+		if !sameRemoved(stored, record) {
+			return store.NotFound
+		}
+		return nil
+	}
+	if !proto.Equal(stored, record) {
+		return store.NotFound
+	}
+	if u, ok := stored.(*v1.UserSigned); ok {
+		delete(s.idByEmail, u.GetContent().GetEmail())
+	}
+	m.Clear(fields.ByName("content"))
+	m.Set(fields.ByName("removal"), protoreflect.ValueOfMessage(clone(removal).ProtoReflect()))
+	return nil
+}
+
+// sameRemoved reports whether record is the removed record stored, as a read
+// returned it or as originally written: they differ in content and removal alone.
+func sameRemoved(stored, record proto.Message) bool {
+	bare := func(m proto.Message) proto.Message {
+		out := clone(m)
+		r := out.ProtoReflect()
+		r.Clear(r.Descriptor().Fields().ByName("content"))
+		r.Clear(r.Descriptor().Fields().ByName("removal"))
+		return out
+	}
+	return proto.Equal(bare(stored), bare(record))
+}
+
+// Tamper clears the stored content of record, an anchored record the store
+// holds, so that it no longer yields its signature's challenge, and
+// returns the function that puts it back. It is storetest.Harness.Tamper's
+// hook for this store.
+func (s *Store) Tamper(record proto.Message) (restore func()) {
+	return s.change(record, func(proto.Message) protoreflect.Value { return protoreflect.Value{} })
+}
+
+// Alter changes the stored content of record, an anchored record the store
+// holds, without clearing it, and returns the function that puts it back. It
+// is storetest.Harness.Alter's hook for this store.
+func (s *Store) Alter(record proto.Message) (restore func()) {
+	return s.change(record, func(content proto.Message) protoreflect.Value {
+		altered := clone(content)
+		m := altered.ProtoReflect()
+		fields := m.Descriptor().Fields()
+		for i := range fields.Len() {
+			if f := fields.Get(i); f.Kind() == protoreflect.StringKind && !f.IsList() {
+				m.Set(f, protoreflect.ValueOfString(m.Get(f).String()+" (altered)"))
+				break
+			}
+		}
+		return protoreflect.ValueOfMessage(m)
+	})
+}
+
+// change replaces the stored content of record with what to makes of it, the
+// zero Value clearing it.
+func (s *Store) change(record proto.Message, to func(content proto.Message) protoreflect.Value) (restore func()) {
+	stored := s.held(record)
+	if stored == nil {
+		return func() {}
+	}
+	m := stored.ProtoReflect()
+	content := m.Descriptor().Fields().ByName("content")
+	was := m.Get(content)
+	if v := to(was.Message().Interface()); v.IsValid() {
+		m.Set(content, v)
+	} else {
+		m.Clear(content)
+	}
+	return func() { m.Set(content, was) }
+}
+
+// held is the stored anchored record that record names, or nil. A record
+// holding its content is found by the key its content holds; a removed one by
+// its id, or for a vote, which has none, by its user signature.
+func (s *Store) held(record proto.Message) proto.Message {
+	switch r := record.(type) {
+	case *v1.UserSigned:
+		if held, ok := s.usersByID[r.GetId()]; ok {
+			return held
+		}
+	case *v1.TopicSigned:
+		if held, ok := s.topics[r.GetId()]; ok {
+			return held
+		}
+	case *v1.PropSigned:
+		for _, props := range s.props {
+			if held, ok := props[r.GetId()]; ok {
+				return held
+			}
+		}
+	case *v1.PaperSigned:
+		for _, papers := range s.papers {
+			if held, ok := papers[r.GetId()]; ok {
+				return held
+			}
+		}
+	case *v1.PublicationFileSigned:
+		if held, ok := s.files[r.GetId()]; ok {
+			return held
+		}
+	case *v1.VoteSigned:
+		for _, props := range s.votes {
+			for _, voters := range props {
+				for _, held := range voters {
+					if proto.Equal(held.GetUserSignature(), r.GetUserSignature()) {
+						return held
+					}
+				}
+			}
+		}
+	}
+	return nil
+}
+
+func (s *Store) CreateProtocol(_ context.Context, record *v1.Protocol) error {
+	if _, held := s.protocols[record.GetTopicId()]; held {
+		return store.AlreadyExists
+	}
+	for _, p := range s.protocols {
+		if p.GetId() == record.GetId() {
+			return store.AlreadyExists
+		}
+	}
+	s.protocols[record.GetTopicId()] = proto.Clone(record).(*v1.Protocol)
+	return nil
+}
+
+func (s *Store) GetProtocol(_ context.Context, topicID string) (*v1.Protocol, error) {
+	p, ok := s.protocols[topicID]
+	if !ok {
+		return nil, store.NotFound
+	}
+	return proto.Clone(p).(*v1.Protocol), nil
+}
+
+func (s *Store) UpdateProtocol(_ context.Context, record *v1.Protocol) error {
+	p, ok := s.protocols[record.GetTopicId()]
+	if !ok || p.GetId() != record.GetId() {
+		return store.NotFound
+	}
+	s.protocols[record.GetTopicId()] = proto.Clone(record).(*v1.Protocol)
+	return nil
 }

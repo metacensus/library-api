@@ -13,7 +13,6 @@ import (
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/server"
 	"github.com/metacensus/library-api/go/server/routes"
-	"google.golang.org/protobuf/types/known/structpb"
 )
 
 // fakeTopics records what it was called with and answers with a canned Topic.
@@ -63,11 +62,16 @@ func registerAll(t *testing.T, rt *server.Runtime, topics server.TopicRoutes, pr
 	t.Helper()
 	mux := http.NewServeMux()
 	std := server.StdMux{ServeMux: mux}
+	server.RegisterAnalysisRoutes(std, rt, server.UnimplementedAnalysisRoutes{})
 	server.RegisterAuthRoutes(std, rt, server.UnimplementedAuthRoutes{})
 	server.RegisterHealthRoutes(std, rt, server.UnimplementedHealthRoutes{})
+	server.RegisterMethodologyRoutes(std, rt, server.UnimplementedMethodologyRoutes{})
 	server.RegisterPaperRoutes(std, rt, server.UnimplementedPaperRoutes{})
+	server.RegisterProtocolRoutes(std, rt, server.UnimplementedProtocolRoutes{})
 	server.RegisterPropRoutes(std, rt, props)
 	server.RegisterPublicationRoutes(std, rt, server.UnimplementedPublicationRoutes{})
+	server.RegisterQuestionRoutes(std, rt, server.UnimplementedQuestionRoutes{})
+	server.RegisterRunRoutes(std, rt, server.UnimplementedRunRoutes{})
 	server.RegisterTopicRoutes(std, rt, topics)
 	server.RegisterUserRoutes(std, rt, server.UnimplementedUserRoutes{})
 	return mux
@@ -87,11 +91,11 @@ func do(t *testing.T, mux *http.ServeMux, method, path string, body string) *htt
 
 func errorBody(t *testing.T, rec *httptest.ResponseRecorder) (code, msg string) {
 	t.Helper()
-	s := new(structpb.Struct)
-	if err := contract.Unmarshal(rec.Body.Bytes(), s); err != nil {
-		t.Fatalf("error body is not the envelope: %v: %s", err, rec.Body.String())
+	f := new(v1.Failure)
+	if err := contract.Unmarshal(rec.Body.Bytes(), f); err != nil {
+		t.Fatalf("error body is not a Failure: %v: %s", err, rec.Body.String())
 	}
-	return s.Fields["code"].GetStringValue(), s.Fields["error"].GetStringValue()
+	return f.GetCode(), f.GetError()
 }
 
 func TestGetBindsPathParam(t *testing.T) {
@@ -286,6 +290,14 @@ func TestErrorModel(t *testing.T) {
 	}
 	if code, msg := errorBody(t, rec); code != "topic_not_found" || msg != `no topic "x"` {
 		t.Errorf("code %q msg %q", code, msg)
+	}
+
+	// Its Header rides the response.
+	topics.err = &server.Error{Status: http.StatusTooManyRequests, Code: "rate_limited", Message: "m",
+		Header: http.Header{"Retry-After": {"7"}}}
+	rec = do(t, mux, "GET", "/topic/x", "")
+	if rec.Code != 429 || rec.Header().Get("Retry-After") != "7" {
+		t.Errorf("status %d Retry-After %q", rec.Code, rec.Header().Get("Retry-After"))
 	}
 
 	// Anything else is a 500 that does not leak its text.

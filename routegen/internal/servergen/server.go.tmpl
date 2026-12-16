@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 {{range .Imports}}	{{.GoAlias}} {{printf "%q" .GoImport}}
+{{end}}{{if .HttpBody}}	httpbody {{printf "%q" .HttpBody}}
 {{end}})
 
 {{end}}
@@ -16,7 +17,7 @@ import (
 type {{.Name}} interface {
 {{end}}
 {{define "interfaceMethod"}}	// {{.Method}} {{.Path}}
-	{{.RPC}}(context.Context, *{{.Alias}}.{{.GoRequest}}) (*{{.Alias}}.{{.GoResponse}}, error)
+	{{.RPC}}(context.Context, *{{.Alias}}.{{.GoRequest}}) (*{{.Response}}, error)
 {{end}}
 {{define "interfaceClose"}}}
 
@@ -26,7 +27,7 @@ type {{.Name}} interface {
 type Unimplemented{{.Name}} struct{}
 
 {{end}}
-{{define "unimplementedMethod"}}func (Unimplemented{{.Service}}) {{.RPC}}(context.Context, *{{.Alias}}.{{.GoRequest}}) (*{{.Alias}}.{{.GoResponse}}, error) {
+{{define "unimplementedMethod"}}func (Unimplemented{{.Service}}) {{.RPC}}(context.Context, *{{.Alias}}.{{.GoRequest}}) (*{{.Response}}, error) {
 	return nil, errNotImplemented({{printf "%q" .ServiceRPC}})
 }
 
@@ -42,12 +43,17 @@ func Register{{.Name}}(mux Mux, rt *Runtime, impl {{.Name}}) {
 		req := new({{.Alias}}.{{.GoRequest}})
 {{if .NeedsErrVar}}		var err error
 {{end -}}
-{{if eq .Body "*"}}		raw, err := rt.readBody(w, r)
+{{if eq .Body "*"}}		raw, err := rt.readBody(w, r, {{if .BytesGoField}}rt.maxUploadBody(){{else}}rt.maxBody(){{end}})
 		if err != nil {
 			rt.writeError(w, err)
 			return
 		}
 		if err := rt.decodeBody(raw, req); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+{{end -}}
+{{if .BytesGoField}}		if err := rt.checkFile(req.{{.BytesGoField}}); err != nil {
 			rt.writeError(w, err)
 			return
 		}
@@ -79,7 +85,7 @@ func Register{{.Name}}(mux Mux, rt *Runtime, impl {{.Name}}) {
 {{end -}}
 {{end -}}
 		resp, err := impl.{{.RPC}}(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.{{if .Raw}}respondBytes{{else}}respond{{end}}(w, resp, err)
 	}))
 {{end}}
 {{define "registerClose"}}}

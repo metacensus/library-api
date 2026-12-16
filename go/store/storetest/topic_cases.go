@@ -3,6 +3,7 @@ package storetest
 import (
 	"time"
 
+	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/store"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -203,5 +204,66 @@ func storedTopicUnchanged(sc *scene) {
 	sc.must(err, "read the stored topic back")
 	if !proto.Equal(got, sc.storedTopic) {
 		sc.t.Fatalf("a refused topic overwrote the stored one\n  got:  %v\n  want: %v\n  promise: %s", got, sc.storedTopic, atomicity)
+	}
+}
+
+var listMemberTopicsCases = []storeCase{
+	{
+		name:    "lists the topics the user is a member of",
+		promise: "ListMemberTopics returns every topic userID is a member of",
+		given:   []step{adaEnrolled, bobEnrolled, adasTopicExists, adasOtherTopicExists, bobsTopicExists},
+		call:    listAdasTopics,
+		then:    []step{listsTopicOnce, listsOtherTopicOnce, listsNotBobsTopic},
+	},
+	{
+		name:    "a user who belongs to no topic",
+		promise: "none for a user who belongs to no topic",
+		given:   []step{adaEnrolled, bobEnrolled, adasTopicExists},
+		call:    listBobsTopics,
+		then:    []step{listsNoTopics},
+	},
+	{
+		name:    "an empty userID",
+		promise: "none for an empty userID",
+		given:   []step{adaEnrolled, adasTopicExists},
+		call:    listNoOnesTopics,
+		then:    []step{listsNoTopics},
+	},
+}
+
+func listNoOnesTopics(sc *scene) (err error) {
+	list, err := sc.s.ListMemberTopics(sc.ctx, "")
+	sc.gotList = messages(list)
+	return err
+}
+
+func bobsTopicExists(sc *scene) {
+	sc.secondTopic = sc.topicBy(sc.bob, aTopic())
+	sc.must(sc.s.CreateTopic(sc.ctx, sc.bob.user.GetId(), sc.secondTopic), "create Bob's topic")
+}
+
+func listAdasTopics(sc *scene) error { return listMemberTopics(sc, sc.ada) }
+
+func listBobsTopics(sc *scene) error { return listMemberTopics(sc, sc.bob) }
+
+func listMemberTopics(sc *scene, member *participant) error {
+	list, err := sc.s.ListMemberTopics(sc.ctx, member.user.GetId())
+	sc.gotList = messages(list)
+	return err
+}
+
+func listsNotBobsTopic(sc *scene) {
+	sc.t.Helper()
+	for _, m := range sc.gotList {
+		if m.(*v1.TopicSigned).GetId() == sc.secondTopic.GetId() {
+			sc.t.Fatalf("Ada's topics hold Bob's topic\n  promise: %s", sc.c.promise)
+		}
+	}
+}
+
+func listsNoTopics(sc *scene) {
+	sc.t.Helper()
+	if len(sc.gotList) != 0 {
+		sc.t.Fatalf("want no topics, got %v\n  promise: %s", sc.gotList, sc.c.promise)
 	}
 }

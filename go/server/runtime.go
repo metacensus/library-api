@@ -6,6 +6,9 @@ package server
 // DefaultMaxBodyBytes caps a request body when Runtime.MaxBodyBytes is zero.
 const DefaultMaxBodyBytes int64 = 1 << 20
 
+// DefaultMaxFileBytes caps an uploaded file when Runtime.MaxFileBytes is zero.
+const DefaultMaxFileBytes int64 = 32 << 20
+
 // Runtime is what every generated handler runs against. The zero value works
 // on a StdMux; any other Mux must set PathValue. It persists nothing and
 // validates only what binding requires — persistence and auth are the
@@ -21,6 +24,11 @@ type Runtime struct {
 	// MaxBodyBytes bounds a request body; a larger one is a 413. Zero means
 	// DefaultMaxBodyBytes.
 	MaxBodyBytes int64
+
+	// MaxFileBytes bounds the file a request uploads in its bytes field; a
+	// larger one is a 413. That request's body may be as large as the file in
+	// base64 plus MaxBodyBytes. Zero means DefaultMaxFileBytes.
+	MaxFileBytes int64
 
 	// PathValue reads one path parameter out of a matched request; the
 	// extraction convention differs across routers (see StdPathValue and
@@ -58,4 +66,17 @@ func (rt *Runtime) maxBody() int64 {
 		return rt.MaxBodyBytes
 	}
 	return DefaultMaxBodyBytes
+}
+
+func (rt *Runtime) maxFile() int64 {
+	if rt.MaxFileBytes > 0 {
+		return rt.MaxFileBytes
+	}
+	return DefaultMaxFileBytes
+}
+
+// maxUploadBody caps the body of a request carrying a file: the largest file
+// in base64, as protojson writes bytes, beside the rest of a request.
+func (rt *Runtime) maxUploadBody() int64 {
+	return (rt.maxFile()+2)/3*4 + rt.maxBody()
 }
