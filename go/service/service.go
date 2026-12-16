@@ -70,8 +70,14 @@ type Config struct {
 	// Optional: without it, the analysis routes answer 501.
 	Analyses store.Analyses
 
+	// Worker is the caller ReplyAnalysisMessage admits: the one identity the
+	// service binds to every spec's session, as one stats agent deployment
+	// serves them all. Empty admits none.
+	Worker string
+
 	// Runs holds topics' runs and their results, vocabularies, review sets
-	// and judgments. Optional: without it, the run routes answer 501.
+	// and judgments. Optional: without it, the run routes answer 501, and so
+	// does a message about a cell.
 	Runs store.Runs
 
 	// Sessions resolves a token to a caller. Defaults to
@@ -144,6 +150,7 @@ type Handlers struct {
 	reviews      store.Reviews   // nil if no backend holds reviews
 	analyses     store.Analyses  // nil if no backend holds analyses
 	runs         store.Runs      // nil if no backend holds runs
+	worker       string          // the caller ReplyAnalysisMessage admits; empty admits none
 	resolver     Resolver
 	searcher     Searcher
 	answers      Answers
@@ -210,6 +217,7 @@ func New(cfg Config) *Handlers {
 		reviews:      cfg.Reviews,
 		analyses:     cfg.Analyses,
 		runs:         cfg.Runs,
+		worker:       cfg.Worker,
 		resolver:     cfg.Resolver,
 		searcher:     cfg.Searcher,
 		answers:      cfg.Answers,
@@ -383,6 +391,10 @@ func mapErr(err error) *server.Error {
 		return &server.Error{Status: http.StatusForbidden, Code: "not_runner", Message: "the caller is not the worker bound to the write", Err: err}
 	case store.Finished:
 		return &server.Error{Status: http.StatusConflict, Code: "finished", Message: "the analysis is no longer running, or the run is complete", Err: err}
+	case store.SandboxRequired:
+		return &server.Error{Status: http.StatusConflict, Code: "sandbox_required", Message: "the spec's latest revision names no sandbox", Err: err}
+	case store.SandboxChanged:
+		return &server.Error{Status: http.StatusConflict, Code: "sandbox_changed", Message: "the sandbox is not the one the spec's session opened in", Err: err}
 	default:
 		return &server.Error{Status: http.StatusInternalServerError, Code: "internal", Message: "internal error", Err: err}
 	}

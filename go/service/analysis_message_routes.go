@@ -1,0 +1,157 @@
+package service
+
+import (
+	"context"
+	"strings"
+
+	v1 "github.com/metacensus/library-api/go/metacensus/v1"
+	"github.com/metacensus/library-api/go/server"
+	"github.com/metacensus/library-api/go/store"
+	"google.golang.org/protobuf/types/known/timestamppb"
+)
+
+func (h *Handlers) SendAnalysisMessage(ctx context.Context, req *v1.AnalysisMessageSendRequest) (*v1.AnalysisMessage, error) {
+	as, caller, aerr := h.analyst(ctx, req.GetTopicId())
+	if aerr != nil {
+		return nil, aerr
+	}
+	if merr := checkMessage(req.GetText(), req.GetAbout()); merr != nil {
+		return nil, merr
+	}
+	if herr := h.heldAbout(ctx, as, req.GetTopicId(), req.GetAnalysisSpecId(), req.GetAbout()); herr != nil {
+		return nil, herr
+	}
+	record := &v1.AnalysisMessage{
+		Recorded:       timestamppb.New(h.now()),
+		TopicId:        req.GetTopicId(),
+		AnalysisSpecId: req.GetAnalysisSpecId(),
+		Role:           v1.AnalysisMessage_Member,
+		UserId:         caller,
+		Text:           req.GetText(),
+		About:          req.GetAbout(),
+	}
+	if err := as.SendAnalysisMessage(ctx, record); err != nil {
+		return nil, mapErr(err)
+	}
+	return record, nil
+}
+
+func (h *Handlers) ReplyAnalysisMessage(ctx context.Context, req *v1.AnalysisMessageReplyRequest) (*v1.AnalysisMessage, error) {
+	caller, cerr := h.caller(ctx)
+	if cerr != nil {
+		return nil, cerr
+	}
+	as, aerr := h.analysisStore()
+	if aerr != nil {
+		return nil, aerr
+	}
+	if _, err := h.store.GetTopic(ctx, req.GetTopicId()); err != nil {
+		return nil, mapErr(err)
+	}
+	if h.worker == "" || caller != h.worker {
+		return nil, mapErr(store.NotRunner)
+	}
+	if merr := checkMessage(req.GetText(), req.GetAbout()); merr != nil {
+		return nil, merr
+	}
+	if p := req.GetProposal(); p != nil {
+		if err := checkSpec(&v1.AnalysisSpec{
+			Question: p.GetQuestion(), Selection: p.GetSelection(), Comparability: p.GetComparability(),
+			Plan: p.GetPlan(), Sandbox: p.GetSandbox(),
+		}); err != nil {
+			return nil, badRequest("message_invalid", "the proposal: "+err.Error())
+		}
+	}
+	if herr := h.heldAbout(ctx, as, req.GetTopicId(), req.GetAnalysisSpecId(), req.GetAbout()); herr != nil {
+		return nil, herr
+	}
+	record := &v1.AnalysisMessage{
+		Recorded:       timestamppb.New(h.now()),
+		TopicId:        req.GetTopicId(),
+		AnalysisSpecId: req.GetAnalysisSpecId(),
+		Role:           v1.AnalysisMessage_Agent,
+		Text:           req.GetText(),
+		About:          req.GetAbout(),
+		Proposal:       req.GetProposal(),
+	}
+	if err := as.ReplyAnalysisMessage(ctx, record); err != nil {
+		return nil, mapErr(err)
+	}
+	return record, nil
+}
+
+func (h *Handlers) ListAnalysisMessages(ctx context.Context, req *v1.AnalysisMessageListRequest) (*v1.AnalysisMessageList, error) {
+	as, _, aerr := h.analyst(ctx, req.GetTopicId())
+	if aerr != nil {
+		return nil, aerr
+	}
+	items, err := as.ListAnalysisMessages(ctx, req.GetTopicId(), req.GetAnalysisSpecId(), req.GetAfter())
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	return &v1.AnalysisMessageList{Items: items}, nil
+}
+
+// checkMessage refuses what the contract answers 400 message_invalid.
+func checkMessage(text string, about *v1.AnalysisMessage_About) *server.Error {
+	switch {
+	case strings.TrimSpace(text) == "":
+		return badRequest("message_invalid", "a message needs text")
+	case about == nil:
+		return nil
+	case about.GetCell() == nil && about.GetAnalysisId() == "" && about.GetQuote() == "":
+		return badRequest("message_invalid", "an about needs a cell, an analysis or a quote")
+	case (about.GetStep() != "" || about.GetRef() != "") && about.GetAnalysisId() == "":
+		return badRequest("message_invalid", "an about with a step or a ref needs its analysis")
+	case about.GetRef() != "" && !strings.HasPrefix(about.GetRef(), about.GetStep()+"/"):
+		return badRequest("message_invalid", "an about's ref does not start with its step")
+	}
+	return nil
+}
+
+// heldAbout refuses an about naming what the spec does not hold: 404 for an
+// unknown spec or analysis, 422 for a cell its latest revision's run does not
+// hold, another spec's analysis, or a ref that analysis's receipt does not
+// hold. It reads before the store's write: a revision landing between the two
+// leaves a cell checked against the run the message was written about.
+func (h *Handlers) heldAbout(ctx context.Context, as store.Analyses, topicID, specID string, about *v1.AnalysisMessage_About) *server.Error {
+	spec, err := as.GetAnalysisSpec(ctx, topicID, specID, 0)
+	if err != nil {
+		return mapErr(err)
+	}
+	if cell := about.GetCell(); cell != nil {
+		rs, rerr := h.runStore()
+		if rerr != nil {
+			return rerr
+		}
+		held, err := rs.HoldsCell(ctx, topicID, spec.GetSelection().GetRunId(), cell)
+		if err != nil {
+			return mapErr(err)
+		}
+		if !held {
+			return invalidContent("the latest revision's run holds no such cell")
+		}
+	}
+	if id := about.GetAnalysisId(); id != "" {
+		a, err := as.GetAnalysis(ctx, topicID, id)
+		if err != nil {
+			return mapErr(err)
+		}
+		if a.GetAnalysisSpecId() != specID {
+			return invalidContent("the analysis is another spec's")
+		}
+		if ref := about.GetRef(); ref != "" && !holdsRef(a.GetReceipt(), ref) {
+			return invalidContent("the analysis's receipt holds no such ref")
+		}
+	}
+	return nil
+}
+
+func holdsRef(receipt *v1.AnalysisReceipt, ref string) bool {
+	for _, v := range receipt.GetValues() {
+		if v.GetRef() == ref {
+			return true
+		}
+	}
+	return false
+}

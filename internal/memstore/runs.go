@@ -99,6 +99,24 @@ func (s *Store) ListRuns(_ context.Context, topicID string) ([]*v1.Run, error) {
 	return out, nil
 }
 
+func (s *Store) HoldsCell(_ context.Context, topicID, runID string, cell *v1.AnalysisCell) (bool, error) {
+	r, err := s.heldRun(topicID, runID)
+	if store.KindOf(err) == store.NotFound {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	for _, res := range r.results {
+		for _, row := range res.GetRows() {
+			if row.GetKey() == cell.GetRowId() && slices.ContainsFunc(row.GetCells(), func(c *v1.ResultCell) bool { return c.GetField() == cell.GetField() }) {
+				return true, nil
+			}
+		}
+	}
+	return false, nil
+}
+
 func (s *Store) CreateResult(_ context.Context, record *v1.Result) error {
 	r, err := s.open(record.GetTopicId(), record.GetRunId(), record.GetId())
 	if err != nil {

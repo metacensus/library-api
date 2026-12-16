@@ -6,15 +6,16 @@ import (
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 )
 
-// Analyses is the seam for analysis specs, their confirmations and analyses,
-// all Unsigned (FormOf): nothing beneath it verifies a signature, and a
-// chain-backed Store does not implement it. Every record is fully minted above
-// this seam: ids, recorded, user_id as the caller, a spec's revision, preview
-// and changes, and an analysis's cautions. Above it are also checked that the
-// caller is a member of the topic and that the content is what analysis.proto
-// lets a spec or an analysis hold. A backend keys each record by its id under
-// the topic_id it is given, and holds it for any topic_id. Each write's checks
-// against stored state and its store happen as one step.
+// Analyses is the seam for analysis specs, their confirmations, analyses and
+// each spec's conversation, all Unsigned (FormOf): nothing beneath it verifies
+// a signature, and a chain-backed Store does not implement it. Every record is
+// fully minted above this seam: ids, recorded, user_id as the caller, a spec's
+// revision, preview and changes, an analysis's cautions, and a message's role,
+// but its seq, which the store sets. Above it are also checked that the caller
+// is a member of the topic and that the content is what analysis.proto lets a
+// spec, an analysis or a message hold. A backend keys each record by its id
+// under the topic_id it is given, and holds it for any topic_id. Each write's
+// checks against stored state and its store happen as one step.
 type Analyses interface {
 	// CreateAnalysisSpec persists a spec's first revision.
 	//
@@ -26,7 +27,9 @@ type Analyses interface {
 	// every earlier one.
 	//
 	// NotFound if the topic holds no such spec. StaleRevision if record's
-	// revision is not one more than the spec's latest.
+	// revision is not one more than the spec's latest. SandboxChanged if the
+	// spec has a session and record's sandbox is not the session's; a stale
+	// revision is refused first.
 	UpdateAnalysisSpec(ctx context.Context, record *v1.AnalysisSpec) error
 
 	// GetAnalysisSpec returns a spec at revision, or at its latest when
@@ -72,4 +75,30 @@ type Analyses interface {
 	// not the runner it was created with, then Finished if it is no longer
 	// Running; a refusal stores nothing.
 	UpdateAnalysis(ctx context.Context, callerID string, record *v1.Analysis) error
+
+	// SendAnalysisMessage persists a member's message as the spec's next,
+	// setting its seq, from 1. The first opens the spec's session in its
+	// latest revision's sandbox.
+	//
+	// NotFound if the topic holds no such spec. SandboxRequired if it opens
+	// the session and that sandbox is Unspecified.
+	SendAnalysisMessage(ctx context.Context, record *v1.AnalysisMessage) error
+
+	// ReplyAnalysisMessage persists the agent's reply as the spec's next
+	// message, setting its seq.
+	//
+	// NotFound if the topic holds no such spec. NotRunner if the spec has no
+	// session. Then, for a proposal, StaleRevision if its base_revision is not
+	// the spec's latest, and SandboxChanged if its sandbox is not the
+	// session's.
+	ReplyAnalysisMessage(ctx context.Context, record *v1.AnalysisMessage) error
+
+	// ListAnalysisMessages returns the spec's messages whose seq is greater
+	// than after, in seq order. NotFound if the topic holds no such spec.
+	ListAnalysisMessages(ctx context.Context, topicID, specID string, after uint32) ([]*v1.AnalysisMessage, error)
+
+	// AnalysisSessionSandbox returns the sandbox the spec's session opened in,
+	// or Unspecified when it has none. NotFound if the topic holds no such
+	// spec.
+	AnalysisSessionSandbox(ctx context.Context, topicID, specID string) (v1.AnalysisSandbox_Kind, error)
 }

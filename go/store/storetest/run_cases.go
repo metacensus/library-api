@@ -20,6 +20,9 @@ type runScene struct {
 	reviewSet, heldReviewSet   *v1.ReviewSet
 	judgment, heldJudgment     *v1.Judgment
 
+	cell  *v1.AnalysisCell // the cell HoldsCell is asked of
+	holds bool             // what it answered
+
 	// The records a list case holds beside the held one, which its filter
 	// keeps or drops.
 	others []proto.Message

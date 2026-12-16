@@ -291,11 +291,19 @@ func (h *Handlers) CreateJudgment(ctx context.Context, req *v1.JudgmentCreateReq
 	return record, nil
 }
 
+// runStore is the backend holding runs, or a 501 if none does.
+func (h *Handlers) runStore() (store.Runs, *server.Error) {
+	if h.runs == nil {
+		return nil, &server.Error{Status: http.StatusNotImplemented, Code: "unimplemented", Message: "no store for runs is configured"}
+	}
+	return h.runs, nil
+}
+
 // runner is the runs backend and the caller, once the caller is a member of
 // the topic; a 501 when no backend holds runs.
 func (h *Handlers) runner(ctx context.Context, topicID string) (store.Runs, string, *server.Error) {
-	if h.runs == nil {
-		return nil, "", &server.Error{Status: http.StatusNotImplemented, Code: "unimplemented", Message: "no store for runs is configured"}
+	if _, rerr := h.runStore(); rerr != nil {
+		return nil, "", rerr
 	}
 	caller, merr := h.member(ctx, topicID)
 	if merr != nil {

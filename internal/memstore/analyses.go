@@ -9,11 +9,14 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-// spec is one analysis spec's revisions, oldest first, and their
-// confirmations, by revision.
+// spec is one analysis spec's revisions, oldest first, their confirmations by
+// revision, and its conversation: the sandbox its session opened in, which is
+// Unspecified until the first message, and the messages in seq order.
 type spec struct {
 	revisions     []*v1.AnalysisSpec
 	confirmations map[uint32]*v1.AnalysisConfirmation
+	session       v1.AnalysisSandbox_Kind
+	messages      []*v1.AnalysisMessage
 }
 
 func (s *spec) latest() *v1.AnalysisSpec { return s.revisions[len(s.revisions)-1] }
@@ -77,6 +80,9 @@ func (s *Store) UpdateAnalysisSpec(_ context.Context, record *v1.AnalysisSpec) e
 	}
 	if record.GetRevision() != sp.latest().GetRevision()+1 {
 		return store.StaleRevision
+	}
+	if sp.session != v1.AnalysisSandbox_Unspecified && record.GetSandbox() != sp.session {
+		return store.SandboxChanged
 	}
 	sp.revisions = append(sp.revisions, stripped(record))
 	return nil
@@ -180,4 +186,62 @@ func (s *Store) UpdateAnalysis(_ context.Context, callerID string, record *v1.An
 	}
 	a.record = proto.Clone(record).(*v1.Analysis)
 	return nil
+}
+
+func (s *Store) SendAnalysisMessage(_ context.Context, record *v1.AnalysisMessage) error {
+	sp := s.spec(record.GetTopicId(), record.GetAnalysisSpecId())
+	if sp == nil {
+		return store.NotFound
+	}
+	if sp.session == v1.AnalysisSandbox_Unspecified {
+		if sp.latest().GetSandbox() == v1.AnalysisSandbox_Unspecified {
+			return store.SandboxRequired
+		}
+		sp.session = sp.latest().GetSandbox()
+	}
+	sp.appendMessage(record)
+	return nil
+}
+
+func (s *Store) ReplyAnalysisMessage(_ context.Context, record *v1.AnalysisMessage) error {
+	sp := s.spec(record.GetTopicId(), record.GetAnalysisSpecId())
+	switch {
+	case sp == nil:
+		return store.NotFound
+	case sp.session == v1.AnalysisSandbox_Unspecified:
+		return store.NotRunner
+	}
+	if p := record.GetProposal(); p != nil {
+		switch {
+		case p.GetBaseRevision() != sp.latest().GetRevision():
+			return store.StaleRevision
+		case p.GetSandbox() != sp.session:
+			return store.SandboxChanged
+		}
+	}
+	sp.appendMessage(record)
+	return nil
+}
+
+// appendMessage stores a copy of record as the spec's next message, setting record's
+// seq.
+func (sp *spec) appendMessage(record *v1.AnalysisMessage) {
+	record.Seq = uint32(len(sp.messages)) + 1
+	sp.messages = append(sp.messages, proto.Clone(record).(*v1.AnalysisMessage))
+}
+
+func (s *Store) ListAnalysisMessages(_ context.Context, topicID, specID string, after uint32) ([]*v1.AnalysisMessage, error) {
+	sp := s.spec(topicID, specID)
+	if sp == nil {
+		return nil, store.NotFound
+	}
+	return clones(sp.messages, func(m *v1.AnalysisMessage) bool { return m.GetSeq() > after }), nil
+}
+
+func (s *Store) AnalysisSessionSandbox(_ context.Context, topicID, specID string) (v1.AnalysisSandbox_Kind, error) {
+	sp := s.spec(topicID, specID)
+	if sp == nil {
+		return v1.AnalysisSandbox_Unspecified, store.NotFound
+	}
+	return sp.session, nil
 }
