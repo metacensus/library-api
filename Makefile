@@ -31,7 +31,7 @@ TOOLENV := GOWORK=off GOTOOLCHAIN=$(GOTOOLCHAIN_PIN)
 
 # What `breaking` compares against: the newest commit since the latest release
 # tag whose message carries a `Breaking-Change:` trailer, else that tag.
-LATEST_TAG := $(shell git tag -l 'v*' --sort=v:refname | tail -1)
+LATEST_TAG = $(shell git tag -l 'v*' --sort=v:refname | tail -1)
 BREAKING_AGAINST ?= $(or $(and $(LATEST_TAG),$(shell git log -1 --format=%H --grep='^Breaking-Change: ' $(LATEST_TAG)..HEAD)),$(LATEST_TAG))
 
 help:
