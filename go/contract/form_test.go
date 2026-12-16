@@ -125,18 +125,21 @@ func TestRecordsKeepTheirForm(t *testing.T) {
 	})
 }
 
-// storedFormOf is the form of the one formed message whose own `content` is
+// storedFormOf is the form of the one formed top-level message whose own `content` is
 // the type a signed route's request carries as `content`: the record the write
 // stores. Empty when no message or several are.
 func storedFormOf(t *testing.T, r routes.Route) string {
 	t.Helper()
 	content := message(t, "metacensus.v1."+protoreflect.FullName(r.Request)).Fields().ByName("content")
 	var forms []string
-	forEachContractMessage(t, func(md protoreflect.MessageDescriptor) {
-		own := md.Fields().ByName("content")
-		if formOf(md) != v1.Form_Unspecified && own != nil && own.Message() != nil &&
-			own.Message().FullName() == content.Message().FullName() {
-			forms = append(forms, formOf(md).String())
+	forEachContractFile(t, func(fd protoreflect.FileDescriptor) {
+		for i := 0; i < fd.Messages().Len(); i++ {
+			md := fd.Messages().Get(i)
+			own := md.Fields().ByName("content")
+			if formOf(md) != v1.Form_Unspecified && own != nil && own.Message() != nil &&
+				own.Message().FullName() == content.Message().FullName() {
+				forms = append(forms, formOf(md).String())
+			}
 		}
 	})
 	if len(forms) != 1 {

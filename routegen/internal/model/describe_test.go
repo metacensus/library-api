@@ -206,6 +206,16 @@ func TestDescribeAccepts(t *testing.T) {
 			path: "/signup", body: "*", signed: true, form: "Anchored",
 		},
 		{
+			// Session declares no form and nothing signs the request, so
+			// no stored record is looked for.
+			name: "unsigned with a formless response",
+			rpc: rpc("Login", "LoginRequest", "Session", &annotations.HttpRule{
+				Pattern: &annotations.HttpRule_Post{Post: "/login"},
+				Body:    "*",
+			}),
+			path: "/login", body: "*",
+		},
+		{
 			name: "bytes served over a bodiless GET",
 			rpc: rpc("GetFile", "PublicationFileGetRequest", "."+HttpBody, &annotations.HttpRule{
 				Pattern: &annotations.HttpRule_Get{Get: "/publication/{publication_id}/file/{publication_file_id}"},

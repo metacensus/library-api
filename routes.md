@@ -2,7 +2,7 @@
 
 # Routes
 
-Every route, grouped by the form of the record it answers with; [strategy#1044](https://github.com/metacensus/strategy/issues/1044#issuecomment-7682154398) holds why each record takes its form. Paths are relative to `/metacensus/api/v1`, the authenticated API.
+Every route, grouped by the form of the record it answers with, or, for a signed route whose response declares none, of the one record that stores its content; [strategy#1044](https://github.com/metacensus/strategy/issues/1044#issuecomment-7682154398) holds why each record takes its form. Paths are relative to `/metacensus/api/v1`, the authenticated API.
 Each message links to two examples of it on the wire: a case, and another with other ids, enum values and oneof members, or with its record's content removed.
 
 ## Unsigned
