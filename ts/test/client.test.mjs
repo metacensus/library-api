@@ -15,7 +15,7 @@ function fetcher(reply = { status: 200, body: "{}" }) {
   const fetch = async (url, init) => {
     calls.push({ url, method: init.method, headers: init.headers, body: init.body, credentials: init.credentials });
     const r = typeof reply === "function" ? reply(url, init) : reply;
-    return { status: r.status ?? 200, text: async () => r.body ?? "" };
+    return { status: r.status ?? 200, headers: new Headers(r.headers), text: async () => r.body ?? "" };
   };
   return { calls, fetch };
 }
@@ -323,6 +323,36 @@ test("a refusal whose body is not a Failure has no failure and keeps its raw tex
       return true;
     });
   }
+});
+
+test("a refusal carries the response's headers, and Retry-After as seconds", async () => {
+  const cases = [
+    [{ "Retry-After": "120" }, 120],
+    [{ "Retry-After": new Date(Date.now() + 30_500).toUTCString() }, 30],
+    [{ "Retry-After": "soon" }, undefined],
+    [{ "Retry-After": "-5" }, undefined],
+    [{ "Retry-After": "5.5" }, undefined],
+    [{ "Retry-After": "0" }, 0],
+    [{ "Retry-After": " 7 " }, 7],
+    [{ "Retry-After": new Date(Date.now() - 60_000).toUTCString() }, 0],
+    [{}, undefined],
+  ];
+  for (const [headers, seconds] of cases) {
+    const { fetch } = fetcher({ status: 429, body: '{"error":"slow down","code":"rate_limited"}', headers });
+    await assert.rejects(new Client({ baseUrl: BASE, fetch }).refresh({ refreshToken: "r" }), (e) => {
+      assert.ok(e instanceof ApiError);
+      assert.equal(e.headers.get("Retry-After"), headers["Retry-After"]?.trim() ?? null);
+      if (headers["Retry-After"]?.includes("GMT") && seconds > 0) assert.ok(e.retryAfter >= seconds && e.retryAfter <= seconds + 1);
+      else assert.equal(e.retryAfter, seconds);
+      return true;
+    });
+  }
+});
+
+test("an ApiError built without headers has empty ones and no retryAfter", () => {
+  const e = new ApiError("GET", "u", 500, "");
+  assert.equal([...e.headers].length, 0);
+  assert.equal(e.retryAfter, undefined);
 });
 
 test("path params are percent-encoded per segment", async () => {

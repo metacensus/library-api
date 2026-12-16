@@ -36,7 +36,9 @@ client to reach for. Construct it with:
 A non-2xx response throws `ApiError` (`method`, `url`, `status`, the raw
 `body`, and `failure`, the body decoded as a `Failure`, `{ error, code }`, which
 a handler's refusal carries: switch on `failure.code`. A 404 or 405 comes from
-the router, not a handler, so its `failure` is `undefined`).
+the router, not a handler, so its `failure` is `undefined`), the response's
+`headers`, and `retryAfter`, its `Retry-After` in whole seconds from now, which
+a 429 `rate_limited` carries.
 
 Every scalar is required, which is what makes Go's `EmitDefaultValues`
 and these types describe the same document: `client.createTopic({ content: { name } })`
