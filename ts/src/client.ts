@@ -19,20 +19,32 @@ import { apiPrefix } from "./route-manifest.js";
 import { encodeBase64 } from "./base64.js";
 
 // ApiError is any non-2xx response. failure is body decoded as a Failure;
-// undefined when it is not one, as a router's 404 or 405 is not.
+// undefined when it is not one, as a router's 404 or 405 is not. headers are
+// the response's; retryAfter is its Retry-After in whole seconds from now,
+// undefined when the response names none, as a 429 rate_limited does name one.
 export class ApiError extends Error {
   readonly failure: Failure | undefined;
+  readonly retryAfter: number | undefined;
 
   constructor(
     readonly method: string,
     readonly url: string,
     readonly status: number,
     readonly body: string,
+    readonly headers: Headers = new Headers(),
   ) {
     super(`${method} ${url}: HTTP ${status}`);
     this.name = "ApiError";
     this.failure = decodeFailure(body);
+    this.retryAfter = retryAfterSeconds(headers.get("Retry-After"));
   }
+}
+
+// Retry-After is a count of seconds or an HTTP date; anything else names no time.
+function retryAfterSeconds(value: string | null): number | undefined {
+  if (value === null) return undefined;
+  const seconds = /^\d+$/.test(value.trim()) ? Number(value.trim()) : (Date.parse(value) - Date.now()) / 1000;
+  return Number.isFinite(seconds) ? Math.max(0, Math.ceil(seconds)) : undefined;
 }
 
 function decodeFailure(body: string): Failure | undefined {
@@ -90,7 +102,7 @@ async function request<T>(
   if (token !== undefined) headers["Authorization"] = `Bearer ${token}`;
   const res = await f(url, { method, headers, body, credentials });
   if (res.status < 200 || res.status >= 300) {
-    throw new ApiError(method, url, res.status, await res.text());
+    throw new ApiError(method, url, res.status, await res.text(), new Headers(res.headers));
   }
   const text = await res.text();
   return (text === "" ? {} : JSON.parse(text)) as T;
