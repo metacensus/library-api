@@ -13,6 +13,11 @@ func TestCountryCodes_Count(t *testing.T) {
 	if got := len(countryCodes); got != 250 {
 		t.Errorf("len(countryCodes) = %d, want 250", got)
 	}
+	for _, code := range []string{"BQ", "CW", "SX", "SS", "AX", "BL", "MF", "XK"} {
+		if _, ok := countryCodes[code]; !ok {
+			t.Errorf("countryCodes lacks %q", code)
+		}
+	}
 	for _, code := range []string{"AC", "TA", "ZZ"} {
 		if _, ok := countryCodes[code]; ok {
 			t.Errorf("countryCodes holds %q", code)
@@ -28,10 +33,12 @@ func TestSignUp_Content(t *testing.T) {
 	tests := []struct {
 		name    string
 		set     func(*v1.User, *string)
+		noKey   bool
 		refused bool
 	}{
 		{name: "error - unassigned country", set: country("ZZ"), refused: true},
 		{name: "error - reserved country", set: country("AC"), refused: true},
+		{name: "error - reserved country TA", set: country("TA"), refused: true},
 		{name: "error - lower-case country", set: country("us"), refused: true},
 		{name: "error - alpha-3 country", set: country("USA"), refused: true},
 		{name: "error - empty country", set: country(""), refused: true},
@@ -39,6 +46,9 @@ func TestSignUp_Content(t *testing.T) {
 		{name: "error - display name", set: email("Ada <ada@example.com>"), refused: true},
 		{name: "error - leading space", set: email(" ada@example.com"), refused: true},
 		{name: "error - 255-byte email", set: email(strings.Repeat("a", 64) + "@" + strings.Repeat("b", 63) + "." + strings.Repeat("c", 63) + "." + strings.Repeat("d", 58) + ".com"), refused: true},
+		{name: "error - bracketed address", set: email("<ada@example.com>"), refused: true},
+		{name: "error - trailing space", set: email("ada@example.com "), refused: true},
+		{name: "error - bad country, no public key", set: country("ZZ"), noKey: true, refused: true},
 		{name: "error - 9-rune password", set: password("123456789"), refused: true},
 		{name: "error - 73-byte password", set: password(strings.Repeat("a", 73)), refused: true},
 		{name: "error - 72 runes over 72 bytes", set: password(strings.Repeat("é", 72)), refused: true},
@@ -57,9 +67,11 @@ func TestSignUp_Content(t *testing.T) {
 			pw := testPassword
 			tt.set(user, &pw)
 			interp, sig := c.sign(user)
-			rec := c.do("POST", "/signup", &v1.SignUpRequest{
-				Content: user, Password: pw, Interpretation: interp, PublicKey: c.publicKey(), UserSignature: sig,
-			})
+			req := &v1.SignUpRequest{Content: user, Password: pw, Interpretation: interp, UserSignature: sig}
+			if !tt.noKey {
+				req.PublicKey = c.publicKey()
+			}
+			rec := c.do("POST", "/signup", req)
 
 			// A login with the same credentials succeeds only if the user was enrolled.
 			login := c.do("POST", "/login", &v1.LoginRequest{Email: user.Email, Password: pw})

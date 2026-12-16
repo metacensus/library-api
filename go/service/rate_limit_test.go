@@ -132,33 +132,34 @@ func TestLoginPerEmailCountsFailuresOnly(t *testing.T) {
 }
 
 // TestSignUpLimits: every attempt counts, per address and per email, and one
-// running out leaves the others alone.
+// running out leaves the others alone. The content is invalid, so an attempt
+// under the limit is a 422 and one over it a 429: the limits are taken first.
 func TestSignUpLimits(t *testing.T) {
 	mux, now := limitedServer(t)
 	signUp := func(email string) *v1.SignUpRequest {
-		return &v1.SignUpRequest{Content: &v1.User{Email: email, Country: "GB"}, Password: testPassword, UserSignature: &v1.Signature{KeyId: "k"}}
+		return &v1.SignUpRequest{Content: &v1.User{Email: email, Country: "ZZ"}, Password: testPassword, UserSignature: &v1.Signature{KeyId: "k"}}
 	}
 
 	for i := range defaultRates.SignUpPerIP.Max {
-		if rec := from(t, mux, "10.0.0.1", "/signup", signUp(fmt.Sprintf("u%d@example.com", i))); rec.Code != http.StatusBadRequest {
-			t.Fatalf("attempt %d: status %d, want 400", i, rec.Code)
+		if rec := from(t, mux, "10.0.0.1", "/signup", signUp(fmt.Sprintf("u%d@example.com", i))); rec.Code != http.StatusUnprocessableEntity {
+			t.Fatalf("attempt %d: status %d, want 422", i, rec.Code)
 		}
 	}
 	wantRefused(t, from(t, mux, "10.0.0.1", "/signup", signUp("v@example.com")), "3600")
 
 	for i := range defaultRates.SignUpPerEmail.Max {
-		if rec := from(t, mux, fmt.Sprintf("10.1.0.%d", i), "/signup", signUp("ADA@example.com")); rec.Code != http.StatusBadRequest {
-			t.Fatalf("email attempt %d: status %d, want 400", i, rec.Code)
+		if rec := from(t, mux, fmt.Sprintf("10.1.0.%d", i), "/signup", signUp("ADA@example.com")); rec.Code != http.StatusUnprocessableEntity {
+			t.Fatalf("email attempt %d: status %d, want 422", i, rec.Code)
 		}
 	}
 	wantRefused(t, from(t, mux, "10.2.0.1", "/signup", signUp("ada@example.com")), "3600")
-	if rec := from(t, mux, "10.2.0.1", "/signup", signUp("eve@example.com")); rec.Code != http.StatusBadRequest {
-		t.Errorf("another email: status %d, want 400", rec.Code)
+	if rec := from(t, mux, "10.2.0.1", "/signup", signUp("eve@example.com")); rec.Code != http.StatusUnprocessableEntity {
+		t.Errorf("another email: status %d, want 422", rec.Code)
 	}
 
 	*now = now.Add(time.Hour)
-	if rec := from(t, mux, "10.0.0.1", "/signup", signUp("ada@example.com")); rec.Code != http.StatusBadRequest {
-		t.Errorf("after the window: status %d, want 400", rec.Code)
+	if rec := from(t, mux, "10.0.0.1", "/signup", signUp("ada@example.com")); rec.Code != http.StatusUnprocessableEntity {
+		t.Errorf("after the window: status %d, want 422", rec.Code)
 	}
 }
 
