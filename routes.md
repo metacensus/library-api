@@ -2,7 +2,7 @@
 
 # Routes
 
-Every route, grouped by the form of the record it answers with; [strategy#1044](https://github.com/metacensus/strategy/issues/1044#issuecomment-7682154398) holds why each record takes its form. Paths are relative to `/metacensus/api/v1`, the authenticated API.
+Every route, grouped by the form of the record it answers with, or, for a signed route whose response declares none, of the one record that stores its content; [strategy#1044](https://github.com/metacensus/strategy/issues/1044#issuecomment-7682154398) holds why each record takes its form. Paths are relative to `/metacensus/api/v1`, the authenticated API.
 Each message links to two examples of it on the wire: a case, and another with other ids, enum values and oneof members, or with its record's content removed.
 
 ## Unsigned
@@ -58,6 +58,7 @@ No route.
 
 | Method | Path | RPC | Signed | Request | Response |
 |---|---|---|---|---|---|
+| POST | `/signup` | SignUp | ✅ | [SignUpRequest](#signuprequest) | [Session](#session) |
 | GET | `/topic/{topicId}/paper` | ListPapers | · | [PaperListRequest](#paperlistrequest) | [PaperList](#paperlist) |
 | GET | `/topic/{topicId}/paper/{paperId}` | GetPaper | · | [PaperGetRequest](#papergetrequest) | [PaperSigned](#papersigned) |
 | POST | `/topic/{topicId}/paper` | CreatePaper | ✅ | [PaperCreateRequest](#papercreaterequest) | [PaperSigned](#papersigned) |
@@ -83,7 +84,6 @@ Session and health routes carry no record, and a route serving bytes answers wit
 | Method | Path | RPC | Signed | Request | Response |
 |---|---|---|---|---|---|
 | POST | `/login` | Login | · | [LoginRequest](#loginrequest) | [Session](#session) |
-| POST | `/signup` | SignUp | ✅ | [SignUpRequest](#signuprequest) | [Session](#session) |
 | POST | `/refresh` | Refresh | · | [RefreshRequest](#refreshrequest) | [Session](#session) |
 | POST | `/logout` | Logout | · | [LogoutRequest](#logoutrequest) | [LogoutResponse](#logoutresponse) |
 | GET | `/healthcheck` | Healthcheck | · | [HealthcheckRequest](#healthcheckrequest) | [HealthcheckResponse](#healthcheckresponse) |
@@ -8694,6 +8694,84 @@ Session and health routes carry no record, and a route serving bytes answers wit
 }
 ```
 
+### SignUpRequest
+
+**1 · a case**
+
+```json
+{
+  "content": {
+    "name": "Ada Lovelace",
+    "email": "ada@example.org",
+    "country": "GB"
+  },
+  "password": "correct horse battery staple",
+  "interpretation": {
+    "spec": "metacensus.sig/2",
+    "contentType": "metacensus.v1.User"
+  },
+  "publicKey": "bRscJsa3e9qoQF2qgWNKJWtGUsNWgrNMmzg4wGp7wcux0A3CsOK9DAUk3aVAqTHfJyLKKL3PS1iicFQAMfhTCseVZz2LCy8M_xuUnbV1OQqtUOFLlG67stBwwQ",
+  "userSignature": {
+    "keyId": "y9TZ_qLjNdEir2wlSHUA2BxHNrxfFos37vpzW0BFB1w",
+    "time": "2026-12-14T16:00:00Z",
+    "assertion": {
+      "authenticatorData": "RmvqSDKeUzmGCbtf5Rt6VJYf8GZ8wxPr69Hja0u5MVC1fJu_9w",
+      "clientDataJson": "bf5VLFfKtV22QL-MFZ1VWDsaCX54yrc1FQnbpYuV0uDz1mp09T1994zMSv624c2WLu5oFic0RDoPOFfIUhAiALEvnh1xoaZF81J4z8ZteF2EBSxHK8qZJvWipG8FMWA_VaSPM4JrBhj_gTxItR-HI2PFl3rjLs7e",
+      "signature": "WfoDVd-xhcV1QueEao6VgBy5PVlQJXk9NzJ-jm9HOCZ4FL6MKpwLgmoITgyl4AXJjp_ph3a7wBj3INdhqY4VYbxxOt8td6s"
+    }
+  }
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "content": {
+    "name": "Ada Lovelace",
+    "email": "ada@example.org",
+    "country": "GB"
+  },
+  "password": "correct horse battery staple",
+  "interpretation": {
+    "spec": "metacensus.sig/2",
+    "contentType": "metacensus.v1.User"
+  },
+  "publicKey": "QeWvSg9o25Uf0VpzqlJMD-aYtcCBNsTUJGmng9xgYneCD2oSIA3SIHdrgFHQ6IX19TW-RTN-yUoI2BX4N8wCi71CwqlKNHfts-oTSofgTzmLpiymeraub4yprQ",
+  "userSignature": {
+    "keyId": "3Ylc-JvvAAxN4Vo89yzVJm4RysxzgAx2gEvnZMOE5NI",
+    "time": "2026-12-14T16:00:00Z",
+    "assertion": {
+      "authenticatorData": "1ci3fu38nZH2CEob4NP_5LfE8f2SMXcIfCEm6kNAmcqGo4-o7w",
+      "clientDataJson": "G3BuUTifHhUA3BoPKjz8KHaSOPe3UFVyPnkiwnhU6E4MY2Cew7XH8kSmtxh_ilGYeug3_xjdi3DLrVGm8ZL3vVEfYdeGdJ5GVYatshMD8gimyXUeukoRw9i0zVJUpfVVe3Uj1z55XlYWOEjobtStt_jatiodMbN6",
+      "signature": "iQLv3Yf2zF0trLGFTfs5MVBoTu8btvbUbW23NrySzDp0M7fg3_baQiIJdSvfNWmWJv3omKeLzASunssXP5rVWkm807IH1i0"
+    }
+  }
+}
+```
+
+### Session
+
+**1 · a case**
+
+```json
+{
+  "token": "bDvd2phcofaGcy86vNvrCc8smR8-0mFVlD4kgipsM3Y",
+  "expiresIn": 900,
+  "refreshToken": "P3DYrUL6VRGYcl262hw8d0u1Xb7nJpoU9RnV6GefUr4"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "token": "P8Lhlml4a0nNXIGGLuMvx0Dn_M3Rk4kTpeBHz-Eozjc",
+  "expiresIn": 900,
+  "refreshToken": "WST5s2f_ueRaY2r28EUWUXbMIZygvVH9TpbeEB0BUVQ"
+}
+```
+
 ### PaperListRequest
 
 **1 · a case**
@@ -10198,84 +10276,6 @@ Session and health routes carry no record, and a route serving bytes answers wit
 ```
 
 **2 ·** as 1: nothing in it varies.
-
-### Session
-
-**1 · a case**
-
-```json
-{
-  "token": "bDvd2phcofaGcy86vNvrCc8smR8-0mFVlD4kgipsM3Y",
-  "expiresIn": 900,
-  "refreshToken": "P3DYrUL6VRGYcl262hw8d0u1Xb7nJpoU9RnV6GefUr4"
-}
-```
-
-**2 · another case**
-
-```json
-{
-  "token": "P8Lhlml4a0nNXIGGLuMvx0Dn_M3Rk4kTpeBHz-Eozjc",
-  "expiresIn": 900,
-  "refreshToken": "WST5s2f_ueRaY2r28EUWUXbMIZygvVH9TpbeEB0BUVQ"
-}
-```
-
-### SignUpRequest
-
-**1 · a case**
-
-```json
-{
-  "content": {
-    "name": "Ada Lovelace",
-    "email": "ada@example.org",
-    "country": "GB"
-  },
-  "password": "correct horse battery staple",
-  "interpretation": {
-    "spec": "metacensus.sig/2",
-    "contentType": "metacensus.v1.User"
-  },
-  "publicKey": "bRscJsa3e9qoQF2qgWNKJWtGUsNWgrNMmzg4wGp7wcux0A3CsOK9DAUk3aVAqTHfJyLKKL3PS1iicFQAMfhTCseVZz2LCy8M_xuUnbV1OQqtUOFLlG67stBwwQ",
-  "userSignature": {
-    "keyId": "y9TZ_qLjNdEir2wlSHUA2BxHNrxfFos37vpzW0BFB1w",
-    "time": "2026-12-14T16:00:00Z",
-    "assertion": {
-      "authenticatorData": "RmvqSDKeUzmGCbtf5Rt6VJYf8GZ8wxPr69Hja0u5MVC1fJu_9w",
-      "clientDataJson": "bf5VLFfKtV22QL-MFZ1VWDsaCX54yrc1FQnbpYuV0uDz1mp09T1994zMSv624c2WLu5oFic0RDoPOFfIUhAiALEvnh1xoaZF81J4z8ZteF2EBSxHK8qZJvWipG8FMWA_VaSPM4JrBhj_gTxItR-HI2PFl3rjLs7e",
-      "signature": "WfoDVd-xhcV1QueEao6VgBy5PVlQJXk9NzJ-jm9HOCZ4FL6MKpwLgmoITgyl4AXJjp_ph3a7wBj3INdhqY4VYbxxOt8td6s"
-    }
-  }
-}
-```
-
-**2 · another case**
-
-```json
-{
-  "content": {
-    "name": "Ada Lovelace",
-    "email": "ada@example.org",
-    "country": "GB"
-  },
-  "password": "correct horse battery staple",
-  "interpretation": {
-    "spec": "metacensus.sig/2",
-    "contentType": "metacensus.v1.User"
-  },
-  "publicKey": "QeWvSg9o25Uf0VpzqlJMD-aYtcCBNsTUJGmng9xgYneCD2oSIA3SIHdrgFHQ6IX19TW-RTN-yUoI2BX4N8wCi71CwqlKNHfts-oTSofgTzmLpiymeraub4yprQ",
-  "userSignature": {
-    "keyId": "3Ylc-JvvAAxN4Vo89yzVJm4RysxzgAx2gEvnZMOE5NI",
-    "time": "2026-12-14T16:00:00Z",
-    "assertion": {
-      "authenticatorData": "1ci3fu38nZH2CEob4NP_5LfE8f2SMXcIfCEm6kNAmcqGo4-o7w",
-      "clientDataJson": "G3BuUTifHhUA3BoPKjz8KHaSOPe3UFVyPnkiwnhU6E4MY2Cew7XH8kSmtxh_ilGYeug3_xjdi3DLrVGm8ZL3vVEfYdeGdJ5GVYatshMD8gimyXUeukoRw9i0zVJUpfVVe3Uj1z55XlYWOEjobtStt_jatiodMbN6",
-      "signature": "iQLv3Yf2zF0trLGFTfs5MVBoTu8btvbUbW23NrySzDp0M7fg3_baQiIJdSvfNWmWJv3omKeLzASunssXP5rVWkm807IH1i0"
-    }
-  }
-}
-```
 
 ### RefreshRequest
 

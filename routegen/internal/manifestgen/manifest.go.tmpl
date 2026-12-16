@@ -20,7 +20,7 @@ const {{.GoConst}} = {{printf "%q" .Prefix}}
 // parameters {lowerCamelCase}. Params, Query and Body between them account for
 // every field of Request. Signed means the request carries content and a
 // userSignature over it, so the caller needs a signing key; see README.md,
-// "Routes". Form is the form of the record the route answers with, as its
+// "Routes". Form is the form of the record the route answers with, or, for a signed route whose response declares none, of the one record that stores its content, as its
 // message's `form` option declares it, and empty for none.
 type Route struct {
 	Prefix   string

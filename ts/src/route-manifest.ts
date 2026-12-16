@@ -15,8 +15,8 @@ export const apiPrefix = "/metacensus/api/v1";
 // `params`, `query` and `body` between them account for every field of
 // `request`. `signed` means the request carries content and a userSignature over
 // it, so the caller needs a signing key; see the repository README, "Routes".
-// `form` is the form of the record the route answers with, as its message's
-// `form` option declares it, and empty for none.
+// `form` is the form of the record the route answers with, or, for a signed route whose response declares none, of the one record that stores its content, as its
+// message's `form` option declares it, and empty for none.
 export interface Route {
   readonly prefix: string;
   readonly service: string;
@@ -46,7 +46,7 @@ export const routes: readonly Route[] = [
   { prefix: apiPrefix, service: "AnalysisRoutes", rpc: "ReplyAnalysisMessage", method: "POST", path: "/topic/{topicId}/analysis-spec/{analysisSpecId}/reply", params: ["topicId", "analysisSpecId"], query: [], body: "*", signed: false, form: "Unsigned", request: "AnalysisMessageReplyRequest", response: "AnalysisMessage" },
   { prefix: apiPrefix, service: "AnalysisRoutes", rpc: "ListAnalysisMessages", method: "GET", path: "/topic/{topicId}/analysis-spec/{analysisSpecId}/message", params: ["topicId", "analysisSpecId"], query: ["after"], body: "", signed: false, form: "Unsigned", request: "AnalysisMessageListRequest", response: "AnalysisMessageList" },
   { prefix: apiPrefix, service: "AuthRoutes", rpc: "Login", method: "POST", path: "/login", params: [], query: [], body: "*", signed: false, form: "", request: "LoginRequest", response: "Session" },
-  { prefix: apiPrefix, service: "AuthRoutes", rpc: "SignUp", method: "POST", path: "/signup", params: [], query: [], body: "*", signed: true, form: "", request: "SignUpRequest", response: "Session" },
+  { prefix: apiPrefix, service: "AuthRoutes", rpc: "SignUp", method: "POST", path: "/signup", params: [], query: [], body: "*", signed: true, form: "Anchored", request: "SignUpRequest", response: "Session" },
   { prefix: apiPrefix, service: "AuthRoutes", rpc: "Refresh", method: "POST", path: "/refresh", params: [], query: [], body: "*", signed: false, form: "", request: "RefreshRequest", response: "Session" },
   { prefix: apiPrefix, service: "AuthRoutes", rpc: "Logout", method: "POST", path: "/logout", params: [], query: [], body: "*", signed: false, form: "", request: "LogoutRequest", response: "LogoutResponse" },
   { prefix: apiPrefix, service: "HealthRoutes", rpc: "Healthcheck", method: "GET", path: "/healthcheck", params: [], query: [], body: "", signed: false, form: "", request: "HealthcheckRequest", response: "HealthcheckResponse" },

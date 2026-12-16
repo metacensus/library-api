@@ -125,8 +125,32 @@ func TestRecordsKeepTheirForm(t *testing.T) {
 	})
 }
 
-// The manifest carries each route's form as its record declares it, for a
-// reader that holds the route table and not the descriptors.
+// storedFormOf is the form of the one formed top-level message whose own `content` is
+// the type a signed route's request carries as `content`: the record the write
+// stores. Empty when no message or several are.
+func storedFormOf(t *testing.T, r routes.Route) string {
+	t.Helper()
+	content := message(t, "metacensus.v1."+protoreflect.FullName(r.Request)).Fields().ByName("content")
+	var forms []string
+	forEachContractFile(t, func(fd protoreflect.FileDescriptor) {
+		for i := 0; i < fd.Messages().Len(); i++ {
+			md := fd.Messages().Get(i)
+			own := md.Fields().ByName("content")
+			if formOf(md) != v1.Form_Unspecified && own != nil && own.Message() != nil &&
+				own.Message().FullName() == content.Message().FullName() {
+				forms = append(forms, formOf(md).String())
+			}
+		}
+	})
+	if len(forms) != 1 {
+		return ""
+	}
+	return forms[0]
+}
+
+// The manifest carries each route's form as its record declares it, or, for a
+// signed route whose response declares none, as the record it stores does, for
+// a reader that holds the route table and not the descriptors.
 func TestManifestCarriesEachRecordsForm(t *testing.T) {
 	for _, r := range routes.Routes {
 		want := ""
@@ -134,6 +158,9 @@ func TestManifestCarriesEachRecordsForm(t *testing.T) {
 			if form := formOf(md); form != v1.Form_Unspecified {
 				want = form.String()
 			}
+		}
+		if want == "" && r.Signed {
+			want = storedFormOf(t, r)
 		}
 		if r.Form != want {
 			t.Errorf("%s %s: manifest Form %q, want %q", r.Method, fullPath(r), r.Form, want)

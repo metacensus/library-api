@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"google.golang.org/genproto/googleapis/api/annotations"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protodesc"
@@ -165,13 +166,14 @@ func TestDescribeAccepts(t *testing.T) {
 		contentParams []string
 		raw           bool
 		bytesField    string
+		form          string
 	}{
 		{
 			name: "no path parameters, no body",
 			rpc: rpc("List", "TopicListRequest", "TopicList", &annotations.HttpRule{
 				Pattern: &annotations.HttpRule_Get{Get: "/topic"},
 			}),
-			path: "/topic",
+			path: "/topic", form: "Anchored",
 		},
 		{
 			name: "snake_case parameter is rewritten to its json name",
@@ -190,7 +192,7 @@ func TestDescribeAccepts(t *testing.T) {
 			}),
 			path:   "/topic/{topicId}/prop/{propId}/vote",
 			params: []string{"topicId", "propId"}, body: "*",
-			signed: true, contentParams: []string{"topicId", "propId"},
+			signed: true, contentParams: []string{"topicId", "propId"}, form: "Anchored",
 		},
 		{
 			// A signed route need not bind anything from the path.
@@ -199,7 +201,19 @@ func TestDescribeAccepts(t *testing.T) {
 				Pattern: &annotations.HttpRule_Post{Post: "/signup"},
 				Body:    "*",
 			}),
-			path: "/signup", body: "*", signed: true,
+			// Session declares no form, so the route takes the form of
+			// the one formed record holding User content.
+			path: "/signup", body: "*", signed: true, form: "Anchored",
+		},
+		{
+			// Session declares no form and nothing signs the request, so
+			// no stored record is looked for.
+			name: "unsigned with a formless response",
+			rpc: rpc("Login", "LoginRequest", "Session", &annotations.HttpRule{
+				Pattern: &annotations.HttpRule_Post{Post: "/login"},
+				Body:    "*",
+			}),
+			path: "/login", body: "*",
 		},
 		{
 			name: "bytes served over a bodiless GET",
@@ -217,7 +231,7 @@ func TestDescribeAccepts(t *testing.T) {
 			}),
 			path:   "/publication-version/{publicationVersionId}/file",
 			params: []string{"publicationVersionId"}, body: "*",
-			signed: true, contentParams: []string{"publicationVersionId"}, bytesField: "Bytes",
+			signed: true, contentParams: []string{"publicationVersionId"}, bytesField: "Bytes", form: "Anchored",
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -252,6 +266,9 @@ func TestDescribeAccepts(t *testing.T) {
 			}
 			if r.BytesGoField != tc.bytesField {
 				t.Errorf("bytes field %q, want %q", r.BytesGoField, tc.bytesField)
+			}
+			if r.Form != tc.form {
+				t.Errorf("form %q, want %q", r.Form, tc.form)
 			}
 		})
 	}
@@ -405,5 +422,58 @@ func TestRefuseUnsignedUpload(t *testing.T) {
 		if err := refuseUnsignedUpload(tc.field, tc.signed); err != nil {
 			t.Errorf("field %q signed %v: %v", tc.field, tc.signed, err)
 		}
+	}
+}
+
+// A signed write's form is the form of the one formed record holding its
+// content's type as its own content; none or several leave it empty.
+func TestStoredForm(t *testing.T) {
+	formed := func(name, content string, form v1.Form_Kind) *descriptorpb.DescriptorProto {
+		opts := &descriptorpb.MessageOptions{}
+		proto.SetExtension(opts, v1.E_Form, form)
+		return &descriptorpb.DescriptorProto{
+			Name:    proto.String(name),
+			Field:   []*descriptorpb.FieldDescriptorProto{messageField(ContentField, 1, "."+testPkg.Proto+"."+content)},
+			Options: opts,
+		}
+	}
+	unformed := formed("Plain", "Topic", v1.Form_Unspecified)
+	fdp := &descriptorpb.FileDescriptorProto{
+		Name:       proto.String("routegen/stored_form_test.proto"),
+		Package:    proto.String(testPkg.Proto),
+		Syntax:     proto.String("proto3"),
+		Dependency: contractDeps(),
+		MessageType: []*descriptorpb.DescriptorProto{
+			formed("OneOfTopic", "Topic", v1.Form_Anchored),
+			formed("TwoOfTopic", "Topic", v1.Form_Signed),
+			formed("OnlyOfProp", "Prop", v1.Form_Unsigned),
+			unformed,
+		},
+	}
+	fd, err := protodesc.NewFile(fdp, protoregistry.GlobalFiles)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var messages []protoreflect.MessageDescriptor
+	for i := 0; i < fd.Messages().Len(); i++ {
+		messages = append(messages, fd.Messages().Get(i))
+	}
+	content := func(name string) protoreflect.MessageDescriptor {
+		md, err := protoregistry.GlobalFiles.FindDescriptorByName(protoreflect.FullName(testPkg.Proto + "." + name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return md.(protoreflect.MessageDescriptor)
+	}
+	for _, tc := range []struct{ name, content, want string }{
+		{"one match", "Prop", "Unsigned"},
+		{"no match", "User", ""},
+		{"two matches", "Topic", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := storedForm(content(tc.content), messages); got != tc.want {
+				t.Errorf("form %q, want %q", got, tc.want)
+			}
+		})
 	}
 }

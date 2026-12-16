@@ -18,7 +18,7 @@ const Prefix = "/metacensus/api/v1"
 // parameters {lowerCamelCase}. Params, Query and Body between them account for
 // every field of Request. Signed means the request carries content and a
 // userSignature over it, so the caller needs a signing key; see README.md,
-// "Routes". Form is the form of the record the route answers with, as its
+// "Routes". Form is the form of the record the route answers with, or, for a signed route whose response declares none, of the one record that stores its content, as its
 // message's `form` option declares it, and empty for none.
 type Route struct {
 	Prefix   string
@@ -50,7 +50,7 @@ var Routes = []Route{
 	{Prefix: Prefix, Service: "AnalysisRoutes", RPC: "ReplyAnalysisMessage", Method: "POST", Path: "/topic/{topicId}/analysis-spec/{analysisSpecId}/reply", Params: []string{"topicId", "analysisSpecId"}, Query: nil, Body: "*", Signed: false, Form: "Unsigned", Request: "AnalysisMessageReplyRequest", Response: "AnalysisMessage"},
 	{Prefix: Prefix, Service: "AnalysisRoutes", RPC: "ListAnalysisMessages", Method: "GET", Path: "/topic/{topicId}/analysis-spec/{analysisSpecId}/message", Params: []string{"topicId", "analysisSpecId"}, Query: []string{"after"}, Body: "", Signed: false, Form: "Unsigned", Request: "AnalysisMessageListRequest", Response: "AnalysisMessageList"},
 	{Prefix: Prefix, Service: "AuthRoutes", RPC: "Login", Method: "POST", Path: "/login", Params: nil, Query: nil, Body: "*", Signed: false, Form: "", Request: "LoginRequest", Response: "Session"},
-	{Prefix: Prefix, Service: "AuthRoutes", RPC: "SignUp", Method: "POST", Path: "/signup", Params: nil, Query: nil, Body: "*", Signed: true, Form: "", Request: "SignUpRequest", Response: "Session"},
+	{Prefix: Prefix, Service: "AuthRoutes", RPC: "SignUp", Method: "POST", Path: "/signup", Params: nil, Query: nil, Body: "*", Signed: true, Form: "Anchored", Request: "SignUpRequest", Response: "Session"},
 	{Prefix: Prefix, Service: "AuthRoutes", RPC: "Refresh", Method: "POST", Path: "/refresh", Params: nil, Query: nil, Body: "*", Signed: false, Form: "", Request: "RefreshRequest", Response: "Session"},
 	{Prefix: Prefix, Service: "AuthRoutes", RPC: "Logout", Method: "POST", Path: "/logout", Params: nil, Query: nil, Body: "*", Signed: false, Form: "", Request: "LogoutRequest", Response: "LogoutResponse"},
 	{Prefix: Prefix, Service: "HealthRoutes", RPC: "Healthcheck", Method: "GET", Path: "/healthcheck", Params: nil, Query: nil, Body: "", Signed: false, Form: "", Request: "HealthcheckRequest", Response: "HealthcheckResponse"},
