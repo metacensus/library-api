@@ -24,15 +24,17 @@ import (
 //     IDKind); a write whose id is not of its record's kind is refused
 //     (InvalidContent), so a backend may rely on the shape.
 //
-//   - Verification is inherited. A value checked at the write boundary is
-//     trusted by every later read; reads resolve state, they do not re-verify.
-//     So a read returns the record exactly as it was written — every field,
-//     every timestamp to the nanosecond — or a signature over it (whose time
-//     is inside the digest) would no longer verify. The one check a read makes
-//     is an anchored record's (FormOf): its content against the stored user
-//     signature's challenge (clientDataJSON.challenge, base64url), which Digest
-//     recomputes, failing rather than return content that no longer yields it.
-//     A record whose content a Remover removed reads back as RemoveContent says.
+//   - Verification is inherited: a value checked at the write boundary is
+//     trusted by later reads, which resolve state, so a read returns the
+//     record exactly as it was written — every field, every timestamp to the
+//     nanosecond — or a signature over it (whose time is inside the digest)
+//     would no longer verify. Every read checks an anchored record's (FormOf)
+//     content against its user signature's challenge
+//     (clientDataJSON.challenge, base64url), which Digest recomputes, failing
+//     rather than return content that no longer yields it. A backend that
+//     keeps records where others can write them also re-verifies that
+//     signature against the signer's enrolled key. A record whose content a
+//     Remover removed reads back as RemoveContent says.
 //
 // A write's callerID is the session's authenticated user, resolved above this
 // seam and never a body field; it must equal the owner the author signature's
