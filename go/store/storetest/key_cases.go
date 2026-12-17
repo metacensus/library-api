@@ -7,7 +7,9 @@ import (
 	"time"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
+	"github.com/metacensus/library-api/go/signing"
 	"github.com/metacensus/library-api/go/store"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -55,6 +57,8 @@ var enrollKeyCases = []storeCase{
 		then:    []step{deviceKeyUnbound, adaHasNoKeys},
 	},
 	{
+		// A nil possession carries an empty key_id, which thumbprints nothing;
+		// the handler refuses it first, as 400.
 		name:    "possession absent",
 		promise: "if possession.key_id does not thumbprint it",
 		given:   []step{adaEnrolled, deviceDrafted, keyDrafted, possessionAbsent},
@@ -71,6 +75,14 @@ var enrollKeyCases = []storeCase{
 		then:    []step{deviceKeyUnbound, adaHasNoKeys},
 	},
 	{
+		name:    "possession signed over another account",
+		promise: "SignatureInvalid if either signature does not stand.",
+		given:   []step{adaEnrolled, bobEnrolled, deviceDrafted, keyDrafted, possessionOverBobsAccount},
+		call:    adaEnrolsDevice,
+		want:    store.SignatureInvalid,
+		then:    []step{deviceKeyUnbound, adaHasNoKeys},
+	},
+	{
 		name:    "public_key absent",
 		promise: "InvalidContent if public_key is absent",
 		given:   []step{adaEnrolled, deviceDrafted, keyDraftedWithoutPublicKey},
@@ -80,7 +92,7 @@ var enrollKeyCases = []storeCase{
 	},
 	{
 		name:    "user_id is another account",
-		promise: "or if content.user_id is not callerID.",
+		promise: "if content.user_id is not callerID",
 		given:   []step{adaEnrolled, bobEnrolled, deviceDrafted, keyDraftedForBob},
 		call:    adaEnrolsDevice,
 		want:    store.InvalidContent,
@@ -88,7 +100,7 @@ var enrollKeyCases = []storeCase{
 	},
 	{
 		name:    "user_id absent",
-		promise: "or if content.user_id is not callerID.",
+		promise: "if content.user_id is not callerID",
 		given:   []step{adaEnrolled, deviceDrafted, keyDraftedForNobody},
 		call:    adaEnrolsDevice,
 		want:    store.InvalidContent,
@@ -96,7 +108,7 @@ var enrollKeyCases = []storeCase{
 	},
 	{
 		name:    "id is not a key id",
-		promise: "id `key:<UUIDv7>`",
+		promise: "or if the id is not a key id.",
 		given:   []step{adaEnrolled, deviceDrafted, keyDrafted, keyIDIsATopicID},
 		call:    adaEnrolsDevice,
 		want:    store.InvalidContent,
@@ -127,6 +139,14 @@ var enrollKeyCases = []storeCase{
 		then:    []step{adaKeyBound, adaHasNoKeys},
 	},
 	{
+		name:    "key enrolled on one account offered to another",
+		promise: "or if the key is already bound to any account.",
+		given:   []step{adaEnrolled, bobEnrolled, deviceKeyEnrolled, deviceDraftedForBob},
+		call:    bobEnrolsDevice,
+		want:    store.AlreadyExists,
+		then:    []step{adaHasOnlyTheDeviceKey, bobHasNoKeys},
+	},
+	{
 		name:    "id collides",
 		promise: "AlreadyExists on id collision",
 		given:   []step{adaEnrolled, deviceKeyEnrolled, secondDeviceDrafted, keyTakesStoredID},
@@ -140,7 +160,7 @@ var enrollKeyCases = []storeCase{
 		promise: "Once bound, the key resolves to callerID on every later write and login.",
 		given:   []step{adaEnrolled, deviceDrafted, keyDrafted},
 		call:    adaEnrolsDevice,
-		then:    []step{deviceKeyBound, adaKeyBound, adaListsTheDeviceKey},
+		then:    []step{deviceKeyBound, adaKeyBound, adaListsTheDeviceKey, deviceLogsInAsAda},
 	},
 	{
 		name:    "the new key vouches for a further key",
@@ -227,6 +247,14 @@ func keyVouchedByDevice(sc *scene) {
 	sc.dev = sc.newParticipant("Ada's second device")
 	sc.keyBy(first, sc.dev, sc.ada.user.GetId(), recordedAt.Add(time.Second))
 }
+
+func possessionOverBobsAccount(sc *scene) {
+	content := proto.Clone(sc.key.GetContent()).(*v1.Key)
+	content.UserId = sc.bob.user.GetId()
+	_, sc.possession = sc.sign(sc.dev.key, sc.dev.keyID, content)
+}
+
+func deviceDraftedForBob(sc *scene) { sc.keyBy(sc.bob, sc.dev, sc.bob.user.GetId(), recordedAt) }
 
 func keyAltered(sc *scene) {
 	keyDrafted(sc)
@@ -321,6 +349,20 @@ func adaHasNoKeys(sc *scene) {
 	sc.t.Helper()
 	sc.must(listAdasKeys(sc), "list Ada's keys")
 	assertInOrder(sc, sc.gotList)
+}
+
+func bobHasNoKeys(sc *scene) {
+	sc.t.Helper()
+	sc.must(listBobsKeys(sc), "list Bob's keys")
+	assertInOrder(sc, sc.gotList)
+}
+
+// deviceLogsInAsAda: a login asserted by the enrolled key authenticates Ada.
+func deviceLogsInAsAda(sc *scene) {
+	sc.t.Helper()
+	sc.assertLogin(sc.dev, Origin, signing.FlagUP|signing.FlagUV)
+	sc.must(authenticate(sc), "authenticate with the enrolled key")
+	authenticatedAda(sc)
 }
 
 func adaHasOnlyTheDeviceKey(sc *scene) {

@@ -250,7 +250,10 @@ func (s *Store) EnrollKey(_ context.Context, callerID string, record *v1.KeySign
 	if err != nil || c.GetUserId() != callerID {
 		return store.InvalidContent
 	}
-	if !s.stands(pub, c, record.GetInterpretation(), possession) {
+	// Possession commits to the account, so its challenge is held to this
+	// content under either policy, as admit holds user_signature's.
+	challenge, err := signing.UserChallenge(c, record.GetInterpretation(), possession.GetKeyId(), possession.GetTime())
+	if err != nil || signing.CarriesChallenge(possession.GetAssertion(), challenge) != nil || !s.stands(pub, c, record.GetInterpretation(), possession) {
 		return store.SignatureInvalid
 	}
 	if _, taken := s.keys[possession.GetKeyId()]; taken {

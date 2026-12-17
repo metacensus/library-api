@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
+	"github.com/metacensus/library-api/go/store"
 )
 
 // enrolKey is the request by which owner enrols device's key: owner vouches
@@ -98,7 +99,10 @@ func TestKeyRoutes_CreateKey(t *testing.T) {
 			}
 			var signed v1.KeySigned
 			decode(t, rec, &signed)
-			if signed.GetId() == "" || signed.GetRecorded() == nil || signed.GetContent().GetPublicKey() != device.publicKey() {
+			if _, err := store.ParseID(store.KeyID, signed.GetId()); err != nil {
+				t.Errorf("answered id %q, want a key id: %v", signed.GetId(), err)
+			}
+			if signed.GetRecorded() == nil || signed.GetContent().GetPublicKey() != device.publicKey() {
 				t.Errorf("answered %v, want the minted record of the enrolled key", &signed)
 			}
 		})

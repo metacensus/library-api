@@ -92,8 +92,8 @@ type Store interface {
 	//
 	// AlreadyExists on id collision, or if the key is already bound to any
 	// account. InvalidContent if public_key is absent, if possession.key_id does
-	// not thumbprint it, or if content.user_id is not callerID.
-	// Unauthenticated if callerID is not the author. SignatureInvalid if either
+	// not thumbprint it, if content.user_id is not callerID, or if the id is not
+	// a key id. Unauthenticated if callerID is not the author. SignatureInvalid if either
 	// signature does not stand.
 	EnrollKey(ctx context.Context, callerID string, record *v1.KeySigned, possession *v1.Signature) error
 
