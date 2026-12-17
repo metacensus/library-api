@@ -18,7 +18,6 @@ import (
 var formlessRecords = map[protoreflect.FullName]string{
 	"metacensus.v1.LoginChallenge": "minted for one login; never stored as a record",
 	"metacensus.v1.Member":         "derived from its topic's record; never written",
-	"metacensus.v1.ResultSummary":  "derived from its Result; never written",
 }
 
 const removalType = "metacensus.v1.Removal"
@@ -85,6 +84,39 @@ func TestEveryRecordNamesAForm(t *testing.T) {
 				"record's: declare it on the message a route returns.", md.FullName())
 		}
 	})
+}
+
+// A Get sits beneath its List: a GET List* route at path P and a GET Get*
+// route at P/{id} read the same collection, so they state the same form, even
+// where the List answers with a summary of the record the Get reads. A Get that
+// serves bytes reads no record and states none.
+func TestAGetStatesItsListsForm(t *testing.T) {
+	gets := map[string]routes.Route{}
+	for _, r := range routes.Routes {
+		if r.Method == "GET" && strings.HasPrefix(r.RPC, "Get") && r.Response != httpBody {
+			gets[fullPath(r)] = r
+		}
+	}
+	pairs := 0
+	for _, list := range routes.Routes {
+		if list.Method != "GET" || !strings.HasPrefix(list.RPC, "List") {
+			continue
+		}
+		for path, get := range gets {
+			rest, ok := strings.CutPrefix(path, fullPath(list)+"/")
+			if !ok || strings.Contains(rest, "/") || !strings.HasPrefix(rest, "{") {
+				continue
+			}
+			pairs++
+			if list.Form != get.Form {
+				t.Errorf("%s has form %q and %s, beneath it, has %q: a Get sits beneath its List, "+
+					"so state the same form on the List's items.", list.RPC, list.Form, get.RPC, get.Form)
+			}
+		}
+	}
+	if pairs == 0 {
+		t.Error("no List has a Get beneath it; strike this test if the pairs are gone.")
+	}
 }
 
 // A record's shape follows its form: nobody signs an unsigned record; a signed

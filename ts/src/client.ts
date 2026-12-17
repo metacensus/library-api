@@ -359,6 +359,11 @@ export class UnsignedClient {
     return this.#request<Run>("POST", `/topic/${param(req.topicId)}/run`, JSON.stringify(req));
   }
 
+  // RunRoutes.ListResults: GET /topic/{topicId}/run/{runId}/result
+  listResults(req: Omit<ResultListRequest, "paperId"> & Partial<Pick<ResultListRequest, "paperId">>): Promise<ResultSummary[]> {
+    return this.#request<ResultList>("GET", `/topic/${param(req.topicId)}/run/${param(req.runId)}/result` + query({ paperId: req.paperId }), undefined).then((r) => r.items);
+  }
+
   // RunRoutes.GetResult: GET /topic/{topicId}/run/{runId}/result/{resultId}
   getResult(req: ResultGetRequest): Promise<Result> {
     return this.#request<Result>("GET", `/topic/${param(req.topicId)}/run/${param(req.runId)}/result/${param(req.resultId)}`, undefined);
@@ -574,11 +579,6 @@ export class Client {
   // The URL its bytes are served at; fetch it with this client's token.
   getPublicationFile(req: PublicationFileGetRequest): string {
     return this.#transport.url(`/publication/${param(req.publicationId)}/file/${param(req.publicationFileId)}`);
-  }
-
-  // RunRoutes.ListResults: GET /topic/{topicId}/run/{runId}/result
-  listResults(req: Omit<ResultListRequest, "paperId"> & Partial<Pick<ResultListRequest, "paperId">>): Promise<ResultSummary[]> {
-    return this.#request<ResultList>("GET", `/topic/${param(req.topicId)}/run/${param(req.runId)}/result` + query({ paperId: req.paperId }), undefined).then((r) => r.items);
   }
 
   // TopicRoutes.ListTopics: GET /topic

@@ -41,6 +41,7 @@ Each message links to two examples of it on the wire: a case, and another with o
 | GET | `/topic/{topicId}/run` | ListRuns | · | [RunListRequest](#runlistrequest) | [RunList](#runlist) |
 | GET | `/topic/{topicId}/run/{runId}` | GetRun | · | [RunGetRequest](#rungetrequest) | [Run](#run) |
 | POST | `/topic/{topicId}/run` | CreateRun | · | [RunCreateRequest](#runcreaterequest) | [Run](#run) |
+| GET | `/topic/{topicId}/run/{runId}/result` | ListResults | · | [ResultListRequest](#resultlistrequest) | [ResultList](#resultlist) |
 | GET | `/topic/{topicId}/run/{runId}/result/{resultId}` | GetResult | · | [ResultGetRequest](#resultgetrequest) | [Result](#result) |
 | POST | `/topic/{topicId}/run/{runId}/result` | CreateResult | · | [ResultCreateRequest](#resultcreaterequest) | [Result](#result) |
 | GET | `/topic/{topicId}/run/{runId}/vocabulary` | ListVocabularies | · | [VocabularyListRequest](#vocabularylistrequest) | [VocabularyList](#vocabularylist) |
@@ -91,7 +92,6 @@ Session and health routes carry no record, and a route serving bytes answers wit
 | POST | `/logout` | Logout | · | [LogoutRequest](#logoutrequest) | [LogoutResponse](#logoutresponse) |
 | GET | `/healthcheck` | Healthcheck | · | [HealthcheckRequest](#healthcheckrequest) | [HealthcheckResponse](#healthcheckresponse) |
 | GET | `/publication/{publicationId}/file/{publicationFileId}` | GetPublicationFile | · | [PublicationFileGetRequest](#publicationfilegetrequest) | `google.api.HttpBody` |
-| GET | `/topic/{topicId}/run/{runId}/result` | ListResults | · | [ResultListRequest](#resultlistrequest) | [ResultList](#resultlist) |
 | GET | `/topic/{topicId}/member` | ListMembers | · | [MemberListRequest](#memberlistrequest) | [MemberList](#memberlist) |
 | GET | `/topic/{topicId}/member/{userId}` | GetMember | · | [MemberGetRequest](#membergetrequest) | [Member](#member) |
 
@@ -7383,6 +7383,62 @@ Session and health routes carry no record, and a route serving bytes answers wit
 }
 ```
 
+### ResultListRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+  "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+  "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed"
+}
+```
+
+### ResultList
+
+**1 · a case**
+
+```json
+{
+  "items": [
+    {
+      "id": "resultsummary:01a27548-4400-7744-b7f4-50084fa20500",
+      "recorded": "2026-12-14T16:00:00Z",
+      "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
+      "schemaVersion": "<schema_version>",
+      "rows": 1
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "items": [
+    {
+      "id": "resultsummary:01a27548-4400-7c4b-84e1-13cb3790e4eb",
+      "recorded": "2026-12-14T16:00:00Z",
+      "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+      "schemaVersion": "<schema_version>",
+      "rows": 1
+    }
+  ]
+}
+```
+
 ### ResultGetRequest
 
 **1 · a case**
@@ -10635,62 +10691,6 @@ Session and health routes carry no record, and a route serving bytes answers wit
 {
   "publicationId": "publ:01a27548-4400-7d24-9ba7-ebe7cbfcb59a",
   "publicationFileId": "publication_file:01a27548-4400-7d9a-8933-104f015eb59c"
-}
-```
-
-### ResultListRequest
-
-**1 · a case**
-
-```json
-{
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
-  "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc"
-}
-```
-
-**2 · another case**
-
-```json
-{
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
-  "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed"
-}
-```
-
-### ResultList
-
-**1 · a case**
-
-```json
-{
-  "items": [
-    {
-      "id": "resultsummary:01a27548-4400-7744-b7f4-50084fa20500",
-      "recorded": "2026-12-14T16:00:00Z",
-      "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
-      "schemaVersion": "<schema_version>",
-      "rows": 1
-    }
-  ]
-}
-```
-
-**2 · another case**
-
-```json
-{
-  "items": [
-    {
-      "id": "resultsummary:01a27548-4400-7c4b-84e1-13cb3790e4eb",
-      "recorded": "2026-12-14T16:00:00Z",
-      "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
-      "schemaVersion": "<schema_version>",
-      "rows": 1
-    }
-  ]
 }
 ```
 
