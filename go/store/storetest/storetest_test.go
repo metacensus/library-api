@@ -196,6 +196,31 @@ func TestRunRuns_Memstore(t *testing.T) {
 	}
 }
 
+func TestRunDeviceLinks_Memstore(t *testing.T) {
+	hard := signing.ParticipantPolicy(Origin)
+	for _, tt := range []struct {
+		name   string
+		policy *signing.Policy
+		verify Verification
+		shared bool
+	}{
+		{name: "soft, fresh per case", verify: Soft},
+		{name: "soft, one shared store", verify: Soft, shared: true},
+		{name: "hard, fresh per case", policy: &hard, verify: Hard},
+		{name: "hard, one shared store", policy: &hard, verify: Hard, shared: true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			shared := memstore.New(tt.policy)
+			RunDeviceLinks(t, DeviceLinksHarness{Signatures: tt.verify, Open: func(*testing.T) store.DeviceLinks {
+				if tt.shared {
+					return shared
+				}
+				return memstore.New(tt.policy)
+			}})
+		})
+	}
+}
+
 func TestHarness_Validate(t *testing.T) {
 	open := func(*testing.T) store.Store { return memstore.New(nil) }
 	for _, tt := range []struct {
@@ -218,7 +243,7 @@ func TestHarness_Validate(t *testing.T) {
 }
 
 // A store.Store, store.Remover, store.Unsigned, store.Bytes, store.Protocols,
-// store.Reviews, store.Analyses or store.Runs method with no cases would land unchecked; a table keyed by a
+// store.Reviews, store.Analyses, store.Runs or store.DeviceLinks method with no cases would land unchecked; a table keyed by a
 // method that no longer exists would never run.
 func TestSuiteCoversEveryStoreMethod(t *testing.T) {
 	for _, tt := range []struct {
@@ -233,6 +258,7 @@ func TestSuiteCoversEveryStoreMethod(t *testing.T) {
 		{name: "RunReviews", methods: reviewsMethods(), suite: reviewsSuite},
 		{name: "RunAnalyses", methods: analysesMethods(), suite: analysesSuite},
 		{name: "RunRuns", methods: runsMethods(), suite: runsSuite},
+		{name: "RunDeviceLinks", methods: deviceLinksMethods(), suite: deviceLinksSuite},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			for _, m := range tt.methods {
@@ -251,7 +277,7 @@ func TestSuiteCoversEveryStoreMethod(t *testing.T) {
 
 func TestEveryPromiseIsQuoted(t *testing.T) {
 	var doc strings.Builder
-	for _, f := range []string{"doc.go", "store.go", "unsigned.go", "bytes.go", "protocols.go", "reviews.go", "analyses.go", "runs.go", "errors.go", "form.go"} {
+	for _, f := range []string{"doc.go", "store.go", "unsigned.go", "bytes.go", "protocols.go", "reviews.go", "analyses.go", "runs.go", "device_links.go", "errors.go", "form.go"} {
 		b, err := os.ReadFile(filepath.Join("..", f))
 		if err != nil {
 			t.Fatal(err)
@@ -265,7 +291,7 @@ func TestEveryPromiseIsQuoted(t *testing.T) {
 	quoted := normalize(doc.String())
 
 	var promises []string
-	for _, s := range []map[string][]storeCase{suite, unsignedSuite, bytesSuite, protocolsSuite, reviewsSuite, analysesSuite, runsSuite} {
+	for _, s := range []map[string][]storeCase{suite, unsignedSuite, bytesSuite, protocolsSuite, reviewsSuite, analysesSuite, runsSuite, deviceLinksSuite} {
 		for _, cases := range s {
 			for _, c := range cases {
 				promises = append(promises, c.promise)

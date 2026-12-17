@@ -21,8 +21,8 @@ type Rate struct {
 	Window time.Duration
 }
 
-// RateLimits sets the rates CreateLoginChallenge, Login and SignUp are held
-// to. A Rate left zero takes its default; Disabled turns the limits off, for a
+// RateLimits sets the rates CreateLoginChallenge, Login, SignUp and the
+// device-link routes are held to. A Rate left zero takes its default; Disabled turns the limits off, for a
 // deployment that limits at its edge or a test that signs in repeatedly.
 type RateLimits struct {
 	Disabled bool
@@ -34,6 +34,19 @@ type RateLimits struct {
 	SignUpPerIP Rate
 	// SignUpPerEmail counts every SignUp attempt per email. Default 5 an hour.
 	SignUpPerEmail Rate
+
+	// DeviceLinkPerIP counts every CreateDeviceLink per address. Default 10 an
+	// hour.
+	DeviceLinkPerIP Rate
+	// DeviceLinkPerLink counts every GetDeviceLink and CreateDeviceLinkPossession
+	// per link. Default 120 a minute: a device polls once a second.
+	DeviceLinkPerLink Rate
+	// LookupMissPerUser counts every LookupDeviceLink that finds nothing per
+	// account, and refuses every lookup once it is spent. Default 10 an hour.
+	LookupMissPerUser Rate
+	// LookupPerIP counts every LookupDeviceLink and CreateDeviceLinkClaim per
+	// address. Default 30 an hour.
+	LookupPerIP Rate
 
 	// TrustedProxyHops is how many proxies in front append to
 	// X-Forwarded-For. The caller's address is the entry that many from the
@@ -47,6 +60,11 @@ var defaultRates = RateLimits{
 	LoginPerIP:     Rate{40, time.Minute},
 	SignUpPerIP:    Rate{60, time.Hour},
 	SignUpPerEmail: Rate{5, time.Hour},
+
+	DeviceLinkPerIP:   Rate{10, time.Hour},
+	DeviceLinkPerLink: Rate{120, time.Minute},
+	LookupMissPerUser: Rate{10, time.Hour},
+	LookupPerIP:       Rate{30, time.Hour},
 }
 
 // limiterFor is r, or def where r is zero; nil when limits are disabled.
@@ -136,6 +154,21 @@ func (l *limiter) take(key string) *server.Error {
 		return rateLimited(w.ends.Sub(now))
 	}
 	w.hits++
+	return nil
+}
+
+// check refuses key if it is at its rate, without counting a hit. A nil
+// limiter refuses nothing.
+func (l *limiter) check(key string) *server.Error {
+	if l == nil {
+		return nil
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	now := l.now()
+	if w := l.windows[key]; w != nil && now.Before(w.ends) && w.hits >= l.Max {
+		return rateLimited(w.ends.Sub(now))
+	}
 	return nil
 }
 

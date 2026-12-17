@@ -139,6 +139,22 @@ func Middleware(s Sessions) func(http.Handler) http.Handler {
 	}
 }
 
+// OptionalMiddleware is Middleware for routes some callers reach without a
+// session: a request whose token resolves carries its callerID, and any other
+// goes on without one, for the handler to refuse where it needs a caller.
+func OptionalMiddleware(s Sessions) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if token, err := tokenFromHeader(r); err == nil {
+				if callerID, err := s.Resolve(r.Context(), token); err == nil {
+					r = r.WithContext(context.WithValue(r.Context(), callerKey, callerID))
+				}
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
+}
+
 // unauthorized is the one 401 shape this package emits; its message never says
 // whether the token was absent, malformed or unknown, to keep it from probing.
 func unauthorized(logDetail string) *server.Error {

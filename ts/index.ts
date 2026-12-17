@@ -5,6 +5,7 @@
 export * from "./src/metacensus/v1/analysis.js";
 export * from "./src/metacensus/v1/auth.js";
 export * from "./src/metacensus/v1/common.js";
+export * from "./src/metacensus/v1/device_link.js";
 export * from "./src/metacensus/v1/methodology.js";
 export * from "./src/metacensus/v1/paper.js";
 export * from "./src/metacensus/v1/prop.js";

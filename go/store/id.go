@@ -45,6 +45,9 @@ const (
 	VocabularyID IDKind = "vocabulary"
 	ReviewSetID  IDKind = "review-set"
 	JudgmentID   IDKind = "judgment"
+
+	// A device's request to join an account.
+	DeviceLinkID IDKind = "link"
 )
 
 // NewID mints a fresh id of kind k.
