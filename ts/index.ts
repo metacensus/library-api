@@ -37,5 +37,6 @@ export {
   type PropRecord,
   type VoteRecord,
   type UserRecord,
+  type KeyRecord,
   type PublicationFileRecord,
 } from "./src/client.js";

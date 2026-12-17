@@ -104,6 +104,8 @@ signing mechanism is a **passkey (WebAuthn)**: the signer runs the ceremony and
 packages its assertion — the private key never enters the client, and cannot,
 because a passkey's key is non-extractable in the authenticator.
 
+`createKey` enrols a further key: the signer signs `userSignature` with a key the account holds, and the caller supplies `possession`, which the key being enrolled signs over the same `content` and `interpretation` (`metacensus.v1.Key`).
+
 ```ts
 import {
   interpretation, signingTime, userChallenge, keyId, participantPolicy,

@@ -14,7 +14,7 @@ import type { HitList, HitListRequest, Publication, PublicationCreateRequest, Pu
 import type { Answer, AnswerList, AnswerListRequest, AnswerSetRequest, Grade, GradeList, GradeListRequest, GradeSetRequest, Hold, HoldSetRequest, Question, QuestionGetRequest, QuestionList, QuestionListRequest } from "./metacensus/v1/question.js";
 import type { Judgment, JudgmentCreateRequest, JudgmentList, JudgmentListRequest, Result, ResultCreateRequest, ResultGetRequest, ResultList, ResultListRequest, ResultSummary, ReviewSet, ReviewSetCreateRequest, ReviewSetList, ReviewSetListRequest, Run, RunCreateRequest, RunGetRequest, RunList, RunListRequest, Vocabulary, VocabularyCreateRequest, VocabularyList, VocabularyListRequest } from "./metacensus/v1/run.js";
 import type { Member, MemberGetRequest, MemberList, MemberListRequest, Topic, TopicCreateRequest, TopicGetRequest, TopicList, TopicListRequest, TopicSigned } from "./metacensus/v1/topic.js";
-import type { SelfGetRequest, UserGetRequest, UserList, UserListRequest, UserSigned } from "./metacensus/v1/user.js";
+import type { Key, KeyCreateRequest, KeyList, KeyListRequest, KeySigned, SelfGetRequest, UserGetRequest, UserList, UserListRequest, UserSigned } from "./metacensus/v1/user.js";
 import { apiPrefix } from "./route-manifest.js";
 import { encodeBase64 } from "./base64.js";
 
@@ -110,12 +110,17 @@ async function request<T>(
   return (text === "" ? {} : JSON.parse(text)) as T;
 }
 
+export type KeyRecord = Pick<KeySigned, "id" | "recorded" | "removal"> & Key;
 export type PaperRecord = Pick<PaperSigned, "id" | "recorded" | "publication" | "removal"> & Paper;
 export type PropRecord = Pick<PropSigned, "id" | "recorded" | "authorId" | "removal"> & Prop;
 export type PublicationFileRecord = Pick<PublicationFileSigned, "id" | "recorded" | "authorId" | "removal"> & PublicationFile;
 export type TopicRecord = Pick<TopicSigned, "id" | "recorded" | "removal"> & Topic;
 export type UserRecord = Pick<UserSigned, "id" | "recorded" | "removal"> & User;
 export type VoteRecord = Pick<VoteSigned, "recorded" | "removal"> & Vote;
+
+function flattenKey(r: KeySigned): KeyRecord {
+  return { id: r.id, recorded: r.recorded, ...(r.removal && { removal: r.removal }), ...(r.content as Key) };
+}
 
 function flattenPaper(r: PaperSigned): PaperRecord {
   return { id: r.id, recorded: r.recorded, publication: r.publication, ...(r.removal && { removal: r.removal }), ...(r.content as Paper) };
@@ -635,6 +640,22 @@ export class Client {
   // UserRoutes.GetSelf: GET /self
   getSelfSigned(req: SelfGetRequest): Promise<UserSigned> {
     return this.#request<UserSigned>("GET", "/self", undefined);
+  }
+
+  // UserRoutes.CreateKey: POST /self/key
+  async createKey(req: Omit<KeyCreateRequest, "userSignature" | "interpretation" | "publicKey">): Promise<KeyRecord> {
+    const { interpretation, signature } = await this.#sign(req.content, "metacensus.v1.Key");
+    return flattenKey(await this.#request<KeySigned>("POST", "/self/key", JSON.stringify({ ...req, interpretation, userSignature: signature })));
+  }
+
+  // UserRoutes.ListKeys: GET /self/key
+  listKeys(req: KeyListRequest): Promise<KeyRecord[]> {
+    return this.#request<KeyList>("GET", "/self/key", undefined).then((r) => r.items.map(flattenKey));
+  }
+
+  // UserRoutes.ListKeys: GET /self/key
+  listKeysSigned(req: KeyListRequest): Promise<KeySigned[]> {
+    return this.#request<KeyList>("GET", "/self/key", undefined).then((r) => r.items);
   }
 }
 

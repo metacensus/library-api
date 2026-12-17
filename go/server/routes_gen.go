@@ -1881,6 +1881,10 @@ type UserRoutes interface {
 	GetUser(context.Context, *v1.UserGetRequest) (*v1.UserSigned, error)
 	// GET /self
 	GetSelf(context.Context, *v1.SelfGetRequest) (*v1.UserSigned, error)
+	// POST /self/key
+	CreateKey(context.Context, *v1.KeyCreateRequest) (*v1.KeySigned, error)
+	// GET /self/key
+	ListKeys(context.Context, *v1.KeyListRequest) (*v1.KeyList, error)
 }
 
 // UnimplementedUserRoutes answers every UserRoutes route with 501. Embed it to
@@ -1897,6 +1901,14 @@ func (UnimplementedUserRoutes) GetUser(context.Context, *v1.UserGetRequest) (*v1
 
 func (UnimplementedUserRoutes) GetSelf(context.Context, *v1.SelfGetRequest) (*v1.UserSigned, error) {
 	return nil, errNotImplemented("UserRoutes.GetSelf")
+}
+
+func (UnimplementedUserRoutes) CreateKey(context.Context, *v1.KeyCreateRequest) (*v1.KeySigned, error) {
+	return nil, errNotImplemented("UserRoutes.CreateKey")
+}
+
+func (UnimplementedUserRoutes) ListKeys(context.Context, *v1.KeyListRequest) (*v1.KeyList, error) {
+	return nil, errNotImplemented("UserRoutes.ListKeys")
 }
 
 // RegisterUserRoutes registers every UserRoutes route on mux, under rt.Prefix,
@@ -1935,6 +1947,44 @@ func RegisterUserRoutes(mux Mux, rt *Runtime, impl UserRoutes) {
 			return
 		}
 		resp, err := impl.GetSelf(r.Context(), req)
+		rt.respond(w, resp, err)
+	}))
+	mux.Method("POST", rt.Prefix+"/self/key", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req := new(v1.KeyCreateRequest)
+		raw, err := rt.readBody(w, r, rt.maxBody())
+		if err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.decodeBody(raw, req); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		// Signed route: both halves present, each path id matching its
+		// signed copy. Neither validates the signature — that is persistence's.
+		// See requireField and contentParam.
+		if err := requireField(req.Content, "content"); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := requireField(req.UserSignature, "userSignature"); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		resp, err := impl.CreateKey(r.Context(), req)
+		rt.respond(w, resp, err)
+	}))
+	mux.Method("GET", rt.Prefix+"/self/key", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req := new(v1.KeyListRequest)
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		resp, err := impl.ListKeys(r.Context(), req)
 		rt.respond(w, resp, err)
 	}))
 }
