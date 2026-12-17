@@ -414,9 +414,7 @@ type Point = readonly [bigint, bigint] | null;
 export async function candidateKeys(assertion: Signature_Assertion): Promise<CryptoKey[]> {
   const authData = fromBase64Url(assertion.authenticatorData);
   const cdj = fromBase64Url(assertion.clientDataJson);
-  const raw = derToRaw(fromBase64Url(assertion.signature));
-  const r = toBigInt(raw.subarray(0, 32));
-  const s = toBigInt(raw.subarray(32, 64));
+  const [r, s] = parseSignature(fromBase64Url(assertion.signature));
   if (r <= 0n || r >= N || s <= 0n || s >= N) throw new Error("signing: signature's r or s is out of range");
 
   // Q = r⁻¹(sR − eG) = u1·G + u2·R, for each point R whose x is r mod n.
@@ -441,6 +439,30 @@ export async function candidateKeys(assertion: Signature_Assertion): Promise<Cry
     }
   }
   return keys;
+}
+
+/**
+ * An ECDSA signature as DER holds it, refusing every other spelling of it:
+ * SEQUENCE { INTEGER r, INTEGER s } with short-form lengths, each integer
+ * non-negative and minimally encoded, and nothing after either. go/signing's
+ * parseSignature holds the same rules.
+ */
+function parseSignature(der: Uint8Array): [bigint, bigint] {
+  const malformed = new Error("signing: signature is not one DER ECDSA signature");
+  if (der.length < 2 || der[0] !== 0x30 || der[1] >= 0x80 || der[1] !== der.length - 2) throw malformed;
+  let rest = der.subarray(2);
+  const ints: bigint[] = [];
+  for (let i = 0; i < 2; i++) {
+    if (rest.length < 2 || rest[0] !== 0x02 || rest[1] === 0 || rest[1] >= 0x80 || rest[1] > rest.length - 2) {
+      throw malformed;
+    }
+    const v = rest.subarray(2, 2 + rest[1]);
+    if (v[0] & 0x80 || (v.length > 1 && v[0] === 0 && !(v[1] & 0x80))) throw malformed;
+    ints.push(toBigInt(v));
+    rest = rest.subarray(2 + rest[1]);
+  }
+  if (rest.length !== 0) throw malformed;
+  return [ints[0], ints[1]];
 }
 
 /** The even y of the point at x, or null if none has that x; p is 3 mod 4. */

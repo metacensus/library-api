@@ -5,6 +5,7 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -524,6 +525,43 @@ func TestLogin(t *testing.T) {
 			decode(t, s.ada.do("GET", "/self", nil), &self)
 			if self.GetId() != s.adaID {
 				t.Errorf("logged in as %q, want Ada, %q", self.GetId(), s.adaID)
+			}
+		})
+	}
+}
+
+// failingAuthenticate is a store whose Authenticate fails with err.
+type failingAuthenticate struct {
+	store.Store
+	err error
+}
+
+func (f failingAuthenticate) Authenticate(context.Context, []string, []byte, *v1.Signature_Assertion) (string, error) {
+	return "", f.err
+}
+
+// TestLogin_StoreFailures: every store refusal is the one 401, so none tells
+// an enrolled key from another; an unreachable store is 503 and anything else
+// 500, as on every route.
+func TestLogin_StoreFailures(t *testing.T) {
+	tests := []struct {
+		name     string
+		err      error
+		wantCode int
+		want     string
+	}{
+		{name: "error - SignatureInvalid", err: store.SignatureInvalid, wantCode: http.StatusUnauthorized, want: "unauthenticated"},
+		{name: "error - NotFound", err: store.NotFound, wantCode: http.StatusUnauthorized, want: "unauthenticated"},
+		{name: "error - Unauthenticated", err: store.Unauthenticated, wantCode: http.StatusUnauthorized, want: "unauthenticated"},
+		{name: "error - Unavailable", err: store.Unavailable, wantCode: http.StatusServiceUnavailable, want: "unavailable"},
+		{name: "error - no Kind", err: errors.New("backend broke"), wantCode: http.StatusInternalServerError, want: "internal"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := newClient(t, mount(New(Config{Store: failingAuthenticate{err: tt.err}})))
+			rec := c.login()
+			if rec.Code != tt.wantCode || !strings.Contains(rec.Body.String(), `"`+tt.want+`"`) {
+				t.Errorf("status %d body %s, want %d %s", rec.Code, rec.Body.String(), tt.wantCode, tt.want)
 			}
 		})
 	}

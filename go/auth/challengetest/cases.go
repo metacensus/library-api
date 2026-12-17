@@ -3,6 +3,7 @@ package challengetest
 import (
 	"bytes"
 	"crypto/rand"
+	"sync"
 	"testing"
 	"time"
 
@@ -71,6 +72,30 @@ var spendCases = []challengesCase{
 			c, _ := sc.issue()
 			sc.spends(c)
 			sc.spendRefused(c)
+		},
+	},
+	{
+		name:    "once among parallel Spends",
+		promise: "Spend accepts a challenge Issue minted, once",
+		run: func(sc *scene) {
+			c, _ := sc.issue()
+			const n = 16
+			accepted := make(chan bool, n)
+			var wg sync.WaitGroup
+			for range n {
+				wg.Go(func() { accepted <- sc.c.Spend(sc.t.Context(), c) == nil })
+			}
+			wg.Wait()
+			close(accepted)
+			count := 0
+			for ok := range accepted {
+				if ok {
+					count++
+				}
+			}
+			if count != 1 {
+				sc.fail("%d of %d parallel Spends of one challenge succeeded, want 1", count, n)
+			}
 		},
 	},
 	{

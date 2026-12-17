@@ -11,18 +11,41 @@ import (
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 )
 
-// candidateVector is one assertion and the key ids of the keys recovered from
-// it, in order. Go made some and ts/src/signing.ts the others; both languages
-// read the file, so each recovers what the other signed.
-type candidateVector struct {
-	By        string `json:"by"`
-	Signer    string `json:"signer"`
-	Assertion struct {
-		AuthenticatorData string `json:"authenticatorData"`
-		ClientDataJSON    string `json:"clientDataJson"`
-		Signature         string `json:"signature"`
-	} `json:"assertion"`
-	Candidates []string `json:"candidates"`
+// testdata/candidate-keys.json is read by this test and by
+// ts/test/signing.test.mjs, so each language recovers what the other signed
+// and refuses the same malformed signatures.
+//
+// Each "recovered" vector is one assertion and the key ids of the keys
+// recovered from it, in order: a fresh P-256 key's webauthn.get assertion
+// over 32 random bytes, from https://conformance.invalid with UP and UV set,
+// made by Assert and CandidateKeys here ("by": "go") or by assert and
+// candidateKeys in ts/src/signing.ts ("by": "ts"). The file holds the output
+// of those calls as they ran once; a new vector is made the same way, and the
+// signer is among its candidates.
+//
+// Each "refused" vector keeps the first recovered vector's authenticatorData
+// and clientDataJSON and alters its DER signature by hand, as its name says.
+type candidateVectors struct {
+	Recovered []struct {
+		By         string          `json:"by"`
+		Signer     string          `json:"signer"`
+		Assertion  vectorAssertion `json:"assertion"`
+		Candidates []string        `json:"candidates"`
+	} `json:"recovered"`
+	Refused []struct {
+		Name      string          `json:"name"`
+		Assertion vectorAssertion `json:"assertion"`
+	} `json:"refused"`
+}
+
+type vectorAssertion struct {
+	AuthenticatorData string `json:"authenticatorData"`
+	ClientDataJSON    string `json:"clientDataJson"`
+	Signature         string `json:"signature"`
+}
+
+func (a vectorAssertion) proto() *v1.Signature_Assertion {
+	return &v1.Signature_Assertion{AuthenticatorData: a.AuthenticatorData, ClientDataJson: a.ClientDataJSON, Signature: a.Signature}
 }
 
 func TestCandidateKeys(t *testing.T) {
@@ -30,7 +53,7 @@ func TestCandidateKeys(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var vectors []candidateVector
+	var vectors candidateVectors
 	if err := json.Unmarshal(b, &vectors); err != nil {
 		t.Fatal(err)
 	}
@@ -50,13 +73,14 @@ func TestCandidateKeys(t *testing.T) {
 		{name: "error - signature not DER", assertion: withSignature(b64.EncodeToString([]byte("not der")))},
 		{name: "error - r is zero", assertion: withSignature(b64.EncodeToString([]byte{0x30, 0x06, 0x02, 0x01, 0x00, 0x02, 0x01, 0x01}))},
 	}
-	for i, v := range vectors {
+	for _, v := range vectors.Refused {
+		tests = append(tests, candidateCase{name: "error - " + v.Name, assertion: v.Assertion.proto()})
+	}
+	for i, v := range vectors.Recovered {
 		if !slices.Contains(v.Candidates, v.Signer) {
 			t.Fatalf("vector %d names candidates without its signer", i)
 		}
-		tests = append(tests, candidateCase{name: "success - signed by " + v.By, assertion: &v1.Signature_Assertion{
-			AuthenticatorData: v.Assertion.AuthenticatorData, ClientDataJson: v.Assertion.ClientDataJSON, Signature: v.Assertion.Signature,
-		}, want: v.Candidates})
+		tests = append(tests, candidateCase{name: "success - signed by " + v.By, assertion: v.Assertion.proto(), want: v.Candidates})
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

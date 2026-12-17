@@ -39,8 +39,9 @@ func (h *Handlers) CreateLoginChallenge(ctx context.Context, _ *v1.LoginChalleng
 // assertion over anything Challenges did not mint, a record's digest among
 // them, is refused. The assertion names no key: the store is asked once for
 // the owner of whichever key recovered from its signature it holds. Every
-// failure is the same 401, and every attempt counts against the caller's
-// address.
+// failure is the same 401, so none tells an enrolled key from another, but a
+// store that cannot be reached (503) and an internal error (500); every
+// attempt counts against the caller's address.
 func (h *Handlers) Login(ctx context.Context, req *v1.LoginRequest) (*v1.Session, error) {
 	if err := takeIP(ctx, h.loginIP); err != nil {
 		return nil, err
@@ -67,8 +68,13 @@ func (h *Handlers) Login(ctx context.Context, req *v1.LoginRequest) (*v1.Session
 		keyIDs = append(keyIDs, id)
 	}
 	id, err := h.store.Authenticate(ctx, keyIDs, challenge, assertion)
-	if err != nil {
-		return nil, mapErr(err)
+	switch store.KindOf(err) {
+	case store.Unavailable, "":
+		if err != nil {
+			return nil, mapErr(err)
+		}
+	default:
+		return nil, refused
 	}
 	return h.issue(ctx, id)
 }

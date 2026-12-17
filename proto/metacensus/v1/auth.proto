@@ -24,7 +24,7 @@ service AuthRoutes {
     };
   }
 
-  // Answers 401 `unauthenticated` and 429 `rate_limited`.
+  // Answers 401 `unauthenticated`, 429 `rate_limited` and 503 `unavailable`.
   rpc Login(LoginRequest) returns (Session) {
     option (google.api.http) = {
       post: "/login"
