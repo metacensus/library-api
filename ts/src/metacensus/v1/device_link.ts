@@ -32,7 +32,7 @@ export interface DeviceLink {
   deviceLabel: string;
   /** 8 of `BCDFGHJKLMNPQRSTVWXZ`, unique among live links. */
   code: string;
-  /** `recorded` plus 10 minutes; after it the link reads as absent. */
+  /** `recorded` plus 10 minutes; from it on the link reads as absent. */
   expires?: string | undefined;
   state: DeviceLink_State;
   /** Set from Claimed on. */
@@ -66,7 +66,7 @@ export interface DeviceLinkClaim {
   userName: string;
 }
 
-/** The new key's proof that it holds the key, for the claimed account. */
+/** The new device's proof that it holds the link's key, for the claimed account. */
 export interface DeviceLinkPossession {
   recorded?:
     | string
@@ -93,7 +93,7 @@ export interface DeviceLinkGetRequest {
 }
 
 export interface DeviceLinkLookupRequest {
-  /** Case and dashes ignored; empty is 400 `field_missing`. */
+  /** Case and dashes ignored. */
   code: string;
 }
 

@@ -98,7 +98,7 @@ type DeviceLink struct {
 	DeviceLabel string `protobuf:"bytes,5,opt,name=device_label,json=deviceLabel,proto3" json:"device_label,omitempty"`
 	// 8 of `BCDFGHJKLMNPQRSTVWXZ`, unique among live links.
 	Code string `protobuf:"bytes,6,opt,name=code,proto3" json:"code,omitempty"`
-	// `recorded` plus 10 minutes; after it the link reads as absent.
+	// `recorded` plus 10 minutes; from it on the link reads as absent.
 	Expires *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=expires,proto3" json:"expires,omitempty"`
 	State   DeviceLink_State       `protobuf:"varint,8,opt,name=state,proto3,enum=metacensus.v1.DeviceLink_State" json:"state,omitempty"`
 	// Set from Claimed on.
@@ -272,7 +272,7 @@ func (x *DeviceLinkClaim) GetUserName() string {
 	return ""
 }
 
-// The new key's proof that it holds the key, for the claimed account.
+// The new device's proof that it holds the link's key, for the claimed account.
 type DeviceLinkPossession struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Recorded *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=recorded,proto3" json:"recorded,omitempty"`
@@ -442,7 +442,7 @@ func (x *DeviceLinkGetRequest) GetDeviceLinkId() string {
 
 type DeviceLinkLookupRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Case and dashes ignored; empty is 400 `field_missing`.
+	// Case and dashes ignored.
 	Code          string `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
