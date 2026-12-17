@@ -86,30 +86,36 @@ func TestEveryRecordNamesAForm(t *testing.T) {
 	})
 }
 
-// A summary is named for the record it summarizes, {Record}Summary, and its
-// fields point there ("As `Result.id`"): it states that record's form, so a
-// route listing summaries is filed with the route reading the record.
-func TestSummariesStateTheirRecordsForm(t *testing.T) {
-	seen := 0
-	forEachContractMessage(t, func(md protoreflect.MessageDescriptor) {
-		record, ok := strings.CutSuffix(string(md.FullName()), "Summary")
-		if !ok {
-			return
+// A Get sits beneath its List: a GET List* route at path P and a GET Get*
+// route at P/{id} read the same collection, so they state the same form, even
+// where the List answers with a summary of the record the Get reads. A Get that
+// serves bytes reads no record and states none.
+func TestAGetStatesItsListsForm(t *testing.T) {
+	gets := map[string]routes.Route{}
+	for _, r := range routes.Routes {
+		if r.Method == "GET" && strings.HasPrefix(r.RPC, "Get") && r.Response != httpBody {
+			gets[fullPath(r)] = r
 		}
-		seen++
-		d, err := protoregistry.GlobalFiles.FindDescriptorByName(protoreflect.FullName(record))
-		rmd, ok := d.(protoreflect.MessageDescriptor)
-		if err != nil || !ok {
-			t.Errorf("%s is a summary and %s is no message: name a summary {Record}Summary.", md.FullName(), record)
-			return
+	}
+	pairs := 0
+	for _, list := range routes.Routes {
+		if list.Method != "GET" || !strings.HasPrefix(list.RPC, "List") {
+			continue
 		}
-		if got, want := formOf(md), formOf(rmd); got != want {
-			t.Errorf("%s declares form %s, and %s declares %s: a summary states its record's form.",
-				md.FullName(), got, rmd.FullName(), want)
+		for path, get := range gets {
+			rest, ok := strings.CutPrefix(path, fullPath(list)+"/")
+			if !ok || strings.Contains(rest, "/") || !strings.HasPrefix(rest, "{") {
+				continue
+			}
+			pairs++
+			if list.Form != get.Form {
+				t.Errorf("%s has form %q and %s, beneath it, has %q: a Get sits beneath its List, "+
+					"so state the same form on the List's items.", list.RPC, list.Form, get.RPC, get.Form)
+			}
 		}
-	})
-	if seen == 0 {
-		t.Error("no message is named {Record}Summary; strike this test if summaries are gone.")
+	}
+	if pairs == 0 {
+		t.Error("no List has a Get beneath it; strike this test if the pairs are gone.")
 	}
 }
 
