@@ -71,8 +71,9 @@ export interface Signature {
    * record: resolving against persistence is what stops a forged {content, key,
    * signature} triple verifying against itself. The signer's id is not carried
    * either — it is this key_id's resolved owner, persistence's to determine,
-   * never a client claim. The one exception is sign-up, where no key is
-   * enrolled yet; see auth.proto's SignUpRequest.
+   * never a client claim. The exceptions are sign-up's `user_signature` and
+   * CreateKey's `possession`, each verified against a key its own request
+   * carries; see auth.proto's SignUpRequest and user.proto's KeyCreateRequest.
    */
   keyId: string;
   /**
