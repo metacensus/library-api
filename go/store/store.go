@@ -38,8 +38,8 @@ import (
 // seam and never a body field; it must equal the owner the author signature's
 // key_id resolves to, or the write is refused (Unauthenticated) whatever else
 // is wrong with it. A key whose owner's content a Remover removed resolves to
-// no one, so the write is refused the same way. That resolution is the store's — no record carries a
-// verification key.
+// no one, so the write is refused the same way. That resolution is the
+// store's — no record carries a verification key.
 //
 // What this seam deliberately omits is in doc.go.
 type Store interface {
