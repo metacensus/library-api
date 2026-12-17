@@ -8,7 +8,8 @@ import (
 
 // DeviceLinks holds device links: unsigned, short-lived, never on a ledger.
 // Optional: without it the device-link routes answer 503. A link whose
-// `expires` has passed reads as absent (NotFound) everywhere. The link, its
+// `expires` has passed, read against the store's clock, reads as absent
+// (NotFound) everywhere. The link, its
 // claim and its possession are minted above this seam; its state is what
 // the transitions below move it through.
 type DeviceLinks interface {

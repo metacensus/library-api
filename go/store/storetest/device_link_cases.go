@@ -4,6 +4,8 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
+	"sync"
+	"testing"
 	"time"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
@@ -14,7 +16,7 @@ import (
 )
 
 const (
-	liveLinkClause    = "A link whose `expires` has passed reads as absent (NotFound) everywhere."
+	liveLinkClause    = "A link whose `expires` has passed, read against the store's clock, reads as absent (NotFound) everywhere."
 	linkTakenClause   = "AlreadyExists if the id, or the code among live links, is taken."
 	linkTransitClause = "ClaimDeviceLink moves a Pending link to Claimed, atomically."
 )
@@ -48,7 +50,7 @@ var createDeviceLinkCases = []storeCase{
 		promise: linkTakenClause,
 		given:   []step{linkHeldExpired, linkDrafted, sameCode},
 		call:    createLink,
-		then:    []step{linkReadsBack},
+		then:    []step{linkReadsBack, linkLookedUpByItsCode},
 	},
 }
 
@@ -402,6 +404,14 @@ func linkReadsBack(sc *scene) {
 	assertRecord(sc, sc.got, sc.dls.link)
 }
 
+// linkLookedUpByItsCode finds the drafted link by its code, though an expired
+// link held the code before it.
+func linkLookedUpByItsCode(sc *scene) {
+	sc.t.Helper()
+	sc.must(lookupLink(sc), "look the link up by its code")
+	assertRecord(sc, sc.got, sc.dls.link)
+}
+
 // heldLinkReadsBack reads the held link back as earlier steps left it.
 func heldLinkReadsBack(sc *scene) {
 	sc.t.Helper()
@@ -419,4 +429,45 @@ func heldLinkIsProven(sc *scene) {
 	sc.t.Helper()
 	sc.dls.held = proven(sc.dls.held, sc.dls.possession)
 	heldLinkReadsBack(sc)
+}
+
+// concurrentClaims has several accounts claim one link at once: exactly one
+// claim succeeds, the rest are AlreadyExists, and the link holds the winner's.
+func concurrentClaims(t *testing.T, h DeviceLinksHarness) {
+	const claimants = 8
+	sc := &scene{t: t, ctx: t.Context(), dl: h.Open(t), c: &storeCase{promise: linkTransitClause}}
+	linkHeld(sc)
+
+	claims := make([]*v1.DeviceLinkClaim, claimants)
+	errs := make([]error, claimants)
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	for i := range claimants {
+		claims[i] = &v1.DeviceLinkClaim{Recorded: timestamppb.New(recordedAt), UserId: store.NewID(store.UserID), UserName: "Claimant"}
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-start
+			errs[i] = sc.dl.ClaimDeviceLink(sc.ctx, sc.dls.held.GetId(), proto.Clone(claims[i]).(*v1.DeviceLinkClaim))
+		}()
+	}
+	close(start)
+	wg.Wait()
+
+	winner := -1
+	for i, err := range errs {
+		switch {
+		case err == nil && winner < 0:
+			winner = i
+		case err == nil:
+			t.Fatalf("claims %d and %d both succeeded\n  promise: %s", winner, i, linkTransitClause)
+		case store.KindOf(err) != store.AlreadyExists:
+			t.Fatalf("claim %d = %v, want AlreadyExists\n  promise: %s", i, err, linkTransitClause)
+		}
+	}
+	if winner < 0 {
+		t.Fatalf("no claim succeeded\n  promise: %s", linkTransitClause)
+	}
+	sc.dls.claim = claims[winner]
+	heldLinkIsClaimed(sc)
 }

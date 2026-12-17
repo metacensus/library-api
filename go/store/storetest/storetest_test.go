@@ -1,12 +1,15 @@
 package storetest
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
+	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/signing"
 	"github.com/metacensus/library-api/go/store"
 	"github.com/metacensus/library-api/internal/memstore"
@@ -219,6 +222,25 @@ func TestRunDeviceLinks_Memstore(t *testing.T) {
 			}})
 		})
 	}
+}
+
+// lockedLinks serializes a memstore, which is not safe for concurrent use, so
+// that the concurrent case runs against something sound.
+type lockedLinks struct {
+	mu sync.Mutex
+	store.DeviceLinks
+}
+
+func (l *lockedLinks) ClaimDeviceLink(ctx context.Context, id string, claim *v1.DeviceLinkClaim) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.DeviceLinks.ClaimDeviceLink(ctx, id, claim)
+}
+
+func TestRunDeviceLinks_Concurrent(t *testing.T) {
+	RunDeviceLinks(t, DeviceLinksHarness{Signatures: Soft, Concurrent: true, Open: func(*testing.T) store.DeviceLinks {
+		return &lockedLinks{DeviceLinks: memstore.New(nil)}
+	}})
 }
 
 func TestHarness_Validate(t *testing.T) {

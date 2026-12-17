@@ -27,8 +27,8 @@ const (
 	// deviceLinkLabelMax is the longest device_label, in characters.
 	deviceLinkLabelMax = 64
 
-	// codeAttempts is how many codes CreateDeviceLink mints before it gives up
-	// on collisions.
+	// codeAttempts is how many codes CreateDeviceLink tries, 3 attempts, before
+	// it gives up on collisions.
 	codeAttempts = 3
 )
 
@@ -124,7 +124,9 @@ func (h *Handlers) LookupDeviceLink(ctx context.Context, req *v1.DeviceLinkLooku
 	if err := takeIP(ctx, h.lookupIP); err != nil {
 		return nil, err
 	}
-	if err := h.lookupMiss.check(caller); err != nil {
+	// A lookup takes its miss before it runs and gives it back on a hit, so
+	// concurrent guesses cannot all slip past an account's last miss.
+	if err := h.lookupMiss.take(caller); err != nil {
 		return nil, err
 	}
 	link, err := ds.LookupDeviceLink(ctx, code)
@@ -132,13 +134,9 @@ func (h *Handlers) LookupDeviceLink(ctx context.Context, req *v1.DeviceLinkLooku
 		err = store.NotFound
 	}
 	if err != nil {
-		if store.KindOf(err) == store.NotFound {
-			if lerr := h.lookupMiss.take(caller); lerr != nil {
-				return nil, lerr
-			}
-		}
 		return nil, mapErr(err)
 	}
+	h.lookupMiss.give(caller)
 	return h.approval(ctx, link)
 }
 
@@ -153,7 +151,7 @@ func (h *Handlers) CreateDeviceLinkClaim(ctx context.Context, req *v1.DeviceLink
 	if cerr != nil {
 		return nil, cerr
 	}
-	if err := takeIP(ctx, h.lookupIP); err != nil {
+	if err := takeIP(ctx, h.claimIP); err != nil {
 		return nil, err
 	}
 	user, err := h.store.GetUser(ctx, caller)
@@ -179,7 +177,7 @@ func (h *Handlers) CreateDeviceLinkPossession(ctx context.Context, req *v1.Devic
 	if rerr != nil {
 		return nil, rerr
 	}
-	if err := h.linkPoll.take(req.GetDeviceLinkId()); err != nil {
+	if err := h.linkPossession.take("possession:" + req.GetDeviceLinkId()); err != nil {
 		return nil, err
 	}
 	possession := &v1.DeviceLinkPossession{

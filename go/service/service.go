@@ -1,7 +1,7 @@
 // Package service is the middle of the MetaCensus API: it implements the
 // generated handler interfaces (go/server) in terms of the persistence ports
-// (go/store's Store, Unsigned, Protocols, Reviews, Analyses, Runs, DeviceLinks and Bytes) and the session port (go/auth). A backend
-// supplies only its own stores and sessions, and either serves the handlers
+// (go/store's Store, Unsigned, Protocols, Reviews, Analyses, Runs, DeviceLinks
+// and Bytes) and the session port (go/auth). A backend supplies only its own stores and sessions, and either serves the handlers
 // (Serve) or mounts them on its own mux (Register).
 //
 // Its job is everything that is neither routing nor persistence:
@@ -163,9 +163,9 @@ type Handlers struct {
 	refreshTTL   time.Duration
 
 	// Each limiter holds one of Config.RateLimits' rates; nil when disabled.
-	loginIP, signUpIP, signUpEmail         *limiter
-	linkIP, linkPoll, lookupMiss, lookupIP *limiter
-	trustedHops                            int
+	loginIP, signUpIP, signUpEmail                                  *limiter
+	linkIP, linkPoll, linkPossession, lookupMiss, lookupIP, claimIP *limiter
+	trustedHops                                                     int
 }
 
 // New builds the handlers, filling defaults. It panics if Store is nil, because
@@ -204,37 +204,41 @@ func New(cfg Config) *Handlers {
 		unsigned, _ = cfg.Store.(store.Unsigned)
 	}
 	return &Handlers{
-		store:        cfg.Store,
-		unsigned:     unsigned,
-		bytes:        cfg.Bytes,
-		protocols:    cfg.Protocols,
-		reviews:      cfg.Reviews,
-		analyses:     cfg.Analyses,
-		runs:         cfg.Runs,
-		deviceLinks:  cfg.DeviceLinks,
-		worker:       cfg.Worker,
-		resolver:     cfg.Resolver,
-		searcher:     cfg.Searcher,
-		answers:      cfg.Answers,
-		sessions:     sessions,
-		challenges:   challenges,
-		now:          now,
-		cookieName:   cookieName,
-		cookieSecure: !cfg.InsecureCookies,
-		refreshTTL:   refreshTTL,
-		trustedHops:  cfg.RateLimits.TrustedProxyHops,
-		loginIP:      cfg.RateLimits.limiterFor(cfg.RateLimits.LoginPerIP, defaultRates.LoginPerIP, now),
-		signUpIP:     cfg.RateLimits.limiterFor(cfg.RateLimits.SignUpPerIP, defaultRates.SignUpPerIP, now),
-		signUpEmail:  failingOpen(cfg.RateLimits.limiterFor(cfg.RateLimits.SignUpPerEmail, defaultRates.SignUpPerEmail, now)),
-		linkIP:       cfg.RateLimits.limiterFor(cfg.RateLimits.DeviceLinkPerIP, defaultRates.DeviceLinkPerIP, now),
-		linkPoll:     failingOpen(cfg.RateLimits.limiterFor(cfg.RateLimits.DeviceLinkPerLink, defaultRates.DeviceLinkPerLink, now)),
-		lookupMiss:   cfg.RateLimits.limiterFor(cfg.RateLimits.LookupMissPerUser, defaultRates.LookupMissPerUser, now),
-		lookupIP:     cfg.RateLimits.limiterFor(cfg.RateLimits.LookupPerIP, defaultRates.LookupPerIP, now),
+		store:          cfg.Store,
+		unsigned:       unsigned,
+		bytes:          cfg.Bytes,
+		protocols:      cfg.Protocols,
+		reviews:        cfg.Reviews,
+		analyses:       cfg.Analyses,
+		runs:           cfg.Runs,
+		deviceLinks:    cfg.DeviceLinks,
+		worker:         cfg.Worker,
+		resolver:       cfg.Resolver,
+		searcher:       cfg.Searcher,
+		answers:        cfg.Answers,
+		sessions:       sessions,
+		challenges:     challenges,
+		now:            now,
+		cookieName:     cookieName,
+		cookieSecure:   !cfg.InsecureCookies,
+		refreshTTL:     refreshTTL,
+		trustedHops:    cfg.RateLimits.TrustedProxyHops,
+		loginIP:        cfg.RateLimits.limiterFor(cfg.RateLimits.LoginPerIP, defaultRates.LoginPerIP, now),
+		signUpIP:       cfg.RateLimits.limiterFor(cfg.RateLimits.SignUpPerIP, defaultRates.SignUpPerIP, now),
+		signUpEmail:    failingOpen(cfg.RateLimits.limiterFor(cfg.RateLimits.SignUpPerEmail, defaultRates.SignUpPerEmail, now)),
+		linkIP:         cfg.RateLimits.limiterFor(cfg.RateLimits.DeviceLinkPerIP, defaultRates.DeviceLinkPerIP, now),
+		linkPoll:       failingOpen(cfg.RateLimits.limiterFor(cfg.RateLimits.DeviceLinkPerLink, defaultRates.DeviceLinkPerLink, now)),
+		linkPossession: failingOpen(cfg.RateLimits.limiterFor(cfg.RateLimits.DeviceLinkPossessionPerLink, defaultRates.DeviceLinkPossessionPerLink, now)),
+		claimIP:        cfg.RateLimits.limiterFor(cfg.RateLimits.DeviceLinkClaimPerIP, defaultRates.DeviceLinkClaimPerIP, now),
+		lookupMiss:     cfg.RateLimits.limiterFor(cfg.RateLimits.LookupMissPerUser, defaultRates.LookupMissPerUser, now),
+		lookupIP:       cfg.RateLimits.limiterFor(cfg.RateLimits.LookupPerIP, defaultRates.LookupPerIP, now),
 	}
 }
 
 // Register mounts every service on mux under rt. Health and the auth routes
-// mount open; every other route is wrapped in the session middleware.
+// mount open; the device-link routes mount behind the optional session
+// middleware, which carries a caller when the token resolves; every other route
+// is wrapped in the session middleware.
 func (h *Handlers) Register(mux server.Mux, rt *server.Runtime) {
 	// Wrapping the mux (for the middleware, and for the auth split) hides a
 	// StdMux from the runtime's own path-value inference, which would then
@@ -356,8 +360,10 @@ func (h *Handlers) reviewer(ctx context.Context, topicID string) (store.Reviews,
 	return rs, caller, nil
 }
 
-// caller returns the session caller, or a 401 if the request carried none —
-// which only happens on a route the middleware did not wrap, i.e. a bug.
+// caller returns the session caller, or a 401 if the request carried none.
+// That is a bug on a route behind the session middleware, and the answer on a
+// route behind auth.OptionalMiddleware (the device-link routes) whose request
+// has no session.
 func (h *Handlers) caller(ctx context.Context) (string, *server.Error) {
 	id, ok := auth.CallerFrom(ctx)
 	if !ok || id == "" {

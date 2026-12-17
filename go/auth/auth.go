@@ -99,7 +99,8 @@ const (
 )
 
 // CallerFrom returns the callerID the middleware resolved, or "" and false on a
-// request that did not pass through it. Writes and GetSelf require it.
+// request that did not pass through it, or passed through OptionalMiddleware
+// without a session. Writes and GetSelf require it.
 func CallerFrom(ctx context.Context) (string, bool) {
 	id, ok := ctx.Value(callerKey).(string)
 	return id, ok

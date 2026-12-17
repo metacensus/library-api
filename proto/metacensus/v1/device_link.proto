@@ -89,7 +89,7 @@ message DeviceLink {
   // 8 of `BCDFGHJKLMNPQRSTVWXZ`, unique among live links.
   string code = 6;
 
-  // `recorded` plus 10 minutes; after it the link reads as absent.
+  // `recorded` plus 10 minutes; from it on the link reads as absent.
   google.protobuf.Timestamp expires = 7;
 
   State state = 8;
@@ -125,7 +125,7 @@ message DeviceLinkClaim {
   string user_name = 3;
 }
 
-// The new key's proof that it holds the key, for the claimed account.
+// The new device's proof that it holds the link's key, for the claimed account.
 message DeviceLinkPossession {
   option (form) = Unsigned;
 
@@ -150,7 +150,7 @@ message DeviceLinkGetRequest {
 }
 
 message DeviceLinkLookupRequest {
-  // Case and dashes ignored; empty is 400 `field_missing`.
+  // Case and dashes ignored.
   string code = 1;
 }
 

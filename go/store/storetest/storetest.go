@@ -233,6 +233,11 @@ type DeviceLinksHarness struct {
 	// carry the challenge of its content either way, and under Hard must
 	// stand against the link's key.
 	Signatures Verification
+
+	// Concurrent holds the store to claiming atomically under concurrent
+	// calls: of several ClaimDeviceLink calls on one link, exactly one wins.
+	// Optional: a store that is not safe for concurrent use leaves it false.
+	Concurrent bool
 }
 
 // RunDeviceLinks runs every conformance case of store.DeviceLinks against the
@@ -249,6 +254,9 @@ func RunDeviceLinks(t *testing.T, h DeviceLinksHarness) {
 		t.Run(method, func(t *testing.T) {
 			for _, c := range deviceLinksSuite[method] {
 				t.Run(c.title(), func(t *testing.T) { c.runDeviceLinks(t, h) })
+			}
+			if method == "ClaimDeviceLink" && h.Concurrent {
+				t.Run("success - exactly one of concurrent claims wins", func(t *testing.T) { concurrentClaims(t, h) })
 			}
 		})
 	}

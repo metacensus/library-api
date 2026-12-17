@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
@@ -464,17 +465,26 @@ func TestDeviceLinkRoutes_RateLimits(t *testing.T) {
 	for _, tt := range []struct {
 		name   string
 		limits RateLimits
+		spent  int // hits the rig's setup already counted
 		hit    func(r *linkRig, l *v1.DeviceLink) *httptest.ResponseRecorder
 	}{
 		{
 			name:   "CreateDeviceLink per address",
 			limits: RateLimits{DeviceLinkPerIP: Rate{2, time.Minute}},
+			spent:  1,
 			hit:    func(r *linkRig, _ *v1.DeviceLink) *httptest.ResponseRecorder { return r.open() },
 		},
 		{
 			name:   "GetDeviceLink per link",
 			limits: RateLimits{DeviceLinkPerLink: Rate{2, time.Minute}},
 			hit:    func(r *linkRig, l *v1.DeviceLink) *httptest.ResponseRecorder { return r.get(r.dev, l) },
+		},
+		{
+			name:   "CreateDeviceLinkPossession per link",
+			limits: RateLimits{DeviceLinkPossessionPerLink: Rate{2, time.Minute}},
+			hit: func(r *linkRig, l *v1.DeviceLink) *httptest.ResponseRecorder {
+				return r.proves(l, r.possession(l, userIDOf(r.t, r.ada)))
+			},
 		},
 		{
 			name:   "LookupDeviceLink per address",
@@ -485,19 +495,14 @@ func TestDeviceLinkRoutes_RateLimits(t *testing.T) {
 		},
 		{
 			name:   "CreateDeviceLinkClaim per address",
-			limits: RateLimits{LookupPerIP: Rate{2, time.Minute}},
+			limits: RateLimits{DeviceLinkClaimPerIP: Rate{2, time.Minute}},
 			hit:    func(r *linkRig, l *v1.DeviceLink) *httptest.ResponseRecorder { return r.claimedBy(r.ada, l) },
 		},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			rig := newLinkRig(t, tt.limits)
 			link := rig.opened()
-			// The first two hits count (CreateDeviceLink's first was the opening), the next is refused.
-			spent := 2
-			if strings.HasPrefix(tt.name, "CreateDeviceLink ") {
-				spent = 1
-			}
-			for range spent {
+			for range 2 - tt.spent {
 				if rec := tt.hit(rig, link); rec.Code == http.StatusTooManyRequests {
 					t.Fatalf("refused before its rate: %s", rec.Body.String())
 				}
@@ -509,6 +514,31 @@ func TestDeviceLinkRoutes_RateLimits(t *testing.T) {
 			}
 		})
 	}
+}
+
+// Claiming and polling hold separate budgets, and so do lookups and claims.
+func TestDeviceLinkRoutes_RateLimitsAreSeparate(t *testing.T) {
+	rig := newLinkRig(t, RateLimits{DeviceLinkPerLink: Rate{1, time.Minute}, DeviceLinkPossessionPerLink: Rate{1, time.Minute}, LookupPerIP: Rate{1, time.Minute}, DeviceLinkClaimPerIP: Rate{1, time.Minute}})
+	link := rig.opened()
+	wantStatus(t, rig.ada.do("GET", "/device-link?code="+link.GetCode(), nil), http.StatusOK, "")
+	wantStatus(t, rig.claimedBy(rig.ada, link), http.StatusOK, "")
+	wantStatus(t, rig.get(rig.dev, link), http.StatusOK, "")
+	wantStatus(t, rig.proves(link, rig.possession(link, userIDOf(t, rig.ada))), http.StatusOK, "")
+}
+
+// alwaysTaken is a store whose every code is held.
+type alwaysTaken struct{ store.DeviceLinks }
+
+func (alwaysTaken) CreateDeviceLink(context.Context, *v1.DeviceLink) error {
+	return store.AlreadyExists
+}
+
+// CreateDeviceLink tries 3 codes, then answers 503.
+func TestDeviceLinkRoutes_CreateDeviceLinkGivesUpOnCollisions(t *testing.T) {
+	mem := memstore.New(nil)
+	mux := mount(New(Config{Store: mem, DeviceLinks: alwaysTaken{}}))
+	dev := newClient(t, mux)
+	wantStatus(t, dev.do("POST", "/device-link", &v1.DeviceLinkCreateRequest{PublicKey: dev.publicKey(), CredentialId: linkCredential}), http.StatusServiceUnavailable, "unavailable")
 }
 
 // An account that spent its misses is refused before a lookup, so a guess that
