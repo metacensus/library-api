@@ -358,7 +358,8 @@ func VerifyAssertion(pub *ecdsa.PublicKey, a *v1.Signature_Assertion, challenge 
 // VerifyUser checks a participant signature over content: the interpretation is
 // this package's and names content's type, the assertion binds to the record's
 // digest, and it satisfies policy. Resolving pub — the enrolled key key_id
-// names — is the caller's, except at sign-up (see EnrolledKey).
+// names — is the caller's, except for the two enrolling writes: sign-up's
+// `user_signature` and CreateKey's `possession` (see EnrolledKey).
 func VerifyUser(pub *ecdsa.PublicKey, content proto.Message, interp *v1.Interpretation, sig *v1.Signature, policy Policy) error {
 	if err := checkInterpretation(content, interp); err != nil {
 		return err
@@ -445,16 +446,19 @@ func KeyID(pub *ecdsa.PublicKey) (string, error) {
 	return b64.EncodeToString(sum[:]), nil
 }
 
-// EnrolledKey resolves the key being enrolled at sign-up, the one write whose
-// key is not yet in persistence. The key is taken on trust (trust on first
-// use), but the binding is checked — keyID must thumbprint the key offered, or a
-// key that is not the sender's could be enrolled under their account.
+// EnrolledKey resolves the key being enrolled, in the two writes that carry it:
+// sign-up's `public_key`, verifying `user_signature`, and
+// `KeyCreateRequest.content.public_key`, verifying CreateKey's `possession`. The
+// key is not yet in persistence. The key is taken on trust (trust on first use
+// at sign-up, an enrolled key's voucher at CreateKey), but the binding is
+// checked — keyID must thumbprint the key offered, or a key that is not the
+// sender's could be enrolled under their account.
 //
 // Every other record resolves key_id against its owner's enrolled key, which is
 // persistence's to do; nothing carries a verification key inline.
 func EnrolledKey(publicKey, keyID string) (*ecdsa.PublicKey, error) {
 	if publicKey == "" {
-		return nil, errors.New("signing: sign-up carries no enrolling public key")
+		return nil, errors.New("signing: no enrolling public key")
 	}
 	pub, err := DecodePublicKey(publicKey)
 	if err != nil {

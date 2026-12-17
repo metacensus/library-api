@@ -356,7 +356,8 @@ export async function verifyAssertion(
  * Checks a participant signature over content: the interpretation is this
  * scheme's and names content's type, the assertion binds to the record's
  * digest, and it satisfies policy. Resolving publicKey — the enrolled key keyId
- * names — is the caller's, except at sign-up (see enrolledKey).
+ * names — is the caller's, except for the two enrolling writes: sign-up's
+ * `userSignature` and CreateKey's `possession` (see enrolledKey).
  */
 export async function verifyUser(
   publicKey: CryptoKey,
@@ -419,13 +420,15 @@ export async function keyId(publicKey: CryptoKey): Promise<string> {
 }
 
 /**
- * Resolves the key being enrolled at sign-up, the one write whose key is not
- * yet in persistence: the key offered must thumbprint to the keyId claimed, or
- * a key that is not the sender's could be enrolled under their account. Every
- * other record resolves keyId against its owner's enrolled key.
+ * Resolves the key being enrolled, in the two writes that carry it: sign-up's
+ * `publicKey`, verifying `userSignature`, and `KeyCreateRequest.content.publicKey`,
+ * verifying CreateKey's `possession`. The key is not yet in persistence: the key
+ * offered must thumbprint to the keyId claimed, or a key that is not the
+ * sender's could be enrolled under their account. Every other record resolves
+ * keyId against its owner's enrolled key.
  */
 export async function enrolledKey(publicKey: string, claimedKeyId: string): Promise<CryptoKey> {
-  if (!publicKey) throw new Error("signing: sign-up carries no enrolling public key");
+  if (!publicKey) throw new Error("signing: no enrolling public key");
   const key = await decodePublicKey(publicKey);
   if ((await keyId(key)) !== claimedKeyId) {
     throw new Error("signing: keyId does not thumbprint the key offered");
