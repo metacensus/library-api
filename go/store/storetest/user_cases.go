@@ -96,6 +96,14 @@ var authenticateCases = []storeCase{
 		want:    store.Unauthenticated,
 	},
 	{
+		name:    "owner's content removed",
+		promise: "the enrolled key's owner's content a Remover removed",
+		remover: true,
+		given:   []step{adaEnrolled, adaAssertsLogin, targets(func(sc *scene) proto.Message { return sc.ada.user }), removeFirst},
+		call:    authenticate,
+		want:    store.Unauthenticated,
+	},
+	{
 		name:    "no key enrolled",
 		promise: "none of them is enrolled",
 		given:   []step{adaDrafted, adaAssertsLogin},

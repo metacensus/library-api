@@ -68,8 +68,9 @@ type Store interface {
 	// layer above recovered from the assertion (signing.CandidateKeys), and
 	// challenge one it spent. It writes nothing.
 	//
-	// Unauthenticated if keyIDs is empty, none of them is enrolled, or the
-	// assertion does not stand: the same Kind for each, so a failure reveals
+	// Unauthenticated if keyIDs is empty, none of them is enrolled, the
+	// enrolled key's owner's content a Remover removed, or the assertion does
+	// not stand: the same Kind for each, so a failure reveals
 	// nothing about which keys are enrolled.
 	Authenticate(ctx context.Context, keyIDs []string, challenge []byte, assertion *v1.Signature_Assertion) (userID string, err error)
 

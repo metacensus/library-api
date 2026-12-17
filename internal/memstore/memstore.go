@@ -215,7 +215,7 @@ func (s *Store) Authenticate(_ context.Context, keyIDs []string, challenge []byt
 		if !ok {
 			continue
 		}
-		if assertion == nil {
+		if assertion == nil || s.usersByID[k.owner].GetRemoval() != nil {
 			return "", store.Unauthenticated
 		}
 		if s.verify != nil && signing.VerifyAssertion(k.pub, assertion, challenge, *s.verify) != nil {
