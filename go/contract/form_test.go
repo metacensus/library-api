@@ -18,7 +18,6 @@ import (
 var formlessRecords = map[protoreflect.FullName]string{
 	"metacensus.v1.LoginChallenge": "minted for one login; never stored as a record",
 	"metacensus.v1.Member":         "derived from its topic's record; never written",
-	"metacensus.v1.ResultSummary":  "derived from its Result; never written",
 }
 
 const removalType = "metacensus.v1.Removal"
@@ -85,6 +84,33 @@ func TestEveryRecordNamesAForm(t *testing.T) {
 				"record's: declare it on the message a route returns.", md.FullName())
 		}
 	})
+}
+
+// A summary is named for the record it summarizes, {Record}Summary, and its
+// fields point there ("As `Result.id`"): it states that record's form, so a
+// route listing summaries is filed with the route reading the record.
+func TestSummariesStateTheirRecordsForm(t *testing.T) {
+	seen := 0
+	forEachContractMessage(t, func(md protoreflect.MessageDescriptor) {
+		record, ok := strings.CutSuffix(string(md.FullName()), "Summary")
+		if !ok {
+			return
+		}
+		seen++
+		d, err := protoregistry.GlobalFiles.FindDescriptorByName(protoreflect.FullName(record))
+		rmd, ok := d.(protoreflect.MessageDescriptor)
+		if err != nil || !ok {
+			t.Errorf("%s is a summary and %s is no message: name a summary {Record}Summary.", md.FullName(), record)
+			return
+		}
+		if got, want := formOf(md), formOf(rmd); got != want {
+			t.Errorf("%s declares form %s, and %s declares %s: a summary states its record's form.",
+				md.FullName(), got, rmd.FullName(), want)
+		}
+	})
+	if seen == 0 {
+		t.Error("no message is named {Record}Summary; strike this test if summaries are gone.")
+	}
 }
 
 // A record's shape follows its form: nobody signs an unsigned record; a signed
