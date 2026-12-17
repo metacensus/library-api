@@ -31,7 +31,7 @@ import (
 //     would no longer verify. Every read checks an anchored record's (FormOf)
 //     content against its user signature's challenge
 //     (clientDataJSON.challenge, base64url), which Digest recomputes, failing
-//     rather than return content that no longer yields it; a backend that
+//     rather than return content that no longer yields it. A backend that
 //     keeps records where others can write them also re-verifies that
 //     signature against the signer's enrolled key. A record whose content a
 //     Remover removed reads back as RemoveContent says.
