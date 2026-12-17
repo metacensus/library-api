@@ -4,14 +4,26 @@ syntax = "proto3";
 package metacensus.v1;
 
 import "google/api/annotations.proto";
+import "google/protobuf/timestamp.proto";
 import "metacensus/v1/common.proto";
 
 option go_package = "github.com/metacensus/library-api/go/metacensus/v1;metacensusv1";
 
-// Login, Refresh and Logout carry no user signature — none moves content a
-// participant could vouch for. See `unsignedWrites` in
+// CreateLoginChallenge, Login, Refresh and Logout carry no user signature —
+// none moves content a participant could vouch for. See `unsignedWrites` in
 // go/contract/signing_test.go for which writes are exempt and why.
 service AuthRoutes {
+  // Mints the challenge one Login signs. It needs no session: it is how a
+  // caller without one gets one.
+  //
+  // Answers 429 `rate_limited`.
+  rpc CreateLoginChallenge(LoginChallengeCreateRequest) returns (LoginChallenge) {
+    option (google.api.http) = {
+      post: "/login-challenge"
+      body: "*"
+    };
+  }
+
   // Answers 401 `unauthenticated` and 429 `rate_limited`.
   rpc Login(LoginRequest) returns (Session) {
     option (google.api.http) = {
@@ -49,10 +61,29 @@ service AuthRoutes {
   }
 }
 
-message LoginRequest {
-  string email = 1;
+message LoginChallengeCreateRequest {}
 
-  string password = 2;
+// A challenge minted for one login and never stored as a record.
+message LoginChallenge {
+  // base64url of 32 random bytes, what the login assertion's
+  // clientDataJSON.challenge carries.
+  string challenge = 1;
+
+  // When it stops being accepted, five minutes after it was minted. The first
+  // Login that carries it spends it, succeeding or not.
+  google.protobuf.Timestamp expires = 2;
+}
+
+// Logs in with a passkey: the server recovers the candidate keys from the
+// assertion's signature, so it names no key, and the challenge it signs rides
+// in its clientDataJSON alone.
+message LoginRequest {
+  reserved 1, 2;
+  reserved "email", "password";
+
+  // A webauthn.get assertion over a LoginChallenge's challenge, made with a
+  // key the account holds.
+  Signature.Assertion assertion = 3;
 }
 
 // Creates an account and enrolls the signing key every later write is
@@ -63,8 +94,7 @@ message LoginRequest {
 message SignUpRequest {
   User content = 1;
 
-  // Deliberately outside `content`: a password must never be inside a
-  // signed, stored document.
+  // The server ignores it.
   string password = 2;
 
   // How the enrolling assertion is to be read; re-stamped onto the UserSigned.

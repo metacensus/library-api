@@ -12,6 +12,7 @@ import (
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -24,17 +25,114 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-type LoginRequest struct {
+type LoginChallengeCreateRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Email         string                 `protobuf:"bytes,1,opt,name=email,proto3" json:"email,omitempty"`
-	Password      string                 `protobuf:"bytes,2,opt,name=password,proto3" json:"password,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LoginChallengeCreateRequest) Reset() {
+	*x = LoginChallengeCreateRequest{}
+	mi := &file_metacensus_v1_auth_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LoginChallengeCreateRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LoginChallengeCreateRequest) ProtoMessage() {}
+
+func (x *LoginChallengeCreateRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_metacensus_v1_auth_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LoginChallengeCreateRequest.ProtoReflect.Descriptor instead.
+func (*LoginChallengeCreateRequest) Descriptor() ([]byte, []int) {
+	return file_metacensus_v1_auth_proto_rawDescGZIP(), []int{0}
+}
+
+// A challenge minted for one login and never stored as a record.
+type LoginChallenge struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// base64url of 32 random bytes, what the login assertion's
+	// clientDataJSON.challenge carries.
+	Challenge string `protobuf:"bytes,1,opt,name=challenge,proto3" json:"challenge,omitempty"`
+	// When it stops being accepted, five minutes after it was minted. The first
+	// Login that carries it spends it, succeeding or not.
+	Expires       *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=expires,proto3" json:"expires,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LoginChallenge) Reset() {
+	*x = LoginChallenge{}
+	mi := &file_metacensus_v1_auth_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LoginChallenge) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LoginChallenge) ProtoMessage() {}
+
+func (x *LoginChallenge) ProtoReflect() protoreflect.Message {
+	mi := &file_metacensus_v1_auth_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LoginChallenge.ProtoReflect.Descriptor instead.
+func (*LoginChallenge) Descriptor() ([]byte, []int) {
+	return file_metacensus_v1_auth_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *LoginChallenge) GetChallenge() string {
+	if x != nil {
+		return x.Challenge
+	}
+	return ""
+}
+
+func (x *LoginChallenge) GetExpires() *timestamppb.Timestamp {
+	if x != nil {
+		return x.Expires
+	}
+	return nil
+}
+
+// Logs in with a passkey: the server recovers the candidate keys from the
+// assertion's signature, so it names no key, and the challenge it signs rides
+// in its clientDataJSON alone.
+type LoginRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// A webauthn.get assertion over a LoginChallenge's challenge, made with a
+	// key the account holds.
+	Assertion     *Signature_Assertion `protobuf:"bytes,3,opt,name=assertion,proto3" json:"assertion,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *LoginRequest) Reset() {
 	*x = LoginRequest{}
-	mi := &file_metacensus_v1_auth_proto_msgTypes[0]
+	mi := &file_metacensus_v1_auth_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -46,7 +144,7 @@ func (x *LoginRequest) String() string {
 func (*LoginRequest) ProtoMessage() {}
 
 func (x *LoginRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_auth_proto_msgTypes[0]
+	mi := &file_metacensus_v1_auth_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -59,21 +157,14 @@ func (x *LoginRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LoginRequest.ProtoReflect.Descriptor instead.
 func (*LoginRequest) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_auth_proto_rawDescGZIP(), []int{0}
+	return file_metacensus_v1_auth_proto_rawDescGZIP(), []int{2}
 }
 
-func (x *LoginRequest) GetEmail() string {
+func (x *LoginRequest) GetAssertion() *Signature_Assertion {
 	if x != nil {
-		return x.Email
+		return x.Assertion
 	}
-	return ""
-}
-
-func (x *LoginRequest) GetPassword() string {
-	if x != nil {
-		return x.Password
-	}
-	return ""
+	return nil
 }
 
 // Creates an account and enrolls the signing key every later write is
@@ -84,8 +175,7 @@ func (x *LoginRequest) GetPassword() string {
 type SignUpRequest struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Content *User                  `protobuf:"bytes,1,opt,name=content,proto3" json:"content,omitempty"`
-	// Deliberately outside `content`: a password must never be inside a
-	// signed, stored document.
+	// The server ignores it.
 	Password string `protobuf:"bytes,2,opt,name=password,proto3" json:"password,omitempty"`
 	// How the enrolling assertion is to be read; re-stamped onto the UserSigned.
 	Interpretation *Interpretation `protobuf:"bytes,3,opt,name=interpretation,proto3" json:"interpretation,omitempty"`
@@ -105,7 +195,7 @@ type SignUpRequest struct {
 
 func (x *SignUpRequest) Reset() {
 	*x = SignUpRequest{}
-	mi := &file_metacensus_v1_auth_proto_msgTypes[1]
+	mi := &file_metacensus_v1_auth_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -117,7 +207,7 @@ func (x *SignUpRequest) String() string {
 func (*SignUpRequest) ProtoMessage() {}
 
 func (x *SignUpRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_auth_proto_msgTypes[1]
+	mi := &file_metacensus_v1_auth_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -130,7 +220,7 @@ func (x *SignUpRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SignUpRequest.ProtoReflect.Descriptor instead.
 func (*SignUpRequest) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_auth_proto_rawDescGZIP(), []int{1}
+	return file_metacensus_v1_auth_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *SignUpRequest) GetContent() *User {
@@ -191,7 +281,7 @@ type Session struct {
 
 func (x *Session) Reset() {
 	*x = Session{}
-	mi := &file_metacensus_v1_auth_proto_msgTypes[2]
+	mi := &file_metacensus_v1_auth_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -203,7 +293,7 @@ func (x *Session) String() string {
 func (*Session) ProtoMessage() {}
 
 func (x *Session) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_auth_proto_msgTypes[2]
+	mi := &file_metacensus_v1_auth_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -216,7 +306,7 @@ func (x *Session) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Session.ProtoReflect.Descriptor instead.
 func (*Session) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_auth_proto_rawDescGZIP(), []int{2}
+	return file_metacensus_v1_auth_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *Session) GetToken() string {
@@ -251,7 +341,7 @@ type RefreshRequest struct {
 
 func (x *RefreshRequest) Reset() {
 	*x = RefreshRequest{}
-	mi := &file_metacensus_v1_auth_proto_msgTypes[3]
+	mi := &file_metacensus_v1_auth_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -263,7 +353,7 @@ func (x *RefreshRequest) String() string {
 func (*RefreshRequest) ProtoMessage() {}
 
 func (x *RefreshRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_auth_proto_msgTypes[3]
+	mi := &file_metacensus_v1_auth_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -276,7 +366,7 @@ func (x *RefreshRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RefreshRequest.ProtoReflect.Descriptor instead.
 func (*RefreshRequest) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_auth_proto_rawDescGZIP(), []int{3}
+	return file_metacensus_v1_auth_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *RefreshRequest) GetRefreshToken() string {
@@ -298,7 +388,7 @@ type LogoutRequest struct {
 
 func (x *LogoutRequest) Reset() {
 	*x = LogoutRequest{}
-	mi := &file_metacensus_v1_auth_proto_msgTypes[4]
+	mi := &file_metacensus_v1_auth_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -310,7 +400,7 @@ func (x *LogoutRequest) String() string {
 func (*LogoutRequest) ProtoMessage() {}
 
 func (x *LogoutRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_auth_proto_msgTypes[4]
+	mi := &file_metacensus_v1_auth_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -323,7 +413,7 @@ func (x *LogoutRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LogoutRequest.ProtoReflect.Descriptor instead.
 func (*LogoutRequest) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_auth_proto_rawDescGZIP(), []int{4}
+	return file_metacensus_v1_auth_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *LogoutRequest) GetRefreshToken() string {
@@ -341,7 +431,7 @@ type LogoutResponse struct {
 
 func (x *LogoutResponse) Reset() {
 	*x = LogoutResponse{}
-	mi := &file_metacensus_v1_auth_proto_msgTypes[5]
+	mi := &file_metacensus_v1_auth_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -353,7 +443,7 @@ func (x *LogoutResponse) String() string {
 func (*LogoutResponse) ProtoMessage() {}
 
 func (x *LogoutResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_auth_proto_msgTypes[5]
+	mi := &file_metacensus_v1_auth_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -366,17 +456,20 @@ func (x *LogoutResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LogoutResponse.ProtoReflect.Descriptor instead.
 func (*LogoutResponse) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_auth_proto_rawDescGZIP(), []int{5}
+	return file_metacensus_v1_auth_proto_rawDescGZIP(), []int{7}
 }
 
 var File_metacensus_v1_auth_proto protoreflect.FileDescriptor
 
 const file_metacensus_v1_auth_proto_rawDesc = "" +
 	"\n" +
-	"\x18metacensus/v1/auth.proto\x12\rmetacensus.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1ametacensus/v1/common.proto\"@\n" +
-	"\fLoginRequest\x12\x14\n" +
-	"\x05email\x18\x01 \x01(\tR\x05email\x12\x1a\n" +
-	"\bpassword\x18\x02 \x01(\tR\bpassword\"\x81\x02\n" +
+	"\x18metacensus/v1/auth.proto\x12\rmetacensus.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1ametacensus/v1/common.proto\"\x1d\n" +
+	"\x1bLoginChallengeCreateRequest\"d\n" +
+	"\x0eLoginChallenge\x12\x1c\n" +
+	"\tchallenge\x18\x01 \x01(\tR\tchallenge\x124\n" +
+	"\aexpires\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\aexpires\"m\n" +
+	"\fLoginRequest\x12@\n" +
+	"\tassertion\x18\x03 \x01(\v2\".metacensus.v1.Signature.AssertionR\tassertionJ\x04\b\x01\x10\x02J\x04\b\x02\x10\x03R\x05emailR\bpassword\"\x81\x02\n" +
 	"\rSignUpRequest\x12-\n" +
 	"\acontent\x18\x01 \x01(\v2\x13.metacensus.v1.UserR\acontent\x12\x1a\n" +
 	"\bpassword\x18\x02 \x01(\tR\bpassword\x12E\n" +
@@ -393,9 +486,10 @@ const file_metacensus_v1_auth_proto_rawDesc = "" +
 	"\rrefresh_token\x18\x01 \x01(\tR\frefreshToken\"4\n" +
 	"\rLogoutRequest\x12#\n" +
 	"\rrefresh_token\x18\x01 \x01(\tR\frefreshToken\"\x10\n" +
-	"\x0eLogoutResponse2\xe3\x02\n" +
+	"\x0eLogoutResponse2\xe3\x03\n" +
 	"\n" +
-	"AuthRoutes\x12O\n" +
+	"AuthRoutes\x12~\n" +
+	"\x14CreateLoginChallenge\x12*.metacensus.v1.LoginChallengeCreateRequest\x1a\x1d.metacensus.v1.LoginChallenge\"\x1b\x82\xd3\xe4\x93\x02\x15:\x01*\"\x10/login-challenge\x12O\n" +
 	"\x05Login\x12\x1b.metacensus.v1.LoginRequest\x1a\x16.metacensus.v1.Session\"\x11\x82\xd3\xe4\x93\x02\v:\x01*\"\x06/login\x12R\n" +
 	"\x06SignUp\x12\x1c.metacensus.v1.SignUpRequest\x1a\x16.metacensus.v1.Session\"\x12\x82\xd3\xe4\x93\x02\f:\x01*\"\a/signup\x12U\n" +
 	"\aRefresh\x12\x1d.metacensus.v1.RefreshRequest\x1a\x16.metacensus.v1.Session\"\x13\x82\xd3\xe4\x93\x02\r:\x01*\"\b/refresh\x12Y\n" +
@@ -413,35 +507,43 @@ func file_metacensus_v1_auth_proto_rawDescGZIP() []byte {
 	return file_metacensus_v1_auth_proto_rawDescData
 }
 
-var file_metacensus_v1_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_metacensus_v1_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_metacensus_v1_auth_proto_goTypes = []any{
-	(*LoginRequest)(nil),   // 0: metacensus.v1.LoginRequest
-	(*SignUpRequest)(nil),  // 1: metacensus.v1.SignUpRequest
-	(*Session)(nil),        // 2: metacensus.v1.Session
-	(*RefreshRequest)(nil), // 3: metacensus.v1.RefreshRequest
-	(*LogoutRequest)(nil),  // 4: metacensus.v1.LogoutRequest
-	(*LogoutResponse)(nil), // 5: metacensus.v1.LogoutResponse
-	(*User)(nil),           // 6: metacensus.v1.User
-	(*Interpretation)(nil), // 7: metacensus.v1.Interpretation
-	(*Signature)(nil),      // 8: metacensus.v1.Signature
+	(*LoginChallengeCreateRequest)(nil), // 0: metacensus.v1.LoginChallengeCreateRequest
+	(*LoginChallenge)(nil),              // 1: metacensus.v1.LoginChallenge
+	(*LoginRequest)(nil),                // 2: metacensus.v1.LoginRequest
+	(*SignUpRequest)(nil),               // 3: metacensus.v1.SignUpRequest
+	(*Session)(nil),                     // 4: metacensus.v1.Session
+	(*RefreshRequest)(nil),              // 5: metacensus.v1.RefreshRequest
+	(*LogoutRequest)(nil),               // 6: metacensus.v1.LogoutRequest
+	(*LogoutResponse)(nil),              // 7: metacensus.v1.LogoutResponse
+	(*timestamppb.Timestamp)(nil),       // 8: google.protobuf.Timestamp
+	(*Signature_Assertion)(nil),         // 9: metacensus.v1.Signature.Assertion
+	(*User)(nil),                        // 10: metacensus.v1.User
+	(*Interpretation)(nil),              // 11: metacensus.v1.Interpretation
+	(*Signature)(nil),                   // 12: metacensus.v1.Signature
 }
 var file_metacensus_v1_auth_proto_depIdxs = []int32{
-	6, // 0: metacensus.v1.SignUpRequest.content:type_name -> metacensus.v1.User
-	7, // 1: metacensus.v1.SignUpRequest.interpretation:type_name -> metacensus.v1.Interpretation
-	8, // 2: metacensus.v1.SignUpRequest.user_signature:type_name -> metacensus.v1.Signature
-	0, // 3: metacensus.v1.AuthRoutes.Login:input_type -> metacensus.v1.LoginRequest
-	1, // 4: metacensus.v1.AuthRoutes.SignUp:input_type -> metacensus.v1.SignUpRequest
-	3, // 5: metacensus.v1.AuthRoutes.Refresh:input_type -> metacensus.v1.RefreshRequest
-	4, // 6: metacensus.v1.AuthRoutes.Logout:input_type -> metacensus.v1.LogoutRequest
-	2, // 7: metacensus.v1.AuthRoutes.Login:output_type -> metacensus.v1.Session
-	2, // 8: metacensus.v1.AuthRoutes.SignUp:output_type -> metacensus.v1.Session
-	2, // 9: metacensus.v1.AuthRoutes.Refresh:output_type -> metacensus.v1.Session
-	5, // 10: metacensus.v1.AuthRoutes.Logout:output_type -> metacensus.v1.LogoutResponse
-	7, // [7:11] is the sub-list for method output_type
-	3, // [3:7] is the sub-list for method input_type
-	3, // [3:3] is the sub-list for extension type_name
-	3, // [3:3] is the sub-list for extension extendee
-	0, // [0:3] is the sub-list for field type_name
+	8,  // 0: metacensus.v1.LoginChallenge.expires:type_name -> google.protobuf.Timestamp
+	9,  // 1: metacensus.v1.LoginRequest.assertion:type_name -> metacensus.v1.Signature.Assertion
+	10, // 2: metacensus.v1.SignUpRequest.content:type_name -> metacensus.v1.User
+	11, // 3: metacensus.v1.SignUpRequest.interpretation:type_name -> metacensus.v1.Interpretation
+	12, // 4: metacensus.v1.SignUpRequest.user_signature:type_name -> metacensus.v1.Signature
+	0,  // 5: metacensus.v1.AuthRoutes.CreateLoginChallenge:input_type -> metacensus.v1.LoginChallengeCreateRequest
+	2,  // 6: metacensus.v1.AuthRoutes.Login:input_type -> metacensus.v1.LoginRequest
+	3,  // 7: metacensus.v1.AuthRoutes.SignUp:input_type -> metacensus.v1.SignUpRequest
+	5,  // 8: metacensus.v1.AuthRoutes.Refresh:input_type -> metacensus.v1.RefreshRequest
+	6,  // 9: metacensus.v1.AuthRoutes.Logout:input_type -> metacensus.v1.LogoutRequest
+	1,  // 10: metacensus.v1.AuthRoutes.CreateLoginChallenge:output_type -> metacensus.v1.LoginChallenge
+	4,  // 11: metacensus.v1.AuthRoutes.Login:output_type -> metacensus.v1.Session
+	4,  // 12: metacensus.v1.AuthRoutes.SignUp:output_type -> metacensus.v1.Session
+	4,  // 13: metacensus.v1.AuthRoutes.Refresh:output_type -> metacensus.v1.Session
+	7,  // 14: metacensus.v1.AuthRoutes.Logout:output_type -> metacensus.v1.LogoutResponse
+	10, // [10:15] is the sub-list for method output_type
+	5,  // [5:10] is the sub-list for method input_type
+	5,  // [5:5] is the sub-list for extension type_name
+	5,  // [5:5] is the sub-list for extension extendee
+	0,  // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_metacensus_v1_auth_proto_init() }
@@ -456,7 +558,7 @@ func file_metacensus_v1_auth_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_metacensus_v1_auth_proto_rawDesc), len(file_metacensus_v1_auth_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   6,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

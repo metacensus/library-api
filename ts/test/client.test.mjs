@@ -218,13 +218,16 @@ test("a write with no signer throws, naming the fix", async () => {
 
 // --- auth: the token lifecycle ------------------------------------------
 
+/** A login's body; the server, not the client, reads the assertion. */
+const LOGIN = { assertion: { authenticatorData: "AD", clientDataJson: "CD", signature: "SIG" } };
+
 test("login stores the token, and later requests carry it", async () => {
   const { calls, fetch } = fetcher((url) =>
     url.endsWith("/login") ? json({ token: "TK" }) : json({ id: "t1", content: { name: "", description: "" }, userSignature: {} }),
   );
   const client = new Client({ baseUrl: BASE, fetch });
 
-  const session = await client.login({ email: "a@b.c", password: "x" });
+  const session = await client.login(LOGIN);
   assert.equal(session.token, "TK");
   assert.equal(client.token, "TK");
   assert.equal(calls[0].headers["Authorization"], undefined); // none before login resolves
@@ -242,12 +245,11 @@ test("signUp carries the enrolling key and signature, then stores the token", as
   const { calls, fetch } = fetcher(json({ token: "TK2" }));
   const client = new Client({ baseUrl: BASE, fetch, signer });
 
-  const session = await client.signUp({ content: { name: "Ada" }, password: "hunter2" });
+  const session = await client.signUp({ content: { name: "Ada" } });
 
   assert.deepEqual(signedWith, { content: { name: "Ada" }, contentType: "metacensus.v1.User" });
   const body = JSON.parse(calls[0].body);
   assert.deepEqual(body.content, { name: "Ada" });
-  assert.equal(body.password, "hunter2");
   assert.equal(body.publicKey, "PK");
   assert.ok(body.userSignature);
   assert.ok(body.interpretation);
@@ -388,7 +390,7 @@ test("a login through Client authenticates client.unsigned, and a logout drops i
   const client = new Client({ baseUrl: BASE, fetch });
 
   await client.unsigned.listHits({ topicId: "t1", term: "" });
-  await client.login({ email: "a@b.c", password: "x" });
+  await client.login(LOGIN);
   await client.unsigned.listHits({ topicId: "t1", term: "" });
   await client.logout({});
   await client.unsigned.listHits({ topicId: "t1", term: "" });
@@ -421,7 +423,7 @@ test("Content-Type is set only when there is a body", async () => {
     url.endsWith("/login") ? json({ token: "TK" }) : json({ id: "t", content: {}, userSignature: {} }),
   );
   const client = new Client({ baseUrl: BASE, fetch });
-  await client.login({ email: "a", password: "b" });
+  await client.login(LOGIN);
   await client.getTopic({ topicId: "t" });
   assert.equal(calls[0].headers["Content-Type"], "application/json"); // POST body
   assert.equal(calls[1].headers["Content-Type"], undefined); // GET, no body

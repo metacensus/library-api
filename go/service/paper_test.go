@@ -83,14 +83,13 @@ func signedUpWith(t *testing.T, cfg Config) *client {
 		cfg.Store = memstore.New(nil)
 	}
 	cfg.Now = func() time.Time { return testNow }
-	cfg.BcryptCost = 4
 	h := New(cfg)
 	c := newClient(t, mount(h))
 	user := &v1.User{Name: "Ada", Email: "ada@example.com", Country: "GB"}
 	interp, sig := c.sign(user)
 	var session v1.Session
 	decode(t, c.do("POST", "/signup", &v1.SignUpRequest{
-		Content: user, Password: testPassword, Interpretation: interp, PublicKey: c.publicKey(), UserSignature: sig,
+		Content: user, Interpretation: interp, PublicKey: c.publicKey(), UserSignature: sig,
 	}), &session)
 	c.token = session.GetToken()
 	return c

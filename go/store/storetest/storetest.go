@@ -287,7 +287,7 @@ func RunRuns(t *testing.T, h RunsHarness) {
 // method it covers.
 var suite = map[string][]storeCase{
 	"EnrollUser":       enrollUserCases,
-	"Credential":       credentialCases,
+	"Authenticate":     authenticateCases,
 	"GetUser":          append(getUserCases, failsOnTamperedUser...),
 	"ListUsers":        listUsersCases,
 	"CreateTopic":      createTopicCases,

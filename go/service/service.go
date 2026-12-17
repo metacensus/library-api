@@ -36,12 +36,7 @@ import (
 	"github.com/metacensus/library-api/go/auth"
 	"github.com/metacensus/library-api/go/server"
 	"github.com/metacensus/library-api/go/store"
-	"golang.org/x/crypto/bcrypt"
 )
-
-// defaultBcryptCost is a step above bcrypt's own default (10); it is what
-// Config.BcryptCost falls back to.
-const defaultBcryptCost = 12
 
 // Config is the composition root's input. Only Store is required.
 type Config struct {
@@ -85,6 +80,11 @@ type Config struct {
 	// boundary (see go/auth).
 	Sessions auth.Sessions
 
+	// Challenges mints and spends login challenges. Defaults to
+	// auth.NewMemoryChallenges — a development placeholder, as Sessions'
+	// default is.
+	Challenges auth.Challenges
+
 	// RefreshTTL is how long a refresh token — and the browser cookie that
 	// carries it — lives. Defaults to auth.DefaultRefreshTTL. It sets the cookie
 	// Max-Age and, when Sessions is left to default, the store's refresh lifetime,
@@ -96,10 +96,6 @@ type Config struct {
 	// Now mints the recorded timestamp. Defaults to time.Now. Injectable so a
 	// test controls the one clock the server stamps records with.
 	Now func() time.Time
-
-	// BcryptCost is the cost the password hash is minted at. Defaults to
-	// defaultBcryptCost. Tests set it low so hashing is cheap.
-	BcryptCost int
 
 	// RefreshCookieName is the name of the HttpOnly refresh cookie. Defaults to
 	// "mc_refresh".
@@ -122,7 +118,7 @@ type Config struct {
 	// round-trips over plain http. For tests only; never set in production.
 	InsecureCookies bool
 
-	// RateLimits sets how fast Login and SignUp may be attempted; the zero
+	// RateLimits sets how fast logins and SignUp may be attempted; the zero
 	// value takes the defaults, and RateLimits.Disabled turns them off.
 	RateLimits RateLimits
 }
@@ -155,19 +151,15 @@ type Handlers struct {
 	searcher     Searcher
 	answers      Answers
 	sessions     auth.Sessions
+	challenges   auth.Challenges
 	now          func() time.Time
-	bcryptCost   int
 	cookieName   string
 	cookieSecure bool
 	refreshTTL   time.Duration
 
 	// Each limiter holds one of Config.RateLimits' rates; nil when disabled.
-	loginIP, loginEmail, signUpIP, signUpEmail *limiter
-	trustedHops                                int
-
-	// dummyHash is compared against on a login for an unknown email, so a miss
-	// costs the same bcrypt work as a wrong password and cannot be timed apart.
-	dummyHash []byte
+	loginIP, signUpIP, signUpEmail *limiter
+	trustedHops                    int
 }
 
 // New builds the handlers, filling defaults. It panics if Store is nil, because
@@ -193,13 +185,9 @@ func New(cfg Config) *Handlers {
 		// Config.RefreshTTL.
 		sessions = auth.NewMemorySessionsWith(auth.MemoryConfig{Now: now, RefreshTTL: refreshTTL})
 	}
-	cost := cfg.BcryptCost
-	if cost == 0 {
-		cost = defaultBcryptCost
-	}
-	dummy, err := bcrypt.GenerateFromPassword([]byte("metacensus-timing-equalizer"), cost)
-	if err != nil {
-		panic("service: bcrypt rejected the configured cost: " + err.Error())
+	challenges := cfg.Challenges
+	if challenges == nil {
+		challenges = auth.NewMemoryChallenges(auth.ChallengeConfig{Now: now})
 	}
 	cookieName := cfg.RefreshCookieName
 	if cookieName == "" {
@@ -222,21 +210,19 @@ func New(cfg Config) *Handlers {
 		searcher:     cfg.Searcher,
 		answers:      cfg.Answers,
 		sessions:     sessions,
+		challenges:   challenges,
 		now:          now,
-		bcryptCost:   cost,
 		cookieName:   cookieName,
 		cookieSecure: !cfg.InsecureCookies,
 		refreshTTL:   refreshTTL,
-		dummyHash:    dummy,
 		trustedHops:  cfg.RateLimits.TrustedProxyHops,
 		loginIP:      cfg.RateLimits.limiterFor(cfg.RateLimits.LoginPerIP, defaultRates.LoginPerIP, now),
-		loginEmail:   failingOpen(cfg.RateLimits.limiterFor(cfg.RateLimits.LoginFailsPerEmail, defaultRates.LoginFailsPerEmail, now)),
 		signUpIP:     cfg.RateLimits.limiterFor(cfg.RateLimits.SignUpPerIP, defaultRates.SignUpPerIP, now),
 		signUpEmail:  failingOpen(cfg.RateLimits.limiterFor(cfg.RateLimits.SignUpPerEmail, defaultRates.SignUpPerEmail, now)),
 	}
 }
 
-// Register mounts every service on mux under rt. Health, Login and SignUp
+// Register mounts every service on mux under rt. Health and the auth routes
 // mount open; every other route is wrapped in the session middleware.
 func (h *Handlers) Register(mux server.Mux, rt *server.Runtime) {
 	// Wrapping the mux (for the middleware, and for the auth split) hides a

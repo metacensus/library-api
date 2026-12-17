@@ -13,7 +13,7 @@ func signUpAs(t *testing.T, c *client, name, email string) {
 	interp, sig := c.sign(user)
 	var session v1.Session
 	decode(t, c.do("POST", "/signup", &v1.SignUpRequest{
-		Content: user, Password: testPassword, Interpretation: interp, PublicKey: c.publicKey(), UserSignature: sig,
+		Content: user, Interpretation: interp, PublicKey: c.publicKey(), UserSignature: sig,
 	}), &session)
 	c.token = session.GetToken()
 }

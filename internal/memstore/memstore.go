@@ -29,7 +29,6 @@ type Store struct {
 	verify    *signing.Policy
 	usersByID map[string]*v1.UserSigned
 	idByEmail map[string]string
-	hashByID  map[string]string
 	keys      map[string]enrolledKey // key_id -> owner and key
 	topics    map[string]*v1.TopicSigned
 	props     map[string]map[string]*v1.PropSigned            // topicID -> propID -> prop
@@ -69,7 +68,6 @@ func New(verify *signing.Policy) *Store {
 		verify:    verify,
 		usersByID: map[string]*v1.UserSigned{},
 		idByEmail: map[string]string{},
-		hashByID:  map[string]string{},
 		keys:      map[string]enrolledKey{},
 		topics:    map[string]*v1.TopicSigned{},
 		props:     map[string]map[string]*v1.PropSigned{},
@@ -179,7 +177,7 @@ func readAll[M proto.Message](byKey map[string]M) ([]M, error) {
 	return out, nil
 }
 
-func (s *Store) EnrollUser(_ context.Context, record *v1.UserSigned, publicKey, passwordHash string) error {
+func (s *Store) EnrollUser(_ context.Context, record *v1.UserSigned, publicKey, _ string) error {
 	if _, err := store.ParseID(store.UserID, record.GetId()); err != nil {
 		return err
 	}
@@ -205,17 +203,25 @@ func (s *Store) EnrollUser(_ context.Context, record *v1.UserSigned, publicKey, 
 	}
 	s.usersByID[record.GetId()] = clone(record)
 	s.idByEmail[record.GetContent().GetEmail()] = record.GetId()
-	s.hashByID[record.GetId()] = passwordHash
 	s.keys[sig.GetKeyId()] = enrolledKey{owner: record.GetId(), pub: pub}
 	return nil
 }
 
-func (s *Store) Credential(_ context.Context, email string) (string, string, error) {
-	id, ok := s.idByEmail[email]
-	if !ok {
-		return "", "", store.Unauthenticated
+func (s *Store) Authenticate(_ context.Context, keyIDs []string, challenge []byte, assertion *v1.Signature_Assertion) (string, error) {
+	for _, keyID := range keyIDs {
+		k, ok := s.keys[keyID]
+		if !ok {
+			continue
+		}
+		if assertion == nil {
+			return "", store.Unauthenticated
+		}
+		if s.verify != nil && signing.VerifyAssertion(k.pub, assertion, challenge, *s.verify) != nil {
+			return "", store.Unauthenticated
+		}
+		return k.owner, nil
 	}
-	return id, s.hashByID[id], nil
+	return "", store.Unauthenticated
 }
 
 func (s *Store) GetUser(_ context.Context, id string) (*v1.UserSigned, error) {

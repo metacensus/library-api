@@ -28,6 +28,7 @@ export {
   decodePublicKey,
   keyId,
   enrolledKey,
+  candidateKeys,
 } from "./src/signing.js";
 
 export type { ClientData, Policy } from "./src/signing.js";

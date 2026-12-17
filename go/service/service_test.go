@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/metacensus/library-api/go/auth"
 	contract "github.com/metacensus/library-api/go/contract"
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/server"
@@ -37,9 +38,8 @@ func newTestServer(t *testing.T) (*memstore.Store, http.Handler) {
 	t.Helper()
 	mem := memstore.New(nil)
 	h := New(Config{
-		Store:      mem,
-		Now:        func() time.Time { return time.Unix(1_700_000_000, 0).UTC() },
-		BcryptCost: 4, // bcrypt.MinCost: fast, this is a test
+		Store: mem,
+		Now:   func() time.Time { return time.Unix(1_700_000_000, 0).UTC() },
 	})
 	return mem, mount(h)
 }
@@ -71,7 +71,6 @@ func TestRefreshTTLDrivesCookieMaxAge(t *testing.T) {
 	h := New(Config{
 		Store:      mem,
 		Now:        func() time.Time { return time.Unix(1_700_000_000, 0).UTC() },
-		BcryptCost: 4,
 		RefreshTTL: ttl,
 	})
 
@@ -79,7 +78,7 @@ func TestRefreshTTLDrivesCookieMaxAge(t *testing.T) {
 	user := &v1.User{Name: "Ada", Email: "ada@example.com", Country: "GB"}
 	suInterp, suSig := c.sign(user)
 	signup := c.do("POST", "/signup", &v1.SignUpRequest{
-		Content: user, Password: testPassword, Interpretation: suInterp, PublicKey: c.publicKey(), UserSignature: suSig,
+		Content: user, Interpretation: suInterp, PublicKey: c.publicKey(), UserSignature: suSig,
 	})
 	cookie := refreshCookie(signup)
 	if cookie == nil {
@@ -109,9 +108,6 @@ func newClient(t *testing.T, mux http.Handler) *client {
 
 // testOrigin is the origin the test client's participant assertions carry.
 const testOrigin = "http://localhost"
-
-// testPassword is a fixture password every sign-up in these tests uses.
-const testPassword = "correct horse battery staple"
 
 // keyID is the client's key thumbprint, what every Signature.key_id names.
 func (c *client) keyID() string {
@@ -151,6 +147,36 @@ func (c *client) sign(content proto.Message) (*v1.Interpretation, *v1.Signature)
 		c.t.Fatalf("assert: %v", err)
 	}
 	return interp, &v1.Signature{KeyId: c.keyID(), Time: t, Assertion: assertion}
+}
+
+// assertLogin is the client's login assertion over challenge, as a passkey
+// makes it: user-verified, from testOrigin.
+func (c *client) assertLogin(challenge []byte) *v1.Signature_Assertion {
+	c.t.Helper()
+	authData := signing.AuthenticatorData("localhost", signing.FlagUP|signing.FlagUV)
+	assertion, err := signing.Assert(c.priv, challenge, authData, signing.ClientData{Type: signing.TypeGet, Origin: testOrigin})
+	if err != nil {
+		c.t.Fatalf("assert a login: %v", err)
+	}
+	return assertion
+}
+
+// challenge asks the server behind c for a login challenge.
+func (c *client) challenge() []byte {
+	c.t.Helper()
+	var ch v1.LoginChallenge
+	decode(c.t, c.do("POST", "/login-challenge", &v1.LoginChallengeCreateRequest{}), &ch)
+	b, err := b64.DecodeString(ch.GetChallenge())
+	if err != nil {
+		c.t.Fatalf("decode the challenge: %v", err)
+	}
+	return b
+}
+
+// login logs in with the client's key over a fresh challenge.
+func (c *client) login() *httptest.ResponseRecorder {
+	c.t.Helper()
+	return c.do("POST", "/login", &v1.LoginRequest{Assertion: c.assertLogin(c.challenge())})
 }
 
 // do sends req to path and returns the recorder; body is marshalled with the
@@ -203,7 +229,6 @@ func TestJourney(t *testing.T) {
 	var session v1.Session
 	decode(t, c.do("POST", "/signup", &v1.SignUpRequest{
 		Content:        user,
-		Password:       testPassword,
 		Interpretation: suInterp,
 		PublicKey:      c.publicKey(),
 		UserSignature:  suSig,
@@ -315,7 +340,7 @@ func TestCreatePropRefusesAPostedAuthor(t *testing.T) {
 	suInterp, suSig := c.sign(user)
 	var session v1.Session
 	decode(t, c.do("POST", "/signup", &v1.SignUpRequest{
-		Content: user, Password: testPassword, Interpretation: suInterp, PublicKey: c.publicKey(), UserSignature: suSig,
+		Content: user, Interpretation: suInterp, PublicKey: c.publicKey(), UserSignature: suSig,
 	}), &session)
 	c.token = session.GetToken()
 
@@ -353,7 +378,7 @@ func TestMintingPreservesSignature(t *testing.T) {
 	suInterp, suSig := c.sign(user)
 	var session v1.Session
 	decode(t, c.do("POST", "/signup", &v1.SignUpRequest{
-		Content: user, Password: testPassword, Interpretation: suInterp, PublicKey: c.publicKey(), UserSignature: suSig,
+		Content: user, Interpretation: suInterp, PublicKey: c.publicKey(), UserSignature: suSig,
 	}), &session)
 	c.token = session.GetToken()
 	var self v1.UserSigned
@@ -390,7 +415,7 @@ func TestCreateTopicUnenrolledKey(t *testing.T) {
 	suInterp, suSig := c.sign(user)
 	var session v1.Session
 	decode(t, c.do("POST", "/signup", &v1.SignUpRequest{
-		Content: user, Password: testPassword, Interpretation: suInterp, PublicKey: c.publicKey(), UserSignature: suSig,
+		Content: user, Interpretation: suInterp, PublicKey: c.publicKey(), UserSignature: suSig,
 	}), &session)
 	c.token = session.GetToken()
 
@@ -426,39 +451,125 @@ func TestSignUpStructuralChecks(t *testing.T) {
 
 	// No enrolling public key: rejected at the edge.
 	interp, sig := c.sign(user)
-	if rec := c.do("POST", "/signup", &v1.SignUpRequest{Content: user, Password: testPassword, Interpretation: interp, UserSignature: sig}); rec.Code != http.StatusBadRequest {
+	if rec := c.do("POST", "/signup", &v1.SignUpRequest{Content: user, Interpretation: interp, UserSignature: sig}); rec.Code != http.StatusBadRequest {
 		t.Fatalf("missing key: status = %d, want 400", rec.Code)
 	}
 	// key_id does not thumbprint public_key: refused by the store's binding.
 	interp2, sig2 := c.sign(user)
 	sig2.KeyId = "not-the-thumbprint"
-	if rec := c.do("POST", "/signup", &v1.SignUpRequest{Content: user, Password: testPassword, Interpretation: interp2, PublicKey: c.publicKey(), UserSignature: sig2}); rec.Code != http.StatusUnprocessableEntity {
+	if rec := c.do("POST", "/signup", &v1.SignUpRequest{Content: user, Interpretation: interp2, PublicKey: c.publicKey(), UserSignature: sig2}); rec.Code != http.StatusUnprocessableEntity {
 		t.Fatalf("mismatched key_id: status = %d, want 422", rec.Code)
 	}
 }
 
-// TestLoginUnknownAndWrongAreIdentical: an unknown email and a wrong password
-// return the same status, so login cannot be used to probe which emails exist.
-func TestLoginUnknownAndWrongAreIdentical(t *testing.T) {
-	_, mux := newTestServer(t)
-	c := newClient(t, mux)
-	user := &v1.User{Name: "Ada", Email: "ada@example.com", Country: "GB"}
-	interp, sig := c.sign(user)
-	var session v1.Session
-	decode(t, c.do("POST", "/signup", &v1.SignUpRequest{
-		Content: user, Password: testPassword, Interpretation: interp, PublicKey: c.publicKey(), UserSignature: sig,
-	}), &session)
+// TestLogin: an enrolled key's assertion over an unspent challenge opens a
+// session; every other login is the same 401.
+func TestLogin(t *testing.T) {
+	tests := []struct {
+		name  string
+		login func(s *loginScene) *v1.LoginRequest
+	}{
+		{name: "error - no assertion", login: func(*loginScene) *v1.LoginRequest { return &v1.LoginRequest{} }},
+		{name: "error - a challenge no server minted", login: func(s *loginScene) *v1.LoginRequest {
+			return &v1.LoginRequest{Assertion: s.ada.assertLogin([]byte("never minted"))}
+		}},
+		{name: "error - a challenge another server minted", login: func(s *loginScene) *v1.LoginRequest {
+			other := newClient(s.t, mount(New(Config{Store: memstore.New(nil)})))
+			return &v1.LoginRequest{Assertion: s.ada.assertLogin(other.challenge())}
+		}},
+		{name: "error - a record's assertion", login: func(s *loginScene) *v1.LoginRequest {
+			_, sig := s.ada.sign(&v1.Topic{Name: "Elections"})
+			return &v1.LoginRequest{Assertion: sig.GetAssertion()}
+		}},
+		{name: "error - an expired challenge", login: func(s *loginScene) *v1.LoginRequest {
+			challenge := s.ada.challenge()
+			*s.now = s.now.Add(auth.DefaultChallengeTTL)
+			return &v1.LoginRequest{Assertion: s.ada.assertLogin(challenge)}
+		}},
+		{name: "error - a reused challenge", login: func(s *loginScene) *v1.LoginRequest {
+			req := &v1.LoginRequest{Assertion: s.ada.assertLogin(s.ada.challenge())}
+			if rec := s.ada.do("POST", "/login", req); rec.Code != http.StatusOK {
+				s.t.Fatalf("first login: status %d, want 200", rec.Code)
+			}
+			return req
+		}},
+		{name: "error - a challenge a failed login spent", login: func(s *loginScene) *v1.LoginRequest {
+			challenge := s.ada.challenge()
+			if rec := s.eve.do("POST", "/login", &v1.LoginRequest{Assertion: s.eve.assertLogin(challenge)}); rec.Code != http.StatusUnauthorized {
+				s.t.Fatalf("a stranger's login: status %d, want 401", rec.Code)
+			}
+			return &v1.LoginRequest{Assertion: s.ada.assertLogin(challenge)}
+		}},
+		{name: "error - a key no account holds", login: func(s *loginScene) *v1.LoginRequest {
+			return &v1.LoginRequest{Assertion: s.eve.assertLogin(s.eve.challenge())}
+		}},
+		{name: "success - an enrolled key", login: func(s *loginScene) *v1.LoginRequest {
+			return &v1.LoginRequest{Assertion: s.ada.assertLogin(s.ada.challenge())}
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s := newLoginScene(t)
+			rec := s.ada.do("POST", "/login", tt.login(s))
+			if !strings.HasPrefix(tt.name, "success") {
+				if rec.Code != http.StatusUnauthorized || !strings.Contains(rec.Body.String(), `"unauthenticated"`) {
+					t.Fatalf("status %d body %s, want 401 unauthenticated", rec.Code, rec.Body.String())
+				}
+				return
+			}
+			var session v1.Session
+			decode(t, rec, &session)
+			s.ada.token = session.GetToken()
+			var self v1.UserSigned
+			decode(t, s.ada.do("GET", "/self", nil), &self)
+			if self.GetId() != s.adaID {
+				t.Errorf("logged in as %q, want Ada, %q", self.GetId(), s.adaID)
+			}
+		})
+	}
+}
 
-	unknown := c.do("POST", "/login", &v1.LoginRequest{Email: "nobody@example.com", Password: "x"})
-	wrong := c.do("POST", "/login", &v1.LoginRequest{Email: "ada@example.com", Password: "wrong"})
-	if unknown.Code != http.StatusUnauthorized || wrong.Code != http.StatusUnauthorized {
-		t.Fatalf("unknown=%d wrong=%d, want both 401", unknown.Code, wrong.Code)
+// TestLoginAssertionSignsNoRecord: a login assertion's challenge is no
+// record's digest, so it cannot sign one.
+func TestLoginAssertionSignsNoRecord(t *testing.T) {
+	s := newLoginScene(t)
+	var session v1.Session
+	decode(t, s.ada.login(), &session)
+	s.ada.token = session.GetToken()
+
+	topic := &v1.Topic{Name: "Elections"}
+	interp, sig := s.ada.sign(topic)
+	sig.Assertion = s.ada.assertLogin(s.ada.challenge())
+	rec := s.ada.do("POST", "/topic", &v1.TopicCreateRequest{Content: topic, Interpretation: interp, UserSignature: sig})
+	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), `"signature_invalid"`) {
+		t.Errorf("status %d body %s, want 400 signature_invalid", rec.Code, rec.Body.String())
 	}
-	// And the right password works.
-	ok := c.do("POST", "/login", &v1.LoginRequest{Email: "ada@example.com", Password: testPassword})
-	if ok.Code != http.StatusOK {
-		t.Fatalf("correct login: status = %d, want 200; body %s", ok.Code, ok.Body.String())
-	}
+}
+
+// loginScene is a server on a clock the test moves, Ada enrolled on it, and
+// Eve, whose key no account holds.
+type loginScene struct {
+	t        *testing.T
+	now      *time.Time
+	ada, eve *client
+	adaID    string
+}
+
+func newLoginScene(t *testing.T) *loginScene {
+	t.Helper()
+	now := time.Unix(1_700_000_000, 0).UTC()
+	mux := mount(New(Config{Store: memstore.New(nil), Now: func() time.Time { return now }}))
+	s := &loginScene{t: t, now: &now, ada: newClient(t, mux), eve: newClient(t, mux)}
+	user := &v1.User{Name: "Ada", Email: "ada@example.invalid", Country: "GB"}
+	interp, sig := s.ada.sign(user)
+	var session v1.Session
+	decode(t, s.ada.do("POST", "/signup", &v1.SignUpRequest{
+		Content: user, Interpretation: interp, PublicKey: s.ada.publicKey(), UserSignature: sig,
+	}), &session)
+	s.ada.token = session.GetToken()
+	s.adaID = s.ada.self()
+	s.ada.token = ""
+	return s
 }
 
 // TestMapErr pins every store.Kind to its HTTP status.

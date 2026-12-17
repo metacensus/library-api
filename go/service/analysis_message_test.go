@@ -34,7 +34,7 @@ func conversationUp(t *testing.T) *conversing {
 	interp, sig := worker.sign(user)
 	var session v1.Session
 	decode(t, worker.do("POST", "/signup", &v1.SignUpRequest{
-		Content: user, Password: testPassword, Interpretation: interp, PublicKey: worker.publicKey(), UserSignature: sig,
+		Content: user, Interpretation: interp, PublicKey: worker.publicKey(), UserSignature: sig,
 	}), &session)
 	worker.token = session.GetToken()
 
@@ -42,7 +42,6 @@ func conversationUp(t *testing.T) *conversing {
 	// sessions the first issued.
 	cfg.Worker = worker.self()
 	cfg.Now = func() time.Time { return testNow }
-	cfg.BcryptCost = 4
 	mux := mount(New(cfg))
 	member.mux, worker.mux = mux, mux
 	return &conversing{member: member, worker: worker, topicID: member.topic(), m: m}

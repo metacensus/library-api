@@ -49,12 +49,8 @@ type Store interface {
 	// (base64url SPKI DER) carried on the SignUpRequest, kept out of the stored
 	// record so no later signature verifies against a key it carries itself. The
 	// store binds it under user_signature.key_id (which must thumbprint it) as
-	// the owner's first key. passwordHash is deliberately a separate argument:
-	// it is the already-hashed credential — bcrypt mints its salt above this
-	// seam, so the hash a backend stores is a pure function of (request, current
-	// state), and the same string reaches every replica. The plaintext never
-	// crosses the seam, so it is never an invocation argument and never sits
-	// inside a signed, stored document.
+	// the owner's first key. passwordHash is stored as given; the layer above
+	// passes "", and nothing reads it.
 	//
 	// AlreadyExists if the email is taken (compared byte-exact: no case folding
 	// or normalization), the minted id collides, or key_id is already bound —
@@ -64,16 +60,18 @@ type Store interface {
 	// SignatureInvalid if the enrolling assertion does not stand.
 	EnrollUser(ctx context.Context, record *v1.UserSigned, publicKey, passwordHash string) error
 
-	// Credential returns the id and stored password hash of the user an email
-	// belongs to, so the layer above can compare the hash and, on a match, mint
-	// a session for that id. The comparison lives above the seam because bcrypt
-	// verification takes the plaintext, which must never become an invocation
-	// argument; the store hands back only the hash it stored. It writes nothing.
+	// Authenticate returns the owner of the first of keyIDs that is enrolled,
+	// when assertion stands as a login under challenge: a webauthn.get whose
+	// clientDataJSON.challenge is challenge, verified against that key under the
+	// store's participant policy, its origin and user verification included. A
+	// later id is not tried once one is enrolled. keyIDs are the candidates the
+	// layer above recovered from the assertion (signing.CandidateKeys), and
+	// challenge one it spent. It writes nothing.
 	//
-	// Unauthenticated if no such email exists — the same Kind the layer above
-	// returns for a hash mismatch, so no failure below or above the seam reveals
-	// whether an email is enrolled.
-	Credential(ctx context.Context, email string) (id, passwordHash string, err error)
+	// Unauthenticated if keyIDs is empty, none of them is enrolled, or the
+	// assertion does not stand: the same Kind for each, so a failure reveals
+	// nothing about which keys are enrolled.
+	Authenticate(ctx context.Context, keyIDs []string, challenge []byte, assertion *v1.Signature_Assertion) (userID string, err error)
 
 	// GetUser returns one user by id. GetSelf above resolves to
 	// GetUser(callerID). NotFound if absent. Key resolution (key_id → the
