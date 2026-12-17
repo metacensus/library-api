@@ -106,7 +106,7 @@ var (
 
 func (s *Store) authorize(callerID string, content proto.Message, interp *v1.Interpretation, sig *v1.Signature) error {
 	k, ok := s.keys[sig.GetKeyId()]
-	if !ok || k.owner != callerID {
+	if !ok || k.owner != callerID || s.usersByID[k.owner].GetRemoval() != nil {
 		return store.Unauthenticated
 	}
 	if !s.stands(k.pub, content, interp, sig) {
