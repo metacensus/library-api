@@ -17,6 +17,7 @@ const (
 	UserID  IDKind = "user"
 	TopicID IDKind = "topc"
 	PropID  IDKind = "prop"
+	KeyID   IDKind = "key"
 
 	PublicationID        IDKind = "publ"
 	PublicationVersionID IDKind = "version"

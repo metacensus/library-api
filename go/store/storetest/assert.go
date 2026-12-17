@@ -54,6 +54,13 @@ type scene struct {
 
 	ada, bob *participant
 
+	// The key the call under test enrols: dev holds it, key is the record the
+	// caller submits and possession the key's own signature over it; storedKey
+	// and secondKey are what earlier steps enrolled.
+	dev                       *participant
+	key, storedKey, secondKey *v1.KeySigned
+	possession                *v1.Signature
+
 	// The draft the call under test submits, and what earlier steps stored.
 	topic, storedTopic, otherTopic, secondTopic *v1.TopicSigned
 	prop, storedProp, secondProp                *v1.PropSigned

@@ -290,6 +290,8 @@ var suite = map[string][]storeCase{
 	"Authenticate":     authenticateCases,
 	"GetUser":          append(getUserCases, failsOnTamperedUser...),
 	"ListUsers":        listUsersCases,
+	"EnrollKey":        enrollKeyCases,
+	"ListKeys":         append(listKeysCases, failsOnTamperedKey...),
 	"CreateTopic":      createTopicCases,
 	"GetTopic":         append(getTopicCases, failsOnTamperedTopic...),
 	"ListTopics":       listTopicsCases,

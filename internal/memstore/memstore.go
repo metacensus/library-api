@@ -29,7 +29,8 @@ type Store struct {
 	verify    *signing.Policy
 	usersByID map[string]*v1.UserSigned
 	idByEmail map[string]string
-	keys      map[string]enrolledKey // key_id -> owner and key
+	keys      map[string]enrolledKey     // key_id -> owner and key
+	enrolled  map[string][]*v1.KeySigned // userID -> keys enrolled through EnrollKey, oldest first
 	topics    map[string]*v1.TopicSigned
 	props     map[string]map[string]*v1.PropSigned            // topicID -> propID -> prop
 	votes     map[string]map[string]map[string]*v1.VoteSigned // topicID -> propID -> userID -> vote
@@ -69,6 +70,7 @@ func New(verify *signing.Policy) *Store {
 		usersByID: map[string]*v1.UserSigned{},
 		idByEmail: map[string]string{},
 		keys:      map[string]enrolledKey{},
+		enrolled:  map[string][]*v1.KeySigned{},
 		topics:    map[string]*v1.TopicSigned{},
 		props:     map[string]map[string]*v1.PropSigned{},
 		votes:     map[string]map[string]map[string]*v1.VoteSigned{},
@@ -234,6 +236,51 @@ func (s *Store) GetUser(_ context.Context, id string) (*v1.UserSigned, error) {
 
 func (s *Store) ListUsers(_ context.Context) ([]*v1.UserSigned, error) {
 	return readAll(s.usersByID)
+}
+
+func (s *Store) EnrollKey(_ context.Context, callerID string, record *v1.KeySigned, possession *v1.Signature) error {
+	if err := s.authorize(callerID, record.GetContent(), record.GetInterpretation(), record.GetUserSignature()); err != nil {
+		return err
+	}
+	if _, err := store.ParseID(store.KeyID, record.GetId()); err != nil {
+		return err
+	}
+	c := record.GetContent()
+	pub, err := signing.EnrolledKey(c.GetPublicKey(), possession.GetKeyId())
+	if err != nil || c.GetUserId() != callerID {
+		return store.InvalidContent
+	}
+	if !s.stands(pub, c, record.GetInterpretation(), possession) {
+		return store.SignatureInvalid
+	}
+	if _, taken := s.keys[possession.GetKeyId()]; taken {
+		return store.AlreadyExists
+	}
+	for _, held := range s.enrolled {
+		for _, k := range held {
+			if k.GetId() == record.GetId() {
+				return store.AlreadyExists
+			}
+		}
+	}
+	if err := admit(record); err != nil {
+		return err
+	}
+	s.keys[possession.GetKeyId()] = enrolledKey{owner: callerID, pub: pub}
+	s.enrolled[callerID] = append(s.enrolled[callerID], clone(record))
+	return nil
+}
+
+func (s *Store) ListKeys(_ context.Context, userID string) ([]*v1.KeySigned, error) {
+	out := make([]*v1.KeySigned, 0, len(s.enrolled[userID]))
+	for _, k := range s.enrolled[userID] {
+		r, err := read(k)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	return out, nil
 }
 
 func (s *Store) CreateTopic(_ context.Context, callerID string, record *v1.TopicSigned) error {
@@ -779,6 +826,14 @@ func (s *Store) held(record proto.Message) proto.Message {
 	case *v1.TopicSigned:
 		if held, ok := s.topics[r.GetId()]; ok {
 			return held
+		}
+	case *v1.KeySigned:
+		for _, keys := range s.enrolled {
+			for _, held := range keys {
+				if held.GetId() == r.GetId() {
+					return held
+				}
+			}
 		}
 	case *v1.PropSigned:
 		for _, props := range s.props {

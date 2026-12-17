@@ -12,6 +12,9 @@ var (
 	failsOnTamperedUser = failsOnTampered("a user", []step{adaEnrolled},
 		func(sc *scene) proto.Message { return sc.ada.user },
 		func(sc *scene) error { _, err := sc.s.GetUser(sc.ctx, sc.ada.user.GetId()); return err })
+	failsOnTamperedKey = failsOnTampered("a key", []step{adaEnrolled, deviceKeyEnrolled},
+		func(sc *scene) proto.Message { return sc.storedKey },
+		func(sc *scene) error { _, err := sc.s.ListKeys(sc.ctx, sc.ada.user.GetId()); return err })
 	failsOnTamperedTopic = failsOnTampered("a topic", []step{adaEnrolled, adasTopicExists},
 		func(sc *scene) proto.Message { return sc.storedTopic },
 		func(sc *scene) error { _, err := sc.s.GetTopic(sc.ctx, sc.storedTopic.GetId()); return err })
