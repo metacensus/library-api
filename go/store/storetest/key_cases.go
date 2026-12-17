@@ -24,12 +24,12 @@ var enrollKeyCases = []storeCase{
 	},
 	{
 		name:    "owner's content removed",
-		promise: "A key whose owner's content a Remover removed resolves to no one",
+		promise: "A key whose owner's content a Remover removed matches no callerID",
 		remover: true,
 		given:   []step{adaEnrolled, deviceDrafted, keyDrafted, targets(func(sc *scene) proto.Message { return sc.ada.user }), removeFirst},
 		call:    adaEnrolsDevice,
 		want:    store.Unauthenticated,
-		then:    []step{deviceKeyUnbound},
+		then:    []step{deviceKeyUnbound, adaHasNoKeys},
 	},
 	{
 		name:    "user_signature by a key of another account",
