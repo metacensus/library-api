@@ -5,7 +5,7 @@
 // source: metacensus/v1/auth.proto
 
 /* eslint-disable */
-import type { Interpretation, Signature, User } from "./common.js";
+import type { Interpretation, Signature, Signature_Assertion, User } from "./common.js";
 
 export const protobufPackage = "metacensus.v1";
 
@@ -13,9 +13,34 @@ export const protobufFileName = "metacensus/v1/auth.proto";
 
 /** Sign-up, login and logout. */
 
+export interface LoginChallengeCreateRequest {
+}
+
+/** A challenge minted for one login and never stored as a record. */
+export interface LoginChallenge {
+  /**
+   * base64url of 32 random bytes, what the login assertion's
+   * clientDataJSON.challenge carries.
+   */
+  challenge: string;
+  /**
+   * When it stops being accepted, five minutes after it was minted. The first
+   * Login that carries it spends it, succeeding or not.
+   */
+  expires?: string | undefined;
+}
+
+/**
+ * Logs in with a passkey: the server recovers the candidate keys from the
+ * assertion's signature, so it names no key, and the challenge it signs rides
+ * in its clientDataJSON alone.
+ */
 export interface LoginRequest {
-  email: string;
-  password: string;
+  /**
+   * A webauthn.get assertion over a LoginChallenge's challenge, made with a
+   * key the account holds.
+   */
+  assertion?: Signature_Assertion | undefined;
 }
 
 /**
@@ -29,10 +54,7 @@ export interface SignUpRequest {
   content?:
     | User
     | undefined;
-  /**
-   * Deliberately outside `content`: a password must never be inside a
-   * signed, stored document.
-   */
+  /** The server ignores it. */
   password: string;
   /** How the enrolling assertion is to be read; re-stamped onto the UserSigned. */
   interpretation?:

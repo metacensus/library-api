@@ -375,7 +375,7 @@ func TestAnalysisRoutesNeedAMember(t *testing.T) {
 	interp, sig := other.sign(user)
 	var session v1.Session
 	decode(t, other.do("POST", "/signup", &v1.SignUpRequest{
-		Content: user, Password: testPassword, Interpretation: interp, PublicKey: other.publicKey(), UserSignature: sig,
+		Content: user, Interpretation: interp, PublicKey: other.publicKey(), UserSignature: sig,
 	}), &session)
 	other.token = session.GetToken()
 

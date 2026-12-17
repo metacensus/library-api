@@ -4,7 +4,7 @@
 // "The generated client", and ts/README.md.
 
 import type { Analysis, AnalysisConfirmation, AnalysisConfirmationSetRequest, AnalysisCreateRequest, AnalysisGetRequest, AnalysisList, AnalysisListRequest, AnalysisMessage, AnalysisMessageList, AnalysisMessageListRequest, AnalysisMessageReplyRequest, AnalysisMessageSendRequest, AnalysisSpec, AnalysisSpecCreateRequest, AnalysisSpecGetRequest, AnalysisSpecList, AnalysisSpecListRequest, AnalysisSpecUpdateRequest, AnalysisUpdateRequest } from "./metacensus/v1/analysis.js";
-import type { LoginRequest, LogoutRequest, LogoutResponse, RefreshRequest, Session, SignUpRequest } from "./metacensus/v1/auth.js";
+import type { LoginChallenge, LoginChallengeCreateRequest, LoginRequest, LogoutRequest, LogoutResponse, RefreshRequest, Session, SignUpRequest } from "./metacensus/v1/auth.js";
 import type { Failure, HealthcheckRequest, HealthcheckResponse, Interpretation, Signature, User } from "./metacensus/v1/common.js";
 import type { Methodology, MethodologyGetRequest, MethodologyList, MethodologyListRequest } from "./metacensus/v1/methodology.js";
 import type { Paper, PaperCreateRequest, PaperGetRequest, PaperList, PaperListRequest, PaperSigned } from "./metacensus/v1/paper.js";
@@ -431,6 +431,11 @@ export class Client {
       throw new Error("Client: a write needs a signer; construct new Client({ ..., signer })");
     }
     return this.#signer(content, contentType);
+  }
+
+  // AuthRoutes.CreateLoginChallenge: POST /login-challenge
+  createLoginChallenge(req: LoginChallengeCreateRequest): Promise<LoginChallenge> {
+    return this.#request<LoginChallenge>("POST", "/login-challenge", JSON.stringify(req));
   }
 
   // AuthRoutes.Login: POST /login

@@ -97,9 +97,15 @@ type scene struct {
 	target  proto.Message
 	removal *v1.Removal
 
-	got            proto.Message
-	gotList        []proto.Message
-	gotID, gotHash string
+	// The login the call under test authenticates: the candidate key ids, the
+	// challenge, and the assertion over it.
+	keyIDs    []string
+	challenge []byte
+	assertion *v1.Signature_Assertion
+
+	got     proto.Message
+	gotList []proto.Message
+	gotID   string
 }
 
 func (c *storeCase) run(t *testing.T, h Harness, emails *emails) {

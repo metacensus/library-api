@@ -390,10 +390,11 @@ message Anchor {
 // route's comment names the codes it answers; these are all of them:
 //
 //   - `unauthenticated` (401): no session, a token that does not resolve, a
-//     wrong email or password, a write whose signer is not the session's
+//     login that does not stand, a write whose signer is not the session's
 //     caller, a worker's token that does not verify, or a worker on a route
 //     outside the analysis and run routes. Every route but `Healthcheck`,
-//     `Login`, `SignUp`, `Refresh` and `Logout` requires a session.
+//     `CreateLoginChallenge`, `Login`, `SignUp`, `Refresh` and `Logout`
+//     requires a session.
 //   - `signature_invalid` (400): the user's signature on a signed write does
 //     not stand.
 //   - `not_member` (403): the caller is neither the topic's member nor a
@@ -438,13 +439,13 @@ message Anchor {
 //     judgment cannot hold.
 //   - `invalid_content` (422): the request cannot be satisfied against
 //     stored state.
-//   - `rate_limited` (429): a `Login` or `SignUp` past its rate; the
+//   - `rate_limited` (429): a `CreateLoginChallenge` or `Login` past its
+//     address's rate, or a `SignUp` past its address's or email's; the
 //     `Retry-After` header holds the seconds until it may retry, and the
 //     refusal is the same whichever address or email ran out.
 //   - `unavailable` (503): a store or provider the route needs is not
 //     configured or cannot be reached; the same request may succeed later.
-//     Every route but `Login`, which answers a store's failure as 401, can
-//     answer it.
+//     Every route can answer it.
 //   - `unimplemented` (501): no backend serves the route; none serves the analysis or run routes yet.
 //   - `internal`, `encode_failed` (500): any other failure, or a response that
 //     cannot be encoded; every route can answer them.

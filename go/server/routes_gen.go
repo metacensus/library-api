@@ -360,6 +360,8 @@ func RegisterAnalysisRoutes(mux Mux, rt *Runtime, impl AnalysisRoutes) {
 // One method per route; the request carries path, query and body fields
 // already bound. Its routes hang off routes.Prefix.
 type AuthRoutes interface {
+	// POST /login-challenge
+	CreateLoginChallenge(context.Context, *v1.LoginChallengeCreateRequest) (*v1.LoginChallenge, error)
 	// POST /login
 	Login(context.Context, *v1.LoginRequest) (*v1.Session, error)
 	// POST /signup
@@ -373,6 +375,10 @@ type AuthRoutes interface {
 // UnimplementedAuthRoutes answers every AuthRoutes route with 501. Embed it to
 // implement a service one route at a time.
 type UnimplementedAuthRoutes struct{}
+
+func (UnimplementedAuthRoutes) CreateLoginChallenge(context.Context, *v1.LoginChallengeCreateRequest) (*v1.LoginChallenge, error) {
+	return nil, errNotImplemented("AuthRoutes.CreateLoginChallenge")
+}
 
 func (UnimplementedAuthRoutes) Login(context.Context, *v1.LoginRequest) (*v1.Session, error) {
 	return nil, errNotImplemented("AuthRoutes.Login")
@@ -396,6 +402,24 @@ func (UnimplementedAuthRoutes) Logout(context.Context, *v1.LogoutRequest) (*v1.L
 // How to mount: see [Mux], [Runtime.Prefix] and [Runtime.PathValue].
 func RegisterAuthRoutes(mux Mux, rt *Runtime, impl AuthRoutes) {
 	rt.checkPathValue(mux)
+	mux.Method("POST", rt.Prefix+"/login-challenge", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req := new(v1.LoginChallengeCreateRequest)
+		raw, err := rt.readBody(w, r, rt.maxBody())
+		if err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.decodeBody(raw, req); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		resp, err := impl.CreateLoginChallenge(r.Context(), req)
+		rt.respond(w, resp, err)
+	}))
 	mux.Method("POST", rt.Prefix+"/login", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		req := new(v1.LoginRequest)
 		raw, err := rt.readBody(w, r, rt.maxBody())

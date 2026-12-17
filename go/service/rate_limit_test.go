@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
-	"sync"
 	"testing"
 	"time"
 
@@ -29,7 +28,7 @@ func limitedServer(t *testing.T) (http.Handler, *time.Time) {
 func limitedServerWith(t *testing.T, limits RateLimits) (http.Handler, *time.Time) {
 	t.Helper()
 	now := time.Unix(1_700_000_000, 0).UTC()
-	h := New(Config{Store: memstore.New(nil), Now: func() time.Time { return now }, BcryptCost: 4, RateLimits: limits})
+	h := New(Config{Store: memstore.New(nil), Now: func() time.Time { return now }, RateLimits: limits})
 	return h.handler(slog.New(slog.DiscardHandler)), &now
 }
 
@@ -57,77 +56,28 @@ func wantRefused(t *testing.T, rec *httptest.ResponseRecorder, retryAfter string
 	}
 }
 
-func login(email, password string) *v1.LoginRequest {
-	return &v1.LoginRequest{Email: email, Password: password}
-}
-
-// enroll signs up email with password testPassword from an address of its own.
-func enroll(t *testing.T, mux http.Handler, email string) {
-	t.Helper()
-	c := newClient(t, mux)
-	user := &v1.User{Name: "Ada", Email: email, Country: "GB"}
-	interp, sig := c.sign(user)
-	var session v1.Session
-	decode(t, from(t, mux, "198.51.100.1", "/signup", &v1.SignUpRequest{
-		Content: user, Password: testPassword, Interpretation: interp, PublicKey: c.publicKey(), UserSignature: sig,
-	}), &session)
-}
-
 // TestLoginPerAddress: an address past its rate is refused, by the entry the
 // edge appended rather than one the client wrote, and another address is not.
+// A challenge and a login count alike.
 func TestLoginPerAddress(t *testing.T) {
 	mux, now := limitedServer(t)
-	for i := range defaultRates.LoginPerIP.Max {
-		if rec := from(t, mux, "10.0.0.1", "/login", login(fmt.Sprintf("u%d@example.com", i), "x")); rec.Code != http.StatusUnauthorized {
-			t.Fatalf("attempt %d: status %d, want 401", i, rec.Code)
+	for i := range defaultRates.LoginPerIP.Max / 2 {
+		if rec := from(t, mux, "10.0.0.1", "/login-challenge", &v1.LoginChallengeCreateRequest{}); rec.Code != http.StatusOK {
+			t.Fatalf("challenge %d: status %d, want 200", i, rec.Code)
+		}
+		if rec := from(t, mux, "10.0.0.1", "/login", &v1.LoginRequest{}); rec.Code != http.StatusUnauthorized {
+			t.Fatalf("login %d: status %d, want 401", i, rec.Code)
 		}
 	}
-	wantRefused(t, from(t, mux, "10.0.0.1", "/login", login("v@example.com", "x")), "60")
-	if rec := from(t, mux, "10.0.0.2", "/login", login("v@example.com", "x")); rec.Code != http.StatusUnauthorized {
+	wantRefused(t, from(t, mux, "10.0.0.1", "/login", &v1.LoginRequest{}), "60")
+	wantRefused(t, from(t, mux, "10.0.0.1", "/login-challenge", &v1.LoginChallengeCreateRequest{}), "60")
+	if rec := from(t, mux, "10.0.0.2", "/login", &v1.LoginRequest{}); rec.Code != http.StatusUnauthorized {
 		t.Errorf("another address: status %d, want 401", rec.Code)
 	}
 
 	*now = now.Add(defaultRates.LoginPerIP.Window)
-	if rec := from(t, mux, "10.0.0.1", "/login", login("w@example.com", "x")); rec.Code != http.StatusUnauthorized {
+	if rec := from(t, mux, "10.0.0.1", "/login", &v1.LoginRequest{}); rec.Code != http.StatusUnauthorized {
 		t.Errorf("after the window: status %d, want 401", rec.Code)
-	}
-}
-
-// TestLoginPerEmailCountsFailuresOnly: an email's failures exhaust it, its
-// refusal reads as an unknown email's does, a success never counts, and the
-// window's end lifts it.
-func TestLoginPerEmailCountsFailuresOnly(t *testing.T) {
-	mux, now := limitedServer(t)
-	enroll(t, mux, "ada@example.com")
-
-	// Successes from one address each, more than the failure rate, count for nothing.
-	for i := range defaultRates.LoginFailsPerEmail.Max + 1 {
-		if rec := from(t, mux, fmt.Sprintf("10.1.0.%d", i), "/login", login("ada@example.com", testPassword)); rec.Code != http.StatusOK {
-			t.Fatalf("success %d: status %d, want 200", i, rec.Code)
-		}
-	}
-	for i := range defaultRates.LoginFailsPerEmail.Max {
-		if rec := from(t, mux, fmt.Sprintf("10.2.0.%d", i), "/login", login("Ada@example.com", "wrong")); rec.Code != http.StatusUnauthorized {
-			t.Fatalf("failure %d: status %d, want 401", i, rec.Code)
-		}
-		if rec := from(t, mux, fmt.Sprintf("10.3.0.%d", i), "/login", login("nobody@example.com", "wrong")); rec.Code != http.StatusUnauthorized {
-			t.Fatalf("unknown %d: status %d, want 401", i, rec.Code)
-		}
-	}
-	enrolled := from(t, mux, "10.4.0.1", "/login", login("ada@example.com", testPassword))
-	unknown := from(t, mux, "10.4.0.1", "/login", login("nobody@example.com", testPassword))
-	wantRefused(t, enrolled, "900")
-	wantRefused(t, unknown, "900")
-	if enrolled.Body.String() != unknown.Body.String() {
-		t.Errorf("enrolled %s, unknown %s: the refusal reveals the email", enrolled.Body.String(), unknown.Body.String())
-	}
-	if rec := from(t, mux, "10.4.0.1", "/login", login("eve@example.com", "x")); rec.Code != http.StatusUnauthorized {
-		t.Errorf("another email: status %d, want 401", rec.Code)
-	}
-
-	*now = now.Add(defaultRates.LoginFailsPerEmail.Window)
-	if rec := from(t, mux, "10.4.0.1", "/login", login("ada@example.com", testPassword)); rec.Code != http.StatusOK {
-		t.Errorf("after the window: status %d, want 200", rec.Code)
 	}
 }
 
@@ -137,7 +87,7 @@ func TestLoginPerEmailCountsFailuresOnly(t *testing.T) {
 func TestSignUpLimits(t *testing.T) {
 	mux, now := limitedServer(t)
 	signUp := func(email string) *v1.SignUpRequest {
-		return &v1.SignUpRequest{Content: &v1.User{Email: email, Country: "ZZ"}, Password: testPassword, UserSignature: &v1.Signature{KeyId: "k"}}
+		return &v1.SignUpRequest{Content: &v1.User{Email: email, Country: "ZZ"}, UserSignature: &v1.Signature{KeyId: "k"}}
 	}
 
 	for i := range defaultRates.SignUpPerIP.Max {
@@ -201,81 +151,38 @@ func TestClientIP(t *testing.T) {
 func TestRateLimitsConfigured(t *testing.T) {
 	mux, _ := limitedServerWith(t, RateLimits{LoginPerIP: Rate{Max: 2, Window: 30 * time.Second}})
 	for i := range 2 {
-		if rec := from(t, mux, "10.0.0.1", "/login", login(fmt.Sprintf("u%d@example.com", i), "x")); rec.Code != http.StatusUnauthorized {
+		if rec := from(t, mux, "10.0.0.1", "/login", &v1.LoginRequest{}); rec.Code != http.StatusUnauthorized {
 			t.Fatalf("attempt %d: status %d, want 401", i, rec.Code)
 		}
 	}
-	wantRefused(t, from(t, mux, "10.0.0.1", "/login", login("v@example.com", "x")), "30")
+	wantRefused(t, from(t, mux, "10.0.0.1", "/login", &v1.LoginRequest{}), "30")
 
 	mux, _ = limitedServerWith(t, RateLimits{Disabled: true})
 	for i := range defaultRates.LoginPerIP.Max + 5 {
-		if rec := from(t, mux, "10.0.0.1", "/login", login(fmt.Sprintf("u%d@example.com", i), "x")); rec.Code != http.StatusUnauthorized {
+		if rec := from(t, mux, "10.0.0.1", "/login", &v1.LoginRequest{}); rec.Code != http.StatusUnauthorized {
 			t.Fatalf("disabled, attempt %d: status %d, want 401", i, rec.Code)
 		}
 	}
 }
 
-// TestParallelGuessesAreCapped: guesses racing one email cannot all pass the
-// check before the first failure is counted.
-func TestParallelGuessesAreCapped(t *testing.T) {
-	mux, _ := limitedServer(t)
-	enroll(t, mux, "ada@example.com")
-	const n = 40
-	codes := make(chan int, n)
-	var wg sync.WaitGroup
-	for i := range n {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			codes <- from(t, mux, fmt.Sprintf("10.9.0.%d", i), "/login", login("ada@example.com", "wrong")).Code
-		}()
-	}
-	wg.Wait()
-	close(codes)
-	failed := 0
-	for c := range codes {
-		if c == http.StatusUnauthorized {
-			failed++
-		}
-	}
-	if failed != defaultRates.LoginFailsPerEmail.Max {
-		t.Errorf("%d guesses reached the password check, want %d", failed, defaultRates.LoginFailsPerEmail.Max)
-	}
-}
-
-// TestRefundStaysInItsWindow: a refund after its window ended leaves the
-// next window's count alone.
-func TestRefundStaysInItsWindow(t *testing.T) {
-	now := time.Unix(1_700_000_000, 0).UTC()
-	l := newLimiter(Rate{Max: 2, Window: time.Minute}, func() time.Time { return now })
-	ends, _ := l.take("k")
-	now = now.Add(time.Minute)
-	l.take("k")
-	l.take("k")
-	l.refund("k", ends)
-	if _, err := l.take("k"); err == nil {
-		t.Error("a refund from the ended window gave a hit back in the next one")
-	}
-}
-
-// TestLimiterHoldsBoundedKeys: past maxKeys live keys a new key is refused (an email limiter lets it through),
+// TestLimiterHoldsBoundedKeys: past maxKeys live keys a new key is refused (the email limiter lets it through),
 // a key already counted is served by its own rate, and ended windows make room.
 func TestLimiterHoldsBoundedKeys(t *testing.T) {
 	now := time.Unix(1_700_000_000, 0).UTC()
 	l := newLimiter(Rate{Max: 5, Window: time.Minute}, func() time.Time { return now })
 	for i := range maxKeys {
-		if _, err := l.take(fmt.Sprint(i)); err != nil {
+		if err := l.take(fmt.Sprint(i)); err != nil {
 			t.Fatalf("key %d refused: %v", i, err)
 		}
 	}
-	if _, err := l.take("new"); err == nil || err.Status != http.StatusTooManyRequests {
+	if err := l.take("new"); err == nil || err.Status != http.StatusTooManyRequests {
 		t.Errorf("a new key past the bound: %v, want 429", err)
 	}
-	if _, err := l.take("0"); err != nil {
+	if err := l.take("0"); err != nil {
 		t.Errorf("a counted key: %v, want served", err)
 	}
 	now = now.Add(time.Minute)
-	if _, err := l.take("new"); err != nil {
+	if err := l.take("new"); err != nil {
 		t.Errorf("after the windows ended: %v, want served", err)
 	}
 }
@@ -313,7 +220,7 @@ func TestEmailLimiterFailsOpenWhenFull(t *testing.T) {
 	for i := range maxKeys {
 		l.take(fmt.Sprint(i))
 	}
-	if _, err := l.take("new"); err != nil {
+	if err := l.take("new"); err != nil {
 		t.Errorf("a new key at the bound: %v, want served", err)
 	}
 }
@@ -323,7 +230,7 @@ func TestEmailLimiterFailsOpenWhenFull(t *testing.T) {
 func TestSeedLoadFitsTheDefaults(t *testing.T) {
 	mux, _ := limitedServer(t)
 	for i := range 25 {
-		req := &v1.SignUpRequest{Content: &v1.User{Email: fmt.Sprintf("seed%d@example.com", i), Country: "GB"}, Password: testPassword, UserSignature: &v1.Signature{KeyId: "k"}}
+		req := &v1.SignUpRequest{Content: &v1.User{Email: fmt.Sprintf("seed%d@example.com", i), Country: "GB"}, UserSignature: &v1.Signature{KeyId: "k"}}
 		if rec := from(t, mux, "10.0.0.7", "/signup", req); rec.Code == http.StatusTooManyRequests {
 			t.Fatalf("sign-up %d refused: %s", i, rec.Body.String())
 		}

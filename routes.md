@@ -85,6 +85,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 | Method | Path | RPC | Signed | Request | Response |
 |---|---|---|---|---|---|
+| POST | `/login-challenge` | CreateLoginChallenge | · | [LoginChallengeCreateRequest](#loginchallengecreaterequest) | [LoginChallenge](#loginchallenge) |
 | POST | `/login` | Login | · | [LoginRequest](#loginrequest) | [Session](#session) |
 | POST | `/refresh` | Refresh | · | [RefreshRequest](#refreshrequest) | [Session](#session) |
 | POST | `/logout` | Logout | · | [LogoutRequest](#logoutrequest) | [LogoutResponse](#logoutresponse) |
@@ -10500,18 +10501,54 @@ Session and health routes carry no record, and a route serving bytes answers wit
 }
 ```
 
+### LoginChallengeCreateRequest
+
+**1 · a case**
+
+```json
+{}
+```
+
+**2 ·** as 1: nothing in it varies.
+
+### LoginChallenge
+
+**1 · a case**
+
+```json
+{
+  "challenge": "<challenge>",
+  "expires": "2026-12-14T16:00:00Z"
+}
+```
+
+**2 ·** as 1: nothing in it varies.
+
 ### LoginRequest
 
 **1 · a case**
 
 ```json
 {
-  "email": "ada@example.org",
-  "password": "correct horse battery staple"
+  "assertion": {
+    "authenticatorData": "PhNOz57nDb97y4gb7tn9KZtt9gMKgfbt8Ks-tB_giy6FQpatlw",
+    "clientDataJson": "Q9Z_K27Odmx2yUI2UH9FjpUSERALY-kDacR0rv5IS7bsTox-LAsZGxEZee-12kdL0MH0dnDAkh98Qftivg9RTw96eUXIb595GDvVQeHYKW584Di1hlbeVEGvitXOk_tbPMWM6gHJup-oo7mrAZTvitcyF4lYTAyV",
+    "signature": "XMETOAVhN2b5-LwUd4OhlVggsUv5Z_N8jGLoikKpld9Br7jDE5IKzqMaBOFsWZF7bFzqvwKREoQwtdxh4fSkGGIcLq5mVDw"
+  }
 }
 ```
 
-**2 ·** as 1: nothing in it varies.
+**2 · another case**
+
+```json
+{
+  "assertion": {
+    "authenticatorData": "Vx_XbhzbLUmUwnCXbo2GsE2Z3nrUShzJYrE52C6-4BqWLBsgbw",
+    "clientDataJson": "XmiA6yg1J-jRL_80xdYzSxk3MSKR2O6GhxqMF1PTQqanuwrrmP-pKhnxP2GJDCWzas3iSNCBd3XKLq-KkCOcybbu1hzXeGLFbHURkHrx-NVFvJFkbcmBIB5Z74JZw22MjaTc72SFilEC-hH1mwhTxc_CLMUAz5U0",
+    "signature": "azcTxQOmYrJ9YMKpZt2CaVdOV8O7x8H5fk9ObL7tSwHFbKWlf5vs2RYLZwUKtFv_pFE81YVjfMQgUK8RPtkg6um4FbdAo-g"
+  }
+}
+```
 
 ### RefreshRequest
 

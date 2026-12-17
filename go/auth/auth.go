@@ -1,7 +1,7 @@
-// Package auth is the caller-resolution seam: how a request's access token
-// becomes the callerID the service layer signs its work with. It is the second
-// outbound port beside store — a backend plugs in a Sessions and the service
-// depends only on this interface.
+// Package auth is the caller-resolution seam: how a login becomes a session,
+// and a request's access token the callerID the service layer signs its work
+// with. It is the second outbound port beside store — a backend plugs in a
+// Sessions and a Challenges, and the service depends only on these interfaces.
 //
 // # The token model
 //
@@ -18,14 +18,14 @@
 // HttpOnly cookie, and it is the one piece designed to relocate to a reverse
 // proxy without the handlers or this port changing.
 //
-// # MemorySessions is still a placeholder
+// # MemorySessions and MemoryChallenges are still placeholders
 //
-// The model is designed; the storage is not. MemorySessions holds it all in
-// memory: a restart forgets every session and it is not safe across processes.
-// Swap it for a persistent Sessions before this is anything but a demo. The
-// signature over each record, verified inside the store boundary, remains the
-// real proof of authorship — a session token only says who is connected. See
-// go/contract and go/store.
+// The model is designed; the storage is not. Both hold it all in memory: a
+// restart forgets every session and challenge, and neither is safe across
+// processes. Swap them for persistent ones before this is anything but a demo.
+// The signature over each record, verified inside the store boundary, remains
+// the real proof of authorship — a session token only says who is connected.
+// See go/contract and go/store.
 package auth
 
 import (
@@ -71,6 +71,22 @@ type Sessions interface {
 	Resolve(ctx context.Context, access string) (callerID string, err error)
 	Refresh(ctx context.Context, refresh string) (callerID string, t Tokens, err error)
 	Revoke(ctx context.Context, refresh string) error
+}
+
+// Challenges is the login-challenge port; go/auth/challengetest checks an
+// implementation against these promises. A refused challenge is a non-nil
+// error.
+//
+// Issue mints a challenge for one login: 32 random bytes, a new one every
+// call, and the instant it expires.
+//
+// Spend accepts a challenge Issue minted, once, before it expires, and the
+// first Spend uses it up whether or not the login it carries succeeds. A
+// challenge already spent is refused, and so is one presented at or after its
+// expiry, and one Issue never minted.
+type Challenges interface {
+	Issue(ctx context.Context) (challenge []byte, expires time.Time, err error)
+	Spend(ctx context.Context, challenge []byte) error
 }
 
 // ctxKey is unexported so only this package can put a value on a context; a

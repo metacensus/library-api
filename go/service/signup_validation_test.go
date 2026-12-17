@@ -26,13 +26,12 @@ func TestCountryCodes_Count(t *testing.T) {
 }
 
 func TestSignUp_Content(t *testing.T) {
-	country := func(c string) func(*v1.User, *string) { return func(u *v1.User, _ *string) { u.Country = c } }
-	email := func(e string) func(*v1.User, *string) { return func(u *v1.User, _ *string) { u.Email = e } }
-	password := func(p string) func(*v1.User, *string) { return func(_ *v1.User, pw *string) { *pw = p } }
+	country := func(c string) func(*v1.User) { return func(u *v1.User) { u.Country = c } }
+	email := func(e string) func(*v1.User) { return func(u *v1.User) { u.Email = e } }
 
 	tests := []struct {
 		name    string
-		set     func(*v1.User, *string)
+		set     func(*v1.User)
 		noKey   bool
 		refused bool
 	}{
@@ -49,14 +48,8 @@ func TestSignUp_Content(t *testing.T) {
 		{name: "error - bracketed address", set: email("<ada@example.com>"), refused: true},
 		{name: "error - trailing space", set: email("ada@example.com "), refused: true},
 		{name: "error - bad country, no public key", set: country("ZZ"), noKey: true, refused: true},
-		{name: "error - 9-rune password", set: password("123456789"), refused: true},
-		{name: "error - 73-byte password", set: password(strings.Repeat("a", 73)), refused: true},
-		{name: "error - 72 runes over 72 bytes", set: password(strings.Repeat("é", 72)), refused: true},
 		{name: "success - XK", set: country("XK")},
 		{name: "success - GB", set: country("GB")},
-		{name: "success - 10-rune password", set: password("1234567890")},
-		{name: "success - 10 multi-byte runes", set: password(strings.Repeat("é", 10))},
-		{name: "success - 72-byte password", set: password(strings.Repeat("a", 72))},
 		{name: "success - 254-byte email", set: email(strings.Repeat("a", 64) + "@" + strings.Repeat("b", 63) + "." + strings.Repeat("c", 63) + "." + strings.Repeat("d", 57) + ".com")},
 	}
 	for _, tt := range tests {
@@ -64,17 +57,16 @@ func TestSignUp_Content(t *testing.T) {
 			_, mux := newTestServer(t)
 			c := newClient(t, mux)
 			user := &v1.User{Name: "Ada", Email: "ada@example.com", Country: "GB"}
-			pw := testPassword
-			tt.set(user, &pw)
+			tt.set(user)
 			interp, sig := c.sign(user)
-			req := &v1.SignUpRequest{Content: user, Password: pw, Interpretation: interp, UserSignature: sig}
+			req := &v1.SignUpRequest{Content: user, Interpretation: interp, UserSignature: sig}
 			if !tt.noKey {
 				req.PublicKey = c.publicKey()
 			}
 			rec := c.do("POST", "/signup", req)
 
-			// A login with the same credentials succeeds only if the user was enrolled.
-			login := c.do("POST", "/login", &v1.LoginRequest{Email: user.Email, Password: pw})
+			// A login with the same key succeeds only if the user was enrolled.
+			login := c.login()
 			if !tt.refused {
 				if rec.Code != http.StatusOK || login.Code != http.StatusOK {
 					t.Fatalf("sign-up = %d, login = %d, want 200 and 200; body %s", rec.Code, login.Code, rec.Body.String())

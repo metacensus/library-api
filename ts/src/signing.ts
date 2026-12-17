@@ -16,9 +16,9 @@
 // over the wrapper — it never re-serialises clientDataJSON, only hashes the
 // stored bytes and parses them for `challenge`/`type`.
 //
-// This module holds the format primitives: the digest, a headless signer, and
-// verification. The browser passkey ceremony — navigator.credentials.create /
-// get — belongs to the consumer, which passes its assertion here to be
+// This module holds the format primitives: the digest, a headless signer,
+// verification and key recovery. The browser passkey ceremony —
+// navigator.credentials.create / get — belongs to the consumer, which passes its assertion here to be
 // verified. Canonical JSON (RFC 8785) rather than the wire bytes:
 // protojson isn't byte-stable, so only canonicalizing keeps a record verifiable
 // after it's relayed, re-encoded and stored.
@@ -386,6 +386,140 @@ export async function verifyCountersign(
   if (!institutional.assertion) return false;
   const challenge = await countersignChallenge(userSignature, interp, institutional.keyId, institutional.time ?? "");
   return verifyAssertion(publicKey, institutional.assertion, challenge, policy);
+}
+
+// ---------------------------------------------------------------------------
+// Key recovery
+// ---------------------------------------------------------------------------
+
+// P-256's field prime, order, b and generator; a is -3.
+const P = 0xffffffff00000001000000000000000000000000ffffffffffffffffffffffffn;
+const N = 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n;
+const B = 0x5ac635d8aa3a93e7b3ebbd55769886bc651d06b0cc53b0f63bce3c3e27d2604bn;
+const G: Point = [
+  0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296n,
+  0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5n,
+];
+
+/** An affine point; null is the point at infinity. */
+type Point = readonly [bigint, bigint] | null;
+
+/**
+ * The public keys an assertion's signature verifies under: up to four, two for
+ * each x whose value mod n is r, the even y first, in the order go/signing's
+ * CandidateKeys returns them. One of them is the signer's, so a login names no
+ * key: the server looks each candidate's keyId up among the keys it holds. It
+ * checks nothing else of the assertion; verifyAssertion does.
+ */
+export async function candidateKeys(assertion: Signature_Assertion): Promise<CryptoKey[]> {
+  const authData = fromBase64Url(assertion.authenticatorData);
+  const cdj = fromBase64Url(assertion.clientDataJson);
+  const [r, s] = parseSignature(fromBase64Url(assertion.signature));
+  if (r <= 0n || r >= N || s <= 0n || s >= N) throw new Error("signing: signature's r or s is out of range");
+
+  // Q = r⁻¹(sR − eG) = u1·G + u2·R, for each point R whose x is r mod n.
+  const e = toBigInt(new Uint8Array(await sha256(await signedMessage(authData, cdj))));
+  const rInv = modPow(r, N - 2n, N);
+  const u1 = mod(-e * rInv, N);
+  const u2 = mod(s * rInv, N);
+  const g = multiply(G, u1);
+
+  const keys: CryptoKey[] = [];
+  for (let x = r; x < P; x += N) {
+    const y = evenY(x);
+    if (y === null) continue;
+    for (const ry of [y, P - y]) {
+      const q = add(multiply([x, ry], u2), g);
+      if (q === null) continue;
+      const point = new Uint8Array(65);
+      point[0] = 4;
+      point.set(fromBigInt(q[0]), 1);
+      point.set(fromBigInt(q[1]), 33);
+      keys.push(await crypto.subtle.importKey("raw", point, ALG, true, ["verify"]));
+    }
+  }
+  return keys;
+}
+
+/**
+ * An ECDSA signature as DER holds it, refusing every other spelling of it:
+ * SEQUENCE { INTEGER r, INTEGER s } with short-form lengths, each integer
+ * non-negative and minimally encoded, and nothing after either. go/signing's
+ * parseSignature holds the same rules.
+ */
+function parseSignature(der: Uint8Array): [bigint, bigint] {
+  const malformed = new Error("signing: signature is not one DER ECDSA signature");
+  if (der.length < 2 || der[0] !== 0x30 || der[1] >= 0x80 || der[1] !== der.length - 2) throw malformed;
+  let rest = der.subarray(2);
+  const ints: bigint[] = [];
+  for (let i = 0; i < 2; i++) {
+    if (rest.length < 2 || rest[0] !== 0x02 || rest[1] === 0 || rest[1] >= 0x80 || rest[1] > rest.length - 2) {
+      throw malformed;
+    }
+    const v = rest.subarray(2, 2 + rest[1]);
+    if (v[0] & 0x80 || (v.length > 1 && v[0] === 0 && !(v[1] & 0x80))) throw malformed;
+    ints.push(toBigInt(v));
+    rest = rest.subarray(2 + rest[1]);
+  }
+  if (rest.length !== 0) throw malformed;
+  return [ints[0], ints[1]];
+}
+
+/** The even y of the point at x, or null if none has that x; p is 3 mod 4. */
+function evenY(x: bigint): bigint | null {
+  const rhs = mod(x * x * x - 3n * x + B, P);
+  let y = modPow(rhs, (P + 1n) / 4n, P);
+  if (mod(y * y, P) !== rhs) return null;
+  if (y & 1n) y = P - y;
+  return y;
+}
+
+function add(a: Point, b: Point): Point {
+  if (a === null) return b;
+  if (b === null) return a;
+  let l: bigint;
+  if (a[0] === b[0]) {
+    if (mod(a[1] + b[1], P) === 0n) return null;
+    l = mod((3n * a[0] * a[0] - 3n) * modPow(2n * a[1], P - 2n, P), P);
+  } else {
+    l = mod((b[1] - a[1]) * modPow(b[0] - a[0], P - 2n, P), P);
+  }
+  const x = mod(l * l - a[0] - b[0], P);
+  return [x, mod(l * (a[0] - x) - a[1], P)];
+}
+
+function multiply(pt: Point, k: bigint): Point {
+  let out: Point = null;
+  for (let i = BigInt(k.toString(2).length) - 1n; i >= 0n; i--) {
+    out = add(out, out);
+    if ((k >> i) & 1n) out = add(out, pt);
+  }
+  return out;
+}
+
+function mod(a: bigint, m: bigint): bigint {
+  const v = a % m;
+  return v < 0n ? v + m : v;
+}
+
+function modPow(base: bigint, exp: bigint, m: bigint): bigint {
+  let out = 1n;
+  base = mod(base, m);
+  for (; exp > 0n; exp >>= 1n) {
+    if (exp & 1n) out = (out * base) % m;
+    base = (base * base) % m;
+  }
+  return out;
+}
+
+function toBigInt(bytes: Uint8Array): bigint {
+  return bytes.reduce((v, b) => (v << 8n) | BigInt(b), 0n);
+}
+
+function fromBigInt(v: bigint): Uint8Array {
+  const out = new Uint8Array(32);
+  for (let i = 31; i >= 0; i--, v >>= 8n) out[i] = Number(v & 0xffn);
+  return out;
 }
 
 // ---------------------------------------------------------------------------

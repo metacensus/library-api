@@ -2,14 +2,15 @@ package service
 
 import (
 	"context"
+	"encoding/base64"
+	"encoding/json"
 	"net/mail"
 	"time"
-	"unicode/utf8"
 
 	"github.com/metacensus/library-api/go/auth"
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
+	"github.com/metacensus/library-api/go/signing"
 	"github.com/metacensus/library-api/go/store"
-	"golang.org/x/crypto/bcrypt"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -19,35 +20,79 @@ func (h *Handlers) Healthcheck(_ context.Context, _ *v1.HealthcheckRequest) (*v1
 	return &v1.HealthcheckResponse{Status: "healthy"}, nil
 }
 
-// Login verifies an email/password pair and returns a fresh session. The store
-// hands back the stored hash; the bcrypt comparison happens here, above the
-// seam, so the plaintext is never an invocation argument. An unknown email and
-// a wrong password return the identical 401, and cost the same bcrypt work, so
-// neither the status nor the timing reveals which emails are enrolled. Every
-// attempt counts against the caller's address, only a failure against the
-// email, and both are checked before bcrypt. A stranger who keeps failing at
-// the rate keeps the email locked out for as long as they do.
-func (h *Handlers) Login(ctx context.Context, req *v1.LoginRequest) (*v1.Session, error) {
-	email := emailKey(req.GetEmail())
+// CreateLoginChallenge mints the challenge one Login signs. Every attempt
+// counts against the caller's address, as a Login does.
+func (h *Handlers) CreateLoginChallenge(ctx context.Context, _ *v1.LoginChallengeCreateRequest) (*v1.LoginChallenge, error) {
 	if err := takeIP(ctx, h.loginIP); err != nil {
 		return nil, err
 	}
-	// The failure is reserved before bcrypt, so parallel guesses cannot all
-	// pass the check; a success gives it back.
-	ends, limited := h.loginEmail.take(email)
-	if limited != nil {
-		return nil, limited
-	}
-	id, hash, err := h.store.Credential(ctx, req.GetEmail())
+	challenge, expires, err := h.challenges.Issue(ctx)
 	if err != nil {
-		_ = bcrypt.CompareHashAndPassword(h.dummyHash, []byte(req.GetPassword()))
-		return nil, unauthenticated("authentication required")
+		return nil, internal(err)
 	}
-	if bcrypt.CompareHashAndPassword([]byte(hash), []byte(req.GetPassword())) != nil {
-		return nil, unauthenticated("authentication required")
+	return &v1.LoginChallenge{Challenge: b64.EncodeToString(challenge), Expires: timestamppb.New(expires)}, nil
+}
+
+// Login opens a session for the account holding the key that made the
+// assertion. The challenge the assertion signs rides in its clientDataJSON, and
+// is spent before anything else is checked, so it serves one attempt and an
+// assertion over anything Challenges did not mint, a record's digest among
+// them, is refused. The assertion names no key: the store is asked once for
+// the owner of whichever key recovered from its signature it holds. Every
+// failure is the same 401, so none tells an enrolled key from another, but a
+// store that cannot be reached (503) and an internal error (500); every
+// attempt counts against the caller's address.
+func (h *Handlers) Login(ctx context.Context, req *v1.LoginRequest) (*v1.Session, error) {
+	if err := takeIP(ctx, h.loginIP); err != nil {
+		return nil, err
 	}
-	h.loginEmail.refund(email, ends)
+	refused := unauthenticated("authentication required")
+	assertion := req.GetAssertion()
+	challenge, err := loginChallenge(assertion)
+	if err != nil {
+		return nil, refused
+	}
+	if err := h.challenges.Spend(ctx, challenge); err != nil {
+		return nil, refused
+	}
+	keys, err := signing.CandidateKeys(assertion)
+	if err != nil {
+		return nil, refused
+	}
+	keyIDs := make([]string, 0, len(keys))
+	for _, k := range keys {
+		id, err := signing.KeyID(k)
+		if err != nil {
+			return nil, internal(err)
+		}
+		keyIDs = append(keyIDs, id)
+	}
+	id, err := h.store.Authenticate(ctx, keyIDs, challenge, assertion)
+	switch store.KindOf(err) {
+	case store.Unavailable, "":
+		if err != nil {
+			return nil, mapErr(err)
+		}
+	default:
+		return nil, refused
+	}
 	return h.issue(ctx, id)
+}
+
+// loginChallenge reads the challenge a login assertion's clientDataJSON
+// carries.
+func loginChallenge(a *v1.Signature_Assertion) ([]byte, error) {
+	cdj, err := b64.DecodeString(a.GetClientDataJson())
+	if err != nil {
+		return nil, err
+	}
+	var cd struct {
+		Challenge string `json:"challenge"`
+	}
+	if err := json.Unmarshal(cdj, &cd); err != nil {
+		return nil, err
+	}
+	return b64.DecodeString(cd.Challenge)
 }
 
 // SignUp enrolls a user and returns a session for the new id. The enrolling key
@@ -57,14 +102,13 @@ func (h *Handlers) Login(ctx context.Context, req *v1.LoginRequest) (*v1.Session
 // key's owner, never a client claim. Every attempt counts against the caller's
 // address and the email, checked before the content. The content is refused,
 // never rewritten, as invalid_content unless the country is an assigned
-// ISO 3166-1 alpha-2 code or XK, the email is a bare address of at most 254
-// bytes, and the password has at least 10 characters and at most 72 bytes
-// (bcrypt's limit). All of it is checked before bcrypt.
+// ISO 3166-1 alpha-2 code or XK and the email is a bare address of at most 254
+// bytes. The password is ignored.
 func (h *Handlers) SignUp(ctx context.Context, req *v1.SignUpRequest) (*v1.Session, error) {
 	if err := takeIP(ctx, h.signUpIP); err != nil {
 		return nil, err
 	}
-	if _, err := h.signUpEmail.take(emailKey(req.GetContent().GetEmail())); err != nil {
+	if err := h.signUpEmail.take(emailKey(req.GetContent().GetEmail())); err != nil {
 		return nil, err
 	}
 	if err := validateSignUp(req); err != nil {
@@ -74,11 +118,6 @@ func (h *Handlers) SignUp(ctx context.Context, req *v1.SignUpRequest) (*v1.Sessi
 		return nil, badRequest("field_invalid", "sign-up must carry the enrolling public key in public_key")
 	}
 
-	hash, err := bcrypt.GenerateFromPassword([]byte(req.GetPassword()), h.bcryptCost)
-	if err != nil {
-		return nil, internal(err)
-	}
-
 	record := &v1.UserSigned{
 		Id:             store.NewID(store.UserID),
 		Recorded:       timestamppb.New(h.now()),
@@ -86,7 +125,7 @@ func (h *Handlers) SignUp(ctx context.Context, req *v1.SignUpRequest) (*v1.Sessi
 		Interpretation: req.GetInterpretation(),
 		UserSignature:  req.GetUserSignature(),
 	}
-	if err := h.store.EnrollUser(ctx, record, req.GetPublicKey(), string(hash)); err != nil {
+	if err := h.store.EnrollUser(ctx, record, req.GetPublicKey(), ""); err != nil {
 		return nil, mapErr(err)
 	}
 	return h.issue(ctx, record.Id)
@@ -100,9 +139,6 @@ func validateSignUp(req *v1.SignUpRequest) error {
 	email := req.GetContent().GetEmail()
 	if addr, err := mail.ParseAddress(email); err != nil || addr.Address != email || len(email) > 254 {
 		return invalidContent("email must be one address of at most 254 bytes, without a name")
-	}
-	if p := req.GetPassword(); utf8.RuneCountInString(p) < 10 || len(p) > 72 {
-		return invalidContent("password must have at least 10 characters and at most 72 bytes")
 	}
 	return nil
 }
@@ -141,6 +177,9 @@ func (h *Handlers) Logout(ctx context.Context, req *v1.LogoutRequest) (*v1.Logou
 	}
 	return &v1.LogoutResponse{}, nil
 }
+
+// b64 is the encoding every byte string in the signing chain uses.
+var b64 = base64.RawURLEncoding
 
 func (h *Handlers) issue(ctx context.Context, id string) (*v1.Session, error) {
 	t, err := h.sessions.Issue(ctx, id)

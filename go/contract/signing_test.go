@@ -30,7 +30,8 @@ const (
 // unsignedWrites lists routes that write but carry no signature, each with
 // its reason; TestEveryWriteCarriesASignature fails if either side drifts.
 var unsignedWrites = map[string]string{
-	"POST /metacensus/api/v1/login":                                                       "moves no content; the password is the credential and is never signed",
+	"POST /metacensus/api/v1/login-challenge":                                             "moves no content; it mints a challenge for one login",
+	"POST /metacensus/api/v1/login":                                                       "moves no content; its assertion signs a login challenge, which is no record's digest",
 	"POST /metacensus/api/v1/refresh":                                                     "moves no content; it exchanges a refresh token for a fresh access token",
 	"POST /metacensus/api/v1/logout":                                                      "moves no content; it surrenders a token",
 	"POST /metacensus/api/v1/publication/{publicationId}/version":                         "moves no content a member authors: a version is named by its stage and identifiers, unsigned and correctable like its Publication, and the member signs the PublicationFile that copies it",
