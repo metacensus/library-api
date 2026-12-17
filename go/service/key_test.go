@@ -1,0 +1,152 @@
+package service
+
+import (
+	"net/http"
+	"testing"
+
+	v1 "github.com/metacensus/library-api/go/metacensus/v1"
+	"github.com/metacensus/library-api/go/store"
+)
+
+// enrolKey is the request by which owner enrols device's key: owner vouches
+// for the content and device proves it holds the key.
+func enrolKey(owner, device *client, userID string) *v1.KeyCreateRequest {
+	content := &v1.Key{PublicKey: device.publicKey(), CredentialId: "credential", UserId: userID}
+	interp, userSig := owner.sign(content)
+	_, possession := device.sign(content)
+	return &v1.KeyCreateRequest{Content: content, Interpretation: interp, UserSignature: userSig, Possession: possession}
+}
+
+func TestKeyRoutes_CreateKey(t *testing.T) {
+	for _, tt := range []struct {
+		name   string
+		draft  func(t *testing.T, ada, device, bob *client, adaID string) *v1.KeyCreateRequest
+		signed bool // the caller holds a session
+		status int
+		code   string
+	}{
+		{
+			name: "success - vouched by the account's key, proved by the new one",
+			draft: func(_ *testing.T, ada, device, _ *client, id string) *v1.KeyCreateRequest {
+				return enrolKey(ada, device, id)
+			},
+			signed: true,
+			status: http.StatusOK,
+		},
+		{
+			name: "error - possession absent",
+			draft: func(_ *testing.T, ada, device, _ *client, id string) *v1.KeyCreateRequest {
+				req := enrolKey(ada, device, id)
+				req.Possession = nil
+				return req
+			},
+			signed: true,
+			status: http.StatusBadRequest,
+			code:   "signature_invalid",
+		},
+		{
+			name: "error - no session",
+			draft: func(_ *testing.T, ada, device, _ *client, id string) *v1.KeyCreateRequest {
+				return enrolKey(ada, device, id)
+			},
+			status: http.StatusUnauthorized,
+			code:   "unauthenticated",
+		},
+		{
+			name: "error - voucher is another account's key",
+			draft: func(_ *testing.T, ada, device, bob *client, id string) *v1.KeyCreateRequest {
+				return enrolKey(bob, device, id)
+			},
+			signed: true,
+			status: http.StatusUnauthorized,
+			code:   "unauthenticated",
+		},
+		{
+			name: "error - user_id is another account",
+			draft: func(t *testing.T, ada, device, bob *client, _ string) *v1.KeyCreateRequest {
+				return enrolKey(ada, device, userIDOf(t, bob))
+			},
+			signed: true,
+			status: http.StatusUnprocessableEntity,
+			code:   "invalid_content",
+		},
+		{
+			name:   "error - key already bound to an account",
+			draft:  func(_ *testing.T, ada, _, bob *client, id string) *v1.KeyCreateRequest { return enrolKey(ada, bob, id) },
+			signed: true,
+			status: http.StatusConflict,
+			code:   "already_exists",
+		},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			_, mux := newTestServer(t)
+			ada, bob, device := newClient(t, mux), newClient(t, mux), newClient(t, mux)
+			signUpAs(t, ada, "Ada", "ada@example.com")
+			signUpAs(t, bob, "Bob", "bob@example.com")
+			req := tt.draft(t, ada, device, bob, userIDOf(t, ada))
+			if !tt.signed {
+				ada.token = ""
+			}
+			rec := ada.do("POST", "/self/key", req)
+			if rec.Code != tt.status {
+				t.Fatalf("status %d, want %d; body %s", rec.Code, tt.status, rec.Body.String())
+			}
+			if tt.code != "" {
+				if got := errorCode(t, rec); got != tt.code {
+					t.Errorf("code %q, want %q", got, tt.code)
+				}
+				return
+			}
+			var signed v1.KeySigned
+			decode(t, rec, &signed)
+			if _, err := store.ParseID(store.KeyID, signed.GetId()); err != nil {
+				t.Errorf("answered id %q, want a key id: %v", signed.GetId(), err)
+			}
+			if signed.GetRecorded() == nil || signed.GetContent().GetPublicKey() != device.publicKey() {
+				t.Errorf("answered %v, want the minted record of the enrolled key", &signed)
+			}
+		})
+	}
+}
+
+func TestKeyRoutes_ListKeys(t *testing.T) {
+	_, mux := newTestServer(t)
+	ada, bob, first, second := newClient(t, mux), newClient(t, mux), newClient(t, mux), newClient(t, mux)
+	signUpAs(t, ada, "Ada", "ada@example.com")
+	signUpAs(t, bob, "Bob", "bob@example.com")
+
+	var none v1.KeyList
+	decode(t, ada.do("GET", "/self/key", nil), &none)
+	if len(none.GetItems()) != 0 {
+		t.Fatalf("a new account lists %d keys, want none", len(none.GetItems()))
+	}
+
+	var a, b v1.KeySigned
+	decode(t, ada.do("POST", "/self/key", enrolKey(ada, first, userIDOf(t, ada))), &a)
+	// The enrolled key vouches for the next, and then signs as Ada.
+	decode(t, ada.do("POST", "/self/key", enrolKey(first, second, userIDOf(t, ada))), &b)
+
+	var list v1.KeyList
+	decode(t, ada.do("GET", "/self/key", nil), &list)
+	if got := list.GetItems(); len(got) != 2 || got[0].GetId() != a.GetId() || got[1].GetId() != b.GetId() {
+		t.Errorf("listed %v, want the two enrolled keys, oldest first", got)
+	}
+
+	var others v1.KeyList
+	decode(t, bob.do("GET", "/self/key", nil), &others)
+	if len(others.GetItems()) != 0 {
+		t.Errorf("Bob lists %d keys, want none of Ada's", len(others.GetItems()))
+	}
+
+	ada.token = ""
+	if rec := ada.do("GET", "/self/key", nil); rec.Code != http.StatusUnauthorized {
+		t.Errorf("no session = %d, want 401", rec.Code)
+	}
+}
+
+func userIDOf(t *testing.T, c *client) string {
+	t.Helper()
+	var self v1.UserSigned
+	decode(t, c.do("GET", "/self", nil), &self)
+	return self.GetId()
+}

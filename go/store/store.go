@@ -82,6 +82,25 @@ type Store interface {
 	// ListUsers returns every user; no pagination (see doc.go).
 	ListUsers(ctx context.Context) ([]*v1.UserSigned, error)
 
+	// EnrollKey binds a further key to callerID's account. The record is fully
+	// minted (id `key:<UUIDv7>`, recorded). user_signature is by a key callerID
+	// already holds, resolved from persistence. possession is by the key being
+	// enrolled, over the same content and interpretation, and is verified
+	// against content.public_key (signing.EnrolledKey). Like EnrollUser's
+	// publicKey, it is kept out of the stored record. Once bound, the key
+	// resolves to callerID on every later write and login.
+	//
+	// AlreadyExists on id collision, or if the key is already bound to any
+	// account. InvalidContent if public_key is absent, if possession.key_id does
+	// not thumbprint it, if content.user_id is not callerID, or if the id is not
+	// a key id. Unauthenticated if callerID is not the author. SignatureInvalid if either
+	// signature does not stand.
+	EnrollKey(ctx context.Context, callerID string, record *v1.KeySigned, possession *v1.Signature) error
+
+	// ListKeys returns the keys userID enrolled through EnrollKey, oldest first.
+	// The sign-up key is not among them.
+	ListKeys(ctx context.Context, userID string) ([]*v1.KeySigned, error)
+
 	// CreateTopic persists a new topic; the record is fully minted.
 	//
 	// InvalidContent if the id is not a topic id. Unauthenticated if callerID

@@ -4,7 +4,9 @@ import (
 	"context"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
+	"github.com/metacensus/library-api/go/store"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 // ListUsers answers every user with `email` empty: a caller reads their own
@@ -43,6 +45,44 @@ func (h *Handlers) GetSelf(ctx context.Context, _ *v1.SelfGetRequest) (*v1.UserS
 		return nil, mapErr(err)
 	}
 	return user, nil
+}
+
+// CreateKey enrols a further key on the caller's account. A request without
+// `possession` is refused before the store is called: nothing proves the key
+// is held. The rest, both signatures included, is the store's to check.
+func (h *Handlers) CreateKey(ctx context.Context, req *v1.KeyCreateRequest) (*v1.KeySigned, error) {
+	id, cerr := h.caller(ctx)
+	if cerr != nil {
+		return nil, cerr
+	}
+	if req.GetPossession() == nil {
+		return nil, badRequest("signature_invalid", "enrolling a key must carry the new key's possession signature")
+	}
+	record := &v1.KeySigned{
+		Id:             store.NewID(store.KeyID),
+		Recorded:       timestamppb.New(h.now()),
+		Content:        req.GetContent(),
+		Interpretation: req.GetInterpretation(),
+		UserSignature:  req.GetUserSignature(),
+	}
+	if err := h.store.EnrollKey(ctx, id, record, req.GetPossession()); err != nil {
+		return nil, mapErr(err)
+	}
+	return record, nil
+}
+
+// ListKeys answers the keys the caller's account enrolled through CreateKey,
+// oldest first.
+func (h *Handlers) ListKeys(ctx context.Context, _ *v1.KeyListRequest) (*v1.KeyList, error) {
+	id, cerr := h.caller(ctx)
+	if cerr != nil {
+		return nil, cerr
+	}
+	keys, err := h.store.ListKeys(ctx, id)
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	return &v1.KeyList{Items: keys}, nil
 }
 
 // withoutEmail is u with its content's email empty, leaving the stored record
