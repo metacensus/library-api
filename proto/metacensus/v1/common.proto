@@ -393,17 +393,19 @@ message Anchor {
 //     login that does not stand, a write whose signer is not the session's
 //     caller, a worker's token that does not verify, or a worker on a route
 //     outside the analysis and run routes. Every route but `Healthcheck`,
-//     `CreateLoginChallenge`, `Login`, `SignUp`, `Refresh` and `Logout`
+//     `CreateLoginChallenge`, `Login`, `SignUp`, `Refresh`, `Logout`,
+//     `CreateDeviceLink`, `GetDeviceLink` and `CreateDeviceLinkPossession`
 //     requires a session.
 //   - `signature_invalid` (400): the user's signature on a signed write does
-//     not stand.
+//     not stand, or the possession a device link carries does not.
 //   - `not_member` (403): the caller is neither the topic's member nor a
 //     worker bound to what the route reads.
 //   - `not_holder` (403): the caller does not hold the question.
 //   - `not_runner` (403): the caller is not the worker bound to the write.
 //   - `not_recorder` (403): the caller is not the run's recorder.
 //   - `not_found` (404): no record has the id, or no provider knows the
-//     identifier.
+//     identifier; a device link that expired, or that a code does not name
+//     for the caller.
 //   - `submitted` (409): the caller has submitted their review of the
 //     question.
 //   - `stale_revision` (409): a write's revision is not the record's latest.
@@ -419,7 +421,9 @@ message Anchor {
 //     extracted paper lacks its result or its review set, or a vocabulary a
 //     frame names is missing.
 //   - `reason_omitted` (400): a reason where the methodology omits one.
-//   - `field_invalid` (400): a sign-up without the enrolling public key.
+//   - `field_invalid` (400): a sign-up without the enrolling public key, or a
+//     device link whose key is not P-256 SPKI, whose credential id is absent,
+//     or whose label is over 64 characters.
 //   - `identifier_missing`, `identifier_invalid`, `doi_invalid`,
 //     `pmid_invalid`, `pmcid_invalid` (400): a publication identifier that is
 //     absent, names no scheme, or is not of its scheme's form.
@@ -440,7 +444,8 @@ message Anchor {
 //   - `invalid_content` (422): the request cannot be satisfied against
 //     stored state.
 //   - `rate_limited` (429): a `CreateLoginChallenge` or `Login` past its
-//     address's rate, or a `SignUp` past its address's or email's; the
+//     address's rate, or a `SignUp` past its address's or email's, or a
+//     device-link route past its address's, link's or account's; the
 //     `Retry-After` header holds the seconds until it may retry, and the
 //     refusal is the same whichever address or email ran out.
 //   - `unavailable` (503): a store or provider the route needs is not

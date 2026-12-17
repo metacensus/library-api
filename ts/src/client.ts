@@ -6,6 +6,7 @@
 import type { Analysis, AnalysisConfirmation, AnalysisConfirmationSetRequest, AnalysisCreateRequest, AnalysisGetRequest, AnalysisList, AnalysisListRequest, AnalysisMessage, AnalysisMessageList, AnalysisMessageListRequest, AnalysisMessageReplyRequest, AnalysisMessageSendRequest, AnalysisSpec, AnalysisSpecCreateRequest, AnalysisSpecGetRequest, AnalysisSpecList, AnalysisSpecListRequest, AnalysisSpecUpdateRequest, AnalysisUpdateRequest } from "./metacensus/v1/analysis.js";
 import type { LoginChallenge, LoginChallengeCreateRequest, LoginRequest, LogoutRequest, LogoutResponse, RefreshRequest, Session, SignUpRequest } from "./metacensus/v1/auth.js";
 import type { Failure, HealthcheckRequest, HealthcheckResponse, Interpretation, Signature, User } from "./metacensus/v1/common.js";
+import type { DeviceLink, DeviceLinkClaim, DeviceLinkClaimCreateRequest, DeviceLinkCreateRequest, DeviceLinkGetRequest, DeviceLinkLookupRequest, DeviceLinkPossession, DeviceLinkPossessionCreateRequest } from "./metacensus/v1/device_link.js";
 import type { Methodology, MethodologyGetRequest, MethodologyList, MethodologyListRequest } from "./metacensus/v1/methodology.js";
 import type { Paper, PaperCreateRequest, PaperGetRequest, PaperList, PaperListRequest, PaperSigned } from "./metacensus/v1/paper.js";
 import type { Prop, PropCreateRequest, PropGetRequest, PropList, PropListRequest, PropSigned, TopicVoteListRequest, Vote, VoteList, VoteListRequest, VoteSetRequest, VoteSigned } from "./metacensus/v1/prop.js";
@@ -257,6 +258,31 @@ export class UnsignedClient {
   // AnalysisRoutes.ListAnalysisMessages: GET /topic/{topicId}/analysis-spec/{analysisSpecId}/message
   listAnalysisMessages(req: Omit<AnalysisMessageListRequest, "after"> & Partial<Pick<AnalysisMessageListRequest, "after">>): Promise<AnalysisMessage[]> {
     return this.#request<AnalysisMessageList>("GET", `/topic/${param(req.topicId)}/analysis-spec/${param(req.analysisSpecId)}/message` + query({ after: req.after }), undefined).then((r) => r.items);
+  }
+
+  // DeviceLinkRoutes.CreateDeviceLink: POST /device-link
+  createDeviceLink(req: DeviceLinkCreateRequest): Promise<DeviceLink> {
+    return this.#request<DeviceLink>("POST", "/device-link", JSON.stringify(req));
+  }
+
+  // DeviceLinkRoutes.GetDeviceLink: GET /device-link/{deviceLinkId}
+  getDeviceLink(req: DeviceLinkGetRequest): Promise<DeviceLink> {
+    return this.#request<DeviceLink>("GET", `/device-link/${param(req.deviceLinkId)}`, undefined);
+  }
+
+  // DeviceLinkRoutes.LookupDeviceLink: GET /device-link
+  lookupDeviceLink(req: Omit<DeviceLinkLookupRequest, "code"> & Partial<Pick<DeviceLinkLookupRequest, "code">>): Promise<DeviceLink> {
+    return this.#request<DeviceLink>("GET", "/device-link" + query({ code: req.code }), undefined);
+  }
+
+  // DeviceLinkRoutes.CreateDeviceLinkClaim: POST /device-link/{deviceLinkId}/claim
+  createDeviceLinkClaim(req: DeviceLinkClaimCreateRequest): Promise<DeviceLinkClaim> {
+    return this.#request<DeviceLinkClaim>("POST", `/device-link/${param(req.deviceLinkId)}/claim`, JSON.stringify(req));
+  }
+
+  // DeviceLinkRoutes.CreateDeviceLinkPossession: POST /device-link/{deviceLinkId}/possession
+  createDeviceLinkPossession(req: DeviceLinkPossessionCreateRequest): Promise<DeviceLinkPossession> {
+    return this.#request<DeviceLinkPossession>("POST", `/device-link/${param(req.deviceLinkId)}/possession`, JSON.stringify(req));
   }
 
   // MethodologyRoutes.ListMethodologies: GET /methodology
