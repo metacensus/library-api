@@ -2746,7 +2746,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
             "unblock": "<unblock>"
           }
         }
-      ]
+      ],
+      "started": "2026-12-14T16:00:00Z"
     }
   ]
 }
@@ -2882,7 +2883,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
             "unblock": "<unblock>"
           }
         }
-      ]
+      ],
+      "started": "2026-12-14T16:00:00Z"
     }
   ]
 }
@@ -3038,7 +3040,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "unblock": "<unblock>"
       }
     }
-  ]
+  ],
+  "started": "2026-12-14T16:00:00Z"
 }
 ```
 
@@ -3170,7 +3173,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "unblock": "<unblock>"
       }
     }
-  ]
+  ],
+  "started": "2026-12-14T16:00:00Z"
 }
 ```
 
