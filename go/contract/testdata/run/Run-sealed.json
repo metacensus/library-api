@@ -1,0 +1,251 @@
+{
+  "id": "run:019b1b90-4c2e-7e01-a3f5-9d0c2b7e4a16",
+  "recorded": "2026-12-14T17:02:11.204518Z",
+  "topicId": "topc:019a9b70-1c2d-7e44-9a3b-5f0e1d2c3b4a",
+  "userId": "user:019a9c11-2f60-7b3d-8c41-0e5a7d9b3f22",
+  "name": "synthetic-workshop",
+  "engine": {
+    "name": "comparanda-dev",
+    "version": "c4a5644",
+    "sourceSha256": "",
+    "modified": false
+  },
+  "roles": [
+    {
+      "name": "extractor",
+      "model": {
+        "provider": "openai",
+        "name": "gpt-6.1-terra",
+        "effort": "medium"
+      },
+      "promptSha256": "sha256:1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f809"
+    },
+    {
+      "name": "checker",
+      "promptSha256": ""
+    }
+  ],
+  "papers": [
+    {
+      "paperId": "papr:019b1a02-7d3c-7f10-8e21-4c6b9a0d2e57",
+      "publicationFileId": "file:019b1c42-3b18-7d55-91ef-a07c4e2b8d61",
+      "inputSha256": "sha256:a721b2c7fab22ef1ebce6ea121957fb49b5c4198eebc8d0722a2fb68f7b289db",
+      "outcome": "Extracted",
+      "reason": "",
+      "pins": [
+        {
+          "role": "ir",
+          "name": "ir.json",
+          "sha256": "sha256:2d460bd245baac21cf8d20654bc565c003602d3404f0b4cc9d31ecd514292ca2"
+        },
+        {
+          "role": "certificate",
+          "name": "cert.json",
+          "sha256": "sha256:ef6c32fa2a31246349f9ff74d90e1b200c45937fd66bebe30a80b1822a4445c1"
+        }
+      ]
+    }
+  ],
+  "pins": [
+    {
+      "role": "rules",
+      "name": "rules.yaml",
+      "sha256": "sha256:7e0ea78bb9c3835aa913f3d93d2f6c4c8c16c7df346e64df37d0061a08567486"
+    }
+  ],
+  "frames": [
+    {
+      "version": "s001",
+      "sha256": "sha256:11fa67f990097f867aefe01990a02d86b7899319fadd60280992318aed274de1",
+      "entities": [
+        {
+          "name": "batch",
+          "parent": "",
+          "key": [
+            "label"
+          ],
+          "fields": [
+            {
+              "name": "label",
+              "type": "string",
+              "description": "label",
+              "mode": "free",
+              "required": false,
+              "vocabulary": "",
+              "printedField": "",
+              "missingReasons": [
+                "not_reported",
+                "not_applicable"
+              ]
+            },
+            {
+              "name": "successes",
+              "type": "quantity",
+              "description": "successes",
+              "mode": "free",
+              "required": false,
+              "vocabulary": "",
+              "printedField": "",
+              "missingReasons": [
+                "not_reported",
+                "not_applicable"
+              ]
+            },
+            {
+              "name": "tested",
+              "type": "quantity",
+              "description": "tested",
+              "mode": "free",
+              "required": false,
+              "vocabulary": "",
+              "printedField": "",
+              "missingReasons": [
+                "not_reported",
+                "not_applicable"
+              ]
+            },
+            {
+              "name": "yield_fraction",
+              "type": "quantity",
+              "description": "yield_fraction",
+              "mode": "stated",
+              "required": true,
+              "vocabulary": "",
+              "printedField": "",
+              "missingReasons": [
+                "not_reported",
+                "not_applicable"
+              ]
+            },
+            {
+              "name": "material",
+              "type": "string",
+              "description": "material",
+              "mode": "free",
+              "required": false,
+              "vocabulary": "batch.material",
+              "printedField": "printed_material",
+              "missingReasons": [
+                "not_reported",
+                "not_applicable"
+              ]
+            },
+            {
+              "name": "printed_material",
+              "type": "string",
+              "description": "printed_material",
+              "mode": "free",
+              "required": false,
+              "vocabulary": "",
+              "printedField": "",
+              "missingReasons": [
+                "not_reported",
+                "not_applicable"
+              ]
+            },
+            {
+              "name": "family",
+              "type": "string",
+              "description": "family",
+              "mode": "free",
+              "required": false,
+              "vocabulary": "",
+              "printedField": "",
+              "missingReasons": [
+                "not_reported",
+                "not_applicable"
+              ],
+              "computed": {
+                "fromField": "material",
+                "via": "family"
+              }
+            },
+            {
+              "name": "verified_partition",
+              "type": "boolean",
+              "description": "verified_partition",
+              "mode": "computed",
+              "required": true,
+              "vocabulary": "",
+              "printedField": "",
+              "missingReasons": [
+                "not_reported",
+                "not_applicable"
+              ]
+            },
+            {
+              "name": "net_count",
+              "type": "integer",
+              "description": "net_count",
+              "mode": "computed",
+              "required": true,
+              "vocabulary": "",
+              "printedField": "",
+              "missingReasons": [
+                "not_reported",
+                "not_applicable"
+              ]
+            },
+            {
+              "name": "sampling_note",
+              "type": "string",
+              "description": "sampling_note",
+              "mode": "free",
+              "required": false,
+              "vocabulary": "",
+              "printedField": "",
+              "missingReasons": [
+                "not_reported",
+                "not_applicable"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "seal": {
+    "content": {
+      "entries": [
+        {
+          "contentType": "metacensus.v1.Run",
+          "id": "run:019b1b90-4c2e-7e01-a3f5-9d0c2b7e4a16",
+          "sha256": "sha256:8a83c00406048a3698defdb8dd444a62c3e89e5df5afc878e7a509f4716ae0c6"
+        },
+        {
+          "contentType": "metacensus.v1.Result",
+          "id": "result:019b1ba4-6f10-7a2e-9d35-1c8e4b7f0a92",
+          "sha256": "sha256:98eeaca3503c03d212859a649770bd0edf8ab1b7f1bbe05d29798f909c7742cc"
+        },
+        {
+          "contentType": "metacensus.v1.ReviewSet",
+          "id": "review-set:019b1ba9-2c75-7e18-b4d0-6a3f1c8e5d27",
+          "sha256": "sha256:cb44479a41bba4c4cdf8140a35931b1b46a89a6ad67e6be759adcbc51d8b7787"
+        },
+        {
+          "contentType": "metacensus.v1.ReviewSet",
+          "id": "review-set:019b1baa-81d3-7c40-a6e2-0d9b4f7c3e18",
+          "sha256": "sha256:a6211695e7a5b1e39d2f4975948d06e340ef86d4fb036407fcb6dd2210915105"
+        },
+        {
+          "contentType": "metacensus.v1.Vocabulary",
+          "id": "vocabulary:019b1b9e-0a31-7b6c-8d27-3f1e5a9c2b40",
+          "sha256": "sha256:e36cf61c38d4f3fa97df583eacfba0283f1b09a147b6811dedbd08966909c8a0"
+        }
+      ]
+    },
+    "interpretation": {
+      "spec": "metacensus.sig/2",
+      "contentType": "metacensus.v1.SealSet"
+    },
+    "institutionalSignature": {
+      "keyId": "nXT60CziyBpacwwx8dXe8M7UkXUyBIJe_hZ81uQCWmk",
+      "time": "2026-12-14T17:09:40.512344Z",
+      "assertion": {
+        "authenticatorData": "CLMZOND3r-JNFKMAH0LylwSPb0hiFk-UrAEI7Y8XhnABAAAAAA",
+        "clientDataJson": "eyJ0eXBlIjoibWV0YWNlbnN1cy5zZWFsIiwiY2hhbGxlbmdlIjoiRzk3QktJbmRScVBkbjlGSFV4aWtwaUZ0YkhyelNwaU9vZTl0aENwMllrZyJ9",
+        "signature": "MEUCIHQdjoxo4blVVlp464nn251Pc8HdhKIWIeapd-ISymWmAiEAnZLkRymrjl5XCgzs9hPJiohxthuHB8a_BnD390DdLdY"
+      }
+    }
+  }
+}

@@ -141,6 +141,55 @@ message Form {
     // can be removed; the digest and both signatures stay, and a read says
     // so through `removal`.
     Anchored = 3;
+
+    // The institution seals it, with the rest of its run, in one signature
+    // over the digests of every record the run produced (`Seal`). Nobody
+    // else attests it, and it is never removed.
+    Sealed = 4;
+  }
+}
+
+// MetaCensus's signature over a finished run: one assertion that commits to
+// the digest of each record the run produced. A reader recomputes each
+// record's digest with go/signing's `Leaf`, finds it in `content`, and
+// verifies `institutional_signature` against `content` and `interpretation`
+// with `SealPolicy`. Changing any sealed record changes its digest and no
+// longer matches its entry. See README.md, "The signing chain".
+message Seal {
+  // What the signature commits to.
+  SealSet content = 1;
+
+  // How to read `content`: its `content_type` is "metacensus.v1.SealSet".
+  Interpretation interpretation = 2;
+
+  // The institution vouches for `content`: its challenge is the participant
+  // challenge, signing.UserSigningInput over `content`, `interpretation` and
+  // this signature's `key_id` and `time`. The assertion's `type` is
+  // "metacensus.seal", which resolves to a key `ListInstitutionKeys` serves.
+  Signature institutional_signature = 3;
+
+  // Held for the next signature layer — see the reserve-the-next-field rule in
+  // go/contract/signing_test.go.
+  reserved 4;
+}
+
+// The digests a seal commits to: one entry per sealed record. The set's head
+// record comes first, then the rest, each ordered by `content_type`, then by
+// `id`.
+message SealSet {
+  repeated Entry entries = 1;
+
+  // One sealed record.
+  message Entry {
+    // Full proto name of the record: "metacensus.v1.Run".
+    string content_type = 1;
+
+    // The record's `id`.
+    string id = 2;
+
+    // The record's digest, as `Leaf` writes it: SHA-256 of its canonical
+    // JSON with any `seal` unset, "sha256:" and 64 lowercase hex characters.
+    string sha256 = 3;
   }
 }
 
@@ -394,8 +443,8 @@ message Anchor {
 //     caller, a worker's token that does not verify, or a worker on a route
 //     outside the analysis and run routes. Every route but `Healthcheck`,
 //     `CreateLoginChallenge`, `Login`, `SignUp`, `Refresh`, `Logout`,
-//     `CreateDeviceLink`, `GetDeviceLink` and `CreateDeviceLinkPossession`
-//     requires a session.
+//     `CreateDeviceLink`, `GetDeviceLink`, `CreateDeviceLinkPossession` and
+//     `ListInstitutionKeys` requires a session.
 //   - `signature_invalid` (400): the user's signature on a signed write does
 //     not stand, or the possession a device link carries does not.
 //   - `not_member` (403): the caller is neither the topic's member nor a

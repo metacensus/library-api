@@ -38,6 +38,7 @@ export const SPEC = "metacensus.sig/2";
 // institution's is honestly its own — never a forged "webauthn.get".
 export const TYPE_GET = "webauthn.get";
 export const TYPE_COUNTERSIGN = "metacensus.countersign";
+export const TYPE_SEAL = "metacensus.seal";
 
 // authenticatorData flag bits (WebAuthn §6.1). BE/BS record credential custody
 // (synced vs device-bound) and are read, not set by policy.
@@ -311,6 +312,11 @@ export function participantPolicy(...origins: string[]): Policy {
 /** Accepts the headless countersignature: the institutional type, no origin. */
 export function institutionPolicy(): Policy {
   return { type: TYPE_COUNTERSIGN, origins: [], requireUV: false };
+}
+
+/** Accepts the institution's seal over a run: the seal type, no origin. */
+export function sealPolicy(): Policy {
+  return { type: TYPE_SEAL, origins: [], requireUV: false };
 }
 
 /**

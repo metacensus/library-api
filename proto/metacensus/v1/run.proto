@@ -14,14 +14,15 @@
 // is #84's, with starting a run from the app, which may also give `Run` a
 // `Running` status.
 //
-// Revisit: `Form.Unsigned` says removing a record is free; these are Unsigned
-// until sealing is designed, and the store's tests will hold them write-once.
+// A finished run is sealed: the run, its results, vocabularies and review
+// sets are `Form.Sealed`, and `Run.seal` is MetaCensus's one signature over
+// the digest of each. Judgments stay outside the seal: members keep judging a
+// finished run, and a judgment is `Form.Unsigned`.
 //
 // Identity is local to a run unless it is a digest: a row key, an evidence
 // key, a review item key, a schema version and a vocabulary version each mean
-// something only inside the run that wrote them. Every `sha256` is the
-// engine's digest of the bytes it names. Revisit: sealing a run later adds the
-// server's own digest of each record, which a member or the institution signs.
+// something only inside the run that wrote them. Every `sha256` but a seal
+// entry's is the engine's digest of the bytes it names.
 //
 // Revisit: which of a run's papers a member works on (#204) is not recorded
 // here; `AnalysisComparability.exclusions` holds a spec's today.
@@ -154,7 +155,8 @@ service RunRoutes {
   }
 
   // Stores one paper's review set, or the run-wide one, and mints its id.
-  // The run-wide set is the run's last write, and completes it. 403
+  // The run-wide set is the run's last write: it completes the run and seals
+  // it, stored with the set in one step. 403
   // `not_recorder`, 409 `already_exists` for a set the run holds, and 409
   // `finished`, as `CreateResult`. 422 `incomplete` for the run-wide set
   // while an extracted paper lacks its result or its set, or a vocabulary a
@@ -214,7 +216,7 @@ service RunRoutes {
 // Revisit: which run is the topic's is not recorded; a spec names its run,
 // and a later record may promote one.
 message Run {
-  option (form) = Unsigned;
+  option (form) = Sealed;
 
   // Minted by the server.
   string id = 1;
@@ -248,6 +250,11 @@ message Run {
   // adopted them; each version once. A run amends its schema forward only,
   // so a later frame still resolves an earlier version's ids.
   repeated RunFrame frames = 10;
+
+  // MetaCensus's seal over the run and every record it produced, set by the
+  // server when the run-wide review set lands, and so unset until the run is
+  // complete. Its digest of the run is taken with this field unset.
+  Seal seal = 11;
 }
 
 // The engine that ran, as its source stood.
@@ -412,7 +419,7 @@ message RunFrame {
 // evidence and by a vocabulary entry's authority, until the engine emits a
 // claim key of its own.
 message Result {
-  option (form) = Unsigned;
+  option (form) = Sealed;
 
   // Minted by the server.
   string id = 1;
@@ -439,7 +446,7 @@ message Result {
 
 // A result as `ListResults` reads it, without its evidence and rows.
 message ResultSummary {
-  option (form) = Unsigned;
+  option (form) = Sealed;
 
   // As `Result.id`, which `GetResult` reads.
   string id = 1;
@@ -522,7 +529,7 @@ message ResultCell {
 // `introduced_in` (the version that added it) and `history` are not carried;
 // they are in the vocabulary's pinned file.
 message Vocabulary {
-  option (form) = Unsigned;
+  option (form) = Sealed;
 
   // Minted by the server, for a list's identity only; the run and `name`
   // address it.
@@ -645,7 +652,7 @@ message VocabularyEntry {
 // a disputed reading makes the engine recompute the set, which will need
 // revisions.
 message ReviewSet {
-  option (form) = Unsigned;
+  option (form) = Sealed;
 
   // Minted by the server, for a list's identity only; the run and
   // `paper_id` address it.

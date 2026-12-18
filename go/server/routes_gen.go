@@ -671,6 +671,39 @@ func RegisterDeviceLinkRoutes(mux Mux, rt *Runtime, impl DeviceLinkRoutes) {
 	}))
 }
 
+// InstitutionRoutes is what an implementation of the InstitutionRoutes service provides.
+// One method per route; the request carries path, query and body fields
+// already bound. Its routes hang off routes.Prefix.
+type InstitutionRoutes interface {
+	// GET /institution/key
+	ListInstitutionKeys(context.Context, *v1.InstitutionKeyListRequest) (*v1.InstitutionKeyList, error)
+}
+
+// UnimplementedInstitutionRoutes answers every InstitutionRoutes route with 501. Embed it to
+// implement a service one route at a time.
+type UnimplementedInstitutionRoutes struct{}
+
+func (UnimplementedInstitutionRoutes) ListInstitutionKeys(context.Context, *v1.InstitutionKeyListRequest) (*v1.InstitutionKeyList, error) {
+	return nil, errNotImplemented("InstitutionRoutes.ListInstitutionKeys")
+}
+
+// RegisterInstitutionRoutes registers every InstitutionRoutes route on mux, under rt.Prefix,
+// which for this service is routes.Prefix.
+//
+// How to mount: see [Mux], [Runtime.Prefix] and [Runtime.PathValue].
+func RegisterInstitutionRoutes(mux Mux, rt *Runtime, impl InstitutionRoutes) {
+	rt.checkPathValue(mux)
+	mux.Method("GET", rt.Prefix+"/institution/key", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req := new(v1.InstitutionKeyListRequest)
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		resp, err := impl.ListInstitutionKeys(r.Context(), req)
+		rt.respond(w, resp, err)
+	}))
+}
+
 // MethodologyRoutes is what an implementation of the MethodologyRoutes service provides.
 // One method per route; the request carries path, query and body fields
 // already bound. Its routes hang off routes.Prefix.

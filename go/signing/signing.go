@@ -60,6 +60,7 @@ const Spec = "metacensus.sig/2"
 const (
 	TypeGet         = "webauthn.get"
 	TypeCountersign = "metacensus.countersign"
+	TypeSeal        = "metacensus.seal"
 )
 
 // authenticatorData flag bits (WebAuthn §6.1). BE/BS record credential custody
@@ -271,6 +272,14 @@ func ParticipantPolicy(origins ...string) Policy {
 // type, no browser origin, no forged user-verification.
 func InstitutionPolicy() Policy {
 	return Policy{Type: TypeCountersign}
+}
+
+// SealPolicy accepts the institution's seal over a run: the seal type, no
+// browser origin, no forged user-verification. Verify a seal with
+// VerifyUser(pub, seal.Content, seal.Interpretation, seal.InstitutionalSignature,
+// SealPolicy()), pub the key named by seal.InstitutionalSignature.KeyId.
+func SealPolicy() Policy {
+	return Policy{Type: TypeSeal}
 }
 
 // CarriesChallenge checks that the assertion's clientDataJSON carries challenge,
