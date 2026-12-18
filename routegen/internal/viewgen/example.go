@@ -53,6 +53,8 @@ var strs = map[string]string{
 	"term":              "DPYD fluoropyrimidine toxicity",
 	"explanation":       "Its effect sizes are reported per variant.",
 	"journal":           "Journal of Clinical Oncology",
+	// A seal's entry names the Run it seals.
+	"Entry.content_type": "metacensus.v1.Run",
 	// An Identifier's value is the entry its scheme names, lowercased.
 	"doi":       "10.1200/jco.21.01234",
 	"pmid":      "34567890",
@@ -283,6 +285,9 @@ func (f filler) str(owner protoreflect.MessageDescriptor, field string) string {
 	resource, isID := strings.CutSuffix(field, "_id")
 	if field == "id" {
 		resource, isID = strings.ToLower(recordOf(owner)), true
+		if owner.FullName() == "metacensus.v1.SealSet.Entry" {
+			resource = "run" // the sealed record's, named by the entry's content_type
+		}
 	}
 	if !isID {
 		return "<" + field + ">"

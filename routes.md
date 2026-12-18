@@ -9414,8 +9414,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "content": {
           "entries": [
             {
-              "contentType": "<content_type>",
-              "id": "entry:01a27548-4400-723f-a539-66c6cd9343e1",
+              "contentType": "metacensus.v1.Run",
+              "id": "run:01a27548-4400-7cba-a551-2100f80b56fc",
               "sha256": "<sha256>"
             }
           ]
@@ -9527,8 +9527,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "content": {
           "entries": [
             {
-              "contentType": "<content_type>",
-              "id": "entry:01a27548-4400-76f6-b56b-7790fe3267e8",
+              "contentType": "metacensus.v1.Run",
+              "id": "run:01a27548-4400-7222-a90f-bff78f96c679",
               "sha256": "<sha256>"
             }
           ]
@@ -9660,8 +9660,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
     "content": {
       "entries": [
         {
-          "contentType": "<content_type>",
-          "id": "entry:01a27548-4400-723f-a539-66c6cd9343e1",
+          "contentType": "metacensus.v1.Run",
+          "id": "run:01a27548-4400-7cba-a551-2100f80b56fc",
           "sha256": "<sha256>"
         }
       ]
@@ -9769,8 +9769,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
     "content": {
       "entries": [
         {
-          "contentType": "<content_type>",
-          "id": "entry:01a27548-4400-76f6-b56b-7790fe3267e8",
+          "contentType": "metacensus.v1.Run",
+          "id": "run:01a27548-4400-7222-a90f-bff78f96c679",
           "sha256": "<sha256>"
         }
       ]
