@@ -580,6 +580,17 @@ export async function enrolledKey(publicKey: string, claimedKeyId: string): Prom
 // Bytes
 // ---------------------------------------------------------------------------
 
+/**
+ * A record's digest as a seal entry carries it, as go/signing's Leaf does:
+ * SHA-256 of the record's canonical JSON with `seal` removed, written
+ * "sha256:" and 64 lowercase hex characters.
+ */
+export async function leaf(record: Record<string, unknown>): Promise<string> {
+  const { seal: _seal, ...rest } = record;
+  const digest = new Uint8Array(await sha256(new TextEncoder().encode(canonicalize(rest))));
+  return "sha256:" + Array.from(digest, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 function sha256(bytes: BufferSource): Promise<ArrayBuffer> {
   return crypto.subtle.digest("SHA-256", bytes);
 }

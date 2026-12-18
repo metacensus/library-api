@@ -851,7 +851,8 @@ func (x *Result) GetRows() []*ResultRow {
 	return nil
 }
 
-// A result as `ListResults` reads it, without its evidence and rows.
+// A result as `ListResults` reads it, without its evidence and rows. A seal
+// commits to the `Result` that `GetResult` returns, not to this summary.
 type ResultSummary struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// As `Result.id`, which `GetResult` reads.

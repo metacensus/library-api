@@ -60,7 +60,9 @@ func RunSealSet(run *v1.Run, results []*v1.Result, vocabularies []*v1.Vocabulary
 
 // CheckSeal is InvalidContent unless seal commits to exactly the set RunSealSet
 // gives for these records: no record missing, none extra, none changed. It
-// reads no signature; the key is the caller's, not the store's.
+// reads no signature; the key is the caller's, not the store's. Its
+// interpretation must be signing.Interpretation of the set, as a verifier reads
+// it.
 func CheckSeal(seal *v1.Seal, run *v1.Run, results []*v1.Result, vocabularies []*v1.Vocabulary, sets []*v1.ReviewSet) error {
 	if seal.GetContent() == nil || seal.GetInstitutionalSignature() == nil {
 		return fmt.Errorf("%w: the seal holds no content or no signature", InvalidContent)
@@ -68,6 +70,9 @@ func CheckSeal(seal *v1.Seal, run *v1.Run, results []*v1.Result, vocabularies []
 	want, err := RunSealSet(run, results, vocabularies, sets)
 	if err != nil {
 		return err
+	}
+	if !proto.Equal(seal.GetInterpretation(), signing.Interpretation(want)) {
+		return fmt.Errorf("%w: the seal's interpretation is not this package's reading of a SealSet", InvalidContent)
 	}
 	if !proto.Equal(seal.GetContent(), want) {
 		return fmt.Errorf("%w: the seal does not commit to exactly the run's records", InvalidContent)

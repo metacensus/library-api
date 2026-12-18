@@ -281,7 +281,10 @@ export interface Result {
   rows: ResultRow[];
 }
 
-/** A result as `ListResults` reads it, without its evidence and rows. */
+/**
+ * A result as `ListResults` reads it, without its evidence and rows. A seal
+ * commits to the `Result` that `GetResult` returns, not to this summary.
+ */
 export interface ResultSummary {
   /** As `Result.id`, which `GetResult` reads. */
   id: string;

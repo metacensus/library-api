@@ -25,6 +25,7 @@ export {
   participantPolicy,
   institutionPolicy,
   sealPolicy,
+  leaf,
   generateKeyPair,
   encodePublicKey,
   decodePublicKey,

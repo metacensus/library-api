@@ -1,8 +1,17 @@
 package contract_test
 
 import (
+	"bytes"
+	"cmp"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"encoding/hex"
+	"encoding/json"
+	"flag"
 	"os"
+	"slices"
 	"testing"
+	"time"
 
 	"github.com/metacensus/library-api/go/contract"
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
@@ -10,6 +19,73 @@ import (
 	"github.com/metacensus/library-api/go/store"
 	"google.golang.org/protobuf/proto"
 )
+
+var update = flag.Bool("update", false, "rebuild testdata/run/Run-sealed.json and InstitutionKey.json (make seal-testdata)")
+
+// testInstitutionKey is the key testdata/run's seal is made with: a fixed
+// scalar, so the key id and public key in InstitutionKey.json stay the same
+// whenever the sealed run is rebuilt. It signs nothing outside these tests.
+func testInstitutionKey(t *testing.T) *ecdsa.PrivateKey {
+	t.Helper()
+	d, err := hex.DecodeString("5f2c9a3e7b1d4c68a0e9f3b25d7c1a4e8b6f0d2c9e3a7b5148d6f0c2a9e1b374")
+	if err != nil {
+		t.Fatal(err)
+	}
+	key, err := ecdsa.ParseRawPrivateKey(elliptic.P256(), d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return key
+}
+
+// TestRunSeal_Update rebuilds Run-sealed.json and InstitutionKey.json from the
+// other records in testdata/run, so a field added to a run record is a rebuild
+// and not a hand edit. It runs only under -update.
+func TestRunSeal_Update(t *testing.T) {
+	if !*update {
+		t.Skip("run with -update to rebuild the sealed run")
+	}
+	s := loadSealedRun(t)
+	key := testInstitutionKey(t)
+	at, err := time.Parse(time.RFC3339Nano, "2026-12-14T17:09:40.512344Z")
+	if err != nil {
+		t.Fatal(err)
+	}
+	seal, err := signing.Seal(key, "metacensus.test", s.set(t), at)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sealed := proto.Clone(s.run).(*v1.Run)
+	sealed.Seal = seal
+	keyID, err := signing.KeyID(&key.PublicKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pub, err := signing.EncodePublicKey(&key.PublicKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, m := range map[string]proto.Message{
+		"Run-sealed":     sealed,
+		"InstitutionKey": &v1.InstitutionKey{KeyId: keyID, PublicKey: pub},
+	} {
+		raw, err := contract.Marshal(m)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var compact, out bytes.Buffer
+		if err := json.Compact(&compact, raw); err != nil {
+			t.Fatal(err)
+		}
+		if err := json.Indent(&out, compact.Bytes(), "", "  "); err != nil {
+			t.Fatal(err)
+		}
+		out.WriteByte('\n')
+		if err := os.WriteFile("testdata/run/"+name+".json", out.Bytes(), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
 
 // sealedRun is testdata/run's records and the seal its Run-sealed.json holds
 // over them, with the key InstitutionKey.json names.
@@ -83,7 +159,16 @@ func TestRunSeal_VerifiesTestdata(t *testing.T) {
 	if !proto.Equal(seal.GetContent(), want) {
 		t.Errorf("the seal commits to %v, want the testdata's records %v", seal.GetContent(), want)
 	}
-	if head := seal.GetContent().GetEntries()[0]; head.GetContentType() != "metacensus.v1.Run" || head.GetId() != s.run.GetId() {
+	entries := seal.GetContent().GetEntries()
+	if !slices.IsSortedFunc(entries[1:], func(a, b *v1.SealSet_Entry) int {
+		if c := cmp.Compare(a.GetContentType(), b.GetContentType()); c != 0 {
+			return c
+		}
+		return cmp.Compare(a.GetId(), b.GetId())
+	}) {
+		t.Errorf("the seal's entries after the run are not ordered by content_type and id: %v", entries[1:])
+	}
+	if head := entries[0]; head.GetContentType() != "metacensus.v1.Run" || head.GetId() != s.run.GetId() {
 		t.Errorf("the seal's first entry is %v, want the run", head)
 	}
 	for _, e := range seal.GetContent().GetEntries() {

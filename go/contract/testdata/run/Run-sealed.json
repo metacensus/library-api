@@ -239,12 +239,12 @@
       "contentType": "metacensus.v1.SealSet"
     },
     "institutionalSignature": {
-      "keyId": "nXT60CziyBpacwwx8dXe8M7UkXUyBIJe_hZ81uQCWmk",
+      "keyId": "7EiwfbQgrzWLrk066SnOk-wvNLIzkODX0sfeU40q-WA",
       "time": "2026-12-14T17:09:40.512344Z",
       "assertion": {
-        "authenticatorData": "CLMZOND3r-JNFKMAH0LylwSPb0hiFk-UrAEI7Y8XhnABAAAAAA",
-        "clientDataJson": "eyJ0eXBlIjoibWV0YWNlbnN1cy5zZWFsIiwiY2hhbGxlbmdlIjoiRzk3QktJbmRScVBkbjlGSFV4aWtwaUZ0YkhyelNwaU9vZTl0aENwMllrZyJ9",
-        "signature": "MEUCIHQdjoxo4blVVlp464nn251Pc8HdhKIWIeapd-ISymWmAiEAnZLkRymrjl5XCgzs9hPJiohxthuHB8a_BnD390DdLdY"
+        "authenticatorData": "p8PzPgOM-FH4OY388T2RGHMEDi0jaxj0YMpb2etxuWkBAAAAAA",
+        "clientDataJson": "eyJ0eXBlIjoibWV0YWNlbnN1cy5zZWFsIiwiY2hhbGxlbmdlIjoib0FZc0Jic2NSWE1RVzJfYVk3NDdEbWF6SWRNcDdzemFOdDJjcG1ROFBKRSJ9",
+        "signature": "MEYCIQDuFXugG9v3DlhRcqoiaCRXS0jqWKsC6r2vNK2X4ACVvAIhAOhq1GluV8opqyHKKpkuEheorwUV7XMwrSKudhXRNt3G"
       }
     }
   }

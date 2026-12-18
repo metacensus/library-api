@@ -444,7 +444,8 @@ message Result {
   repeated ResultRow rows = 8;
 }
 
-// A result as `ListResults` reads it, without its evidence and rows.
+// A result as `ListResults` reads it, without its evidence and rows. A seal
+// commits to the `Result` that `GetResult` returns, not to this summary.
 message ResultSummary {
   option (form) = Sealed;
 
