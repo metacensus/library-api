@@ -30,6 +30,7 @@ package service
 
 import (
 	"context"
+	"crypto/ecdsa"
 	"net/http"
 	"time"
 
@@ -74,6 +75,16 @@ type Config struct {
 	// and judgments. Optional: without it, the run routes answer 501, and so
 	// does a message about a cell.
 	Runs store.Runs
+
+	// InstitutionKey is MetaCensus's signing key: the key a finished run is
+	// sealed with, whose public half ListInstitutionKeys serves. Optional:
+	// without it, the run-wide review set, which seals the run, and
+	// ListInstitutionKeys answer 501.
+	InstitutionKey *ecdsa.PrivateKey
+
+	// InstitutionRPID is the domain a seal's authenticator data binds as its
+	// rpId, as signing.AuthenticatorData takes it.
+	InstitutionRPID string
 
 	// DeviceLinks holds device links. Optional: without it, the device-link
 	// routes answer 503.
@@ -142,7 +153,6 @@ type Handlers struct {
 	server.UnimplementedMethodologyRoutes
 	server.UnimplementedQuestionRoutes
 	server.UnimplementedAnalysisRoutes
-	server.UnimplementedInstitutionRoutes
 
 	store        store.Store
 	unsigned     store.Unsigned    // nil if no backend holds unsigned records
@@ -153,6 +163,8 @@ type Handlers struct {
 	runs         store.Runs        // nil if no backend holds runs
 	deviceLinks  store.DeviceLinks // nil if no backend holds device links
 	worker       string            // the caller ReplyAnalysisMessage admits; empty admits none
+	institution  *ecdsa.PrivateKey // seals finished runs; nil if the service holds no key
+	rpID         string            // the rpId a seal binds
 	resolver     Resolver
 	searcher     Searcher
 	answers      Answers
@@ -214,6 +226,8 @@ func New(cfg Config) *Handlers {
 		runs:           cfg.Runs,
 		deviceLinks:    cfg.DeviceLinks,
 		worker:         cfg.Worker,
+		institution:    cfg.InstitutionKey,
+		rpID:           cfg.InstitutionRPID,
 		resolver:       cfg.Resolver,
 		searcher:       cfg.Searcher,
 		answers:        cfg.Answers,

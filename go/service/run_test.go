@@ -1,10 +1,14 @@
 package service
 
 import (
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
 	"net/http"
 	"testing"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
+	"github.com/metacensus/library-api/go/signing"
 	"github.com/metacensus/library-api/go/store"
 	"github.com/metacensus/library-api/internal/memstore"
 	"google.golang.org/protobuf/proto"
@@ -22,11 +26,21 @@ type runRig struct {
 
 func recording(t *testing.T) *runRig {
 	t.Helper()
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return recordingWith(t, key)
+}
+
+// recordingWith is recording over a service holding key, or none.
+func recordingWith(t *testing.T, key *ecdsa.PrivateKey) *runRig {
+	t.Helper()
 	m := memstore.New(nil)
 	s := &crew{Store: m}
 	works := []*v1.Publication{dpyd, ugt}
 	r := &runRig{}
-	r.ada = signedUpWith(t, Config{Store: s, Runs: m, Resolver: &fakeResolver{works: works}})
+	r.ada = signedUpWith(t, Config{Store: s, Runs: m, Resolver: &fakeResolver{works: works}, InstitutionKey: key, InstitutionRPID: "example.test"})
 	r.bob, r.cat = newClient(t, r.ada.mux), newClient(t, r.ada.mux)
 	signUpAs(t, r.bob, "Bob", "bob@example.com")
 	signUpAs(t, r.cat, "Cat", "cat@example.com")
@@ -112,7 +126,7 @@ func runPath(topicID, runID, rest string) string {
 }
 
 // recorded is a run ada recorded, with its vocabulary, its paper's result
-// and review set, and, when complete, its run-wide review set.
+// and review set, and, when complete, its run-wide review set, which seals it: the run is as a read returns it then.
 func (r *runRig) recorded(t *testing.T, complete bool) *v1.Run {
 	t.Helper()
 	var run v1.Run
@@ -122,6 +136,7 @@ func (r *runRig) recorded(t *testing.T, complete bool) *v1.Run {
 	decode(t, r.ada.do("POST", runPath(r.topicID, run.GetId(), "/review-set"), r.reviewSetPosted(run.GetId())), &v1.ReviewSet{})
 	if complete {
 		decode(t, r.ada.do("POST", runPath(r.topicID, run.GetId(), "/review-set"), r.runWidePosted(run.GetId())), &v1.ReviewSet{})
+		decode(t, r.ada.do("GET", runPath(r.topicID, run.GetId(), ""), nil), &run) // sealed now
 	}
 	return &run
 }
@@ -184,6 +199,84 @@ func TestRunJourney(t *testing.T) {
 	decode(t, r.ada.do("GET", runPath(r.topicID, run.GetId(), "/judgment?userId="+r.bobID), nil), &judgments)
 	if len(judgments.GetItems()) != 1 || !proto.Equal(judgments.GetItems()[0], &judgment) {
 		t.Fatalf("ListJudgments = %v, want bob's judgment", &judgments)
+	}
+}
+
+// TestRunSeal: the run-wide set seals the run: the run reads back with the
+// seal, the key the service serves verifies it, and it commits to each record
+// the run holds and to no judgment.
+func TestRunSeal(t *testing.T) {
+	r := recording(t)
+	unfinished := r.recorded(t, false)
+	var open v1.Run
+	decode(t, r.ada.do("GET", runPath(r.topicID, unfinished.GetId(), ""), nil), &open)
+	if open.GetSeal() != nil {
+		t.Fatalf("GetRun of an unfinished run = %v, want no seal", &open)
+	}
+	decode(t, r.ada.do("POST", runPath(r.topicID, unfinished.GetId(), "/review-set"), r.runWidePosted(unfinished.GetId())), &v1.ReviewSet{})
+
+	var run v1.Run
+	decode(t, r.bob.do("GET", runPath(r.topicID, unfinished.GetId(), ""), nil), &run)
+	seal := run.GetSeal()
+	if seal == nil {
+		t.Fatal("a finished run holds no seal")
+	}
+
+	var keys v1.InstitutionKeyList
+	decode(t, newClient(t, r.ada.mux).do("GET", "/institution/key", nil), &keys)
+	if len(keys.GetItems()) != 1 || keys.GetItems()[0].GetKeyId() != seal.GetInstitutionalSignature().GetKeyId() {
+		t.Fatalf("ListInstitutionKeys = %v, want the key the seal names", &keys)
+	}
+	pub, err := signing.DecodePublicKey(keys.GetItems()[0].GetPublicKey())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := signing.VerifyUser(pub, seal.GetContent(), seal.GetInterpretation(), seal.GetInstitutionalSignature(), signing.SealPolicy()); err != nil {
+		t.Fatalf("the seal does not verify: %v", err)
+	}
+
+	var results v1.ResultList
+	decode(t, r.bob.do("GET", runPath(r.topicID, run.GetId(), "/result"), nil), &results)
+	var result v1.Result
+	decode(t, r.bob.do("GET", runPath(r.topicID, run.GetId(), "/result/"+results.GetItems()[0].GetId()), nil), &result)
+	var sets v1.ReviewSetList
+	decode(t, r.bob.do("GET", runPath(r.topicID, run.GetId(), "/review-set"), nil), &sets)
+	var vocabularies v1.VocabularyList
+	decode(t, r.bob.do("GET", runPath(r.topicID, run.GetId(), "/vocabulary"), nil), &vocabularies)
+	want, err := store.RunSealSet(&run, []*v1.Result{&result}, vocabularies.GetItems(), sets.GetItems())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !proto.Equal(seal.GetContent(), want) {
+		t.Fatalf("the seal commits to %v, want the run's records %v", seal.GetContent(), want)
+	}
+
+	// A judgment is no part of the seal: judging a finished run leaves the
+	// run as it was.
+	decode(t, r.bob.do("POST", runPath(r.topicID, run.GetId(), "/judgment"), r.judgmentPosted(r.bobID, run.GetId())), &v1.Judgment{})
+	var after v1.Run
+	decode(t, r.bob.do("GET", runPath(r.topicID, run.GetId(), ""), nil), &after)
+	if !proto.Equal(&after, &run) {
+		t.Errorf("the run changed when a member judged it: %v, was %v", &after, &run)
+	}
+}
+
+// A service with no institution key serves none, and cannot finish a run: the
+// run-wide set is answered 501 and the run stays open.
+func TestRunSealNeedsAKey(t *testing.T) {
+	r := recordingWith(t, nil)
+	run := r.recorded(t, false)
+	if rec := r.ada.do("GET", "/institution/key", nil); rec.Code != http.StatusNotImplemented {
+		t.Errorf("GET /institution/key with no key = %d, want 501", rec.Code)
+	}
+	rec := r.ada.do("POST", runPath(r.topicID, run.GetId(), "/review-set"), r.runWidePosted(run.GetId()))
+	if rec.Code != http.StatusNotImplemented {
+		t.Fatalf("the run-wide set with no key = %d, want 501: %s", rec.Code, rec.Body)
+	}
+	var sets v1.ReviewSetList
+	decode(t, r.ada.do("GET", runPath(r.topicID, run.GetId(), "/review-set"), nil), &sets)
+	if len(sets.GetItems()) != 1 {
+		t.Errorf("ListReviewSets = %v, want the paper's set alone", &sets)
 	}
 }
 
