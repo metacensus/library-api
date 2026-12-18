@@ -62,21 +62,6 @@ var idKinds = map[string]store.IDKind{
 	"devicelink":           store.DeviceLinkID,
 }
 
-// notStoreIDs are the kinds of example ids no go/store record has: the id of a
-// part of a record the contract holds inside it, or one the engine or a
-// credential's holder names, never minted by the store. A resource in neither
-// table shows under its own spelling, which TestExamplesAreWire refuses unless
-// it is here.
-var notStoreIDs = map[store.IDKind]bool{
-	"row":             true, // a row of a run's extraction, held inside it
-	"exposed_row":     true,
-	"comparator_row":  true,
-	"credential":      true, // a device's WebAuthn credential, named by its authenticator
-	"valueterm":       true, // a vocabulary entry's id, unique in its vocabulary
-	"vocabularyentry": true,
-	"old":             true, // a retired entry's id
-}
-
 // sealed is the record a seal's example entry names.
 const sealed = "Run"
 
@@ -114,6 +99,7 @@ var opaques = map[string]int{
 	"token":              32,
 	"refresh_token":      32,
 	"key_id":             32,
+	"credential_id":      32,
 	"public_key":         91,
 	"authenticator_data": 37,
 	"client_data_json":   120,
@@ -256,7 +242,7 @@ func (f filler) fill(m protoreflect.Message) {
 		if f.second {
 			instance = "/2"
 		}
-		m.Set(fields.ByName("id"), protoreflect.ValueOfString(mintID(kindOf(sealed), instance)))
+		m.Set(fields.ByName("id"), protoreflect.ValueOfString(mintID(kindOf(sealed), "id", instance)))
 	}
 
 	// A signed message's interpretation names the message its content holds.
@@ -332,6 +318,18 @@ func (f filler) str(owner protoreflect.MessageDescriptor, field string) string {
 	if n, ok := opaques[field]; ok {
 		return opaque(f.seed+"."+field+instance, n)
 	}
+	// Ids the engine names: a row's key, `<run>/<entity>/<hash>`, and an entry's
+	// word.
+	switch {
+	case strings.HasSuffix(field, "row_id"), owner.Name() == "ResultRow" && field == "key":
+		sum := sha256.Sum256([]byte(f.seed + "." + field + instance))
+		return fmt.Sprintf("synthetic-workshop/arm/%x", sum[:6])
+	case owner.Name() == "VocabularyEntry" && field == "id", owner.Name() == "ValueTerm" && field == "id", field == "old_id":
+		if f.second {
+			return "film"
+		}
+		return "foil"
+	}
 	resource, isID := strings.CutSuffix(field, "_id")
 	if field == "id" {
 		resource, isID = recordOf(owner), true
@@ -339,10 +337,11 @@ func (f filler) str(owner protoreflect.MessageDescriptor, field string) string {
 	if !isID {
 		return "<" + field + ">"
 	}
-	return mintID(kindOf(resource), instance)
+	return mintID(kindOf(resource), field, instance)
 }
 
-// kindOf is the kind of the id of resource: idKinds', else its own spelling.
+// kindOf is the kind of the id of resource: idKinds', else its own spelling,
+// which TestExamplesAreWire refuses.
 func kindOf(resource string) store.IDKind {
 	if k, ok := idKinds[strings.NewReplacer("_", "", "-", "").Replace(strings.ToLower(resource))]; ok {
 		return k
@@ -350,9 +349,10 @@ func kindOf(resource string) store.IDKind {
 	return store.IDKind(strings.ToLower(resource))
 }
 
-// mintID is an id of kind, the same everywhere one instance holds it.
-func mintID(kind store.IDKind, instance string) string {
-	return string(kind) + ":" + uuidV7(string(kind)+instance)
+// mintID is an id of kind for field, the same everywhere one instance holds
+// it; two fields of one kind hold different ids.
+func mintID(kind store.IDKind, field, instance string) string {
+	return string(kind) + ":" + uuidV7(string(kind)+"."+field+instance)
 }
 
 // recordOf is the name of the record whose id owner carries: owner's own, or,

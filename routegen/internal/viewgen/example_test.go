@@ -22,8 +22,7 @@ var id = regexp.MustCompile(`"([a-z_-]+):([0-9a-f-]{36})"`)
 var wholeID = regexp.MustCompile(`^([a-z_-]+):[0-9a-f-]{36}$`)
 
 // Both instances of every example decode as the contract's JSON into their
-// own message, and every id in them is one go/store would accept, of a kind
-// go/store mints or notStoreIDs names.
+// own message, and every id in them is one go/store would accept.
 func TestExamplesAreWire(t *testing.T) {
 	routes, err := model.Walk()
 	if err != nil {
@@ -41,11 +40,8 @@ func TestExamplesAreWire(t *testing.T) {
 						t.Errorf("does not decode: %v\n%s", err, b)
 					}
 					for _, m := range id.FindAllStringSubmatch(string(b), -1) {
-						if !notStoreIDs[store.IDKind(m[1])] && !isStoreKind(store.IDKind(m[1])) {
-							t.Errorf("%s: kind %q is neither a go/store kind nor in notStoreIDs", m[0], m[1])
-							continue
-						}
-						if notStoreIDs[store.IDKind(m[1])] {
+						if !isStoreKind(store.IDKind(m[1])) {
+							t.Errorf("%s: %q is not a go/store kind", m[0], m[1])
 							continue
 						}
 						if _, err := store.ParseID(store.IDKind(m[1]), m[1]+":"+m[2]); err != nil {
@@ -125,7 +121,7 @@ func TestExampleIDKindsMatchWireFixtures(t *testing.T) {
 	}
 }
 
-// kindsAt collects the kinds of the ids in v by JSON path, an array's items
+// kindsAt collects the kinds of the ids, and "" for each other non-empty string, in v by JSON path, an array's items
 // sharing one path: a list may hold records of several kinds.
 func kindsAt(path string, v any, into map[string]map[string]bool) {
 	switch v := v.(type) {
@@ -138,12 +134,14 @@ func kindsAt(path string, v any, into map[string]map[string]bool) {
 			kindsAt(path+"[]", c, into)
 		}
 	case string:
-		if kind, ok := idKind(v); ok {
-			if into[path] == nil {
-				into[path] = map[string]bool{}
-			}
-			into[path][kind] = true
+		kind, ok := idKind(v)
+		if !ok && v == "" {
+			return // an unset field says nothing of what it holds
 		}
+		if into[path] == nil {
+			into[path] = map[string]bool{}
+		}
+		into[path][kind] = true // "" for a string that is not an id
 	}
 }
 
@@ -172,7 +170,7 @@ func compareKinds(t *testing.T, file, path string, got any, want map[string]map[
 			return 0
 		}
 		if !kinds[kind] {
-			t.Errorf("%s: id at %s has kind %q, the wire fixture's has %v", file, path, kind, slices.Sorted(maps.Keys(kinds)))
+			t.Errorf("%s: id at %s has kind %q, the wire fixture's has %q (\"\" for a string that is not an id)", file, path, kind, slices.Sorted(maps.Keys(kinds)))
 		}
 		return 1
 	}
