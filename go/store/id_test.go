@@ -4,6 +4,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -59,52 +60,71 @@ func TestNewIDSortsByMint(t *testing.T) {
 	}
 }
 
-// Kinds holds every IDKind constant declared in id.go: a constant added there
-// and left out of Kinds fails here.
+// Kinds holds every IDKind constant declared in the package's non-test files,
+// whether typed (`X IDKind = "x"`) or a conversion (`X = IDKind("x")`): a
+// constant added anywhere in go/store and left out of Kinds fails here.
 func TestKindsHoldEveryDeclaredKind(t *testing.T) {
-	f, err := parser.ParseFile(token.NewFileSet(), "id.go", nil, 0)
+	files, err := filepath.Glob("*.go")
 	if err != nil {
 		t.Fatal(err)
 	}
-	var declared []string
-	for _, d := range f.Decls {
-		g, ok := d.(*ast.GenDecl)
-		if !ok || g.Tok != token.CONST {
+	var declared, listed []string
+	for _, name := range files {
+		if strings.HasSuffix(name, "_test.go") {
 			continue
 		}
-		for _, spec := range g.Specs {
-			v := spec.(*ast.ValueSpec)
-			if id, ok := v.Type.(*ast.Ident); ok && id.Name == "IDKind" {
-				for _, n := range v.Names {
-					declared = append(declared, n.Name)
-				}
+		f, err := parser.ParseFile(token.NewFileSet(), name, nil, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, d := range f.Decls {
+			g, ok := d.(*ast.GenDecl)
+			if !ok {
+				continue
 			}
-		}
-	}
-	var listed []string
-	for _, d := range f.Decls {
-		g, ok := d.(*ast.GenDecl)
-		if !ok || g.Tok != token.VAR {
-			continue
-		}
-		for _, spec := range g.Specs {
-			v := spec.(*ast.ValueSpec)
-			if len(v.Names) == 1 && v.Names[0].Name == "Kinds" {
-				for _, e := range v.Values[0].(*ast.CompositeLit).Elts {
-					listed = append(listed, e.(*ast.Ident).Name)
+			for _, spec := range g.Specs {
+				v, ok := spec.(*ast.ValueSpec)
+				if !ok {
+					continue
+				}
+				switch g.Tok {
+				case token.CONST:
+					if isIDKind(v) {
+						for _, n := range v.Names {
+							declared = append(declared, n.Name)
+						}
+					}
+				case token.VAR:
+					if len(v.Names) == 1 && v.Names[0].Name == "Kinds" {
+						for _, e := range v.Values[0].(*ast.CompositeLit).Elts {
+							listed = append(listed, e.(*ast.Ident).Name)
+						}
+					}
 				}
 			}
 		}
 	}
 	if len(declared) == 0 {
-		t.Fatal("no IDKind constants found in id.go")
+		t.Fatal("no IDKind constants found")
 	}
 	slices.Sort(declared)
 	slices.Sort(listed)
 	if !slices.Equal(declared, listed) {
-		t.Errorf("Kinds lists %v, id.go declares %v", listed, declared)
+		t.Errorf("Kinds lists %v, go/store declares %v", listed, declared)
 	}
-	if len(Kinds) != len(declared) {
-		t.Errorf("Kinds has %d entries, id.go declares %d", len(Kinds), len(declared))
+}
+
+// isIDKind reports whether a const spec is typed IDKind or converts its value
+// with IDKind(...).
+func isIDKind(v *ast.ValueSpec) bool {
+	if id, ok := v.Type.(*ast.Ident); ok && id.Name == "IDKind" {
+		return true
 	}
+	if len(v.Values) == 1 {
+		if c, ok := v.Values[0].(*ast.CallExpr); ok {
+			id, ok := c.Fun.(*ast.Ident)
+			return ok && id.Name == "IDKind"
+		}
+	}
+	return false
 }

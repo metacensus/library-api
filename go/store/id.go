@@ -50,7 +50,7 @@ const (
 	DeviceLinkID IDKind = "link"
 )
 
-// Kinds is every kind an id is minted under, in declaration order.
+// Kinds is every kind an id is minted under.
 var Kinds = []IDKind{
 	UserID,
 	TopicID,
