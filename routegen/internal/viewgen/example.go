@@ -21,22 +21,49 @@ import (
 // at is every example's time, and the time every example id was minted.
 var at = time.Date(2026, 12, 14, 16, 0, 0, 0, time.UTC)
 
-// idKinds maps the resource an id field names to the kind go/store mints it
-// under. A resource missing here mints under its own name.
+// idKinds maps a resource an id names to the kind go/store mints it under: the
+// record's name, or the name an id field carries before `_id`, lowercased with
+// its `_` and `-` removed (`publication_file` and PublicationFile are
+// `publicationfile`). It is the one place a name becomes a kind.
 var idKinds = map[string]store.IDKind{
-	"user":        store.UserID,
-	"member":      store.UserID,
-	"author":      store.UserID,
-	"topic":       store.TopicID,
-	"prop":        store.PropID,
-	"publication": store.PublicationID,
-	"paper":       store.PaperID,
-
-	"scale":          store.MethodologyScaleID,
-	"strength_scale": store.MethodologyScaleID,
-	"group":          store.MethodologyGroupID,
-	"criterion":      store.MethodologyCriterionID,
+	"user":                 store.UserID,
+	"member":               store.UserID,
+	"author":               store.UserID,
+	"topic":                store.TopicID,
+	"prop":                 store.PropID,
+	"key":                  store.KeyID,
+	"publication":          store.PublicationID,
+	"publicationversion":   store.PublicationVersionID,
+	"publicationfile":      store.PublicationFileID,
+	"paper":                store.PaperID,
+	"keptpaper":            store.PaperID,
+	"droppedpaper":         store.PaperID,
+	"protocol":             store.ProtocolID,
+	"protocolsection":      store.ProtocolSectionID,
+	"section":              store.ProtocolSectionID,
+	"protocolelement":      store.ProtocolElementID,
+	"element":              store.ProtocolElementID,
+	"methodology":          store.MethodologyID,
+	"question":             store.QuestionID,
+	"analysisspec":         store.AnalysisSpecID,
+	"analysis":             store.AnalysisID,
+	"scale":                store.MethodologyScaleID,
+	"strengthscale":        store.MethodologyScaleID,
+	"methodologyscale":     store.MethodologyScaleID,
+	"group":                store.MethodologyGroupID,
+	"methodologygroup":     store.MethodologyGroupID,
+	"criterion":            store.MethodologyCriterionID,
+	"methodologycriterion": store.MethodologyCriterionID,
+	"run":                  store.RunID,
+	"result":               store.ResultID,
+	"vocabulary":           store.VocabularyID,
+	"reviewset":            store.ReviewSetID,
+	"judgment":             store.JudgmentID,
+	"devicelink":           store.DeviceLinkID,
 }
+
+// sealed is the record a seal's example entry names.
+const sealed = "Run"
 
 // strs is the placeholder for a string field, by `Message.field` and then by
 // field; a field in neither shows as `<field>`.
@@ -72,6 +99,7 @@ var opaques = map[string]int{
 	"token":              32,
 	"refresh_token":      32,
 	"key_id":             32,
+	"credential_id":      32,
 	"public_key":         91,
 	"authenticator_data": 37,
 	"client_data_json":   120,
@@ -207,6 +235,16 @@ func (f filler) fill(m protoreflect.Message) {
 		}
 	}
 
+	// A seal's entry names the record it seals, and carries its id.
+	if md.FullName() == "metacensus.v1.SealSet.Entry" {
+		m.Set(fields.ByName("content_type"), protoreflect.ValueOfString(string(md.ParentFile().Package())+"."+sealed))
+		instance := ""
+		if f.second {
+			instance = "/2"
+		}
+		m.Set(fields.ByName("id"), protoreflect.ValueOfString(mintID(kindOf(sealed), "id", instance)))
+	}
+
 	// A signed message's interpretation names the message its content holds.
 	if content, interp := fields.ByName("content"), fields.ByName("interpretation"); content != nil && interp != nil && content.Message() != nil {
 		im := m.Mutable(interp).Message()
@@ -280,18 +318,41 @@ func (f filler) str(owner protoreflect.MessageDescriptor, field string) string {
 	if n, ok := opaques[field]; ok {
 		return opaque(f.seed+"."+field+instance, n)
 	}
+	// Ids the engine names: a row's key, `<run>/<entity>/<hash>`, and an entry's
+	// word.
+	switch {
+	case strings.HasSuffix(field, "row_id"), owner.Name() == "ResultRow" && field == "key":
+		sum := sha256.Sum256([]byte(f.seed + "." + field + instance))
+		return fmt.Sprintf("synthetic-workshop/arm/%x", sum[:6])
+	case owner.Name() == "VocabularyEntry" && field == "id", owner.Name() == "ValueTerm" && field == "id", field == "old_id":
+		if f.second {
+			return "film"
+		}
+		return "foil"
+	}
 	resource, isID := strings.CutSuffix(field, "_id")
 	if field == "id" {
-		resource, isID = strings.ToLower(recordOf(owner)), true
+		resource, isID = recordOf(owner), true
 	}
 	if !isID {
 		return "<" + field + ">"
 	}
-	kind, ok := idKinds[resource]
-	if !ok {
-		kind = store.IDKind(resource)
+	return mintID(kindOf(resource), field, instance)
+}
+
+// kindOf is the kind of the id of resource: idKinds', else its own spelling,
+// which TestExamplesAreWire refuses.
+func kindOf(resource string) store.IDKind {
+	if k, ok := idKinds[strings.NewReplacer("_", "", "-", "").Replace(strings.ToLower(resource))]; ok {
+		return k
 	}
-	return string(kind) + ":" + uuidV7(string(kind)+instance)
+	return store.IDKind(strings.ToLower(resource))
+}
+
+// mintID is an id of kind for field, the same everywhere one instance holds
+// it; two fields of one kind hold different ids.
+func mintID(kind store.IDKind, field, instance string) string {
+	return string(kind) + ":" + uuidV7(string(kind)+"."+field+instance)
 }
 
 // recordOf is the name of the record whose id owner carries: owner's own, or,
