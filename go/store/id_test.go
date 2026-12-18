@@ -1,6 +1,10 @@
 package store
 
 import (
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -52,5 +56,55 @@ func TestNewIDSortsByMint(t *testing.T) {
 			t.Fatalf("%s minted after %s sorts before it", next, prev)
 		}
 		prev = next
+	}
+}
+
+// Kinds holds every IDKind constant declared in id.go: a constant added there
+// and left out of Kinds fails here.
+func TestKindsHoldEveryDeclaredKind(t *testing.T) {
+	f, err := parser.ParseFile(token.NewFileSet(), "id.go", nil, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var declared []string
+	for _, d := range f.Decls {
+		g, ok := d.(*ast.GenDecl)
+		if !ok || g.Tok != token.CONST {
+			continue
+		}
+		for _, spec := range g.Specs {
+			v := spec.(*ast.ValueSpec)
+			if id, ok := v.Type.(*ast.Ident); ok && id.Name == "IDKind" {
+				for _, n := range v.Names {
+					declared = append(declared, n.Name)
+				}
+			}
+		}
+	}
+	var listed []string
+	for _, d := range f.Decls {
+		g, ok := d.(*ast.GenDecl)
+		if !ok || g.Tok != token.VAR {
+			continue
+		}
+		for _, spec := range g.Specs {
+			v := spec.(*ast.ValueSpec)
+			if len(v.Names) == 1 && v.Names[0].Name == "Kinds" {
+				for _, e := range v.Values[0].(*ast.CompositeLit).Elts {
+					listed = append(listed, e.(*ast.Ident).Name)
+				}
+			}
+		}
+	}
+	if len(declared) == 0 {
+		t.Fatal("no IDKind constants found in id.go")
+	}
+	slices.Sort(declared)
+	slices.Sort(listed)
+	if !slices.Equal(declared, listed) {
+		t.Errorf("Kinds lists %v, id.go declares %v", listed, declared)
+	}
+	if len(Kinds) != len(declared) {
+		t.Errorf("Kinds has %d entries, id.go declares %d", len(Kinds), len(declared))
 	}
 }
