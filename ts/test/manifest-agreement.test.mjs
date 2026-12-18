@@ -68,11 +68,11 @@ test("every manifest route is sent by its flat method", async () => {
 
     const name = methodName(route.rpc);
     const { calls, client: signed } = make();
-    // An unsigned record's routes belong to UnsignedClient, which Client holds as `unsigned`.
-    const unsigned = route.form === "Unsigned";
+    // An unsigned or sealed record's routes belong to UnsignedClient, which Client holds as `unsigned`.
+    const unsigned = route.form === "Unsigned" || route.form === "Sealed";
     const client = unsigned ? signed.unsigned : signed;
     assert.equal(typeof client[name], "function", `${route.service}.${route.rpc}: no method ${name}()`);
-    assert.equal(typeof signed[name] === "function", !unsigned, `${name}: on Client exactly when the form is not Unsigned`);
+    assert.equal(typeof signed[name] === "function", !unsigned, `${name}: on Client exactly when the form is neither Unsigned nor Sealed`);
 
     // A route that serves bytes answers its URL, for the caller to fetch.
     if (route.response === "google.api.HttpBody") {
@@ -109,8 +109,8 @@ test("no client method exists beyond a route's flat method or its signed variant
   for (const [prefix, make] of Object.entries(surfaces)) {
     const { client } = make();
     const forms = [
-      [client, routes.filter((r) => r.prefix === prefix && r.form !== "Unsigned")],
-      [client.unsigned, routes.filter((r) => r.prefix === prefix && r.form === "Unsigned")],
+      [client, routes.filter((r) => r.prefix === prefix && r.form !== "Unsigned" && r.form !== "Sealed")],
+      [client.unsigned, routes.filter((r) => r.prefix === prefix && (r.form === "Unsigned" || r.form === "Sealed"))],
     ];
     for (const [target, own] of forms) {
       const flat = new Set(own.map((r) => methodName(r.rpc)));

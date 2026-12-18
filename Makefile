@@ -1,7 +1,7 @@
 # The MetaCensus API contract. Run from the repository root; see README.md
 # for the two-module layout and the GOWORK/GOTOOLCHAIN pinning.
 
-.PHONY: help all gen generated-paths lint format format-check breaking test check clean deps hooks tools \
+.PHONY: help all gen generated-paths lint format format-check breaking test check clean seal-testdata deps hooks tools \
         release latest list delete-tag
 
 # Lists targets (from the `## name — what it does` comments below) instead of
@@ -98,6 +98,10 @@ breaking: $(BIN)/buf
 test:
 	go test ./...
 	cd $(ROUTEGEN) && $(TOOLENV) go test ./...
+
+## seal-testdata — rebuild the sealed run in go/contract/testdata/run from its records, after a field joins one
+seal-testdata:
+	go test ./go/contract -run 'TestRunSeal_Update$$' -update
 
 ## check — everything CI runs, minus the freshness diff
 check: lint format-check test $(TS_PLUGIN)

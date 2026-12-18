@@ -26,6 +26,7 @@ Each message links to two examples of it on the wire: a case, and another with o
 | GET | `/device-link` | LookupDeviceLink | · | [DeviceLinkLookupRequest](#devicelinklookuprequest) | [DeviceLink](#devicelink) |
 | POST | `/device-link/{deviceLinkId}/claim` | CreateDeviceLinkClaim | · | [DeviceLinkClaimCreateRequest](#devicelinkclaimcreaterequest) | [DeviceLinkClaim](#devicelinkclaim) |
 | POST | `/device-link/{deviceLinkId}/possession` | CreateDeviceLinkPossession | · | [DeviceLinkPossessionCreateRequest](#devicelinkpossessioncreaterequest) | [DeviceLinkPossession](#devicelinkpossession) |
+| GET | `/institution/key` | ListInstitutionKeys | · | [InstitutionKeyListRequest](#institutionkeylistrequest) | [InstitutionKeyList](#institutionkeylist) |
 | GET | `/methodology` | ListMethodologies | · | [MethodologyListRequest](#methodologylistrequest) | [MethodologyList](#methodologylist) |
 | GET | `/methodology/{methodologyId}` | GetMethodology | · | [MethodologyGetRequest](#methodologygetrequest) | [Methodology](#methodology) |
 | GET | `/topic/{topicId}/protocol` | GetProtocol | · | [ProtocolGetRequest](#protocolgetrequest) | [Protocol](#protocol) |
@@ -43,16 +44,6 @@ Each message links to two examples of it on the wire: a case, and another with o
 | POST | `/topic/{topicId}/question/{questionId}/answer` | SetAnswer | · | [AnswerSetRequest](#answersetrequest) | [Answer](#answer) |
 | GET | `/topic/{topicId}/question/{questionId}/grade` | ListGrades | · | [GradeListRequest](#gradelistrequest) | [GradeList](#gradelist) |
 | POST | `/topic/{topicId}/question/{questionId}/grade` | SetGrade | · | [GradeSetRequest](#gradesetrequest) | [Grade](#grade) |
-| GET | `/topic/{topicId}/run` | ListRuns | · | [RunListRequest](#runlistrequest) | [RunList](#runlist) |
-| GET | `/topic/{topicId}/run/{runId}` | GetRun | · | [RunGetRequest](#rungetrequest) | [Run](#run) |
-| POST | `/topic/{topicId}/run` | CreateRun | · | [RunCreateRequest](#runcreaterequest) | [Run](#run) |
-| GET | `/topic/{topicId}/run/{runId}/result` | ListResults | · | [ResultListRequest](#resultlistrequest) | [ResultList](#resultlist) |
-| GET | `/topic/{topicId}/run/{runId}/result/{resultId}` | GetResult | · | [ResultGetRequest](#resultgetrequest) | [Result](#result) |
-| POST | `/topic/{topicId}/run/{runId}/result` | CreateResult | · | [ResultCreateRequest](#resultcreaterequest) | [Result](#result) |
-| GET | `/topic/{topicId}/run/{runId}/vocabulary` | ListVocabularies | · | [VocabularyListRequest](#vocabularylistrequest) | [VocabularyList](#vocabularylist) |
-| POST | `/topic/{topicId}/run/{runId}/vocabulary` | CreateVocabulary | · | [VocabularyCreateRequest](#vocabularycreaterequest) | [Vocabulary](#vocabulary) |
-| GET | `/topic/{topicId}/run/{runId}/review-set` | ListReviewSets | · | [ReviewSetListRequest](#reviewsetlistrequest) | [ReviewSetList](#reviewsetlist) |
-| POST | `/topic/{topicId}/run/{runId}/review-set` | CreateReviewSet | · | [ReviewSetCreateRequest](#reviewsetcreaterequest) | [ReviewSet](#reviewset) |
 | GET | `/topic/{topicId}/run/{runId}/judgment` | ListJudgments | · | [JudgmentListRequest](#judgmentlistrequest) | [JudgmentList](#judgmentlist) |
 | POST | `/topic/{topicId}/run/{runId}/judgment` | CreateJudgment | · | [JudgmentCreateRequest](#judgmentcreaterequest) | [Judgment](#judgment) |
 
@@ -84,6 +75,21 @@ No route.
 | GET | `/self` | GetSelf | · | [SelfGetRequest](#selfgetrequest) | [UserSigned](#usersigned) |
 | POST | `/self/key` | CreateKey | ✅ | [KeyCreateRequest](#keycreaterequest) | [KeySigned](#keysigned) |
 | GET | `/self/key` | ListKeys | · | [KeyListRequest](#keylistrequest) | [KeyList](#keylist) |
+
+## Sealed
+
+| Method | Path | RPC | Signed | Request | Response |
+|---|---|---|---|---|---|
+| GET | `/topic/{topicId}/run` | ListRuns | · | [RunListRequest](#runlistrequest) | [RunList](#runlist) |
+| GET | `/topic/{topicId}/run/{runId}` | GetRun | · | [RunGetRequest](#rungetrequest) | [Run](#run) |
+| POST | `/topic/{topicId}/run` | CreateRun | · | [RunCreateRequest](#runcreaterequest) | [Run](#run) |
+| GET | `/topic/{topicId}/run/{runId}/result` | ListResults | · | [ResultListRequest](#resultlistrequest) | [ResultList](#resultlist) |
+| GET | `/topic/{topicId}/run/{runId}/result/{resultId}` | GetResult | · | [ResultGetRequest](#resultgetrequest) | [Result](#result) |
+| POST | `/topic/{topicId}/run/{runId}/result` | CreateResult | · | [ResultCreateRequest](#resultcreaterequest) | [Result](#result) |
+| GET | `/topic/{topicId}/run/{runId}/vocabulary` | ListVocabularies | · | [VocabularyListRequest](#vocabularylistrequest) | [VocabularyList](#vocabularylist) |
+| POST | `/topic/{topicId}/run/{runId}/vocabulary` | CreateVocabulary | · | [VocabularyCreateRequest](#vocabularycreaterequest) | [Vocabulary](#vocabulary) |
+| GET | `/topic/{topicId}/run/{runId}/review-set` | ListReviewSets | · | [ReviewSetListRequest](#reviewsetlistrequest) | [ReviewSetList](#reviewsetlist) |
+| POST | `/topic/{topicId}/run/{runId}/review-set` | CreateReviewSet | · | [ReviewSetCreateRequest](#reviewsetcreaterequest) | [ReviewSet](#reviewset) |
 
 ## None
 
@@ -5524,6 +5530,44 @@ Session and health routes carry no record, and a route serving bytes answers wit
 }
 ```
 
+### InstitutionKeyListRequest
+
+**1 · a case**
+
+```json
+{}
+```
+
+**2 ·** as 1: nothing in it varies.
+
+### InstitutionKeyList
+
+**1 · a case**
+
+```json
+{
+  "items": [
+    {
+      "keyId": "ZL68scnzOX3GztCTJuzlj8MG0Nh7lG7G4duACA6C06Y",
+      "publicKey": "bRscJsa3e9qoQF2qgWNKJWtGUsNWgrNMmzg4wGp7wcux0A3CsOK9DAUk3aVAqTHfJyLKKL3PS1iicFQAMfhTCseVZz2LCy8M_xuUnbV1OQqtUOFLlG67stBwwQ"
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "items": [
+    {
+      "keyId": "ew_zOkgVhcKYUqCGKA8cq2gRmH--M7KA1Wp8JJ9g0LY",
+      "publicKey": "QeWvSg9o25Uf0VpzqlJMD-aYtcCBNsTUJGmng9xgYneCD2oSIA3SIHdrgFHQ6IX19TW-RTN-yUoI2BX4N8wCi71CwqlKNHfts-oTSofgTzmLpiymeraub4yprQ"
+    }
+  ]
+}
+```
+
 ### MethodologyListRequest
 
 **1 · a case**
@@ -7041,1518 +7085,6 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "grade": "<grade>",
   "reason": "<reason>",
   "submitted": "2026-12-14T16:00:00Z"
-}
-```
-
-### RunListRequest
-
-**1 · a case**
-
-```json
-{
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77"
-}
-```
-
-**2 · another case**
-
-```json
-{
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab"
-}
-```
-
-### RunList
-
-**1 · a case**
-
-```json
-{
-  "items": [
-    {
-      "id": "run:01a27548-4400-7cba-a551-2100f80b56fc",
-      "recorded": "2026-12-14T16:00:00Z",
-      "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-      "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-      "name": "<name>",
-      "engine": {
-        "name": "<name>",
-        "version": "<version>",
-        "sourceSha256": "<source_sha256>",
-        "modified": true
-      },
-      "roles": [
-        {
-          "name": "<name>",
-          "model": {
-            "provider": "<provider>",
-            "name": "<name>",
-            "effort": "<effort>"
-          },
-          "promptSha256": "<prompt_sha256>"
-        }
-      ],
-      "papers": [
-        {
-          "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
-          "publicationFileId": "publication_file:01a27548-4400-7866-804b-caca6f379757",
-          "inputSha256": "<input_sha256>",
-          "outcome": "Extracted",
-          "reason": "<reason>",
-          "pins": [
-            {
-              "role": "<role>",
-              "name": "<name>",
-              "sha256": "<sha256>"
-            }
-          ]
-        }
-      ],
-      "pins": [
-        {
-          "role": "<role>",
-          "name": "<name>",
-          "sha256": "<sha256>"
-        }
-      ],
-      "frames": [
-        {
-          "version": "<version>",
-          "sha256": "<sha256>",
-          "entities": [
-            {
-              "name": "<name>",
-              "parent": "<parent>",
-              "key": [
-                "<key>"
-              ],
-              "fields": [
-                {
-                  "name": "<name>",
-                  "type": "<type>",
-                  "description": "<description>",
-                  "mode": "<mode>",
-                  "required": true,
-                  "vocabulary": "<vocabulary>",
-                  "printedField": "<printed_field>",
-                  "missingReasons": [
-                    "<missing_reasons>"
-                  ],
-                  "computed": {
-                    "fromField": "<from_field>",
-                    "via": "<via>"
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    }
-  ]
-}
-```
-
-**2 · another case**
-
-```json
-{
-  "items": [
-    {
-      "id": "run:01a27548-4400-7222-a90f-bff78f96c679",
-      "recorded": "2026-12-14T16:00:00Z",
-      "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-      "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-      "name": "<name>",
-      "engine": {
-        "name": "<name>",
-        "version": "<version>",
-        "sourceSha256": "<source_sha256>",
-        "modified": true
-      },
-      "roles": [
-        {
-          "name": "<name>",
-          "model": {
-            "provider": "<provider>",
-            "name": "<name>",
-            "effort": "<effort>"
-          },
-          "promptSha256": "<prompt_sha256>"
-        }
-      ],
-      "papers": [
-        {
-          "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
-          "publicationFileId": "publication_file:01a27548-4400-7d9a-8933-104f015eb59c",
-          "inputSha256": "<input_sha256>",
-          "outcome": "Failed",
-          "reason": "<reason>",
-          "pins": [
-            {
-              "role": "<role>",
-              "name": "<name>",
-              "sha256": "<sha256>"
-            }
-          ]
-        }
-      ],
-      "pins": [
-        {
-          "role": "<role>",
-          "name": "<name>",
-          "sha256": "<sha256>"
-        }
-      ],
-      "frames": [
-        {
-          "version": "<version>",
-          "sha256": "<sha256>",
-          "entities": [
-            {
-              "name": "<name>",
-              "parent": "<parent>",
-              "key": [
-                "<key>"
-              ],
-              "fields": [
-                {
-                  "name": "<name>",
-                  "type": "<type>",
-                  "description": "<description>",
-                  "mode": "<mode>",
-                  "required": true,
-                  "vocabulary": "<vocabulary>",
-                  "printedField": "<printed_field>",
-                  "missingReasons": [
-                    "<missing_reasons>"
-                  ],
-                  "computed": {
-                    "fromField": "<from_field>",
-                    "via": "<via>"
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    }
-  ]
-}
-```
-
-### RunGetRequest
-
-**1 · a case**
-
-```json
-{
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc"
-}
-```
-
-**2 · another case**
-
-```json
-{
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679"
-}
-```
-
-### Run
-
-**1 · a case**
-
-```json
-{
-  "id": "run:01a27548-4400-7cba-a551-2100f80b56fc",
-  "recorded": "2026-12-14T16:00:00Z",
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-  "name": "<name>",
-  "engine": {
-    "name": "<name>",
-    "version": "<version>",
-    "sourceSha256": "<source_sha256>",
-    "modified": true
-  },
-  "roles": [
-    {
-      "name": "<name>",
-      "model": {
-        "provider": "<provider>",
-        "name": "<name>",
-        "effort": "<effort>"
-      },
-      "promptSha256": "<prompt_sha256>"
-    }
-  ],
-  "papers": [
-    {
-      "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
-      "publicationFileId": "publication_file:01a27548-4400-7866-804b-caca6f379757",
-      "inputSha256": "<input_sha256>",
-      "outcome": "Extracted",
-      "reason": "<reason>",
-      "pins": [
-        {
-          "role": "<role>",
-          "name": "<name>",
-          "sha256": "<sha256>"
-        }
-      ]
-    }
-  ],
-  "pins": [
-    {
-      "role": "<role>",
-      "name": "<name>",
-      "sha256": "<sha256>"
-    }
-  ],
-  "frames": [
-    {
-      "version": "<version>",
-      "sha256": "<sha256>",
-      "entities": [
-        {
-          "name": "<name>",
-          "parent": "<parent>",
-          "key": [
-            "<key>"
-          ],
-          "fields": [
-            {
-              "name": "<name>",
-              "type": "<type>",
-              "description": "<description>",
-              "mode": "<mode>",
-              "required": true,
-              "vocabulary": "<vocabulary>",
-              "printedField": "<printed_field>",
-              "missingReasons": [
-                "<missing_reasons>"
-              ],
-              "computed": {
-                "fromField": "<from_field>",
-                "via": "<via>"
-              }
-            }
-          ]
-        }
-      ]
-    }
-  ]
-}
-```
-
-**2 · another case**
-
-```json
-{
-  "id": "run:01a27548-4400-7222-a90f-bff78f96c679",
-  "recorded": "2026-12-14T16:00:00Z",
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-  "name": "<name>",
-  "engine": {
-    "name": "<name>",
-    "version": "<version>",
-    "sourceSha256": "<source_sha256>",
-    "modified": true
-  },
-  "roles": [
-    {
-      "name": "<name>",
-      "model": {
-        "provider": "<provider>",
-        "name": "<name>",
-        "effort": "<effort>"
-      },
-      "promptSha256": "<prompt_sha256>"
-    }
-  ],
-  "papers": [
-    {
-      "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
-      "publicationFileId": "publication_file:01a27548-4400-7d9a-8933-104f015eb59c",
-      "inputSha256": "<input_sha256>",
-      "outcome": "Failed",
-      "reason": "<reason>",
-      "pins": [
-        {
-          "role": "<role>",
-          "name": "<name>",
-          "sha256": "<sha256>"
-        }
-      ]
-    }
-  ],
-  "pins": [
-    {
-      "role": "<role>",
-      "name": "<name>",
-      "sha256": "<sha256>"
-    }
-  ],
-  "frames": [
-    {
-      "version": "<version>",
-      "sha256": "<sha256>",
-      "entities": [
-        {
-          "name": "<name>",
-          "parent": "<parent>",
-          "key": [
-            "<key>"
-          ],
-          "fields": [
-            {
-              "name": "<name>",
-              "type": "<type>",
-              "description": "<description>",
-              "mode": "<mode>",
-              "required": true,
-              "vocabulary": "<vocabulary>",
-              "printedField": "<printed_field>",
-              "missingReasons": [
-                "<missing_reasons>"
-              ],
-              "computed": {
-                "fromField": "<from_field>",
-                "via": "<via>"
-              }
-            }
-          ]
-        }
-      ]
-    }
-  ]
-}
-```
-
-### RunCreateRequest
-
-**1 · a case**
-
-```json
-{
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "name": "<name>",
-  "engine": {
-    "name": "<name>",
-    "version": "<version>",
-    "sourceSha256": "<source_sha256>",
-    "modified": true
-  },
-  "roles": [
-    {
-      "name": "<name>",
-      "model": {
-        "provider": "<provider>",
-        "name": "<name>",
-        "effort": "<effort>"
-      },
-      "promptSha256": "<prompt_sha256>"
-    }
-  ],
-  "papers": [
-    {
-      "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
-      "publicationFileId": "publication_file:01a27548-4400-7866-804b-caca6f379757",
-      "inputSha256": "<input_sha256>",
-      "outcome": "Extracted",
-      "reason": "<reason>",
-      "pins": [
-        {
-          "role": "<role>",
-          "name": "<name>",
-          "sha256": "<sha256>"
-        }
-      ]
-    }
-  ],
-  "pins": [
-    {
-      "role": "<role>",
-      "name": "<name>",
-      "sha256": "<sha256>"
-    }
-  ],
-  "frames": [
-    {
-      "version": "<version>",
-      "sha256": "<sha256>",
-      "entities": [
-        {
-          "name": "<name>",
-          "parent": "<parent>",
-          "key": [
-            "<key>"
-          ],
-          "fields": [
-            {
-              "name": "<name>",
-              "type": "<type>",
-              "description": "<description>",
-              "mode": "<mode>",
-              "required": true,
-              "vocabulary": "<vocabulary>",
-              "printedField": "<printed_field>",
-              "missingReasons": [
-                "<missing_reasons>"
-              ],
-              "computed": {
-                "fromField": "<from_field>",
-                "via": "<via>"
-              }
-            }
-          ]
-        }
-      ]
-    }
-  ]
-}
-```
-
-**2 · another case**
-
-```json
-{
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "name": "<name>",
-  "engine": {
-    "name": "<name>",
-    "version": "<version>",
-    "sourceSha256": "<source_sha256>",
-    "modified": true
-  },
-  "roles": [
-    {
-      "name": "<name>",
-      "model": {
-        "provider": "<provider>",
-        "name": "<name>",
-        "effort": "<effort>"
-      },
-      "promptSha256": "<prompt_sha256>"
-    }
-  ],
-  "papers": [
-    {
-      "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
-      "publicationFileId": "publication_file:01a27548-4400-7d9a-8933-104f015eb59c",
-      "inputSha256": "<input_sha256>",
-      "outcome": "Failed",
-      "reason": "<reason>",
-      "pins": [
-        {
-          "role": "<role>",
-          "name": "<name>",
-          "sha256": "<sha256>"
-        }
-      ]
-    }
-  ],
-  "pins": [
-    {
-      "role": "<role>",
-      "name": "<name>",
-      "sha256": "<sha256>"
-    }
-  ],
-  "frames": [
-    {
-      "version": "<version>",
-      "sha256": "<sha256>",
-      "entities": [
-        {
-          "name": "<name>",
-          "parent": "<parent>",
-          "key": [
-            "<key>"
-          ],
-          "fields": [
-            {
-              "name": "<name>",
-              "type": "<type>",
-              "description": "<description>",
-              "mode": "<mode>",
-              "required": true,
-              "vocabulary": "<vocabulary>",
-              "printedField": "<printed_field>",
-              "missingReasons": [
-                "<missing_reasons>"
-              ],
-              "computed": {
-                "fromField": "<from_field>",
-                "via": "<via>"
-              }
-            }
-          ]
-        }
-      ]
-    }
-  ]
-}
-```
-
-### ResultListRequest
-
-**1 · a case**
-
-```json
-{
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
-  "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc"
-}
-```
-
-**2 · another case**
-
-```json
-{
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
-  "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed"
-}
-```
-
-### ResultList
-
-**1 · a case**
-
-```json
-{
-  "items": [
-    {
-      "id": "result:01a27548-4400-76a2-94f7-a5fcda0c2cee",
-      "recorded": "2026-12-14T16:00:00Z",
-      "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
-      "schemaVersion": "<schema_version>",
-      "rows": 1
-    }
-  ]
-}
-```
-
-**2 · another case**
-
-```json
-{
-  "items": [
-    {
-      "id": "result:01a27548-4400-7d90-9c97-ace45b4d649e",
-      "recorded": "2026-12-14T16:00:00Z",
-      "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
-      "schemaVersion": "<schema_version>",
-      "rows": 1
-    }
-  ]
-}
-```
-
-### ResultGetRequest
-
-**1 · a case**
-
-```json
-{
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
-  "resultId": "result:01a27548-4400-76a2-94f7-a5fcda0c2cee"
-}
-```
-
-**2 · another case**
-
-```json
-{
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
-  "resultId": "result:01a27548-4400-7d90-9c97-ace45b4d649e"
-}
-```
-
-### Result
-
-**1 · a case**
-
-```json
-{
-  "id": "result:01a27548-4400-76a2-94f7-a5fcda0c2cee",
-  "recorded": "2026-12-14T16:00:00Z",
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
-  "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
-  "schemaVersion": "<schema_version>",
-  "evidence": [
-    {
-      "key": "<key>",
-      "kind": "Quote",
-      "ref": "<ref>",
-      "at": "<at>",
-      "text": "<text>"
-    }
-  ],
-  "rows": [
-    {
-      "entity": "<entity>",
-      "key": "<key>",
-      "parentKey": "<parent_key>",
-      "cells": [
-        {
-          "field": "<field>",
-          "values": [
-            {
-              "kind": "Text",
-              "text": "<text>",
-              "number": "<number>",
-              "flag": true,
-              "term": {
-                "vocabulary": "<vocabulary>",
-                "id": "valueterm:01a27548-4400-7392-a1f7-0b34c5533caf",
-                "printed": "<printed>"
-              },
-              "quantity": {
-                "asPrinted": "<as_printed>",
-                "scale": "<scale>",
-                "value": "<value>",
-                "lower": {
-                  "asPrinted": "<as_printed>",
-                  "value": "<value>"
-                },
-                "upper": {
-                  "asPrinted": "<as_printed>",
-                  "value": "<value>"
-                }
-              },
-              "missing": "<missing>"
-            }
-          ],
-          "evidenceKeys": [
-            "<evidence_keys>"
-          ]
-        }
-      ]
-    }
-  ]
-}
-```
-
-**2 · another case**
-
-```json
-{
-  "id": "result:01a27548-4400-7d90-9c97-ace45b4d649e",
-  "recorded": "2026-12-14T16:00:00Z",
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
-  "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
-  "schemaVersion": "<schema_version>",
-  "evidence": [
-    {
-      "key": "<key>",
-      "kind": "Table",
-      "ref": "<ref>",
-      "at": "<at>",
-      "text": "<text>"
-    }
-  ],
-  "rows": [
-    {
-      "entity": "<entity>",
-      "key": "<key>",
-      "parentKey": "<parent_key>",
-      "cells": [
-        {
-          "field": "<field>",
-          "values": [
-            {
-              "kind": "Number",
-              "text": "<text>",
-              "number": "<number>",
-              "flag": true,
-              "term": {
-                "vocabulary": "<vocabulary>",
-                "id": "valueterm:01a27548-4400-77b5-97c7-b1c475c0c82f",
-                "printed": "<printed>"
-              },
-              "quantity": {
-                "asPrinted": "<as_printed>",
-                "scale": "<scale>",
-                "value": "<value>",
-                "lower": {
-                  "asPrinted": "<as_printed>",
-                  "value": "<value>"
-                },
-                "upper": {
-                  "asPrinted": "<as_printed>",
-                  "value": "<value>"
-                }
-              },
-              "missing": "<missing>"
-            }
-          ],
-          "evidenceKeys": [
-            "<evidence_keys>"
-          ]
-        }
-      ]
-    }
-  ]
-}
-```
-
-### ResultCreateRequest
-
-**1 · a case**
-
-```json
-{
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
-  "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
-  "schemaVersion": "<schema_version>",
-  "evidence": [
-    {
-      "key": "<key>",
-      "kind": "Quote",
-      "ref": "<ref>",
-      "at": "<at>",
-      "text": "<text>"
-    }
-  ],
-  "rows": [
-    {
-      "entity": "<entity>",
-      "key": "<key>",
-      "parentKey": "<parent_key>",
-      "cells": [
-        {
-          "field": "<field>",
-          "values": [
-            {
-              "kind": "Text",
-              "text": "<text>",
-              "number": "<number>",
-              "flag": true,
-              "term": {
-                "vocabulary": "<vocabulary>",
-                "id": "valueterm:01a27548-4400-7392-a1f7-0b34c5533caf",
-                "printed": "<printed>"
-              },
-              "quantity": {
-                "asPrinted": "<as_printed>",
-                "scale": "<scale>",
-                "value": "<value>",
-                "lower": {
-                  "asPrinted": "<as_printed>",
-                  "value": "<value>"
-                },
-                "upper": {
-                  "asPrinted": "<as_printed>",
-                  "value": "<value>"
-                }
-              },
-              "missing": "<missing>"
-            }
-          ],
-          "evidenceKeys": [
-            "<evidence_keys>"
-          ]
-        }
-      ]
-    }
-  ]
-}
-```
-
-**2 · another case**
-
-```json
-{
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
-  "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
-  "schemaVersion": "<schema_version>",
-  "evidence": [
-    {
-      "key": "<key>",
-      "kind": "Table",
-      "ref": "<ref>",
-      "at": "<at>",
-      "text": "<text>"
-    }
-  ],
-  "rows": [
-    {
-      "entity": "<entity>",
-      "key": "<key>",
-      "parentKey": "<parent_key>",
-      "cells": [
-        {
-          "field": "<field>",
-          "values": [
-            {
-              "kind": "Number",
-              "text": "<text>",
-              "number": "<number>",
-              "flag": true,
-              "term": {
-                "vocabulary": "<vocabulary>",
-                "id": "valueterm:01a27548-4400-77b5-97c7-b1c475c0c82f",
-                "printed": "<printed>"
-              },
-              "quantity": {
-                "asPrinted": "<as_printed>",
-                "scale": "<scale>",
-                "value": "<value>",
-                "lower": {
-                  "asPrinted": "<as_printed>",
-                  "value": "<value>"
-                },
-                "upper": {
-                  "asPrinted": "<as_printed>",
-                  "value": "<value>"
-                }
-              },
-              "missing": "<missing>"
-            }
-          ],
-          "evidenceKeys": [
-            "<evidence_keys>"
-          ]
-        }
-      ]
-    }
-  ]
-}
-```
-
-### VocabularyListRequest
-
-**1 · a case**
-
-```json
-{
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
-  "name": "<name>"
-}
-```
-
-**2 · another case**
-
-```json
-{
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
-  "name": "<name>"
-}
-```
-
-### VocabularyList
-
-**1 · a case**
-
-```json
-{
-  "items": [
-    {
-      "id": "vocabulary:01a27548-4400-7c7e-8de2-8a70f3c4f8d9",
-      "recorded": "2026-12-14T16:00:00Z",
-      "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-      "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
-      "name": "<name>",
-      "version": "<version>",
-      "sha256": "<sha256>",
-      "closed": true,
-      "authority": "<authority>",
-      "entries": [
-        {
-          "id": "vocabularyentry:01a27548-4400-7534-b7a7-85a70460734e",
-          "label": "<label>",
-          "status": "Active",
-          "scope": "<scope>",
-          "excludes": "<excludes>",
-          "authority": {
-            "source": "<source>",
-            "attributes": [
-              {
-                "name": "<name>",
-                "value": "<value>"
-              }
-            ]
-          },
-          "aliases": [
-            "<aliases>"
-          ],
-          "broader": "<broader>",
-          "components": [
-            "<components>"
-          ],
-          "attributes": [
-            {
-              "name": "<name>",
-              "value": "<value>"
-            }
-          ]
-        }
-      ],
-      "retired": [
-        {
-          "oldId": "old:01a27548-4400-7ba0-ab57-36faf67e54b0",
-          "reason": "<reason>",
-          "version": "<version>",
-          "replacedBy": "<replaced_by>",
-          "consider": [
-            "<consider>"
-          ],
-          "targetField": "<target_field>",
-          "migrationRule": "<migration_rule>"
-        }
-      ]
-    }
-  ]
-}
-```
-
-**2 · another case**
-
-```json
-{
-  "items": [
-    {
-      "id": "vocabulary:01a27548-4400-729f-a44a-b2f7424d65ff",
-      "recorded": "2026-12-14T16:00:00Z",
-      "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-      "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
-      "name": "<name>",
-      "version": "<version>",
-      "sha256": "<sha256>",
-      "closed": true,
-      "authority": "<authority>",
-      "entries": [
-        {
-          "id": "vocabularyentry:01a27548-4400-7b23-8b8d-d68bfc4cb13d",
-          "label": "<label>",
-          "status": "Provisional",
-          "scope": "<scope>",
-          "excludes": "<excludes>",
-          "authority": {
-            "source": "<source>",
-            "attributes": [
-              {
-                "name": "<name>",
-                "value": "<value>"
-              }
-            ]
-          },
-          "aliases": [
-            "<aliases>"
-          ],
-          "broader": "<broader>",
-          "components": [
-            "<components>"
-          ],
-          "attributes": [
-            {
-              "name": "<name>",
-              "value": "<value>"
-            }
-          ]
-        }
-      ],
-      "retired": [
-        {
-          "oldId": "old:01a27548-4400-7baf-96e4-7df91409b7ce",
-          "reason": "<reason>",
-          "version": "<version>",
-          "replacedBy": "<replaced_by>",
-          "consider": [
-            "<consider>"
-          ],
-          "targetField": "<target_field>",
-          "migrationRule": "<migration_rule>"
-        }
-      ]
-    }
-  ]
-}
-```
-
-### VocabularyCreateRequest
-
-**1 · a case**
-
-```json
-{
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
-  "name": "<name>",
-  "version": "<version>",
-  "sha256": "<sha256>",
-  "closed": true,
-  "authority": "<authority>",
-  "entries": [
-    {
-      "id": "vocabularyentry:01a27548-4400-7534-b7a7-85a70460734e",
-      "label": "<label>",
-      "status": "Active",
-      "scope": "<scope>",
-      "excludes": "<excludes>",
-      "authority": {
-        "source": "<source>",
-        "attributes": [
-          {
-            "name": "<name>",
-            "value": "<value>"
-          }
-        ]
-      },
-      "aliases": [
-        "<aliases>"
-      ],
-      "broader": "<broader>",
-      "components": [
-        "<components>"
-      ],
-      "attributes": [
-        {
-          "name": "<name>",
-          "value": "<value>"
-        }
-      ]
-    }
-  ],
-  "retired": [
-    {
-      "oldId": "old:01a27548-4400-7ba0-ab57-36faf67e54b0",
-      "reason": "<reason>",
-      "version": "<version>",
-      "replacedBy": "<replaced_by>",
-      "consider": [
-        "<consider>"
-      ],
-      "targetField": "<target_field>",
-      "migrationRule": "<migration_rule>"
-    }
-  ]
-}
-```
-
-**2 · another case**
-
-```json
-{
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
-  "name": "<name>",
-  "version": "<version>",
-  "sha256": "<sha256>",
-  "closed": true,
-  "authority": "<authority>",
-  "entries": [
-    {
-      "id": "vocabularyentry:01a27548-4400-7b23-8b8d-d68bfc4cb13d",
-      "label": "<label>",
-      "status": "Provisional",
-      "scope": "<scope>",
-      "excludes": "<excludes>",
-      "authority": {
-        "source": "<source>",
-        "attributes": [
-          {
-            "name": "<name>",
-            "value": "<value>"
-          }
-        ]
-      },
-      "aliases": [
-        "<aliases>"
-      ],
-      "broader": "<broader>",
-      "components": [
-        "<components>"
-      ],
-      "attributes": [
-        {
-          "name": "<name>",
-          "value": "<value>"
-        }
-      ]
-    }
-  ],
-  "retired": [
-    {
-      "oldId": "old:01a27548-4400-7baf-96e4-7df91409b7ce",
-      "reason": "<reason>",
-      "version": "<version>",
-      "replacedBy": "<replaced_by>",
-      "consider": [
-        "<consider>"
-      ],
-      "targetField": "<target_field>",
-      "migrationRule": "<migration_rule>"
-    }
-  ]
-}
-```
-
-### Vocabulary
-
-**1 · a case**
-
-```json
-{
-  "id": "vocabulary:01a27548-4400-7c7e-8de2-8a70f3c4f8d9",
-  "recorded": "2026-12-14T16:00:00Z",
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
-  "name": "<name>",
-  "version": "<version>",
-  "sha256": "<sha256>",
-  "closed": true,
-  "authority": "<authority>",
-  "entries": [
-    {
-      "id": "vocabularyentry:01a27548-4400-7534-b7a7-85a70460734e",
-      "label": "<label>",
-      "status": "Active",
-      "scope": "<scope>",
-      "excludes": "<excludes>",
-      "authority": {
-        "source": "<source>",
-        "attributes": [
-          {
-            "name": "<name>",
-            "value": "<value>"
-          }
-        ]
-      },
-      "aliases": [
-        "<aliases>"
-      ],
-      "broader": "<broader>",
-      "components": [
-        "<components>"
-      ],
-      "attributes": [
-        {
-          "name": "<name>",
-          "value": "<value>"
-        }
-      ]
-    }
-  ],
-  "retired": [
-    {
-      "oldId": "old:01a27548-4400-7ba0-ab57-36faf67e54b0",
-      "reason": "<reason>",
-      "version": "<version>",
-      "replacedBy": "<replaced_by>",
-      "consider": [
-        "<consider>"
-      ],
-      "targetField": "<target_field>",
-      "migrationRule": "<migration_rule>"
-    }
-  ]
-}
-```
-
-**2 · another case**
-
-```json
-{
-  "id": "vocabulary:01a27548-4400-729f-a44a-b2f7424d65ff",
-  "recorded": "2026-12-14T16:00:00Z",
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
-  "name": "<name>",
-  "version": "<version>",
-  "sha256": "<sha256>",
-  "closed": true,
-  "authority": "<authority>",
-  "entries": [
-    {
-      "id": "vocabularyentry:01a27548-4400-7b23-8b8d-d68bfc4cb13d",
-      "label": "<label>",
-      "status": "Provisional",
-      "scope": "<scope>",
-      "excludes": "<excludes>",
-      "authority": {
-        "source": "<source>",
-        "attributes": [
-          {
-            "name": "<name>",
-            "value": "<value>"
-          }
-        ]
-      },
-      "aliases": [
-        "<aliases>"
-      ],
-      "broader": "<broader>",
-      "components": [
-        "<components>"
-      ],
-      "attributes": [
-        {
-          "name": "<name>",
-          "value": "<value>"
-        }
-      ]
-    }
-  ],
-  "retired": [
-    {
-      "oldId": "old:01a27548-4400-7baf-96e4-7df91409b7ce",
-      "reason": "<reason>",
-      "version": "<version>",
-      "replacedBy": "<replaced_by>",
-      "consider": [
-        "<consider>"
-      ],
-      "targetField": "<target_field>",
-      "migrationRule": "<migration_rule>"
-    }
-  ]
-}
-```
-
-### ReviewSetListRequest
-
-**1 · a case**
-
-```json
-{
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
-  "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc"
-}
-```
-
-**2 · another case**
-
-```json
-{
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
-  "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed"
-}
-```
-
-### ReviewSetList
-
-**1 · a case**
-
-```json
-{
-  "items": [
-    {
-      "id": "reviewset:01a27548-4400-718f-b916-d000a77368b5",
-      "recorded": "2026-12-14T16:00:00Z",
-      "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-      "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
-      "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
-      "reviewItems": [
-        {
-          "key": "<key>",
-          "kind": "<kind>",
-          "selected": true,
-          "contentSha256": "<content_sha256>",
-          "mandatory": true,
-          "tier": "<tier>",
-          "seconds": 1,
-          "summary": "<summary>",
-          "evidenceKeys": [
-            "<evidence_keys>"
-          ],
-          "covers": [
-            {
-              "rowKey": "<row_key>",
-              "field": "<field>"
-            }
-          ]
-        }
-      ]
-    }
-  ]
-}
-```
-
-**2 · another case**
-
-```json
-{
-  "items": [
-    {
-      "id": "reviewset:01a27548-4400-7291-a412-58b5ec73d907",
-      "recorded": "2026-12-14T16:00:00Z",
-      "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-      "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
-      "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
-      "reviewItems": [
-        {
-          "key": "<key>",
-          "kind": "<kind>",
-          "selected": true,
-          "contentSha256": "<content_sha256>",
-          "mandatory": true,
-          "tier": "<tier>",
-          "seconds": 1,
-          "summary": "<summary>",
-          "evidenceKeys": [
-            "<evidence_keys>"
-          ],
-          "covers": [
-            {
-              "rowKey": "<row_key>",
-              "field": "<field>"
-            }
-          ]
-        }
-      ]
-    }
-  ]
-}
-```
-
-### ReviewSetCreateRequest
-
-**1 · a case**
-
-```json
-{
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
-  "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
-  "reviewItems": [
-    {
-      "key": "<key>",
-      "kind": "<kind>",
-      "selected": true,
-      "contentSha256": "<content_sha256>",
-      "mandatory": true,
-      "tier": "<tier>",
-      "seconds": 1,
-      "summary": "<summary>",
-      "evidenceKeys": [
-        "<evidence_keys>"
-      ],
-      "covers": [
-        {
-          "rowKey": "<row_key>",
-          "field": "<field>"
-        }
-      ]
-    }
-  ]
-}
-```
-
-**2 · another case**
-
-```json
-{
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
-  "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
-  "reviewItems": [
-    {
-      "key": "<key>",
-      "kind": "<kind>",
-      "selected": true,
-      "contentSha256": "<content_sha256>",
-      "mandatory": true,
-      "tier": "<tier>",
-      "seconds": 1,
-      "summary": "<summary>",
-      "evidenceKeys": [
-        "<evidence_keys>"
-      ],
-      "covers": [
-        {
-          "rowKey": "<row_key>",
-          "field": "<field>"
-        }
-      ]
-    }
-  ]
-}
-```
-
-### ReviewSet
-
-**1 · a case**
-
-```json
-{
-  "id": "reviewset:01a27548-4400-718f-b916-d000a77368b5",
-  "recorded": "2026-12-14T16:00:00Z",
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
-  "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
-  "reviewItems": [
-    {
-      "key": "<key>",
-      "kind": "<kind>",
-      "selected": true,
-      "contentSha256": "<content_sha256>",
-      "mandatory": true,
-      "tier": "<tier>",
-      "seconds": 1,
-      "summary": "<summary>",
-      "evidenceKeys": [
-        "<evidence_keys>"
-      ],
-      "covers": [
-        {
-          "rowKey": "<row_key>",
-          "field": "<field>"
-        }
-      ]
-    }
-  ]
-}
-```
-
-**2 · another case**
-
-```json
-{
-  "id": "reviewset:01a27548-4400-7291-a412-58b5ec73d907",
-  "recorded": "2026-12-14T16:00:00Z",
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
-  "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
-  "reviewItems": [
-    {
-      "key": "<key>",
-      "kind": "<kind>",
-      "selected": true,
-      "contentSha256": "<content_sha256>",
-      "mandatory": true,
-      "tier": "<tier>",
-      "seconds": 1,
-      "summary": "<summary>",
-      "evidenceKeys": [
-        "<evidence_keys>"
-      ],
-      "covers": [
-        {
-          "rowKey": "<row_key>",
-          "field": "<field>"
-        }
-      ]
-    }
-  ]
 }
 ```
 
@@ -10769,6 +9301,1614 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
         "recorded": "2026-12-14T16:00:00Z"
       }
+    }
+  ]
+}
+```
+
+### RunListRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab"
+}
+```
+
+### RunList
+
+**1 · a case**
+
+```json
+{
+  "items": [
+    {
+      "id": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+      "recorded": "2026-12-14T16:00:00Z",
+      "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+      "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+      "name": "<name>",
+      "engine": {
+        "name": "<name>",
+        "version": "<version>",
+        "sourceSha256": "<source_sha256>",
+        "modified": true
+      },
+      "roles": [
+        {
+          "name": "<name>",
+          "model": {
+            "provider": "<provider>",
+            "name": "<name>",
+            "effort": "<effort>"
+          },
+          "promptSha256": "<prompt_sha256>"
+        }
+      ],
+      "papers": [
+        {
+          "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
+          "publicationFileId": "publication_file:01a27548-4400-7866-804b-caca6f379757",
+          "inputSha256": "<input_sha256>",
+          "outcome": "Extracted",
+          "reason": "<reason>",
+          "pins": [
+            {
+              "role": "<role>",
+              "name": "<name>",
+              "sha256": "<sha256>"
+            }
+          ]
+        }
+      ],
+      "pins": [
+        {
+          "role": "<role>",
+          "name": "<name>",
+          "sha256": "<sha256>"
+        }
+      ],
+      "frames": [
+        {
+          "version": "<version>",
+          "sha256": "<sha256>",
+          "entities": [
+            {
+              "name": "<name>",
+              "parent": "<parent>",
+              "key": [
+                "<key>"
+              ],
+              "fields": [
+                {
+                  "name": "<name>",
+                  "type": "<type>",
+                  "description": "<description>",
+                  "mode": "<mode>",
+                  "required": true,
+                  "vocabulary": "<vocabulary>",
+                  "printedField": "<printed_field>",
+                  "missingReasons": [
+                    "<missing_reasons>"
+                  ],
+                  "computed": {
+                    "fromField": "<from_field>",
+                    "via": "<via>"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "seal": {
+        "content": {
+          "entries": [
+            {
+              "contentType": "<content_type>",
+              "id": "entry:01a27548-4400-723f-a539-66c6cd9343e1",
+              "sha256": "<sha256>"
+            }
+          ]
+        },
+        "interpretation": {
+          "spec": "metacensus.sig/2",
+          "contentType": "metacensus.v1.SealSet"
+        },
+        "institutionalSignature": {
+          "keyId": "AHWpl1lfa-2rtxHxUU19RA9plQQVqEN3WjIlLFLZbWM",
+          "time": "2026-12-14T16:00:00Z",
+          "assertion": {
+            "authenticatorData": "n_YFBmDh5ORJOl-PbSOMVqm-oDCB7dijjlS334oKo0cMc5G8mw",
+            "clientDataJson": "B4z9McKVZQfjpucIPD3xkQAWko223puCEJ3--ICR1N6U_3ia6EX3JMKmn1mAmq-221dxRU0uMMn1lWHjyp6zhHY7AGW7on4iBRPcKCK4l3noNbQulENccqG-b3Bj1n2BAc3UwYqfuR9jwx0Ax21X_JNxd_IoImZI",
+            "signature": "d-BVp1re9iAK0x3hsif8ftIDuB12oTgha8ORu0j3vKCKuaPO57T8pVKIu-6N1Kds3lAuQHZ_xzGbtgC8LA7I04FV99Bl4-4"
+          }
+        }
+      }
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "items": [
+    {
+      "id": "run:01a27548-4400-7222-a90f-bff78f96c679",
+      "recorded": "2026-12-14T16:00:00Z",
+      "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+      "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+      "name": "<name>",
+      "engine": {
+        "name": "<name>",
+        "version": "<version>",
+        "sourceSha256": "<source_sha256>",
+        "modified": true
+      },
+      "roles": [
+        {
+          "name": "<name>",
+          "model": {
+            "provider": "<provider>",
+            "name": "<name>",
+            "effort": "<effort>"
+          },
+          "promptSha256": "<prompt_sha256>"
+        }
+      ],
+      "papers": [
+        {
+          "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+          "publicationFileId": "publication_file:01a27548-4400-7d9a-8933-104f015eb59c",
+          "inputSha256": "<input_sha256>",
+          "outcome": "Failed",
+          "reason": "<reason>",
+          "pins": [
+            {
+              "role": "<role>",
+              "name": "<name>",
+              "sha256": "<sha256>"
+            }
+          ]
+        }
+      ],
+      "pins": [
+        {
+          "role": "<role>",
+          "name": "<name>",
+          "sha256": "<sha256>"
+        }
+      ],
+      "frames": [
+        {
+          "version": "<version>",
+          "sha256": "<sha256>",
+          "entities": [
+            {
+              "name": "<name>",
+              "parent": "<parent>",
+              "key": [
+                "<key>"
+              ],
+              "fields": [
+                {
+                  "name": "<name>",
+                  "type": "<type>",
+                  "description": "<description>",
+                  "mode": "<mode>",
+                  "required": true,
+                  "vocabulary": "<vocabulary>",
+                  "printedField": "<printed_field>",
+                  "missingReasons": [
+                    "<missing_reasons>"
+                  ],
+                  "computed": {
+                    "fromField": "<from_field>",
+                    "via": "<via>"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "seal": {
+        "content": {
+          "entries": [
+            {
+              "contentType": "<content_type>",
+              "id": "entry:01a27548-4400-76f6-b56b-7790fe3267e8",
+              "sha256": "<sha256>"
+            }
+          ]
+        },
+        "interpretation": {
+          "spec": "metacensus.sig/2",
+          "contentType": "metacensus.v1.SealSet"
+        },
+        "institutionalSignature": {
+          "keyId": "iUmsm64qX8xVbIURbOQf03Xt0SPG39Q68yNC4UwYN2o",
+          "time": "2026-12-14T16:00:00Z",
+          "assertion": {
+            "authenticatorData": "ZIzsPZb2MD_sIoon8MdUwXL8Yxf8hoiZQvmVrB1X--M2VZcLSQ",
+            "clientDataJson": "GjCD7xeXhAUEGYaz4LxzQdojzk1XDmEg0o7XIhERZX7okD3dTnxG03lrmdtNy5VWSSW7c4Kdn8lajs0yacSy4k4x_8hIlMveQEW66aVUvS9sRDOHcFCFUYHCuXZXhANUk42SuZygRG4LoVLR_vra7CnlMARlHAXc",
+            "signature": "7PonKj7Mcl3uJ8RJzXB__khnkQeUbye4yQgmZ9CpMKJs4FL-WUewO1ageV_SQSVZyhJ6UDgp235o4nqQay9FpkLN5pFn8q4"
+          }
+        }
+      }
+    }
+  ]
+}
+```
+
+### RunGetRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679"
+}
+```
+
+### Run
+
+**1 · a case**
+
+```json
+{
+  "id": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+  "recorded": "2026-12-14T16:00:00Z",
+  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+  "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+  "name": "<name>",
+  "engine": {
+    "name": "<name>",
+    "version": "<version>",
+    "sourceSha256": "<source_sha256>",
+    "modified": true
+  },
+  "roles": [
+    {
+      "name": "<name>",
+      "model": {
+        "provider": "<provider>",
+        "name": "<name>",
+        "effort": "<effort>"
+      },
+      "promptSha256": "<prompt_sha256>"
+    }
+  ],
+  "papers": [
+    {
+      "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
+      "publicationFileId": "publication_file:01a27548-4400-7866-804b-caca6f379757",
+      "inputSha256": "<input_sha256>",
+      "outcome": "Extracted",
+      "reason": "<reason>",
+      "pins": [
+        {
+          "role": "<role>",
+          "name": "<name>",
+          "sha256": "<sha256>"
+        }
+      ]
+    }
+  ],
+  "pins": [
+    {
+      "role": "<role>",
+      "name": "<name>",
+      "sha256": "<sha256>"
+    }
+  ],
+  "frames": [
+    {
+      "version": "<version>",
+      "sha256": "<sha256>",
+      "entities": [
+        {
+          "name": "<name>",
+          "parent": "<parent>",
+          "key": [
+            "<key>"
+          ],
+          "fields": [
+            {
+              "name": "<name>",
+              "type": "<type>",
+              "description": "<description>",
+              "mode": "<mode>",
+              "required": true,
+              "vocabulary": "<vocabulary>",
+              "printedField": "<printed_field>",
+              "missingReasons": [
+                "<missing_reasons>"
+              ],
+              "computed": {
+                "fromField": "<from_field>",
+                "via": "<via>"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "seal": {
+    "content": {
+      "entries": [
+        {
+          "contentType": "<content_type>",
+          "id": "entry:01a27548-4400-723f-a539-66c6cd9343e1",
+          "sha256": "<sha256>"
+        }
+      ]
+    },
+    "interpretation": {
+      "spec": "metacensus.sig/2",
+      "contentType": "metacensus.v1.SealSet"
+    },
+    "institutionalSignature": {
+      "keyId": "AHWpl1lfa-2rtxHxUU19RA9plQQVqEN3WjIlLFLZbWM",
+      "time": "2026-12-14T16:00:00Z",
+      "assertion": {
+        "authenticatorData": "n_YFBmDh5ORJOl-PbSOMVqm-oDCB7dijjlS334oKo0cMc5G8mw",
+        "clientDataJson": "B4z9McKVZQfjpucIPD3xkQAWko223puCEJ3--ICR1N6U_3ia6EX3JMKmn1mAmq-221dxRU0uMMn1lWHjyp6zhHY7AGW7on4iBRPcKCK4l3noNbQulENccqG-b3Bj1n2BAc3UwYqfuR9jwx0Ax21X_JNxd_IoImZI",
+        "signature": "d-BVp1re9iAK0x3hsif8ftIDuB12oTgha8ORu0j3vKCKuaPO57T8pVKIu-6N1Kds3lAuQHZ_xzGbtgC8LA7I04FV99Bl4-4"
+      }
+    }
+  }
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "id": "run:01a27548-4400-7222-a90f-bff78f96c679",
+  "recorded": "2026-12-14T16:00:00Z",
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+  "name": "<name>",
+  "engine": {
+    "name": "<name>",
+    "version": "<version>",
+    "sourceSha256": "<source_sha256>",
+    "modified": true
+  },
+  "roles": [
+    {
+      "name": "<name>",
+      "model": {
+        "provider": "<provider>",
+        "name": "<name>",
+        "effort": "<effort>"
+      },
+      "promptSha256": "<prompt_sha256>"
+    }
+  ],
+  "papers": [
+    {
+      "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+      "publicationFileId": "publication_file:01a27548-4400-7d9a-8933-104f015eb59c",
+      "inputSha256": "<input_sha256>",
+      "outcome": "Failed",
+      "reason": "<reason>",
+      "pins": [
+        {
+          "role": "<role>",
+          "name": "<name>",
+          "sha256": "<sha256>"
+        }
+      ]
+    }
+  ],
+  "pins": [
+    {
+      "role": "<role>",
+      "name": "<name>",
+      "sha256": "<sha256>"
+    }
+  ],
+  "frames": [
+    {
+      "version": "<version>",
+      "sha256": "<sha256>",
+      "entities": [
+        {
+          "name": "<name>",
+          "parent": "<parent>",
+          "key": [
+            "<key>"
+          ],
+          "fields": [
+            {
+              "name": "<name>",
+              "type": "<type>",
+              "description": "<description>",
+              "mode": "<mode>",
+              "required": true,
+              "vocabulary": "<vocabulary>",
+              "printedField": "<printed_field>",
+              "missingReasons": [
+                "<missing_reasons>"
+              ],
+              "computed": {
+                "fromField": "<from_field>",
+                "via": "<via>"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "seal": {
+    "content": {
+      "entries": [
+        {
+          "contentType": "<content_type>",
+          "id": "entry:01a27548-4400-76f6-b56b-7790fe3267e8",
+          "sha256": "<sha256>"
+        }
+      ]
+    },
+    "interpretation": {
+      "spec": "metacensus.sig/2",
+      "contentType": "metacensus.v1.SealSet"
+    },
+    "institutionalSignature": {
+      "keyId": "iUmsm64qX8xVbIURbOQf03Xt0SPG39Q68yNC4UwYN2o",
+      "time": "2026-12-14T16:00:00Z",
+      "assertion": {
+        "authenticatorData": "ZIzsPZb2MD_sIoon8MdUwXL8Yxf8hoiZQvmVrB1X--M2VZcLSQ",
+        "clientDataJson": "GjCD7xeXhAUEGYaz4LxzQdojzk1XDmEg0o7XIhERZX7okD3dTnxG03lrmdtNy5VWSSW7c4Kdn8lajs0yacSy4k4x_8hIlMveQEW66aVUvS9sRDOHcFCFUYHCuXZXhANUk42SuZygRG4LoVLR_vra7CnlMARlHAXc",
+        "signature": "7PonKj7Mcl3uJ8RJzXB__khnkQeUbye4yQgmZ9CpMKJs4FL-WUewO1ageV_SQSVZyhJ6UDgp235o4nqQay9FpkLN5pFn8q4"
+      }
+    }
+  }
+}
+```
+
+### RunCreateRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+  "name": "<name>",
+  "engine": {
+    "name": "<name>",
+    "version": "<version>",
+    "sourceSha256": "<source_sha256>",
+    "modified": true
+  },
+  "roles": [
+    {
+      "name": "<name>",
+      "model": {
+        "provider": "<provider>",
+        "name": "<name>",
+        "effort": "<effort>"
+      },
+      "promptSha256": "<prompt_sha256>"
+    }
+  ],
+  "papers": [
+    {
+      "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
+      "publicationFileId": "publication_file:01a27548-4400-7866-804b-caca6f379757",
+      "inputSha256": "<input_sha256>",
+      "outcome": "Extracted",
+      "reason": "<reason>",
+      "pins": [
+        {
+          "role": "<role>",
+          "name": "<name>",
+          "sha256": "<sha256>"
+        }
+      ]
+    }
+  ],
+  "pins": [
+    {
+      "role": "<role>",
+      "name": "<name>",
+      "sha256": "<sha256>"
+    }
+  ],
+  "frames": [
+    {
+      "version": "<version>",
+      "sha256": "<sha256>",
+      "entities": [
+        {
+          "name": "<name>",
+          "parent": "<parent>",
+          "key": [
+            "<key>"
+          ],
+          "fields": [
+            {
+              "name": "<name>",
+              "type": "<type>",
+              "description": "<description>",
+              "mode": "<mode>",
+              "required": true,
+              "vocabulary": "<vocabulary>",
+              "printedField": "<printed_field>",
+              "missingReasons": [
+                "<missing_reasons>"
+              ],
+              "computed": {
+                "fromField": "<from_field>",
+                "via": "<via>"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "name": "<name>",
+  "engine": {
+    "name": "<name>",
+    "version": "<version>",
+    "sourceSha256": "<source_sha256>",
+    "modified": true
+  },
+  "roles": [
+    {
+      "name": "<name>",
+      "model": {
+        "provider": "<provider>",
+        "name": "<name>",
+        "effort": "<effort>"
+      },
+      "promptSha256": "<prompt_sha256>"
+    }
+  ],
+  "papers": [
+    {
+      "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+      "publicationFileId": "publication_file:01a27548-4400-7d9a-8933-104f015eb59c",
+      "inputSha256": "<input_sha256>",
+      "outcome": "Failed",
+      "reason": "<reason>",
+      "pins": [
+        {
+          "role": "<role>",
+          "name": "<name>",
+          "sha256": "<sha256>"
+        }
+      ]
+    }
+  ],
+  "pins": [
+    {
+      "role": "<role>",
+      "name": "<name>",
+      "sha256": "<sha256>"
+    }
+  ],
+  "frames": [
+    {
+      "version": "<version>",
+      "sha256": "<sha256>",
+      "entities": [
+        {
+          "name": "<name>",
+          "parent": "<parent>",
+          "key": [
+            "<key>"
+          ],
+          "fields": [
+            {
+              "name": "<name>",
+              "type": "<type>",
+              "description": "<description>",
+              "mode": "<mode>",
+              "required": true,
+              "vocabulary": "<vocabulary>",
+              "printedField": "<printed_field>",
+              "missingReasons": [
+                "<missing_reasons>"
+              ],
+              "computed": {
+                "fromField": "<from_field>",
+                "via": "<via>"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+### ResultListRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+  "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+  "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed"
+}
+```
+
+### ResultList
+
+**1 · a case**
+
+```json
+{
+  "items": [
+    {
+      "id": "result:01a27548-4400-76a2-94f7-a5fcda0c2cee",
+      "recorded": "2026-12-14T16:00:00Z",
+      "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
+      "schemaVersion": "<schema_version>",
+      "rows": 1
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "items": [
+    {
+      "id": "result:01a27548-4400-7d90-9c97-ace45b4d649e",
+      "recorded": "2026-12-14T16:00:00Z",
+      "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+      "schemaVersion": "<schema_version>",
+      "rows": 1
+    }
+  ]
+}
+```
+
+### ResultGetRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+  "resultId": "result:01a27548-4400-76a2-94f7-a5fcda0c2cee"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+  "resultId": "result:01a27548-4400-7d90-9c97-ace45b4d649e"
+}
+```
+
+### Result
+
+**1 · a case**
+
+```json
+{
+  "id": "result:01a27548-4400-76a2-94f7-a5fcda0c2cee",
+  "recorded": "2026-12-14T16:00:00Z",
+  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+  "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
+  "schemaVersion": "<schema_version>",
+  "evidence": [
+    {
+      "key": "<key>",
+      "kind": "Quote",
+      "ref": "<ref>",
+      "at": "<at>",
+      "text": "<text>"
+    }
+  ],
+  "rows": [
+    {
+      "entity": "<entity>",
+      "key": "<key>",
+      "parentKey": "<parent_key>",
+      "cells": [
+        {
+          "field": "<field>",
+          "values": [
+            {
+              "kind": "Text",
+              "text": "<text>",
+              "number": "<number>",
+              "flag": true,
+              "term": {
+                "vocabulary": "<vocabulary>",
+                "id": "valueterm:01a27548-4400-7392-a1f7-0b34c5533caf",
+                "printed": "<printed>"
+              },
+              "quantity": {
+                "asPrinted": "<as_printed>",
+                "scale": "<scale>",
+                "value": "<value>",
+                "lower": {
+                  "asPrinted": "<as_printed>",
+                  "value": "<value>"
+                },
+                "upper": {
+                  "asPrinted": "<as_printed>",
+                  "value": "<value>"
+                }
+              },
+              "missing": "<missing>"
+            }
+          ],
+          "evidenceKeys": [
+            "<evidence_keys>"
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "id": "result:01a27548-4400-7d90-9c97-ace45b4d649e",
+  "recorded": "2026-12-14T16:00:00Z",
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+  "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+  "schemaVersion": "<schema_version>",
+  "evidence": [
+    {
+      "key": "<key>",
+      "kind": "Table",
+      "ref": "<ref>",
+      "at": "<at>",
+      "text": "<text>"
+    }
+  ],
+  "rows": [
+    {
+      "entity": "<entity>",
+      "key": "<key>",
+      "parentKey": "<parent_key>",
+      "cells": [
+        {
+          "field": "<field>",
+          "values": [
+            {
+              "kind": "Number",
+              "text": "<text>",
+              "number": "<number>",
+              "flag": true,
+              "term": {
+                "vocabulary": "<vocabulary>",
+                "id": "valueterm:01a27548-4400-77b5-97c7-b1c475c0c82f",
+                "printed": "<printed>"
+              },
+              "quantity": {
+                "asPrinted": "<as_printed>",
+                "scale": "<scale>",
+                "value": "<value>",
+                "lower": {
+                  "asPrinted": "<as_printed>",
+                  "value": "<value>"
+                },
+                "upper": {
+                  "asPrinted": "<as_printed>",
+                  "value": "<value>"
+                }
+              },
+              "missing": "<missing>"
+            }
+          ],
+          "evidenceKeys": [
+            "<evidence_keys>"
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+### ResultCreateRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+  "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
+  "schemaVersion": "<schema_version>",
+  "evidence": [
+    {
+      "key": "<key>",
+      "kind": "Quote",
+      "ref": "<ref>",
+      "at": "<at>",
+      "text": "<text>"
+    }
+  ],
+  "rows": [
+    {
+      "entity": "<entity>",
+      "key": "<key>",
+      "parentKey": "<parent_key>",
+      "cells": [
+        {
+          "field": "<field>",
+          "values": [
+            {
+              "kind": "Text",
+              "text": "<text>",
+              "number": "<number>",
+              "flag": true,
+              "term": {
+                "vocabulary": "<vocabulary>",
+                "id": "valueterm:01a27548-4400-7392-a1f7-0b34c5533caf",
+                "printed": "<printed>"
+              },
+              "quantity": {
+                "asPrinted": "<as_printed>",
+                "scale": "<scale>",
+                "value": "<value>",
+                "lower": {
+                  "asPrinted": "<as_printed>",
+                  "value": "<value>"
+                },
+                "upper": {
+                  "asPrinted": "<as_printed>",
+                  "value": "<value>"
+                }
+              },
+              "missing": "<missing>"
+            }
+          ],
+          "evidenceKeys": [
+            "<evidence_keys>"
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+  "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+  "schemaVersion": "<schema_version>",
+  "evidence": [
+    {
+      "key": "<key>",
+      "kind": "Table",
+      "ref": "<ref>",
+      "at": "<at>",
+      "text": "<text>"
+    }
+  ],
+  "rows": [
+    {
+      "entity": "<entity>",
+      "key": "<key>",
+      "parentKey": "<parent_key>",
+      "cells": [
+        {
+          "field": "<field>",
+          "values": [
+            {
+              "kind": "Number",
+              "text": "<text>",
+              "number": "<number>",
+              "flag": true,
+              "term": {
+                "vocabulary": "<vocabulary>",
+                "id": "valueterm:01a27548-4400-77b5-97c7-b1c475c0c82f",
+                "printed": "<printed>"
+              },
+              "quantity": {
+                "asPrinted": "<as_printed>",
+                "scale": "<scale>",
+                "value": "<value>",
+                "lower": {
+                  "asPrinted": "<as_printed>",
+                  "value": "<value>"
+                },
+                "upper": {
+                  "asPrinted": "<as_printed>",
+                  "value": "<value>"
+                }
+              },
+              "missing": "<missing>"
+            }
+          ],
+          "evidenceKeys": [
+            "<evidence_keys>"
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+### VocabularyListRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+  "name": "<name>"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+  "name": "<name>"
+}
+```
+
+### VocabularyList
+
+**1 · a case**
+
+```json
+{
+  "items": [
+    {
+      "id": "vocabulary:01a27548-4400-7c7e-8de2-8a70f3c4f8d9",
+      "recorded": "2026-12-14T16:00:00Z",
+      "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+      "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+      "name": "<name>",
+      "version": "<version>",
+      "sha256": "<sha256>",
+      "closed": true,
+      "authority": "<authority>",
+      "entries": [
+        {
+          "id": "vocabularyentry:01a27548-4400-7534-b7a7-85a70460734e",
+          "label": "<label>",
+          "status": "Active",
+          "scope": "<scope>",
+          "excludes": "<excludes>",
+          "authority": {
+            "source": "<source>",
+            "attributes": [
+              {
+                "name": "<name>",
+                "value": "<value>"
+              }
+            ]
+          },
+          "aliases": [
+            "<aliases>"
+          ],
+          "broader": "<broader>",
+          "components": [
+            "<components>"
+          ],
+          "attributes": [
+            {
+              "name": "<name>",
+              "value": "<value>"
+            }
+          ]
+        }
+      ],
+      "retired": [
+        {
+          "oldId": "old:01a27548-4400-7ba0-ab57-36faf67e54b0",
+          "reason": "<reason>",
+          "version": "<version>",
+          "replacedBy": "<replaced_by>",
+          "consider": [
+            "<consider>"
+          ],
+          "targetField": "<target_field>",
+          "migrationRule": "<migration_rule>"
+        }
+      ]
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "items": [
+    {
+      "id": "vocabulary:01a27548-4400-729f-a44a-b2f7424d65ff",
+      "recorded": "2026-12-14T16:00:00Z",
+      "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+      "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+      "name": "<name>",
+      "version": "<version>",
+      "sha256": "<sha256>",
+      "closed": true,
+      "authority": "<authority>",
+      "entries": [
+        {
+          "id": "vocabularyentry:01a27548-4400-7b23-8b8d-d68bfc4cb13d",
+          "label": "<label>",
+          "status": "Provisional",
+          "scope": "<scope>",
+          "excludes": "<excludes>",
+          "authority": {
+            "source": "<source>",
+            "attributes": [
+              {
+                "name": "<name>",
+                "value": "<value>"
+              }
+            ]
+          },
+          "aliases": [
+            "<aliases>"
+          ],
+          "broader": "<broader>",
+          "components": [
+            "<components>"
+          ],
+          "attributes": [
+            {
+              "name": "<name>",
+              "value": "<value>"
+            }
+          ]
+        }
+      ],
+      "retired": [
+        {
+          "oldId": "old:01a27548-4400-7baf-96e4-7df91409b7ce",
+          "reason": "<reason>",
+          "version": "<version>",
+          "replacedBy": "<replaced_by>",
+          "consider": [
+            "<consider>"
+          ],
+          "targetField": "<target_field>",
+          "migrationRule": "<migration_rule>"
+        }
+      ]
+    }
+  ]
+}
+```
+
+### VocabularyCreateRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+  "name": "<name>",
+  "version": "<version>",
+  "sha256": "<sha256>",
+  "closed": true,
+  "authority": "<authority>",
+  "entries": [
+    {
+      "id": "vocabularyentry:01a27548-4400-7534-b7a7-85a70460734e",
+      "label": "<label>",
+      "status": "Active",
+      "scope": "<scope>",
+      "excludes": "<excludes>",
+      "authority": {
+        "source": "<source>",
+        "attributes": [
+          {
+            "name": "<name>",
+            "value": "<value>"
+          }
+        ]
+      },
+      "aliases": [
+        "<aliases>"
+      ],
+      "broader": "<broader>",
+      "components": [
+        "<components>"
+      ],
+      "attributes": [
+        {
+          "name": "<name>",
+          "value": "<value>"
+        }
+      ]
+    }
+  ],
+  "retired": [
+    {
+      "oldId": "old:01a27548-4400-7ba0-ab57-36faf67e54b0",
+      "reason": "<reason>",
+      "version": "<version>",
+      "replacedBy": "<replaced_by>",
+      "consider": [
+        "<consider>"
+      ],
+      "targetField": "<target_field>",
+      "migrationRule": "<migration_rule>"
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+  "name": "<name>",
+  "version": "<version>",
+  "sha256": "<sha256>",
+  "closed": true,
+  "authority": "<authority>",
+  "entries": [
+    {
+      "id": "vocabularyentry:01a27548-4400-7b23-8b8d-d68bfc4cb13d",
+      "label": "<label>",
+      "status": "Provisional",
+      "scope": "<scope>",
+      "excludes": "<excludes>",
+      "authority": {
+        "source": "<source>",
+        "attributes": [
+          {
+            "name": "<name>",
+            "value": "<value>"
+          }
+        ]
+      },
+      "aliases": [
+        "<aliases>"
+      ],
+      "broader": "<broader>",
+      "components": [
+        "<components>"
+      ],
+      "attributes": [
+        {
+          "name": "<name>",
+          "value": "<value>"
+        }
+      ]
+    }
+  ],
+  "retired": [
+    {
+      "oldId": "old:01a27548-4400-7baf-96e4-7df91409b7ce",
+      "reason": "<reason>",
+      "version": "<version>",
+      "replacedBy": "<replaced_by>",
+      "consider": [
+        "<consider>"
+      ],
+      "targetField": "<target_field>",
+      "migrationRule": "<migration_rule>"
+    }
+  ]
+}
+```
+
+### Vocabulary
+
+**1 · a case**
+
+```json
+{
+  "id": "vocabulary:01a27548-4400-7c7e-8de2-8a70f3c4f8d9",
+  "recorded": "2026-12-14T16:00:00Z",
+  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+  "name": "<name>",
+  "version": "<version>",
+  "sha256": "<sha256>",
+  "closed": true,
+  "authority": "<authority>",
+  "entries": [
+    {
+      "id": "vocabularyentry:01a27548-4400-7534-b7a7-85a70460734e",
+      "label": "<label>",
+      "status": "Active",
+      "scope": "<scope>",
+      "excludes": "<excludes>",
+      "authority": {
+        "source": "<source>",
+        "attributes": [
+          {
+            "name": "<name>",
+            "value": "<value>"
+          }
+        ]
+      },
+      "aliases": [
+        "<aliases>"
+      ],
+      "broader": "<broader>",
+      "components": [
+        "<components>"
+      ],
+      "attributes": [
+        {
+          "name": "<name>",
+          "value": "<value>"
+        }
+      ]
+    }
+  ],
+  "retired": [
+    {
+      "oldId": "old:01a27548-4400-7ba0-ab57-36faf67e54b0",
+      "reason": "<reason>",
+      "version": "<version>",
+      "replacedBy": "<replaced_by>",
+      "consider": [
+        "<consider>"
+      ],
+      "targetField": "<target_field>",
+      "migrationRule": "<migration_rule>"
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "id": "vocabulary:01a27548-4400-729f-a44a-b2f7424d65ff",
+  "recorded": "2026-12-14T16:00:00Z",
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+  "name": "<name>",
+  "version": "<version>",
+  "sha256": "<sha256>",
+  "closed": true,
+  "authority": "<authority>",
+  "entries": [
+    {
+      "id": "vocabularyentry:01a27548-4400-7b23-8b8d-d68bfc4cb13d",
+      "label": "<label>",
+      "status": "Provisional",
+      "scope": "<scope>",
+      "excludes": "<excludes>",
+      "authority": {
+        "source": "<source>",
+        "attributes": [
+          {
+            "name": "<name>",
+            "value": "<value>"
+          }
+        ]
+      },
+      "aliases": [
+        "<aliases>"
+      ],
+      "broader": "<broader>",
+      "components": [
+        "<components>"
+      ],
+      "attributes": [
+        {
+          "name": "<name>",
+          "value": "<value>"
+        }
+      ]
+    }
+  ],
+  "retired": [
+    {
+      "oldId": "old:01a27548-4400-7baf-96e4-7df91409b7ce",
+      "reason": "<reason>",
+      "version": "<version>",
+      "replacedBy": "<replaced_by>",
+      "consider": [
+        "<consider>"
+      ],
+      "targetField": "<target_field>",
+      "migrationRule": "<migration_rule>"
+    }
+  ]
+}
+```
+
+### ReviewSetListRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+  "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+  "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed"
+}
+```
+
+### ReviewSetList
+
+**1 · a case**
+
+```json
+{
+  "items": [
+    {
+      "id": "reviewset:01a27548-4400-718f-b916-d000a77368b5",
+      "recorded": "2026-12-14T16:00:00Z",
+      "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+      "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+      "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
+      "reviewItems": [
+        {
+          "key": "<key>",
+          "kind": "<kind>",
+          "selected": true,
+          "contentSha256": "<content_sha256>",
+          "mandatory": true,
+          "tier": "<tier>",
+          "seconds": 1,
+          "summary": "<summary>",
+          "evidenceKeys": [
+            "<evidence_keys>"
+          ],
+          "covers": [
+            {
+              "rowKey": "<row_key>",
+              "field": "<field>"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "items": [
+    {
+      "id": "reviewset:01a27548-4400-7291-a412-58b5ec73d907",
+      "recorded": "2026-12-14T16:00:00Z",
+      "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+      "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+      "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+      "reviewItems": [
+        {
+          "key": "<key>",
+          "kind": "<kind>",
+          "selected": true,
+          "contentSha256": "<content_sha256>",
+          "mandatory": true,
+          "tier": "<tier>",
+          "seconds": 1,
+          "summary": "<summary>",
+          "evidenceKeys": [
+            "<evidence_keys>"
+          ],
+          "covers": [
+            {
+              "rowKey": "<row_key>",
+              "field": "<field>"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+### ReviewSetCreateRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+  "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
+  "reviewItems": [
+    {
+      "key": "<key>",
+      "kind": "<kind>",
+      "selected": true,
+      "contentSha256": "<content_sha256>",
+      "mandatory": true,
+      "tier": "<tier>",
+      "seconds": 1,
+      "summary": "<summary>",
+      "evidenceKeys": [
+        "<evidence_keys>"
+      ],
+      "covers": [
+        {
+          "rowKey": "<row_key>",
+          "field": "<field>"
+        }
+      ]
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+  "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+  "reviewItems": [
+    {
+      "key": "<key>",
+      "kind": "<kind>",
+      "selected": true,
+      "contentSha256": "<content_sha256>",
+      "mandatory": true,
+      "tier": "<tier>",
+      "seconds": 1,
+      "summary": "<summary>",
+      "evidenceKeys": [
+        "<evidence_keys>"
+      ],
+      "covers": [
+        {
+          "rowKey": "<row_key>",
+          "field": "<field>"
+        }
+      ]
+    }
+  ]
+}
+```
+
+### ReviewSet
+
+**1 · a case**
+
+```json
+{
+  "id": "reviewset:01a27548-4400-718f-b916-d000a77368b5",
+  "recorded": "2026-12-14T16:00:00Z",
+  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+  "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
+  "reviewItems": [
+    {
+      "key": "<key>",
+      "kind": "<kind>",
+      "selected": true,
+      "contentSha256": "<content_sha256>",
+      "mandatory": true,
+      "tier": "<tier>",
+      "seconds": 1,
+      "summary": "<summary>",
+      "evidenceKeys": [
+        "<evidence_keys>"
+      ],
+      "covers": [
+        {
+          "rowKey": "<row_key>",
+          "field": "<field>"
+        }
+      ]
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "id": "reviewset:01a27548-4400-7291-a412-58b5ec73d907",
+  "recorded": "2026-12-14T16:00:00Z",
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+  "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+  "reviewItems": [
+    {
+      "key": "<key>",
+      "kind": "<kind>",
+      "selected": true,
+      "contentSha256": "<content_sha256>",
+      "mandatory": true,
+      "tier": "<tier>",
+      "seconds": 1,
+      "summary": "<summary>",
+      "evidenceKeys": [
+        "<evidence_keys>"
+      ],
+      "covers": [
+        {
+          "rowKey": "<row_key>",
+          "field": "<field>"
+        }
+      ]
     }
   ]
 }

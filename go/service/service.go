@@ -142,6 +142,7 @@ type Handlers struct {
 	server.UnimplementedMethodologyRoutes
 	server.UnimplementedQuestionRoutes
 	server.UnimplementedAnalysisRoutes
+	server.UnimplementedInstitutionRoutes
 
 	store        store.Store
 	unsigned     store.Unsigned    // nil if no backend holds unsigned records
@@ -235,8 +236,8 @@ func New(cfg Config) *Handlers {
 	}
 }
 
-// Register mounts every service on mux under rt. Health and the auth routes
-// mount open; the device-link routes mount behind the optional session
+// Register mounts every service on mux under rt. Health, the institution's keys
+// and the auth routes mount open; the device-link routes mount behind the optional session
 // middleware, which carries a caller when the token resolves; every other route
 // is wrapped in the session middleware.
 func (h *Handlers) Register(mux server.Mux, rt *server.Runtime) {
@@ -254,6 +255,8 @@ func (h *Handlers) Register(mux server.Mux, rt *server.Runtime) {
 	}}
 
 	server.RegisterHealthRoutes(mux, rt, h)
+	// A reader checks a seal without an account, so the keys mount open.
+	server.RegisterInstitutionRoutes(mux, rt, h)
 	server.RegisterUserRoutes(authed, rt, h)
 	server.RegisterTopicRoutes(authed, rt, h)
 	server.RegisterPropRoutes(authed, rt, h)

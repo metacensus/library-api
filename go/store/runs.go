@@ -7,8 +7,9 @@ import (
 )
 
 // Runs is the seam for a topic's runs and what each holds: its results,
-// vocabularies, review set and members' judgments, all Unsigned (FormOf) and
-// each written once, never updated or removed. Every record is fully minted
+// vocabularies, review set and members' judgments, each written once, never
+// updated or removed. A run and its results, vocabularies and review sets are
+// Sealed (FormOf) and a judgment is Unsigned. Every record is fully minted
 // and checked above this seam, against its topic, its run and the caller; a
 // backend keys a run by its id under the topic_id it is given, holds one for
 // any topic_id, and keys each of the rest under its run. A run is complete

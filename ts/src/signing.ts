@@ -38,6 +38,7 @@ export const SPEC = "metacensus.sig/2";
 // institution's is honestly its own — never a forged "webauthn.get".
 export const TYPE_GET = "webauthn.get";
 export const TYPE_COUNTERSIGN = "metacensus.countersign";
+export const TYPE_SEAL = "metacensus.seal";
 
 // authenticatorData flag bits (WebAuthn §6.1). BE/BS record credential custody
 // (synced vs device-bound) and are read, not set by policy.
@@ -313,6 +314,11 @@ export function institutionPolicy(): Policy {
   return { type: TYPE_COUNTERSIGN, origins: [], requireUV: false };
 }
 
+/** Accepts the institution's seal over a run: the seal type, no origin. */
+export function sealPolicy(): Policy {
+  return { type: TYPE_SEAL, origins: [], requireUV: false };
+}
+
 /**
  * Checks one assertion against a challenge under publicKey and policy: the
  * challenge binding, then the assertion's own metadata, then the signature over
@@ -573,6 +579,17 @@ export async function enrolledKey(publicKey: string, claimedKeyId: string): Prom
 // ---------------------------------------------------------------------------
 // Bytes
 // ---------------------------------------------------------------------------
+
+/**
+ * A record's digest as a seal entry carries it, as go/signing's Leaf does:
+ * SHA-256 of the record's canonical JSON with `seal` removed, written
+ * "sha256:" and 64 lowercase hex characters.
+ */
+export async function leaf(record: Record<string, unknown>): Promise<string> {
+  const { seal: _seal, ...rest } = record;
+  const digest = new Uint8Array(await sha256(new TextEncoder().encode(canonicalize(rest))));
+  return "sha256:" + Array.from(digest, (b) => b.toString(16).padStart(2, "0")).join("");
+}
 
 function sha256(bytes: BufferSource): Promise<ArrayBuffer> {
   return crypto.subtle.digest("SHA-256", bytes);
