@@ -7630,7 +7630,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 {
   "items": [
     {
-      "id": "resultsummary:01a27548-4400-7744-b7f4-50084fa20500",
+      "id": "result:01a27548-4400-76a2-94f7-a5fcda0c2cee",
       "recorded": "2026-12-14T16:00:00Z",
       "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
       "schemaVersion": "<schema_version>",
@@ -7646,7 +7646,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 {
   "items": [
     {
-      "id": "resultsummary:01a27548-4400-7c4b-84e1-13cb3790e4eb",
+      "id": "result:01a27548-4400-7d90-9c97-ace45b4d649e",
       "recorded": "2026-12-14T16:00:00Z",
       "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
       "schemaVersion": "<schema_version>",

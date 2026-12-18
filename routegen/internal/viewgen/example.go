@@ -262,7 +262,7 @@ func (f filler) value(owner protoreflect.Message, fd protoreflect.FieldDescripto
 
 // str is the placeholder for a string field of owner. An id is
 // `<kind>:<UUIDv7>`, the kind read off the field's name, or the record's for
-// a bare `id`.
+// a bare `id`; a summary's is the record it summarizes.
 func (f filler) str(owner protoreflect.MessageDescriptor, field string) string {
 	if s, ok := strs[string(owner.Name())+"."+field]; ok {
 		return s
@@ -282,7 +282,7 @@ func (f filler) str(owner protoreflect.MessageDescriptor, field string) string {
 	}
 	resource, isID := strings.CutSuffix(field, "_id")
 	if field == "id" {
-		resource, isID = strings.ToLower(strings.TrimSuffix(string(owner.Name()), "Signed")), true
+		resource, isID = strings.ToLower(recordOf(owner)), true
 	}
 	if !isID {
 		return "<" + field + ">"
@@ -292,6 +292,22 @@ func (f filler) str(owner protoreflect.MessageDescriptor, field string) string {
 		kind = store.IDKind(resource)
 	}
 	return string(kind) + ":" + uuidV7(string(kind)+instance)
+}
+
+// recordOf is the name of the record whose id owner carries: owner's own, or,
+// for a `<Record>Summary` beside a message `<Record>` holding an `id`, that
+// record's.
+func recordOf(owner protoreflect.MessageDescriptor) string {
+	name := strings.TrimSuffix(string(owner.Name()), "Signed")
+	if record, ok := strings.CutSuffix(name, "Summary"); ok {
+		pkg := owner.FullName().Parent()
+		if d, err := protoregistry.GlobalFiles.FindDescriptorByName(pkg.Append(protoreflect.Name(record))); err == nil {
+			if md, ok := d.(protoreflect.MessageDescriptor); ok && md.Fields().ByName("id") != nil {
+				return record
+			}
+		}
+	}
+	return name
 }
 
 // uuidV7 is a UUIDv7 minted at `at`, its random bits drawn from seed, so an
