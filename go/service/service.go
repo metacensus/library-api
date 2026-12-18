@@ -30,6 +30,7 @@ package service
 
 import (
 	"context"
+	"crypto/ecdsa"
 	"net/http"
 	"time"
 
@@ -74,6 +75,21 @@ type Config struct {
 	// and judgments. Optional: without it, the run routes answer 501, and so
 	// does a message about a cell.
 	Runs store.Runs
+
+	// InstitutionKey is MetaCensus's signing key: the key a finished run is
+	// sealed with, whose public half ListInstitutionKeys serves. A deployed
+	// backend always passes one: the key mounted from its environment's secret
+	// store, or else a P-256 key it makes at start and logs as such. Only a
+	// service given none answers 501 to the run-wide review set, which seals
+	// the run, and to ListInstitutionKeys. ListInstitutionKeys serves only
+	// the current key, so seals taken under an earlier key, a restart's
+	// generated one included, stop verifying.
+	InstitutionKey *ecdsa.PrivateKey
+
+	// InstitutionRPID is the API's host, which a seal's authenticator data
+	// binds as its rpId, as signing.AuthenticatorData takes it. Required with
+	// InstitutionKey.
+	InstitutionRPID string
 
 	// DeviceLinks holds device links. Optional: without it, the device-link
 	// routes answer 503.
@@ -142,7 +158,6 @@ type Handlers struct {
 	server.UnimplementedMethodologyRoutes
 	server.UnimplementedQuestionRoutes
 	server.UnimplementedAnalysisRoutes
-	server.UnimplementedInstitutionRoutes
 
 	store        store.Store
 	unsigned     store.Unsigned    // nil if no backend holds unsigned records
@@ -153,6 +168,8 @@ type Handlers struct {
 	runs         store.Runs        // nil if no backend holds runs
 	deviceLinks  store.DeviceLinks // nil if no backend holds device links
 	worker       string            // the caller ReplyAnalysisMessage admits; empty admits none
+	institution  *ecdsa.PrivateKey // seals finished runs; nil if the service holds no key
+	rpID         string            // the rpId a seal binds
 	resolver     Resolver
 	searcher     Searcher
 	answers      Answers
@@ -170,10 +187,14 @@ type Handlers struct {
 }
 
 // New builds the handlers, filling defaults. It panics if Store is nil, because
-// a server with no persistence is a programming error, not a runtime condition.
+// a server with no persistence is a programming error, not a runtime condition,
+// and if InstitutionKey is set without InstitutionRPID.
 func New(cfg Config) *Handlers {
 	if cfg.Store == nil {
 		panic("service: Config.Store is required")
+	}
+	if cfg.InstitutionKey != nil && cfg.InstitutionRPID == "" {
+		panic("service: Config.InstitutionRPID is required with Config.InstitutionKey")
 	}
 	now := cfg.Now
 	if now == nil {
@@ -214,6 +235,8 @@ func New(cfg Config) *Handlers {
 		runs:           cfg.Runs,
 		deviceLinks:    cfg.DeviceLinks,
 		worker:         cfg.Worker,
+		institution:    cfg.InstitutionKey,
+		rpID:           cfg.InstitutionRPID,
 		resolver:       cfg.Resolver,
 		searcher:       cfg.Searcher,
 		answers:        cfg.Answers,

@@ -197,10 +197,31 @@ func (s *Store) CreateReviewSet(_ context.Context, record *v1.ReviewSet) error {
 	if err != nil {
 		return err
 	}
+	if record.GetPaperId() == "" {
+		return store.InvalidContent
+	}
 	if slices.ContainsFunc(r.reviewSets, func(m *v1.ReviewSet) bool { return m.GetPaperId() == record.GetPaperId() }) {
 		return store.AlreadyExists
 	}
 	r.reviewSets = append(r.reviewSets, proto.Clone(record).(*v1.ReviewSet))
+	return nil
+}
+
+func (s *Store) CompleteRun(_ context.Context, record *v1.ReviewSet, seal *v1.Seal) error {
+	r, err := s.open(record.GetTopicId(), record.GetRunId(), record.GetId())
+	if err != nil {
+		return err
+	}
+	if record.GetPaperId() != "" {
+		return store.InvalidContent
+	}
+	sets := append(slices.Clone(r.reviewSets), record)
+	if err := store.CheckSeal(seal, r.run, r.results, r.vocabularies, sets); err != nil {
+		return err
+	}
+	r.reviewSets = append(r.reviewSets, proto.Clone(record).(*v1.ReviewSet))
+	r.run = proto.Clone(r.run).(*v1.Run)
+	r.run.Seal = proto.Clone(seal).(*v1.Seal)
 	return nil
 }
 

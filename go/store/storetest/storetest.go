@@ -437,6 +437,7 @@ var runsSuite = map[string][]storeCase{
 	"CreateVocabulary":    createVocabularyCases,
 	"ListVocabularies":    listVocabulariesCases,
 	"CreateReviewSet":     createReviewSetCases,
+	"CompleteRun":         completeRunCases,
 	"ListReviewSets":      listReviewSetsCases,
 	"CreateJudgment":      createJudgmentCases,
 	"ListJudgments":       listJudgmentsCases,
