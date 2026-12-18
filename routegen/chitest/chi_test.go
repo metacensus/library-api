@@ -168,6 +168,7 @@ func TestEveryRouteResolvesOnChi(t *testing.T) {
 	rt := &server.Runtime{Prefix: routes.Prefix, PathValue: server.EscapedPathValue}
 	server.RegisterAnalysisRoutes(r, rt, server.UnimplementedAnalysisRoutes{})
 	server.RegisterAuthRoutes(r, rt, server.UnimplementedAuthRoutes{})
+	server.RegisterDeviceLinkRoutes(r, rt, server.UnimplementedDeviceLinkRoutes{})
 	server.RegisterHealthRoutes(r, rt, server.UnimplementedHealthRoutes{})
 	server.RegisterMethodologyRoutes(r, rt, server.UnimplementedMethodologyRoutes{})
 	server.RegisterPaperRoutes(r, rt, server.UnimplementedPaperRoutes{})

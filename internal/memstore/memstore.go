@@ -1,8 +1,9 @@
 // Package memstore is an in-memory store.Store, store.Remover,
 // store.Unsigned, store.Bytes, store.Protocols, store.Reviews,
-// store.Analyses and store.Runs; it passes storetest's Run under both Soft and
-// Hard, its RunUnsigned, its RunBytes, its RunProtocols, its RunReviews, its
-// RunAnalyses and its RunRuns.
+// store.Analyses, store.Runs and store.DeviceLinks; it passes storetest's Run
+// under both Soft and Hard, its RunUnsigned, its RunBytes, its RunProtocols,
+// its RunReviews, its RunAnalyses, its RunRuns and its RunDeviceLinks under
+// both.
 //
 // It is internal so that exporting a store from the published module is
 // decided when a consumer asks, not by an import.
@@ -14,6 +15,7 @@ import (
 	"fmt"
 	"regexp"
 	"slices"
+	"time"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/signing"
@@ -23,8 +25,8 @@ import (
 )
 
 // Store is the in-memory store.Store, and its store.Unsigned, store.Bytes,
-// store.Protocols, store.Reviews, store.Analyses and store.Runs. It is not
-// safe for concurrent use.
+// store.Protocols, store.Reviews, store.Analyses, store.Runs and
+// store.DeviceLinks. It is not safe for concurrent use.
 type Store struct {
 	verify    *signing.Policy
 	usersByID map[string]*v1.UserSigned
@@ -55,6 +57,9 @@ type Store struct {
 
 	runs     map[string]*run // runID -> the run and what it holds
 	runOrder []string        // runIDs, oldest first
+
+	links map[string]*v1.DeviceLink // linkID -> the link, expired or not until a create sweeps it
+	now   func() time.Time          // the clock a link's expiry reads
 }
 
 type enrolledKey struct {
@@ -89,6 +94,9 @@ func New(verify *signing.Policy) *Store {
 		reviews: map[string]*review{},
 
 		runs: map[string]*run{},
+
+		links: map[string]*v1.DeviceLink{},
+		now:   time.Now,
 	}
 }
 
@@ -102,6 +110,8 @@ var (
 	_ store.Reviews   = (*Store)(nil)
 	_ store.Analyses  = (*Store)(nil)
 	_ store.Runs      = (*Store)(nil)
+
+	_ store.DeviceLinks = (*Store)(nil)
 )
 
 func (s *Store) authorize(callerID string, content proto.Message, interp *v1.Interpretation, sig *v1.Signature) error {

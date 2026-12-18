@@ -99,7 +99,8 @@ const (
 )
 
 // CallerFrom returns the callerID the middleware resolved, or "" and false on a
-// request that did not pass through it. Writes and GetSelf require it.
+// request that did not pass through it, or passed through OptionalMiddleware
+// without a session. Writes and GetSelf require it.
 func CallerFrom(ctx context.Context) (string, bool) {
 	id, ok := ctx.Value(callerKey).(string)
 	return id, ok
@@ -135,6 +136,22 @@ func Middleware(s Sessions) func(http.Handler) http.Handler {
 			}
 			ctx := context.WithValue(r.Context(), callerKey, callerID)
 			next.ServeHTTP(w, r.WithContext(ctx))
+		})
+	}
+}
+
+// OptionalMiddleware is Middleware for routes some callers reach without a
+// session: a request whose token resolves carries its callerID, and any other
+// goes on without one, for the handler to refuse where it needs a caller.
+func OptionalMiddleware(s Sessions) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if token, err := tokenFromHeader(r); err == nil {
+				if callerID, err := s.Resolve(r.Context(), token); err == nil {
+					r = r.WithContext(context.WithValue(r.Context(), callerKey, callerID))
+				}
+			}
+			next.ServeHTTP(w, r)
 		})
 	}
 }

@@ -21,9 +21,9 @@ type Rate struct {
 	Window time.Duration
 }
 
-// RateLimits sets the rates CreateLoginChallenge, Login and SignUp are held
-// to. A Rate left zero takes its default; Disabled turns the limits off, for a
-// deployment that limits at its edge or a test that signs in repeatedly.
+// RateLimits sets the rates CreateLoginChallenge, Login, SignUp and the
+// device-link routes are held to. A Rate left zero takes its default; Disabled
+// turns the limits off, for a deployment that limits at its edge or a test that signs in repeatedly.
 type RateLimits struct {
 	Disabled bool
 
@@ -34,6 +34,25 @@ type RateLimits struct {
 	SignUpPerIP Rate
 	// SignUpPerEmail counts every SignUp attempt per email. Default 5 an hour.
 	SignUpPerEmail Rate
+
+	// DeviceLinkPerIP counts every CreateDeviceLink per address. Default 10 an
+	// hour.
+	DeviceLinkPerIP Rate
+	// DeviceLinkPerLink counts every GetDeviceLink per link. Default 120 a
+	// minute: a device polls once a second.
+	DeviceLinkPerLink Rate
+	// DeviceLinkPossessionPerLink counts every CreateDeviceLinkPossession per
+	// link. Default 10 a minute.
+	DeviceLinkPossessionPerLink Rate
+	// DeviceLinkClaimPerIP counts every CreateDeviceLinkClaim per address.
+	// Default 30 an hour.
+	DeviceLinkClaimPerIP Rate
+	// LookupMissPerUser counts every LookupDeviceLink that finds nothing per
+	// account, and refuses every lookup once it is spent. Default 10 an hour.
+	LookupMissPerUser Rate
+	// LookupPerIP counts every LookupDeviceLink per address. Default 30 an
+	// hour.
+	LookupPerIP Rate
 
 	// TrustedProxyHops is how many proxies in front append to
 	// X-Forwarded-For. The caller's address is the entry that many from the
@@ -47,6 +66,13 @@ var defaultRates = RateLimits{
 	LoginPerIP:     Rate{40, time.Minute},
 	SignUpPerIP:    Rate{60, time.Hour},
 	SignUpPerEmail: Rate{5, time.Hour},
+
+	DeviceLinkPerIP:             Rate{10, time.Hour},
+	DeviceLinkPerLink:           Rate{120, time.Minute},
+	DeviceLinkPossessionPerLink: Rate{10, time.Minute},
+	DeviceLinkClaimPerIP:        Rate{30, time.Hour},
+	LookupMissPerUser:           Rate{10, time.Hour},
+	LookupPerIP:                 Rate{30, time.Hour},
 }
 
 // limiterFor is r, or def where r is zero; nil when limits are disabled.
@@ -139,6 +165,19 @@ func (l *limiter) take(key string) *server.Error {
 	return nil
 }
 
+// give returns a hit take counted on key, while its window is live: the
+// caller counted ahead of the work and the work turned out to be free.
+func (l *limiter) give(key string) {
+	if l == nil {
+		return
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if w := l.windows[key]; w != nil && l.now().Before(w.ends) && w.hits > 0 {
+		w.hits--
+	}
+}
+
 // sweep drops the windows that have ended, at most once a second, so a full
 // map under attack does not cost a pass per request.
 func (l *limiter) sweep(now time.Time) {
@@ -203,7 +242,8 @@ func withClientIP(hops int, next http.Handler) http.Handler {
 
 // takeIP counts a hit on the caller's address, an IPv6 one by its /64, which
 // a single host rotates freely. A request served outside Register carries
-// none, and is limited by email alone.
+// none, and an address limit does not apply to it: SignUp is still limited by
+// email, and the device-link routes by link or account.
 func takeIP(ctx context.Context, l *limiter) *server.Error {
 	ip, _ := ctx.Value(clientIPKey{}).(string)
 	if ip == "" {

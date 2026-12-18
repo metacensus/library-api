@@ -1,0 +1,165 @@
+// Device links: a device with no key asks to join an account, and an approver
+// claims it by its code.
+syntax = "proto3";
+
+package metacensus.v1;
+
+import "google/api/annotations.proto";
+import "google/protobuf/timestamp.proto";
+import "metacensus/v1/common.proto";
+
+option go_package = "github.com/metacensus/library-api/go/metacensus/v1;metacensusv1";
+
+// A device with no key asks to join an account. Unsigned and kept 10 minutes,
+// never on a ledger; it opens no session. The new device opens a link and
+// shows its code; an approver claims the link by that code; the new device
+// posts its possession proof for the claimed account, and the approver enrols
+// the key through CreateKey.
+service DeviceLinkRoutes {
+  // Needs no session. The new key, with no proof yet.
+  //
+  // Answers 400 `field_invalid`, 429 `rate_limited` and 503 `unavailable`.
+  rpc CreateDeviceLink(DeviceLinkCreateRequest) returns (DeviceLink) {
+    option (google.api.http) = {
+      post: "/device-link"
+      body: "*"
+    };
+  }
+
+  // Needs no session: both devices poll it.
+  //
+  // Answers 404 `not_found`, 429 `rate_limited` and 503 `unavailable`.
+  rpc GetDeviceLink(DeviceLinkGetRequest) returns (DeviceLink) {
+    option (google.api.http) = {get: "/device-link/{device_link_id}"};
+  }
+
+  // The Pending link a code names, or the one the caller claimed, for an
+  // approver to check.
+  //
+  // Answers 401 `unauthenticated`, 404 `not_found`, 429 `rate_limited` and 503
+  // `unavailable`.
+  rpc LookupDeviceLink(DeviceLinkLookupRequest) returns (DeviceLink) {
+    option (google.api.http) = {get: "/device-link"};
+  }
+
+  // The caller claims a Pending link for their account.
+  //
+  // Answers 401 `unauthenticated`, 404 `not_found`, 409 `already_exists` once
+  // claimed, 429 `rate_limited` and 503 `unavailable`.
+  rpc CreateDeviceLinkClaim(DeviceLinkClaimCreateRequest) returns (DeviceLinkClaim) {
+    option (google.api.http) = {
+      post: "/device-link/{device_link_id}/claim"
+      body: "*"
+    };
+  }
+
+  // Needs no session. The new key's possession proof over `Key{public_key,
+  // credential_id, user_id: the claim's}`, exactly `KeyCreateRequest.possession`.
+  //
+  // Answers 400 `signature_invalid`, 404 `not_found`, 409 `already_exists` once
+  // proven, 422 `invalid_content` while Pending, 429 `rate_limited` and 503
+  // `unavailable`.
+  rpc CreateDeviceLinkPossession(DeviceLinkPossessionCreateRequest) returns (DeviceLinkPossession) {
+    option (google.api.http) = {
+      post: "/device-link/{device_link_id}/possession"
+      body: "*"
+    };
+  }
+}
+
+// A device's request to join an account.
+message DeviceLink {
+  option (form) = Unsigned;
+
+  // `link:<UUIDv7>`, minted by the server.
+  string id = 1;
+
+  // Server's observation.
+  google.protobuf.Timestamp recorded = 2;
+
+  // The new key, base64url SPKI DER, as `Key.public_key`.
+  string public_key = 3;
+
+  // As `Key.credential_id`.
+  string credential_id = 4;
+
+  // The device's name for itself; shown, never trusted. At most 64 characters.
+  string device_label = 5;
+
+  // 8 of `BCDFGHJKLMNPQRSTVWXZ`, unique among live links.
+  string code = 6;
+
+  // `recorded` plus 10 minutes; from it on the link reads as absent.
+  google.protobuf.Timestamp expires = 7;
+
+  State state = 8;
+
+  // Set from Claimed on.
+  DeviceLinkClaim claim = 9;
+
+  // Set from Proven on.
+  DeviceLinkPossession possession = 10;
+
+  enum State {
+    Unspecified = 0;
+    Pending = 1;
+    Claimed = 2;
+    Proven = 3;
+
+    // Derived, never stored: a Proven link whose key is among the claimant's
+    // keys.
+    Approved = 4;
+  }
+}
+
+// An approver's claim of a link for their account.
+message DeviceLinkClaim {
+  option (form) = Unsigned;
+
+  google.protobuf.Timestamp recorded = 1;
+
+  // The caller.
+  string user_id = 2;
+
+  // `User.name`, for "Join <name>'s account?".
+  string user_name = 3;
+}
+
+// The new device's proof that it holds the link's key, for the claimed account.
+message DeviceLinkPossession {
+  option (form) = Unsigned;
+
+  google.protobuf.Timestamp recorded = 1;
+
+  // With `key_id` the thumbprint of the link's `public_key`, these are
+  // `KeyCreateRequest.possession`'s `assertion` and `time`.
+  Signature.Assertion assertion = 2;
+
+  // As `Signature.time`.
+  google.protobuf.Timestamp time = 3;
+}
+
+message DeviceLinkCreateRequest {
+  string public_key = 1;
+  string credential_id = 2;
+  string device_label = 3;
+}
+
+message DeviceLinkGetRequest {
+  string device_link_id = 1;
+}
+
+message DeviceLinkLookupRequest {
+  // Case and dashes ignored.
+  string code = 1;
+}
+
+message DeviceLinkClaimCreateRequest {
+  string device_link_id = 1;
+}
+
+message DeviceLinkPossessionCreateRequest {
+  string device_link_id = 1;
+  Signature.Assertion assertion = 2;
+  google.protobuf.Timestamp time = 3;
+}

@@ -100,6 +100,11 @@ type scene struct {
 	runs store.Runs
 	rn   runScene
 
+	// The device-links store a RunDeviceLinks case runs against, and what it
+	// drafts and holds there.
+	dl  store.DeviceLinks
+	dls deviceLinkScene
+
 	// The record the call under test removes the content of, and the removal.
 	target  proto.Message
 	removal *v1.Removal
@@ -159,6 +164,13 @@ func (c *storeCase) runAnalyses(t *testing.T, h AnalysesHarness) {
 
 func (c *storeCase) runRuns(t *testing.T, h RunsHarness) {
 	c.play(&scene{t: t, ctx: t.Context(), runs: h.Open(t), c: c})
+}
+
+func (c *storeCase) runDeviceLinks(t *testing.T, h DeviceLinksHarness) {
+	if c.hard && h.Signatures != Hard {
+		t.Skipf("runs only against a Hard store; this one declares %v", h.Signatures)
+	}
+	c.play(&scene{t: t, ctx: t.Context(), dl: h.Open(t), c: c})
 }
 
 func (c *storeCase) play(sc *scene) {

@@ -538,6 +538,139 @@ func RegisterHealthRoutes(mux Mux, rt *Runtime, impl HealthRoutes) {
 	}))
 }
 
+// DeviceLinkRoutes is what an implementation of the DeviceLinkRoutes service provides.
+// One method per route; the request carries path, query and body fields
+// already bound. Its routes hang off routes.Prefix.
+type DeviceLinkRoutes interface {
+	// POST /device-link
+	CreateDeviceLink(context.Context, *v1.DeviceLinkCreateRequest) (*v1.DeviceLink, error)
+	// GET /device-link/{deviceLinkId}
+	GetDeviceLink(context.Context, *v1.DeviceLinkGetRequest) (*v1.DeviceLink, error)
+	// GET /device-link
+	LookupDeviceLink(context.Context, *v1.DeviceLinkLookupRequest) (*v1.DeviceLink, error)
+	// POST /device-link/{deviceLinkId}/claim
+	CreateDeviceLinkClaim(context.Context, *v1.DeviceLinkClaimCreateRequest) (*v1.DeviceLinkClaim, error)
+	// POST /device-link/{deviceLinkId}/possession
+	CreateDeviceLinkPossession(context.Context, *v1.DeviceLinkPossessionCreateRequest) (*v1.DeviceLinkPossession, error)
+}
+
+// UnimplementedDeviceLinkRoutes answers every DeviceLinkRoutes route with 501. Embed it to
+// implement a service one route at a time.
+type UnimplementedDeviceLinkRoutes struct{}
+
+func (UnimplementedDeviceLinkRoutes) CreateDeviceLink(context.Context, *v1.DeviceLinkCreateRequest) (*v1.DeviceLink, error) {
+	return nil, errNotImplemented("DeviceLinkRoutes.CreateDeviceLink")
+}
+
+func (UnimplementedDeviceLinkRoutes) GetDeviceLink(context.Context, *v1.DeviceLinkGetRequest) (*v1.DeviceLink, error) {
+	return nil, errNotImplemented("DeviceLinkRoutes.GetDeviceLink")
+}
+
+func (UnimplementedDeviceLinkRoutes) LookupDeviceLink(context.Context, *v1.DeviceLinkLookupRequest) (*v1.DeviceLink, error) {
+	return nil, errNotImplemented("DeviceLinkRoutes.LookupDeviceLink")
+}
+
+func (UnimplementedDeviceLinkRoutes) CreateDeviceLinkClaim(context.Context, *v1.DeviceLinkClaimCreateRequest) (*v1.DeviceLinkClaim, error) {
+	return nil, errNotImplemented("DeviceLinkRoutes.CreateDeviceLinkClaim")
+}
+
+func (UnimplementedDeviceLinkRoutes) CreateDeviceLinkPossession(context.Context, *v1.DeviceLinkPossessionCreateRequest) (*v1.DeviceLinkPossession, error) {
+	return nil, errNotImplemented("DeviceLinkRoutes.CreateDeviceLinkPossession")
+}
+
+// RegisterDeviceLinkRoutes registers every DeviceLinkRoutes route on mux, under rt.Prefix,
+// which for this service is routes.Prefix.
+//
+// How to mount: see [Mux], [Runtime.Prefix] and [Runtime.PathValue].
+func RegisterDeviceLinkRoutes(mux Mux, rt *Runtime, impl DeviceLinkRoutes) {
+	rt.checkPathValue(mux)
+	mux.Method("POST", rt.Prefix+"/device-link", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req := new(v1.DeviceLinkCreateRequest)
+		raw, err := rt.readBody(w, r, rt.maxBody())
+		if err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.decodeBody(raw, req); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		resp, err := impl.CreateDeviceLink(r.Context(), req)
+		rt.respond(w, resp, err)
+	}))
+	mux.Method("GET", rt.Prefix+"/device-link/{deviceLinkId}", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req := new(v1.DeviceLinkGetRequest)
+		var err error
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.DeviceLinkId, err = rt.pathParam(r, "deviceLinkId", req.DeviceLinkId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		resp, err := impl.GetDeviceLink(r.Context(), req)
+		rt.respond(w, resp, err)
+	}))
+	mux.Method("GET", rt.Prefix+"/device-link", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req := new(v1.DeviceLinkLookupRequest)
+		if err := rt.bindQuery(r, req, []string{"code"}); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		resp, err := impl.LookupDeviceLink(r.Context(), req)
+		rt.respond(w, resp, err)
+	}))
+	mux.Method("POST", rt.Prefix+"/device-link/{deviceLinkId}/claim", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req := new(v1.DeviceLinkClaimCreateRequest)
+		raw, err := rt.readBody(w, r, rt.maxBody())
+		if err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.decodeBody(raw, req); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.DeviceLinkId, err = rt.pathParam(r, "deviceLinkId", req.DeviceLinkId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		resp, err := impl.CreateDeviceLinkClaim(r.Context(), req)
+		rt.respond(w, resp, err)
+	}))
+	mux.Method("POST", rt.Prefix+"/device-link/{deviceLinkId}/possession", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req := new(v1.DeviceLinkPossessionCreateRequest)
+		raw, err := rt.readBody(w, r, rt.maxBody())
+		if err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.decodeBody(raw, req); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.DeviceLinkId, err = rt.pathParam(r, "deviceLinkId", req.DeviceLinkId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		resp, err := impl.CreateDeviceLinkPossession(r.Context(), req)
+		rt.respond(w, resp, err)
+	}))
+}
+
 // MethodologyRoutes is what an implementation of the MethodologyRoutes service provides.
 // One method per route; the request carries path, query and body fields
 // already bound. Its routes hang off routes.Prefix.
