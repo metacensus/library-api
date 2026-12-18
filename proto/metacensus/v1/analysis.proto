@@ -591,8 +591,7 @@ message Analysis {
   // In the order they are read.
   repeated AnalysisFinding findings = 11;
 
-  // Server's observation of the create that started it; set once, never
-  // changed by a later write.
+  // Server's observation of the create.
   google.protobuf.Timestamp started = 12;
 
   enum Status {

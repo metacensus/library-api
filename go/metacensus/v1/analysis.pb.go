@@ -1654,8 +1654,7 @@ type Analysis struct {
 	Receipt *AnalysisReceipt `protobuf:"bytes,10,opt,name=receipt,proto3" json:"receipt,omitempty"`
 	// In the order they are read.
 	Findings []*AnalysisFinding `protobuf:"bytes,11,rep,name=findings,proto3" json:"findings,omitempty"`
-	// Server's observation of the create that started it; set once, never
-	// changed by a later write.
+	// Server's observation of the create.
 	Started       *timestamppb.Timestamp `protobuf:"bytes,12,opt,name=started,proto3" json:"started,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
