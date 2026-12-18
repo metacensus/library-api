@@ -77,13 +77,18 @@ type Config struct {
 	Runs store.Runs
 
 	// InstitutionKey is MetaCensus's signing key: the key a finished run is
-	// sealed with, whose public half ListInstitutionKeys serves. Optional:
-	// without it, the run-wide review set, which seals the run, and
-	// ListInstitutionKeys answer 501.
+	// sealed with, whose public half ListInstitutionKeys serves. A deployed
+	// backend always passes one: the key mounted from its environment's secret
+	// store, or else a P-256 key it makes at start and logs as such. Only a
+	// service given none answers 501 to the run-wide review set, which seals
+	// the run, and to ListInstitutionKeys. ListInstitutionKeys serves only
+	// the current key, so seals taken under an earlier key, a restart's
+	// generated one included, stop verifying.
 	InstitutionKey *ecdsa.PrivateKey
 
-	// InstitutionRPID is the domain a seal's authenticator data binds as its
-	// rpId, as signing.AuthenticatorData takes it.
+	// InstitutionRPID is the API's host, which a seal's authenticator data
+	// binds as its rpId, as signing.AuthenticatorData takes it. Required with
+	// InstitutionKey.
 	InstitutionRPID string
 
 	// DeviceLinks holds device links. Optional: without it, the device-link
@@ -182,10 +187,14 @@ type Handlers struct {
 }
 
 // New builds the handlers, filling defaults. It panics if Store is nil, because
-// a server with no persistence is a programming error, not a runtime condition.
+// a server with no persistence is a programming error, not a runtime condition,
+// and if InstitutionKey is set without InstitutionRPID.
 func New(cfg Config) *Handlers {
 	if cfg.Store == nil {
 		panic("service: Config.Store is required")
+	}
+	if cfg.InstitutionKey != nil && cfg.InstitutionRPID == "" {
+		panic("service: Config.InstitutionRPID is required with Config.InstitutionKey")
 	}
 	now := cfg.Now
 	if now == nil {

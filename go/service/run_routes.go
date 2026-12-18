@@ -238,7 +238,7 @@ func (h *Handlers) CreateReviewSet(ctx context.Context, req *v1.ReviewSetCreateR
 		if err != nil {
 			return nil, mapErr(err)
 		}
-		seal, err := signing.Seal(h.institution, h.rpID, content, h.now())
+		seal, err := signing.Seal(h.institution, h.rpID, content, record.GetRecorded().AsTime())
 		if err != nil {
 			return nil, mapErr(err)
 		}

@@ -503,3 +503,17 @@ func TestRunRoutesWithoutAStore(t *testing.T) {
 		}
 	}
 }
+
+// A key with no rpId is a programming error, as a missing store is.
+func TestNew_InstitutionKeyNeedsAnRPID(t *testing.T) {
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if recover() == nil {
+			t.Error("New accepted an institution key with no rpId")
+		}
+	}()
+	New(Config{Store: &crew{Store: memstore.New(nil)}, InstitutionKey: key})
+}

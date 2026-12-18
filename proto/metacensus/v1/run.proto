@@ -164,7 +164,10 @@ service RunRoutes {
   // an item without a kind, or evidence keys on an item of the run-wide
   // set. 422 `invalid_content` for a paper whose result the run does not
   // hold, an item key another set of the run holds, or a covered row or
-  // evidence key the results do not hold.
+  // evidence key the results do not hold; and for the run-wide set when a
+  // record of the run lands while it is being sealed, which a retry seals as
+  // the run now stands. 501 `unimplemented` for the run-wide set when the
+  // service holds no institution key.
   //
   // Answers 400 `run_invalid`, 401 `unauthenticated`, 403 `not_member`, 403
   // `not_recorder`, 404 `not_found`, 409 `already_exists`, 409 `finished`,

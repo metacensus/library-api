@@ -372,6 +372,22 @@ var completeRunCases = []storeCase{
 		then:    []step{runIsUnsealed},
 	},
 	{
+		name:    "a seal under another spec",
+		promise: "or if the seal does not commit to exactly the run's records with this set, as CheckSeal says.",
+		given:   []step{runHeld, runWide, sealDrafted, sealUnderAnotherSpec},
+		call:    completeRun,
+		want:    store.InvalidContent,
+		then:    []step{runIsUnsealed},
+	},
+	{
+		name:    "a seal of another content type",
+		promise: "or if the seal does not commit to exactly the run's records with this set, as CheckSeal says.",
+		given:   []step{runHeld, runWide, sealDrafted, sealOfAnotherContentType},
+		call:    completeRun,
+		want:    store.InvalidContent,
+		then:    []step{runIsUnsealed},
+	},
+	{
 		name:    "id collision",
 		promise: "AlreadyExists on id collision.",
 		given:   []step{runHeld, reviewSetHeld, runWide, sameReviewSetID, sealDrafted},
@@ -801,10 +817,9 @@ func runWideOfDraftedRun(sc *scene) { sc.rn.reviewSet = newReviewSet(sc.rn.run, 
 func sealOf(sc *scene, run *v1.Run, set *v1.ReviewSet) *v1.Seal {
 	sc.t.Helper()
 	topic, id := run.GetTopicId(), run.GetId()
+	// A run the store does not hold lists as empty, whichever list is asked.
 	results, err := sc.runs.ListResults(sc.ctx, topic, id, "")
-	if err != nil {
-		results = nil // a run the store does not hold has none
-	}
+	sc.must(err, "list the results to seal")
 	vocabularies, err := sc.runs.ListVocabularies(sc.ctx, topic, id, "")
 	sc.must(err, "list the vocabularies to seal")
 	sets, err := sc.runs.ListReviewSets(sc.ctx, topic, id, "")
@@ -851,6 +866,10 @@ func sealNamesAResultTheRunLacks(sc *scene) {
 	sc.rn.seal, err = signing.Seal(key, RPID, content, recordedAt)
 	sc.must(err, "seal the run")
 }
+
+func sealUnderAnotherSpec(sc *scene) { sc.rn.seal.Interpretation.Spec = "metacensus.sig/0" }
+
+func sealOfAnotherContentType(sc *scene) { sc.rn.seal.Interpretation.ContentType = "metacensus.v1.Run" }
 
 // sealOfChangedResult changes the result the held seal was taken over, in the
 // seal's entry for it.
