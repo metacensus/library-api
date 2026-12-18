@@ -388,6 +388,11 @@ export interface Analysis {
     | undefined;
   /** In the order they are read. */
   findings: AnalysisFinding[];
+  /**
+   * Server's observation of the create that started it; set once, never
+   * changed by a later write.
+   */
+  started?: string | undefined;
 }
 
 export enum Analysis_Status {
