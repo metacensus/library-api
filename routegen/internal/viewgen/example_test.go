@@ -55,12 +55,23 @@ func TestExamplesAreWire(t *testing.T) {
 }
 
 func isStoreKind(k store.IDKind) bool {
-	for _, v := range idKinds {
-		if v == k {
-			return true
+	return slices.Contains(store.Kinds, k)
+}
+
+// idKinds names every kind go/store declares and no other.
+func TestIDKindsAreGoStoreKinds(t *testing.T) {
+	named := map[store.IDKind]bool{}
+	for name, k := range idKinds {
+		named[k] = true
+		if !isStoreKind(k) {
+			t.Errorf("idKinds[%q] = %q is not in store.Kinds", name, k)
 		}
 	}
-	return false
+	for _, k := range store.Kinds {
+		if !named[k] {
+			t.Errorf("store kind %q is named by no idKinds entry", k)
+		}
+	}
 }
 
 // Where go/contract/testdata holds the wire form of a route's output, each id
