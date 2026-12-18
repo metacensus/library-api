@@ -67,8 +67,9 @@ message Signature {
   // record: resolving against persistence is what stops a forged {content, key,
   // signature} triple verifying against itself. The signer's id is not carried
   // either — it is this key_id's resolved owner, persistence's to determine,
-  // never a client claim. The one exception is sign-up, where no key is
-  // enrolled yet; see auth.proto's SignUpRequest.
+  // never a client claim. The exceptions are sign-up's `user_signature` and
+  // CreateKey's `possession`, each verified against a key its own request
+  // carries; see auth.proto's SignUpRequest and user.proto's KeyCreateRequest.
   string key_id = 1;
 
   // This signer's own time: a participant's claim, an institution's
@@ -389,19 +390,22 @@ message Anchor {
 // route's comment names the codes it answers; these are all of them:
 //
 //   - `unauthenticated` (401): no session, a token that does not resolve, a
-//     wrong email or password, a write whose signer is not the session's
+//     login that does not stand, a write whose signer is not the session's
 //     caller, a worker's token that does not verify, or a worker on a route
 //     outside the analysis and run routes. Every route but `Healthcheck`,
-//     `Login`, `SignUp`, `Refresh` and `Logout` requires a session.
+//     `CreateLoginChallenge`, `Login`, `SignUp`, `Refresh`, `Logout`,
+//     `CreateDeviceLink`, `GetDeviceLink` and `CreateDeviceLinkPossession`
+//     requires a session.
 //   - `signature_invalid` (400): the user's signature on a signed write does
-//     not stand.
+//     not stand, or the possession a device link carries does not.
 //   - `not_member` (403): the caller is neither the topic's member nor a
 //     worker bound to what the route reads.
 //   - `not_holder` (403): the caller does not hold the question.
 //   - `not_runner` (403): the caller is not the worker bound to the write.
 //   - `not_recorder` (403): the caller is not the run's recorder.
 //   - `not_found` (404): no record has the id, or no provider knows the
-//     identifier.
+//     identifier; a device link that expired, or that a code does not name
+//     for the caller.
 //   - `submitted` (409): the caller has submitted their review of the
 //     question.
 //   - `stale_revision` (409): a write's revision is not the record's latest.
@@ -417,7 +421,9 @@ message Anchor {
 //     extracted paper lacks its result or its review set, or a vocabulary a
 //     frame names is missing.
 //   - `reason_omitted` (400): a reason where the methodology omits one.
-//   - `field_invalid` (400): a sign-up without the enrolling public key.
+//   - `field_invalid` (400): a sign-up without the enrolling public key, or a
+//     device link whose key is not P-256 SPKI, whose credential id is absent,
+//     or whose label is over 64 characters.
 //   - `identifier_missing`, `identifier_invalid`, `doi_invalid`,
 //     `pmid_invalid`, `pmcid_invalid` (400): a publication identifier that is
 //     absent, names no scheme, or is not of its scheme's form.
@@ -437,13 +443,14 @@ message Anchor {
 //     judgment cannot hold.
 //   - `invalid_content` (422): the request cannot be satisfied against
 //     stored state.
-//   - `rate_limited` (429): a `Login` or `SignUp` past its rate; the
+//   - `rate_limited` (429): a `CreateLoginChallenge` or `Login` past its
+//     address's rate, or a `SignUp` past its address's or email's, or a
+//     device-link route past its address's, link's or account's; the
 //     `Retry-After` header holds the seconds until it may retry, and the
 //     refusal is the same whichever address or email ran out.
 //   - `unavailable` (503): a store or provider the route needs is not
 //     configured or cannot be reached; the same request may succeed later.
-//     Every route but `Login`, which answers a store's failure as 401, can
-//     answer it.
+//     Every route can answer it.
 //   - `unimplemented` (501): no backend serves the route; none serves the analysis or run routes yet.
 //   - `internal`, `encode_failed` (500): any other failure, or a response that
 //     cannot be encoded; every route can answer them.

@@ -28,7 +28,7 @@ Every route in `metacensus.v1` is measured against this table. It stands with th
 
 | Rule | Enforced by |
 |---|---|
-| `List*`/`Get*`/`Lookup*` and `HealthRoutes.Healthcheck` use `GET`; every other RPC uses `POST`, so a read must carry one of those names. | `TestNonConformingRoutes` |
+| `List*`/`Get*`/`Lookup*` and `HealthRoutes.Healthcheck` use `GET`; every other RPC uses `POST`, so a read must carry one of those names. `Lookup*` finds one record by a scalar query field that is not its id (`GET /device-link?code=`), where `Get*` takes the id. | `TestNonConformingRoutes` |
 | Paths are resource nouns nested by ownership (`/topic/{topicId}/prop/{propId}/vote`), params `{lowerCamelCase}`, no verbs (`POST /topic`, not `POST /topic/create`); a resource scoped to the caller takes no id (`GET /self`). The session verbs on `AuthRoutes` (`/login`, `/signup`, `/refresh`, `/logout`) are the one exception. | `TestNonConformingRoutes` (verbs); review |
 | Lists are `{ items: [...] }`; a list whose records are large answers a summary of each (`ResultSummary`), read whole by its `Get*`. A list of id-less, unsigned items may add a singular field about the whole answer (`HitList.searched`); routegen's client unwraps any other list to its items. No route paginates; `ListMetadata` stays unused until one does, and then that route uses it. | `TestListResponsesWrapItems`, `TestNoPaginationFields`, `TestListMetadataIsUnreferenced` |
 | Server-minted ids are `<kind>:<UUIDv7>` (`go/store`). | `TestJourney` |
@@ -40,7 +40,7 @@ Every route in `metacensus.v1` is measured against this table. It stands with th
 | An unsigned record edited part by part (`Protocol`) names each part by a server-minted `<kind>Id`; an edit echoes the ids of the parts it keeps and posts new parts with an empty id. | `go/service`'s protocol tests |
 | Handlers resolve the caller through `go/auth.Sessions`, never inline. | review |
 | Record messages are `{Resource}`, `{Resource}Signed`, `{Resource}{Action}Request` and `{Resource}List`; the session and health routes are the exceptions. | `TestRecordMessageNames` |
-| Every record a route answers with declares its form, `option (form) = …;` (common.proto's `Form`), and only a record does; `Member`, derived, is the exception. The manifest carries each route's. | `TestEveryRecordNamesAForm`, `TestManifestCarriesEachRecordsForm` |
+| Every record a route answers with declares its form, `option (form) = …;` (common.proto's `Form`), and only a record does; `formlessRecords` in go/contract/form_test.go lists the exceptions, each with its reason. The manifest carries each route's. | `TestEveryRecordNamesAForm`, `TestManifestCarriesEachRecordsForm` |
 | An unsigned record carries no `Signature`; a signed or anchored one is `{Resource}Signed`; only an anchored one carries `removal`. | `TestRecordsKeepTheirForm` |
 | A route that serves bytes returns `google.api.HttpBody` over a bodiless `GET`, and its client method returns the URL. | `TestDescribeRejects` (routegen), `every manifest route is sent by its flat method` (ts) |
 | An unsigned record with revisions (`AnalysisSpec`) carries a server-owned `revision`, 1 and then one more per write; an update posts the content whole with `expected_revision`, refused 409 `stale_revision` when it is not the latest; its `Get*` reads an earlier revision by a `revision` query field, 0 the latest. | review |

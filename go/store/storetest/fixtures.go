@@ -26,7 +26,6 @@ type participant struct {
 	key       *ecdsa.PrivateKey
 	keyID     string
 	publicKey string // as SignUpRequest.public_key carries it
-	hash      string // opaque to the store; never a real bcrypt hash
 	user      *v1.UserSigned
 }
 
@@ -40,11 +39,9 @@ func (sc *scene) newParticipant(name string) *participant {
 	p.publicKey, err = signing.EncodePublicKey(&key.PublicKey)
 	sc.must(err, "encode the key")
 
-	id := store.NewID(store.UserID)
-	p.hash = "opaque-hash-of-" + id
 	content := &v1.User{Name: name, Email: sc.emails.next(), Country: "GB"}
 	interp, sig := sc.sign(p.key, p.keyID, content)
-	p.user = &v1.UserSigned{Id: id, Recorded: timestamppb.New(recordedAt), Content: content, Interpretation: interp, UserSignature: sig}
+	p.user = &v1.UserSigned{Id: store.NewID(store.UserID), Recorded: timestamppb.New(recordedAt), Content: content, Interpretation: interp, UserSignature: sig}
 	return p
 }
 
@@ -61,6 +58,16 @@ func (sc *scene) sign(key *ecdsa.PrivateKey, keyID string, content proto.Message
 	assertion, err := signing.Assert(key, challenge, authData, signing.ClientData{Type: signing.TypeGet, Origin: Origin})
 	sc.must(err, "assert")
 	return interp, &v1.Signature{KeyId: keyID, Time: at, Assertion: assertion}
+}
+
+// login is p's login assertion over challenge, as a passkey makes it from
+// origin with flags.
+func (sc *scene) login(p *participant, challenge []byte, origin string, flags byte) *v1.Signature_Assertion {
+	sc.t.Helper()
+	authData := signing.AuthenticatorData(RPID, flags)
+	assertion, err := signing.Assert(p.key, challenge, authData, signing.ClientData{Type: signing.TypeGet, Origin: origin})
+	sc.must(err, "assert a login")
+	return assertion
 }
 
 // topicBy, propBy and voteBy draft a fully-minted, correctly-signed record

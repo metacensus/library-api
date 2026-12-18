@@ -14,9 +14,11 @@ export const protobufFileName = "metacensus/v1/user.proto";
 /** Users. Sign-up and login live in auth.proto. */
 
 /**
- * A signed record. Also the key directory: a user's enrolling key (carried on
- * the SignUpRequest that created them) is how a verifier resolves a `key_id` to
- * its trust anchor.
+ * A signed record. Also the key directory, with ListKeys' items: a user's
+ * enrolling key (carried on the SignUpRequest that created them) and each key
+ * enrolled since are how a verifier resolves a `key_id` to its trust anchor.
+ * Sign-up's `user_signature` and CreateKey's `possession` are
+ * the two signatures verified against a key their own request carries.
  */
 export interface UserSigned {
   /** Minted by the server, outside every signature. */
@@ -55,4 +57,78 @@ export interface UserGetRequest {
 
 /** Empty: the user is the authenticated one. */
 export interface SelfGetRequest {
+}
+
+/**
+ * A key enrolled on an account after sign-up: what both its voucher and the
+ * key itself sign.
+ */
+export interface Key {
+  /**
+   * base64url SPKI DER, as SignUpRequest.public_key. Its id, the one later
+   * signatures name in `key_id`, is derived from it (signing.KeyID).
+   */
+  publicKey: string;
+  /**
+   * The WebAuthn credential id of the passkey holding it, base64url. The
+   * signers vouch for it; the server cannot check it, since an assertion
+   * carries no credential id. The sign-up key has none.
+   */
+  credentialId: string;
+  /**
+   * The account the key joins; a store refuses it unless it is the caller.
+   * Signed by `possession` too, so a possession signature cannot be moved to
+   * another account.
+   */
+  userId: string;
+}
+
+export interface KeyCreateRequest {
+  content?: Key | undefined;
+  interpretation?:
+    | Interpretation
+    | undefined;
+  /** By a key the caller's account already holds, resolved from persistence. */
+  userSignature?:
+    | Signature
+    | undefined;
+  /**
+   * By the key being enrolled, over the same `content` and `interpretation`;
+   * its `key_id` must thumbprint `content.public_key`, and it is verified
+   * against that key (signing.EnrolledKey), as SignUpRequest.user_signature
+   * is. Checked at the write and not stored.
+   */
+  possession?: Signature | undefined;
+}
+
+/** A signed record: the enrolled key. */
+export interface KeySigned {
+  /** Minted by the server, outside every signature (`key:<UUIDv7>`). */
+  id: string;
+  /** Server's observation; see Signature.time for the author's claim. */
+  recorded?: string | undefined;
+  content?:
+    | Key
+    | undefined;
+  /** How to read this record; sealed by both signatures below. */
+  interpretation?:
+    | Interpretation
+    | undefined;
+  /** The account's existing key vouches for `content`. */
+  userSignature?:
+    | Signature
+    | undefined;
+  /** The institution vouches for `user_signature`; see the Signature type. */
+  institutionalSignature?:
+    | Signature
+    | undefined;
+  /** Set once the content is removed, which leaves `content` unset. */
+  removal?: Removal | undefined;
+}
+
+export interface KeyListRequest {
+}
+
+export interface KeyList {
+  items: KeySigned[];
 }

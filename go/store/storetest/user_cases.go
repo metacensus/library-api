@@ -1,9 +1,11 @@
 package storetest
 
 import (
+	"crypto/rand"
 	"strings"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
+	"github.com/metacensus/library-api/go/signing"
 	"github.com/metacensus/library-api/go/store"
 	"google.golang.org/protobuf/proto"
 )
@@ -15,7 +17,7 @@ var enrollUserCases = []storeCase{
 		given:   []step{adaDrafted, adaOffersNoKey},
 		call:    enrolAda,
 		want:    store.InvalidContent,
-		then:    []step{adaIDUnknown, adaEmailUnknown},
+		then:    []step{adaIDUnknown, adaEmailFree},
 	},
 	{
 		name:    "key_id does not thumbprint publicKey",
@@ -23,7 +25,7 @@ var enrollUserCases = []storeCase{
 		given:   []step{adaDrafted, bobDrafted, adaOffersBobsKey},
 		call:    enrolAda,
 		want:    store.InvalidContent,
-		then:    []step{adaIDUnknown, adaEmailUnknown},
+		then:    []step{adaIDUnknown, adaEmailFree},
 	},
 	{
 		name:    "id is not a user id",
@@ -31,7 +33,7 @@ var enrollUserCases = []storeCase{
 		given:   []step{adaDrafted, adaIDIsATopicID},
 		call:    enrolAda,
 		want:    store.InvalidContent,
-		then:    []step{adaEmailUnknown, adaKeyUnbound},
+		then:    []step{adaEmailFree, adaKeyUnbound},
 	},
 	{
 		name:    "enrolling assertion does not stand",
@@ -40,7 +42,7 @@ var enrollUserCases = []storeCase{
 		given:   []step{adaDrafted, adaEnrolmentAltered},
 		call:    enrolAda,
 		want:    store.SignatureInvalid,
-		then:    []step{adaIDUnknown, adaEmailUnknown},
+		then:    []step{adaIDUnknown, adaEmailFree},
 	},
 
 	{
@@ -48,7 +50,7 @@ var enrollUserCases = []storeCase{
 		promise: "EnrollUser persists a new user and, with it, the signing key every later write of theirs is verified against",
 		given:   []step{adaDrafted},
 		call:    enrolAda,
-		then:    []step{adaReadsBack, adaCredentialResolves, adaKeyBound},
+		then:    []step{adaReadsBack, adaLogsIn, adaKeyBound},
 	},
 
 	{
@@ -65,7 +67,7 @@ var enrollUserCases = []storeCase{
 		given:   []step{bobEnrolled, adaDrafted, adaTakesBobsID},
 		call:    enrolAda,
 		want:    store.AlreadyExists,
-		then:    []step{bobUnchanged, adaEmailUnknown, adaKeyUnbound},
+		then:    []step{bobUnchanged, adaEmailFree, adaKeyUnbound},
 	},
 	{
 		name:    "key_id already bound",
@@ -73,32 +75,87 @@ var enrollUserCases = []storeCase{
 		given:   []step{bobEnrolled, adaDrafted, adaOffersBobsEnrolledKey},
 		call:    enrolAda,
 		want:    store.AlreadyExists,
-		then:    []step{bobUnchanged, bobKeyBound, adaIDUnknown, adaEmailUnknown},
+		then:    []step{bobUnchanged, bobKeyBound, adaIDUnknown, adaEmailFree},
 	},
 	{
 		name:    "email differs only in case",
 		promise: "compared byte-exact: no case folding or normalization",
 		given:   []step{bobEnrolled, adaDrafted, adaTakesBobsEmailUpperCased},
 		call:    enrolAda,
-		then:    []step{adaReadsBack, adaCredentialResolves, bobUnchanged},
+		then:    []step{adaReadsBack, adaLogsIn, bobUnchanged},
 	},
 	// Omitted: an empty email has no Kind stated.
 }
 
-var credentialCases = []storeCase{
+var authenticateCases = []storeCase{
 	{
-		name:    "returns the id and the hash stored",
-		promise: "the store hands back only the hash it stored",
-		given:   []step{adaEnrolled},
-		call:    credentialOfAda,
-		then:    []step{credentialIsAdas},
+		name:    "keyIDs empty",
+		promise: "Unauthenticated if keyIDs is empty",
+		given:   []step{adaEnrolled, adaAssertsLogin, noKeyIDs},
+		call:    authenticate,
+		want:    store.Unauthenticated,
 	},
 	{
-		name:    "no such email",
-		promise: "Unauthenticated if no such email exists",
-		given:   []step{adaDrafted},
-		call:    credentialOfAda,
+		name:    "owner's content removed",
+		promise: "the enrolled key's owner's content a Remover removed",
+		remover: true,
+		given:   []step{adaEnrolled, adaAssertsLogin, targets(func(sc *scene) proto.Message { return sc.ada.user }), removeFirst},
+		call:    authenticate,
 		want:    store.Unauthenticated,
+	},
+	{
+		name:    "no key enrolled",
+		promise: "none of them is enrolled",
+		given:   []step{adaDrafted, adaAssertsLogin},
+		call:    authenticate,
+		want:    store.Unauthenticated,
+	},
+	{
+		name:    "assertion over another challenge",
+		promise: "a webauthn.get whose clientDataJSON.challenge is challenge",
+		hard:    true,
+		given:   []step{adaEnrolled, adaAssertsLogin, challengeChanged},
+		call:    authenticate,
+		want:    store.Unauthenticated,
+	},
+	{
+		name:    "assertion from another origin",
+		promise: "its origin and user verification included",
+		hard:    true,
+		given:   []step{adaEnrolled, adaAssertsLoginFromAnotherOrigin},
+		call:    authenticate,
+		want:    store.Unauthenticated,
+	},
+	{
+		name:    "assertion without user verification",
+		promise: "its origin and user verification included",
+		hard:    true,
+		given:   []step{adaEnrolled, adaAssertsLoginUnverified},
+		call:    authenticate,
+		want:    store.Unauthenticated,
+	},
+	{
+		name:    "the first enrolled id is not the signer's",
+		promise: "A later id is not tried once one is enrolled",
+		hard:    true,
+		given:   []step{adaEnrolled, bobEnrolled, bobAssertsLogin, adasKeyIDFirst},
+		call:    authenticate,
+		want:    store.Unauthenticated,
+	},
+
+	{
+		name:    "enrolled key",
+		promise: "Authenticate returns the owner of the first of keyIDs that is enrolled",
+		given:   []step{adaEnrolled, adaAssertsLogin},
+		call:    authenticate,
+		then:    []step{authenticatedAda},
+	},
+	{
+		name:    "the second of two ids is enrolled",
+		promise: "Authenticate returns the owner of the first of keyIDs that is enrolled",
+		given:   []step{bobDrafted, adaEnrolled, adaAssertsLogin, bobsKeyIDFirst},
+		call:    authenticate,
+		then:    []step{authenticatedAda},
 	},
 }
 
@@ -139,7 +196,7 @@ func adaEnrolled(sc *scene) {
 
 func bobEnrolled(sc *scene) {
 	bobDrafted(sc)
-	sc.must(sc.s.EnrollUser(sc.ctx, sc.bob.user, sc.bob.publicKey, sc.bob.hash), "enrol Bob")
+	sc.must(sc.s.EnrollUser(sc.ctx, sc.bob.user, sc.bob.publicKey, ""), "enrol Bob")
 }
 
 func adaOffersNoKey(sc *scene)   { sc.ada.publicKey = "" }
@@ -152,28 +209,58 @@ func adaOffersBobsEnrolledKey(sc *scene) {
 	sc.ada.user.Interpretation, sc.ada.user.UserSignature = sc.sign(sc.ada.key, sc.ada.keyID, sc.ada.user.GetContent())
 }
 
-func adaTakesBobsEmail(sc *scene) { adaTakesEmail(sc, sc.bob.user.GetContent().GetEmail()) }
+func adaTakesBobsEmail(sc *scene) { sc.takeEmail(sc.ada, sc.bob.user.GetContent().GetEmail()) }
 
 func adaTakesBobsEmailUpperCased(sc *scene) {
-	adaTakesEmail(sc, strings.ToUpper(sc.bob.user.GetContent().GetEmail()))
+	sc.takeEmail(sc.ada, strings.ToUpper(sc.bob.user.GetContent().GetEmail()))
 }
 
-func adaTakesEmail(sc *scene, email string) {
-	content := proto.Clone(sc.ada.user.GetContent()).(*v1.User)
+// takeEmail re-signs p's sign-up over email.
+func (sc *scene) takeEmail(p *participant, email string) {
+	content := proto.Clone(p.user.GetContent()).(*v1.User)
 	content.Email = email
-	sc.ada.user.Content = content
-	sc.ada.user.Interpretation, sc.ada.user.UserSignature = sc.sign(sc.ada.key, sc.ada.keyID, content)
+	p.user.Content = content
+	p.user.Interpretation, p.user.UserSignature = sc.sign(p.key, p.keyID, content)
 }
 
 func adaEnrolmentAltered(sc *scene) { sc.ada.user.Content.Name += " (altered)" }
 
 func enrolAda(sc *scene) error {
-	return sc.s.EnrollUser(sc.ctx, sc.ada.user, sc.ada.publicKey, sc.ada.hash)
+	return sc.s.EnrollUser(sc.ctx, sc.ada.user, sc.ada.publicKey, "")
 }
 
-func credentialOfAda(sc *scene) (err error) {
-	sc.gotID, sc.gotHash, err = sc.s.Credential(sc.ctx, sc.ada.user.GetContent().GetEmail())
+func authenticate(sc *scene) (err error) {
+	sc.gotID, err = sc.s.Authenticate(sc.ctx, sc.keyIDs, sc.challenge, sc.assertion)
 	return err
+}
+
+func adaAssertsLogin(sc *scene) { sc.assertLogin(sc.ada, Origin, signing.FlagUP|signing.FlagUV) }
+func bobAssertsLogin(sc *scene) { sc.assertLogin(sc.bob, Origin, signing.FlagUP|signing.FlagUV) }
+
+func adaAssertsLoginFromAnotherOrigin(sc *scene) {
+	sc.assertLogin(sc.ada, "https://other.invalid", signing.FlagUP|signing.FlagUV)
+}
+
+func adaAssertsLoginUnverified(sc *scene) { sc.assertLogin(sc.ada, Origin, signing.FlagUP) }
+
+// assertLogin has p assert a login over a fresh challenge, naming p's key.
+func (sc *scene) assertLogin(p *participant, origin string, flags byte) {
+	sc.t.Helper()
+	sc.challenge = []byte(rand.Text())
+	sc.assertion = sc.login(p, sc.challenge, origin, flags)
+	sc.keyIDs = []string{p.keyID}
+}
+
+func noKeyIDs(sc *scene)         { sc.keyIDs = nil }
+func challengeChanged(sc *scene) { sc.challenge = []byte(rand.Text()) }
+func adasKeyIDFirst(sc *scene)   { sc.keyIDs = []string{sc.ada.keyID, sc.bob.keyID} }
+func bobsKeyIDFirst(sc *scene)   { sc.keyIDs = []string{sc.bob.keyID, sc.ada.keyID} }
+
+func authenticatedAda(sc *scene) {
+	sc.t.Helper()
+	if sc.gotID != sc.ada.user.GetId() {
+		sc.t.Fatalf("authenticated %q, want Ada, %q\n  promise: %s", sc.gotID, sc.ada.user.GetId(), sc.c.promise)
+	}
 }
 
 func getAda(sc *scene) (err error) {
@@ -197,17 +284,17 @@ func adaReadsBack(sc *scene) {
 	gotAda(sc)
 }
 
-func credentialIsAdas(sc *scene) {
-	sc.t.Helper()
-	if sc.gotID != sc.ada.user.GetId() || sc.gotHash != sc.ada.hash {
-		sc.t.Fatalf("credential is (%q, %q), want (%q, %q)\n  promise: %s", sc.gotID, sc.gotHash, sc.ada.user.GetId(), sc.ada.hash, sc.c.promise)
-	}
-}
+func adaLogsIn(sc *scene) { sc.logsIn(sc.ada) }
 
-func adaCredentialResolves(sc *scene) {
+// logsIn: p's key, bound at enrolment, logs in as p.
+func (sc *scene) logsIn(p *participant) {
 	sc.t.Helper()
-	sc.must(credentialOfAda(sc), "read Ada's credential")
-	credentialIsAdas(sc)
+	challenge := []byte(rand.Text())
+	id, err := sc.s.Authenticate(sc.ctx, []string{p.keyID}, challenge, sc.login(p, challenge, Origin, signing.FlagUP|signing.FlagUV))
+	sc.must(err, p.user.GetContent().GetName()+" logs in")
+	if id != p.user.GetId() {
+		sc.t.Fatalf("%s's key logs in as %q, want %q\n  promise: %s", p.user.GetContent().GetName(), id, p.user.GetId(), sc.c.promise)
+	}
 }
 
 func adaKeyBound(sc *scene) { sc.keyBound(sc.ada) }
@@ -236,11 +323,13 @@ func adaIDUnknown(sc *scene) {
 	}
 }
 
-func adaEmailUnknown(sc *scene) {
+// adaEmailFree: a refused enrolment kept no email, so another may enrol with it.
+func adaEmailFree(sc *scene) {
 	sc.t.Helper()
-	_, _, err := sc.s.Credential(sc.ctx, sc.ada.user.GetContent().GetEmail())
-	if store.KindOf(err) != store.Unauthenticated {
-		sc.t.Fatalf("the refused user's email resolves: got %v\n  promise: %s", err, atomicity)
+	carol := sc.newParticipant("Carol")
+	sc.takeEmail(carol, sc.ada.user.GetContent().GetEmail())
+	if err := sc.s.EnrollUser(sc.ctx, carol.user, carol.publicKey, ""); err != nil {
+		sc.t.Fatalf("the refused user's email is taken: %v\n  promise: %s", err, atomicity)
 	}
 }
 
@@ -249,9 +338,5 @@ func bobUnchanged(sc *scene) {
 	got, err := sc.s.GetUser(sc.ctx, sc.bob.user.GetId())
 	sc.must(err, "read Bob back")
 	assertRecord(sc, got, sc.bob.user)
-	id, hash, err := sc.s.Credential(sc.ctx, sc.bob.user.GetContent().GetEmail())
-	sc.must(err, "read Bob's credential")
-	if id != sc.bob.user.GetId() || hash != sc.bob.hash {
-		sc.t.Fatalf("Bob's credential changed to (%q, %q)\n  promise: %s", id, hash, atomicity)
-	}
+	sc.logsIn(sc.bob)
 }

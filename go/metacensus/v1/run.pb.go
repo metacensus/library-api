@@ -3433,13 +3433,13 @@ const file_metacensus_v1_run_proto_rawDesc = "" +
 	"\bpaper_id\x18\x05 \x01(\tR\apaperId\x12%\n" +
 	"\x0eschema_version\x18\x06 \x01(\tR\rschemaVersion\x129\n" +
 	"\bevidence\x18\a \x03(\v2\x1d.metacensus.v1.ResultEvidenceR\bevidence\x12,\n" +
-	"\x04rows\x18\b \x03(\v2\x18.metacensus.v1.ResultRowR\x04rows:\x04\x80\xb5\x18\x01\"\xad\x01\n" +
+	"\x04rows\x18\b \x03(\v2\x18.metacensus.v1.ResultRowR\x04rows:\x04\x80\xb5\x18\x01\"\xb3\x01\n" +
 	"\rResultSummary\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x126\n" +
 	"\brecorded\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\brecorded\x12\x19\n" +
 	"\bpaper_id\x18\x03 \x01(\tR\apaperId\x12%\n" +
 	"\x0eschema_version\x18\x04 \x01(\tR\rschemaVersion\x12\x12\n" +
-	"\x04rows\x18\x05 \x01(\rR\x04rows\"\xcb\x01\n" +
+	"\x04rows\x18\x05 \x01(\rR\x04rows:\x04\x80\xb5\x18\x01\"\xcb\x01\n" +
 	"\x0eResultEvidence\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x126\n" +
 	"\x04kind\x18\x02 \x01(\x0e2\".metacensus.v1.ResultEvidence.KindR\x04kind\x12\x10\n" +

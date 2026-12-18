@@ -3,7 +3,6 @@ package service
 import (
 	"bytes"
 	"context"
-	"errors"
 	"log/slog"
 	"net"
 	"net/http"
@@ -12,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/server/routes"
 	"github.com/metacensus/library-api/go/store"
 )
@@ -23,11 +23,14 @@ type blockingStore struct {
 	started, release chan struct{}
 }
 
-func (b blockingStore) Credential(context.Context, string) (string, string, error) {
+func (b blockingStore) EnrollUser(context.Context, *v1.UserSigned, string, string) error {
 	close(b.started)
 	<-b.release
-	return "", "", errors.New("no such email")
+	return store.AlreadyExists
 }
+
+// signUp is a sign-up the service passes to the store's EnrollUser.
+const signUp = `{"content":{"email":"ada@example.invalid","country":"GB"},"publicKey":"k","userSignature":{"keyId":"k"}}`
 
 func TestHandler(t *testing.T) {
 	tests := []struct {
@@ -43,15 +46,15 @@ func TestHandler(t *testing.T) {
 		{"healthz does not move under the prefix", "GET", routes.Prefix + "/healthz", http.StatusNotFound, "", ""},
 		{"the API is routed under the prefix", "GET", routes.Prefix + "/healthcheck", http.StatusOK, "healthy", ""},
 		{"the API is not routed outside the prefix", "GET", "/healthcheck", http.StatusNotFound, "", ""},
-		{"a panic is a 500 that leaks nothing", "POST", routes.Prefix + "/login", http.StatusInternalServerError, `"internal"`, `"event":"request_panicked"`},
+		{"a panic is a 500 that leaks nothing", "POST", routes.Prefix + "/signup", http.StatusInternalServerError, `"internal"`, `"event":"request_panicked"`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			var logs bytes.Buffer
-			h := New(Config{Store: panickingStore{}, BcryptCost: 4})
+			h := New(Config{Store: panickingStore{}})
 			resp := httptest.NewRecorder()
 			h.handler(slog.New(slog.NewJSONHandler(&logs, nil))).
-				ServeHTTP(resp, httptest.NewRequest(tt.method, tt.path, strings.NewReader(`{}`)))
+				ServeHTTP(resp, httptest.NewRequest(tt.method, tt.path, strings.NewReader(signUp)))
 			body := resp.Body.String()
 
 			if resp.Code != tt.wantStatus {
@@ -77,7 +80,7 @@ func TestServeDrains(t *testing.T) {
 	}
 
 	st := blockingStore{started: make(chan struct{}), release: make(chan struct{})}
-	h := New(Config{Store: st, BcryptCost: 4})
+	h := New(Config{Store: st})
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 	go func() { done <- h.serve(ctx, l, slog.New(slog.DiscardHandler)) }()
@@ -85,7 +88,7 @@ func TestServeDrains(t *testing.T) {
 	base := "http://" + l.Addr().String()
 	status := make(chan int, 1)
 	go func() {
-		resp, err := http.Post(base+routes.Prefix+"/login", "application/json", strings.NewReader(`{}`))
+		resp, err := http.Post(base+routes.Prefix+"/signup", "application/json", strings.NewReader(signUp))
 		if err != nil {
 			status <- 0
 			return
@@ -103,8 +106,8 @@ func TestServeDrains(t *testing.T) {
 	}
 	close(st.release)
 
-	if got := <-status; got != http.StatusUnauthorized {
-		t.Errorf("in-flight login = %d, want 401", got)
+	if got := <-status; got != http.StatusConflict {
+		t.Errorf("in-flight sign-up = %d, want 409", got)
 	}
 	select {
 	case err := <-done:

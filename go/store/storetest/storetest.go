@@ -1,5 +1,6 @@
 // Package storetest is the conformance suite for store.Store, store.Unsigned,
-// store.Bytes, store.Protocols, store.Reviews, store.Analyses and store.Runs: every
+// store.Bytes, store.Protocols, store.Reviews, store.Analyses, store.Runs and
+// store.DeviceLinks: every
 // implementation runs it to prove it honours go/store's doc comments.
 //
 //	func TestConformance(t *testing.T) {
@@ -25,6 +26,10 @@
 //		})
 //		storetest.RunRuns(t, storetest.RunsHarness{
 //			Open: func(t *testing.T) store.Runs { return myRuns(t) },
+//		})
+//		storetest.RunDeviceLinks(t, storetest.DeviceLinksHarness{
+//			Open:       func(t *testing.T) store.DeviceLinks { return myDeviceLinks(t) },
+//			Signatures: storetest.Hard,
 //		})
 //	}
 //
@@ -218,6 +223,45 @@ func RunProtocols(t *testing.T, h ProtocolsHarness) {
 	}
 }
 
+type DeviceLinksHarness struct {
+	// Open returns the device-links store one case runs against, as
+	// Harness.Open does.
+	Open func(t *testing.T) store.DeviceLinks
+
+	// Signatures is how hard the store checks the possession ProveDeviceLink
+	// verifies, as Harness.Signatures is for a signature: a possession must
+	// carry the challenge of its content either way, and under Hard must
+	// stand against the link's key.
+	Signatures Verification
+
+	// Concurrent holds the store to claiming atomically under concurrent
+	// calls: of several ClaimDeviceLink calls on one link, exactly one wins.
+	// Optional: a store that is not safe for concurrent use leaves it false.
+	Concurrent bool
+}
+
+// RunDeviceLinks runs every conformance case of store.DeviceLinks against the
+// device-links store h opens.
+func RunDeviceLinks(t *testing.T, h DeviceLinksHarness) {
+	t.Helper()
+	if h.Open == nil {
+		t.Fatal("storetest: DeviceLinksHarness.Open is nil")
+	}
+	if h.Signatures != Soft && h.Signatures != Hard {
+		t.Fatalf("storetest: DeviceLinksHarness.Signatures is %v; declare Soft or Hard", h.Signatures)
+	}
+	for _, method := range deviceLinksMethods() {
+		t.Run(method, func(t *testing.T) {
+			for _, c := range deviceLinksSuite[method] {
+				t.Run(c.title(), func(t *testing.T) { c.runDeviceLinks(t, h) })
+			}
+			if method == "ClaimDeviceLink" && h.Concurrent {
+				t.Run("success - exactly one of concurrent claims wins", func(t *testing.T) { concurrentClaims(t, h) })
+			}
+		})
+	}
+}
+
 type ReviewsHarness struct {
 	// Open returns the reviews store one case runs against, as Harness.Open
 	// does.
@@ -287,9 +331,11 @@ func RunRuns(t *testing.T, h RunsHarness) {
 // method it covers.
 var suite = map[string][]storeCase{
 	"EnrollUser":       enrollUserCases,
-	"Credential":       credentialCases,
+	"Authenticate":     authenticateCases,
 	"GetUser":          append(getUserCases, failsOnTamperedUser...),
 	"ListUsers":        listUsersCases,
+	"EnrollKey":        enrollKeyCases,
+	"ListKeys":         append(listKeysCases, failsOnTamperedKey...),
 	"CreateTopic":      createTopicCases,
 	"GetTopic":         append(getTopicCases, failsOnTamperedTopic...),
 	"ListTopics":       listTopicsCases,
@@ -396,6 +442,16 @@ var runsSuite = map[string][]storeCase{
 	"ListJudgments":       listJudgmentsCases,
 }
 
+// deviceLinksSuite is every case of RunDeviceLinks, keyed by the
+// store.DeviceLinks method it covers.
+var deviceLinksSuite = map[string][]storeCase{
+	"CreateDeviceLink": createDeviceLinkCases,
+	"GetDeviceLink":    getDeviceLinkCases,
+	"LookupDeviceLink": lookupDeviceLinkCases,
+	"ClaimDeviceLink":  claimDeviceLinkCases,
+	"ProveDeviceLink":  proveDeviceLinkCases,
+}
+
 // storeMethods is every method of store.Store, then of store.Remover.
 func storeMethods() []string {
 	return methodsOf(reflect.TypeFor[store.Store](), reflect.TypeFor[store.Remover]())
@@ -418,6 +474,9 @@ func analysesMethods() []string { return methodsOf(reflect.TypeFor[store.Analyse
 
 // runsMethods is every method of store.Runs.
 func runsMethods() []string { return methodsOf(reflect.TypeFor[store.Runs]()) }
+
+// deviceLinksMethods is every method of store.DeviceLinks.
+func deviceLinksMethods() []string { return methodsOf(reflect.TypeFor[store.DeviceLinks]()) }
 
 func methodsOf(ifaces ...reflect.Type) []string {
 	var out []string

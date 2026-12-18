@@ -21,21 +21,38 @@ type Rate struct {
 	Window time.Duration
 }
 
-// RateLimits sets the rates Login and SignUp are held to. A Rate left zero
-// takes its default; Disabled turns the limits off, for a deployment that
-// limits at its edge or a test that signs in repeatedly.
+// RateLimits sets the rates CreateLoginChallenge, Login, SignUp and the
+// device-link routes are held to. A Rate left zero takes its default; Disabled
+// turns the limits off, for a deployment that limits at its edge or a test that signs in repeatedly.
 type RateLimits struct {
 	Disabled bool
 
-	// LoginPerIP counts every Login attempt per address. Default 20 a minute.
+	// LoginPerIP counts every CreateLoginChallenge and Login attempt per
+	// address. Default 40 a minute: a login takes one of each.
 	LoginPerIP Rate
-	// LoginFailsPerEmail counts only failed Logins per email. Default 10 in 15
-	// minutes.
-	LoginFailsPerEmail Rate
 	// SignUpPerIP counts every SignUp attempt per address. Default 60 an hour, so a seed loading a few dozen users from one address fits.
 	SignUpPerIP Rate
 	// SignUpPerEmail counts every SignUp attempt per email. Default 5 an hour.
 	SignUpPerEmail Rate
+
+	// DeviceLinkPerIP counts every CreateDeviceLink per address. Default 10 an
+	// hour.
+	DeviceLinkPerIP Rate
+	// DeviceLinkPerLink counts every GetDeviceLink per link. Default 120 a
+	// minute: a device polls once a second.
+	DeviceLinkPerLink Rate
+	// DeviceLinkPossessionPerLink counts every CreateDeviceLinkPossession per
+	// link. Default 10 a minute.
+	DeviceLinkPossessionPerLink Rate
+	// DeviceLinkClaimPerIP counts every CreateDeviceLinkClaim per address.
+	// Default 30 an hour.
+	DeviceLinkClaimPerIP Rate
+	// LookupMissPerUser counts every LookupDeviceLink that finds nothing per
+	// account, and refuses every lookup once it is spent. Default 10 an hour.
+	LookupMissPerUser Rate
+	// LookupPerIP counts every LookupDeviceLink per address. Default 30 an
+	// hour.
+	LookupPerIP Rate
 
 	// TrustedProxyHops is how many proxies in front append to
 	// X-Forwarded-For. The caller's address is the entry that many from the
@@ -46,10 +63,16 @@ type RateLimits struct {
 
 // defaultRates are the rates a zero RateLimits takes.
 var defaultRates = RateLimits{
-	LoginPerIP:         Rate{20, time.Minute},
-	LoginFailsPerEmail: Rate{10, 15 * time.Minute},
-	SignUpPerIP:        Rate{60, time.Hour},
-	SignUpPerEmail:     Rate{5, time.Hour},
+	LoginPerIP:     Rate{40, time.Minute},
+	SignUpPerIP:    Rate{60, time.Hour},
+	SignUpPerEmail: Rate{5, time.Hour},
+
+	DeviceLinkPerIP:             Rate{10, time.Hour},
+	DeviceLinkPerLink:           Rate{120, time.Minute},
+	DeviceLinkPossessionPerLink: Rate{10, time.Minute},
+	DeviceLinkClaimPerIP:        Rate{30, time.Hour},
+	LookupMissPerUser:           Rate{10, time.Hour},
+	LookupPerIP:                 Rate{30, time.Hour},
 }
 
 // limiterFor is r, or def where r is zero; nil when limits are disabled.
@@ -88,8 +111,8 @@ type limiter struct {
 	lastFullSweep time.Time
 
 	// failOpen counts nothing, and refuses nothing, for a new key once the map
-	// is full of live ones: the email limiters, whose per-address limits still
-	// apply, so an attacker's invented emails cannot lock real ones out.
+	// is full of live ones: the email limiter, whose per-address limit still
+	// applies, so an attacker's invented emails cannot lock real ones out.
 	failOpen bool
 	lastWarn time.Time
 }
@@ -104,11 +127,11 @@ func newLimiter(r Rate, now func() time.Time) *limiter {
 }
 
 // take counts a hit on key, or refuses it if key is at its rate or the map is
-// full of other live keys (a failOpen limiter lets the new key through). The returned time identifies the window the hit
-// fell in, for refund. A nil limiter refuses nothing.
-func (l *limiter) take(key string) (time.Time, *server.Error) {
+// full of other live keys (a failOpen limiter lets the new key through). A nil
+// limiter refuses nothing.
+func (l *limiter) take(key string) *server.Error {
 	if l == nil {
-		return time.Time{}, nil
+		return nil
 	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -123,9 +146,9 @@ func (l *limiter) take(key string) (time.Time, *server.Error) {
 						l.lastWarn = now
 						slog.Warn("rate limiter full of live keys; letting new keys through", "keys", len(l.windows), "window", l.Window)
 					}
-					return time.Time{}, nil
+					return nil
 				}
-				return time.Time{}, rateLimited(l.Window)
+				return rateLimited(l.Window)
 			}
 		}
 		w = &window{ends: now.Add(l.Window)}
@@ -136,10 +159,23 @@ func (l *limiter) take(key string) (time.Time, *server.Error) {
 		}
 	}
 	if w.hits >= l.Max {
-		return time.Time{}, rateLimited(w.ends.Sub(now))
+		return rateLimited(w.ends.Sub(now))
 	}
 	w.hits++
-	return w.ends, nil
+	return nil
+}
+
+// give returns a hit take counted on key, while its window is live: the
+// caller counted ahead of the work and the work turned out to be free.
+func (l *limiter) give(key string) {
+	if l == nil {
+		return
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if w := l.windows[key]; w != nil && l.now().Before(w.ends) && w.hits > 0 {
+		w.hits--
+	}
 }
 
 // sweep drops the windows that have ended, at most once a second, so a full
@@ -156,20 +192,7 @@ func (l *limiter) sweep(now time.Time) {
 	}
 }
 
-// refund gives back the hit take counted on key in the window ending at ends,
-// and nothing if that window has passed.
-func (l *limiter) refund(key string, ends time.Time) {
-	if l == nil {
-		return
-	}
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	if w := l.windows[key]; w != nil && w.ends.Equal(ends) && w.hits > 0 {
-		w.hits--
-	}
-}
-
-// emailKey is what the email limiters count under: a digest of the lowercased
+// emailKey is what the email limiter counts under: a digest of the lowercased
 // email, so the map holds 32 bytes however long the email posted.
 func emailKey(email string) string {
 	sum := sha256.Sum256([]byte(strings.ToLower(email)))
@@ -219,7 +242,8 @@ func withClientIP(hops int, next http.Handler) http.Handler {
 
 // takeIP counts a hit on the caller's address, an IPv6 one by its /64, which
 // a single host rotates freely. A request served outside Register carries
-// none, and is limited by email alone.
+// none, and an address limit does not apply to it: SignUp is still limited by
+// email, and the device-link routes by link or account.
 func takeIP(ctx context.Context, l *limiter) *server.Error {
 	ip, _ := ctx.Value(clientIPKey{}).(string)
 	if ip == "" {
@@ -230,6 +254,5 @@ func takeIP(ctx context.Context, l *limiter) *server.Error {
 			ip = p.String()
 		}
 	}
-	_, err := l.take(ip)
-	return err
+	return l.take(ip)
 }

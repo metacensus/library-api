@@ -54,6 +54,13 @@ type scene struct {
 
 	ada, bob *participant
 
+	// The key the call under test enrols: dev holds it, key is the record the
+	// caller submits and possession the key's own signature over it; storedKey
+	// and secondKey are what earlier steps enrolled.
+	dev                       *participant
+	key, storedKey, secondKey *v1.KeySigned
+	possession                *v1.Signature
+
 	// The draft the call under test submits, and what earlier steps stored.
 	topic, storedTopic, otherTopic, secondTopic *v1.TopicSigned
 	prop, storedProp, secondProp                *v1.PropSigned
@@ -93,13 +100,24 @@ type scene struct {
 	runs store.Runs
 	rn   runScene
 
+	// The device-links store a RunDeviceLinks case runs against, and what it
+	// drafts and holds there.
+	dl  store.DeviceLinks
+	dls deviceLinkScene
+
 	// The record the call under test removes the content of, and the removal.
 	target  proto.Message
 	removal *v1.Removal
 
-	got            proto.Message
-	gotList        []proto.Message
-	gotID, gotHash string
+	// The login the call under test authenticates: the candidate key ids, the
+	// challenge, and the assertion over it.
+	keyIDs    []string
+	challenge []byte
+	assertion *v1.Signature_Assertion
+
+	got     proto.Message
+	gotList []proto.Message
+	gotID   string
 }
 
 func (c *storeCase) run(t *testing.T, h Harness, emails *emails) {
@@ -146,6 +164,13 @@ func (c *storeCase) runAnalyses(t *testing.T, h AnalysesHarness) {
 
 func (c *storeCase) runRuns(t *testing.T, h RunsHarness) {
 	c.play(&scene{t: t, ctx: t.Context(), runs: h.Open(t), c: c})
+}
+
+func (c *storeCase) runDeviceLinks(t *testing.T, h DeviceLinksHarness) {
+	if c.hard && h.Signatures != Hard {
+		t.Skipf("runs only against a Hard store; this one declares %v", h.Signatures)
+	}
+	c.play(&scene{t: t, ctx: t.Context(), dl: h.Open(t), c: c})
 }
 
 func (c *storeCase) play(sc *scene) {

@@ -439,6 +439,8 @@ message Result {
 
 // A result as `ListResults` reads it, without its evidence and rows.
 message ResultSummary {
+  option (form) = Unsigned;
+
   // As `Result.id`, which `GetResult` reads.
   string id = 1;
 

@@ -24,21 +24,24 @@ import (
 //     IDKind); a write whose id is not of its record's kind is refused
 //     (InvalidContent), so a backend may rely on the shape.
 //
-//   - Verification is inherited. A value checked at the write boundary is
-//     trusted by every later read; reads resolve state, they do not re-verify.
-//     So a read returns the record exactly as it was written — every field,
-//     every timestamp to the nanosecond — or a signature over it (whose time
-//     is inside the digest) would no longer verify. The one check a read makes
-//     is an anchored record's (FormOf): its content against the stored user
-//     signature's challenge (clientDataJSON.challenge, base64url), which Digest
-//     recomputes, failing rather than return content that no longer yields it.
-//     A record whose content a Remover removed reads back as RemoveContent says.
+//   - Verification is inherited: a value checked at the write boundary is
+//     trusted by later reads, which resolve state, so a read returns the
+//     record exactly as it was written — every field, every timestamp to the
+//     nanosecond — or a signature over it (whose time is inside the digest)
+//     would no longer verify. Every read checks an anchored record's (FormOf)
+//     content against its user signature's challenge
+//     (clientDataJSON.challenge, base64url), which Digest recomputes, failing
+//     rather than return content that no longer yields it. A backend that
+//     keeps records where others can write them also re-verifies that
+//     signature against the signer's enrolled key. A record whose content a
+//     Remover removed reads back as RemoveContent says.
 //
 // A write's callerID is the session's authenticated user, resolved above this
 // seam and never a body field; it must equal the owner the author signature's
 // key_id resolves to, or the write is refused (Unauthenticated) whatever else
-// is wrong with it. That resolution is the store's — no record carries a
-// verification key.
+// is wrong with it. A key whose owner's content a Remover removed matches no
+// callerID, so the write is refused the same way. That resolution is the
+// store's — no record carries a verification key.
 //
 // What this seam deliberately omits is in doc.go.
 type Store interface {
@@ -49,12 +52,8 @@ type Store interface {
 	// (base64url SPKI DER) carried on the SignUpRequest, kept out of the stored
 	// record so no later signature verifies against a key it carries itself. The
 	// store binds it under user_signature.key_id (which must thumbprint it) as
-	// the owner's first key. passwordHash is deliberately a separate argument:
-	// it is the already-hashed credential — bcrypt mints its salt above this
-	// seam, so the hash a backend stores is a pure function of (request, current
-	// state), and the same string reaches every replica. The plaintext never
-	// crosses the seam, so it is never an invocation argument and never sits
-	// inside a signed, stored document.
+	// the owner's first key. passwordHash is stored as given; the layer above
+	// passes "", and nothing reads it.
 	//
 	// AlreadyExists if the email is taken (compared byte-exact: no case folding
 	// or normalization), the minted id collides, or key_id is already bound —
@@ -64,16 +63,19 @@ type Store interface {
 	// SignatureInvalid if the enrolling assertion does not stand.
 	EnrollUser(ctx context.Context, record *v1.UserSigned, publicKey, passwordHash string) error
 
-	// Credential returns the id and stored password hash of the user an email
-	// belongs to, so the layer above can compare the hash and, on a match, mint
-	// a session for that id. The comparison lives above the seam because bcrypt
-	// verification takes the plaintext, which must never become an invocation
-	// argument; the store hands back only the hash it stored. It writes nothing.
+	// Authenticate returns the owner of the first of keyIDs that is enrolled,
+	// when assertion stands as a login under challenge: a webauthn.get whose
+	// clientDataJSON.challenge is challenge, verified against that key under the
+	// store's participant policy, its origin and user verification included. A
+	// later id is not tried once one is enrolled. keyIDs are the candidates the
+	// layer above recovered from the assertion (signing.CandidateKeys), and
+	// challenge one it spent. It writes nothing.
 	//
-	// Unauthenticated if no such email exists — the same Kind the layer above
-	// returns for a hash mismatch, so no failure below or above the seam reveals
-	// whether an email is enrolled.
-	Credential(ctx context.Context, email string) (id, passwordHash string, err error)
+	// Unauthenticated if keyIDs is empty, none of them is enrolled, the
+	// enrolled key's owner's content a Remover removed, or the assertion does
+	// not stand: the same Kind for each, so a failure reveals
+	// nothing about which keys are enrolled.
+	Authenticate(ctx context.Context, keyIDs []string, challenge []byte, assertion *v1.Signature_Assertion) (userID string, err error)
 
 	// GetUser returns one user by id. GetSelf above resolves to
 	// GetUser(callerID). NotFound if absent. Key resolution (key_id → the
@@ -83,6 +85,25 @@ type Store interface {
 
 	// ListUsers returns every user; no pagination (see doc.go).
 	ListUsers(ctx context.Context) ([]*v1.UserSigned, error)
+
+	// EnrollKey binds a further key to callerID's account. The record is fully
+	// minted (id `key:<UUIDv7>`, recorded). user_signature is by a key callerID
+	// already holds, resolved from persistence. possession is by the key being
+	// enrolled, over the same content and interpretation, and is verified
+	// against content.public_key (signing.EnrolledKey). Like EnrollUser's
+	// publicKey, it is kept out of the stored record. Once bound, the key
+	// resolves to callerID on every later write and login.
+	//
+	// AlreadyExists on id collision, or if the key is already bound to any
+	// account. InvalidContent if public_key is absent, if possession.key_id does
+	// not thumbprint it, if content.user_id is not callerID, or if the id is not
+	// a key id. Unauthenticated if callerID is not the author. SignatureInvalid if either
+	// signature does not stand.
+	EnrollKey(ctx context.Context, callerID string, record *v1.KeySigned, possession *v1.Signature) error
+
+	// ListKeys returns the keys userID enrolled through EnrollKey, oldest first.
+	// The sign-up key is not among them.
+	ListKeys(ctx context.Context, userID string) ([]*v1.KeySigned, error)
 
 	// CreateTopic persists a new topic; the record is fully minted.
 	//

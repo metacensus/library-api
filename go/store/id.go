@@ -17,6 +17,7 @@ const (
 	UserID  IDKind = "user"
 	TopicID IDKind = "topc"
 	PropID  IDKind = "prop"
+	KeyID   IDKind = "key"
 
 	PublicationID        IDKind = "publ"
 	PublicationVersionID IDKind = "version"
@@ -44,6 +45,9 @@ const (
 	VocabularyID IDKind = "vocabulary"
 	ReviewSetID  IDKind = "review-set"
 	JudgmentID   IDKind = "judgment"
+
+	// A device's request to join an account.
+	DeviceLinkID IDKind = "link"
 )
 
 // NewID mints a fresh id of kind k.

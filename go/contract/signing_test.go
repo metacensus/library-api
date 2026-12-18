@@ -30,7 +30,8 @@ const (
 // unsignedWrites lists routes that write but carry no signature, each with
 // its reason; TestEveryWriteCarriesASignature fails if either side drifts.
 var unsignedWrites = map[string]string{
-	"POST /metacensus/api/v1/login":                                                       "moves no content; the password is the credential and is never signed",
+	"POST /metacensus/api/v1/login-challenge":                                             "moves no content; it mints a challenge for one login",
+	"POST /metacensus/api/v1/login":                                                       "moves no content; its assertion signs a login challenge, which is no record's digest",
 	"POST /metacensus/api/v1/refresh":                                                     "moves no content; it exchanges a refresh token for a fresh access token",
 	"POST /metacensus/api/v1/logout":                                                      "moves no content; it surrenders a token",
 	"POST /metacensus/api/v1/publication/{publicationId}/version":                         "moves no content a member authors: a version is named by its stage and identifiers, unsigned and correctable like its Publication, and the member signs the PublicationFile that copies it",
@@ -51,6 +52,9 @@ var unsignedWrites = map[string]string{
 	"POST /metacensus/api/v1/topic/{topicId}/run/{runId}/result":                          "as recording a run: one paper's result, written once by the run's recorder",
 	"POST /metacensus/api/v1/topic/{topicId}/run/{runId}/vocabulary":                      "as recording a run: one of its vocabularies",
 	"POST /metacensus/api/v1/topic/{topicId}/run/{runId}/review-set":                      "as recording a run: its review set",
+	"POST /metacensus/api/v1/device-link":                                                 "moves no content; a device with no key opens a link naming its new key, unsigned, kept 10 minutes, and it opens no session",
+	"POST /metacensus/api/v1/device-link/{deviceLinkId}/claim":                            "moves no content; the caller claims a Pending link for their account, and the account's key signs the CreateKey that follows",
+	"POST /metacensus/api/v1/device-link/{deviceLinkId}/possession":                       "relays CreateKey's possession for the approver to copy: EnrollKey verifies it again, the store checks it only so that garbage cannot wedge the link, and nothing keeps it beyond the link",
 	"POST /metacensus/api/v1/topic/{topicId}/run/{runId}/judgment":                        "a judgment is Unsigned and records its actor (library-api#232)",
 }
 

@@ -1,8 +1,9 @@
 // Package memstore is an in-memory store.Store, store.Remover,
 // store.Unsigned, store.Bytes, store.Protocols, store.Reviews,
-// store.Analyses and store.Runs; it passes storetest's Run under both Soft and
-// Hard, its RunUnsigned, its RunBytes, its RunProtocols, its RunReviews, its
-// RunAnalyses and its RunRuns.
+// store.Analyses, store.Runs and store.DeviceLinks; it passes storetest's Run
+// under both Soft and Hard, its RunUnsigned, its RunBytes, its RunProtocols,
+// its RunReviews, its RunAnalyses, its RunRuns and its RunDeviceLinks under
+// both.
 //
 // It is internal so that exporting a store from the published module is
 // decided when a consumer asks, not by an import.
@@ -14,6 +15,7 @@ import (
 	"fmt"
 	"regexp"
 	"slices"
+	"time"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/signing"
@@ -23,14 +25,14 @@ import (
 )
 
 // Store is the in-memory store.Store, and its store.Unsigned, store.Bytes,
-// store.Protocols, store.Reviews, store.Analyses and store.Runs. It is not
-// safe for concurrent use.
+// store.Protocols, store.Reviews, store.Analyses, store.Runs and
+// store.DeviceLinks. It is not safe for concurrent use.
 type Store struct {
 	verify    *signing.Policy
 	usersByID map[string]*v1.UserSigned
 	idByEmail map[string]string
-	hashByID  map[string]string
-	keys      map[string]enrolledKey // key_id -> owner and key
+	keys      map[string]enrolledKey     // key_id -> owner and key
+	enrolled  map[string][]*v1.KeySigned // userID -> keys enrolled through EnrollKey, oldest first
 	topics    map[string]*v1.TopicSigned
 	props     map[string]map[string]*v1.PropSigned            // topicID -> propID -> prop
 	votes     map[string]map[string]map[string]*v1.VoteSigned // topicID -> propID -> userID -> vote
@@ -55,6 +57,9 @@ type Store struct {
 
 	runs     map[string]*run // runID -> the run and what it holds
 	runOrder []string        // runIDs, oldest first
+
+	links map[string]*v1.DeviceLink // linkID -> the link, expired or not until a create sweeps it
+	now   func() time.Time          // the clock a link's expiry reads
 }
 
 type enrolledKey struct {
@@ -69,8 +74,8 @@ func New(verify *signing.Policy) *Store {
 		verify:    verify,
 		usersByID: map[string]*v1.UserSigned{},
 		idByEmail: map[string]string{},
-		hashByID:  map[string]string{},
 		keys:      map[string]enrolledKey{},
+		enrolled:  map[string][]*v1.KeySigned{},
 		topics:    map[string]*v1.TopicSigned{},
 		props:     map[string]map[string]*v1.PropSigned{},
 		votes:     map[string]map[string]map[string]*v1.VoteSigned{},
@@ -89,6 +94,9 @@ func New(verify *signing.Policy) *Store {
 		reviews: map[string]*review{},
 
 		runs: map[string]*run{},
+
+		links: map[string]*v1.DeviceLink{},
+		now:   time.Now,
 	}
 }
 
@@ -102,11 +110,13 @@ var (
 	_ store.Reviews   = (*Store)(nil)
 	_ store.Analyses  = (*Store)(nil)
 	_ store.Runs      = (*Store)(nil)
+
+	_ store.DeviceLinks = (*Store)(nil)
 )
 
 func (s *Store) authorize(callerID string, content proto.Message, interp *v1.Interpretation, sig *v1.Signature) error {
 	k, ok := s.keys[sig.GetKeyId()]
-	if !ok || k.owner != callerID {
+	if !ok || k.owner != callerID || s.usersByID[k.owner].GetRemoval() != nil {
 		return store.Unauthenticated
 	}
 	if !s.stands(k.pub, content, interp, sig) {
@@ -179,7 +189,7 @@ func readAll[M proto.Message](byKey map[string]M) ([]M, error) {
 	return out, nil
 }
 
-func (s *Store) EnrollUser(_ context.Context, record *v1.UserSigned, publicKey, passwordHash string) error {
+func (s *Store) EnrollUser(_ context.Context, record *v1.UserSigned, publicKey, _ string) error {
 	if _, err := store.ParseID(store.UserID, record.GetId()); err != nil {
 		return err
 	}
@@ -205,17 +215,25 @@ func (s *Store) EnrollUser(_ context.Context, record *v1.UserSigned, publicKey, 
 	}
 	s.usersByID[record.GetId()] = clone(record)
 	s.idByEmail[record.GetContent().GetEmail()] = record.GetId()
-	s.hashByID[record.GetId()] = passwordHash
 	s.keys[sig.GetKeyId()] = enrolledKey{owner: record.GetId(), pub: pub}
 	return nil
 }
 
-func (s *Store) Credential(_ context.Context, email string) (string, string, error) {
-	id, ok := s.idByEmail[email]
-	if !ok {
-		return "", "", store.Unauthenticated
+func (s *Store) Authenticate(_ context.Context, keyIDs []string, challenge []byte, assertion *v1.Signature_Assertion) (string, error) {
+	for _, keyID := range keyIDs {
+		k, ok := s.keys[keyID]
+		if !ok {
+			continue
+		}
+		if assertion == nil || s.usersByID[k.owner].GetRemoval() != nil {
+			return "", store.Unauthenticated
+		}
+		if s.verify != nil && signing.VerifyAssertion(k.pub, assertion, challenge, *s.verify) != nil {
+			return "", store.Unauthenticated
+		}
+		return k.owner, nil
 	}
-	return id, s.hashByID[id], nil
+	return "", store.Unauthenticated
 }
 
 func (s *Store) GetUser(_ context.Context, id string) (*v1.UserSigned, error) {
@@ -228,6 +246,54 @@ func (s *Store) GetUser(_ context.Context, id string) (*v1.UserSigned, error) {
 
 func (s *Store) ListUsers(_ context.Context) ([]*v1.UserSigned, error) {
 	return readAll(s.usersByID)
+}
+
+func (s *Store) EnrollKey(_ context.Context, callerID string, record *v1.KeySigned, possession *v1.Signature) error {
+	if err := s.authorize(callerID, record.GetContent(), record.GetInterpretation(), record.GetUserSignature()); err != nil {
+		return err
+	}
+	if _, err := store.ParseID(store.KeyID, record.GetId()); err != nil {
+		return err
+	}
+	c := record.GetContent()
+	pub, err := signing.EnrolledKey(c.GetPublicKey(), possession.GetKeyId())
+	if err != nil || c.GetUserId() != callerID {
+		return store.InvalidContent
+	}
+	// Possession commits to the account, so its challenge is held to this
+	// content under either policy, as admit holds user_signature's.
+	challenge, err := signing.UserChallenge(c, record.GetInterpretation(), possession.GetKeyId(), possession.GetTime())
+	if err != nil || signing.CarriesChallenge(possession.GetAssertion(), challenge) != nil || !s.stands(pub, c, record.GetInterpretation(), possession) {
+		return store.SignatureInvalid
+	}
+	if _, taken := s.keys[possession.GetKeyId()]; taken {
+		return store.AlreadyExists
+	}
+	for _, held := range s.enrolled {
+		for _, k := range held {
+			if k.GetId() == record.GetId() {
+				return store.AlreadyExists
+			}
+		}
+	}
+	if err := admit(record); err != nil {
+		return err
+	}
+	s.keys[possession.GetKeyId()] = enrolledKey{owner: callerID, pub: pub}
+	s.enrolled[callerID] = append(s.enrolled[callerID], clone(record))
+	return nil
+}
+
+func (s *Store) ListKeys(_ context.Context, userID string) ([]*v1.KeySigned, error) {
+	out := make([]*v1.KeySigned, 0, len(s.enrolled[userID]))
+	for _, k := range s.enrolled[userID] {
+		r, err := read(k)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	return out, nil
 }
 
 func (s *Store) CreateTopic(_ context.Context, callerID string, record *v1.TopicSigned) error {
@@ -773,6 +839,14 @@ func (s *Store) held(record proto.Message) proto.Message {
 	case *v1.TopicSigned:
 		if held, ok := s.topics[r.GetId()]; ok {
 			return held
+		}
+	case *v1.KeySigned:
+		for _, keys := range s.enrolled {
+			for _, held := range keys {
+				if held.GetId() == r.GetId() {
+					return held
+				}
+			}
 		}
 	case *v1.PropSigned:
 		for _, props := range s.props {

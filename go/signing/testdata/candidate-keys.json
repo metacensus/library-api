@@ -1,0 +1,114 @@
+{
+  "recovered": [
+    {
+      "by": "go",
+      "signer": "vGcslpJ5_ZsFF0vH4C_2YjfWG4GWyTS9lU8QR2ShRp8",
+      "assertion": {
+        "authenticatorData": "kYcvRy8hkJ_W44GLyHB189FGwI3mt3COzUx-bU8QidkFAAAAAA",
+        "clientDataJson": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiWVZCZ1RiN3JFOGx2YW5UQnNIRVZwV2VZZFRLTXJfUGhCcTQ5N0FCTGg5OCIsIm9yaWdpbiI6Imh0dHBzOi8vY29uZm9ybWFuY2UuaW52YWxpZCJ9",
+        "signature": "MEUCIGGJIsiWqFJdem54R4bj0WesL1PZP1sqI_Hd87NrACNhAiEAgfWSfkAl1h-B6P75BdsMZ0B1DDuKqA4iX8vCVeXdZpw"
+      },
+      "candidates": [
+        "0OWTED3qJp_wuTmGi_o76kUbNjo7CR9Jmqsv1GUk37Q",
+        "vGcslpJ5_ZsFF0vH4C_2YjfWG4GWyTS9lU8QR2ShRp8"
+      ]
+    },
+    {
+      "by": "go",
+      "signer": "8d866LkOve27ExfMdn5f-P_MsLu6SBbTjL6CkcEuPks",
+      "assertion": {
+        "authenticatorData": "kYcvRy8hkJ_W44GLyHB189FGwI3mt3COzUx-bU8QidkFAAAAAA",
+        "clientDataJson": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoicmIwT1FNNkJpWVctLThiS25LX2p2N0FwMlVZNHBKU2o1MzdRX2c2UnVBRSIsIm9yaWdpbiI6Imh0dHBzOi8vY29uZm9ybWFuY2UuaW52YWxpZCJ9",
+        "signature": "MEYCIQCDrIEufnlPl7xoe1mhDfB1gaBZHsZuJ-WLXz9i6sTJWgIhAO4p-qsPmMruUqz3L2ZuNbJkSKoBIdsUD1ddonTCf-n3"
+      },
+      "candidates": [
+        "8d866LkOve27ExfMdn5f-P_MsLu6SBbTjL6CkcEuPks",
+        "Pdyv1u4enR9vrMi9JZNVElgnHJ73AhlEVZlJv5w-4q8"
+      ]
+    },
+    {
+      "by": "ts",
+      "signer": "Oee5Tk1pnI0ImYZcBdTrsfQvgXSpRKJYNS6ACBUqceE",
+      "assertion": {
+        "authenticatorData": "kYcvRy8hkJ_W44GLyHB189FGwI3mt3COzUx-bU8QidkFAAAAAA",
+        "clientDataJson": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0Iiwib3JpZ2luIjoiaHR0cHM6Ly9jb25mb3JtYW5jZS5pbnZhbGlkIiwiY2hhbGxlbmdlIjoiRzZQcGtsUm1NbXlaNDZra25la2FKaUc1V2JzYzZ5NGF2SVZvb3BOb2ZXTSJ9",
+        "signature": "MEUCIFPBzVjrQ2ZwMh4ATgUa51mdYiB2TfMx9yuQFTSahK2SAiEA7fmYnhONhBFaNoFaNbQPqHTs6muQKeIdjw1pokI0hIo"
+      },
+      "candidates": [
+        "Oee5Tk1pnI0ImYZcBdTrsfQvgXSpRKJYNS6ACBUqceE",
+        "vnG3nW3yr4zx9Zafsebm0NHZEnXqHoFiyHxHYZLqgqc"
+      ]
+    },
+    {
+      "by": "ts",
+      "signer": "T2Zl6FdG8oGbdiSZhhj3MRO9kPTfKbU_tLfnxlholHY",
+      "assertion": {
+        "authenticatorData": "kYcvRy8hkJ_W44GLyHB189FGwI3mt3COzUx-bU8QidkFAAAAAA",
+        "clientDataJson": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0Iiwib3JpZ2luIjoiaHR0cHM6Ly9jb25mb3JtYW5jZS5pbnZhbGlkIiwiY2hhbGxlbmdlIjoiX2pycGhxSEhNRmx3SHJFa1hhVnk2YzJRdW51OTYyZFQzVjFzYnZSdzN1SSJ9",
+        "signature": "MEUCIQDsxV292jNPm1zk5G_4QngXWenyOJ5nS6o1ccHu86YGhQIgawgPl96eht5I2Xagf-QueO_rktNjiEI-rGly5kyeH-s"
+      },
+      "candidates": [
+        "T2Zl6FdG8oGbdiSZhhj3MRO9kPTfKbU_tLfnxlholHY",
+        "2w_ok5rHxn61L9UI6cpwN_8pougub36_lL95Gm6OkWE"
+      ]
+    }
+  ],
+  "refused": [
+    {
+      "name": "trailing bytes after the sequence",
+      "assertion": {
+        "authenticatorData": "kYcvRy8hkJ_W44GLyHB189FGwI3mt3COzUx-bU8QidkFAAAAAA",
+        "clientDataJson": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiWVZCZ1RiN3JFOGx2YW5UQnNIRVZwV2VZZFRLTXJfUGhCcTQ5N0FCTGg5OCIsIm9yaWdpbiI6Imh0dHBzOi8vY29uZm9ybWFuY2UuaW52YWxpZCJ9",
+        "signature": "MEUCIGGJIsiWqFJdem54R4bj0WesL1PZP1sqI_Hd87NrACNhAiEAgfWSfkAl1h-B6P75BdsMZ0B1DDuKqA4iX8vCVeXdZpwA"
+      }
+    },
+    {
+      "name": "trailing bytes inside the sequence",
+      "assertion": {
+        "authenticatorData": "kYcvRy8hkJ_W44GLyHB189FGwI3mt3COzUx-bU8QidkFAAAAAA",
+        "clientDataJson": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiWVZCZ1RiN3JFOGx2YW5UQnNIRVZwV2VZZFRLTXJfUGhCcTQ5N0FCTGg5OCIsIm9yaWdpbiI6Imh0dHBzOi8vY29uZm9ybWFuY2UuaW52YWxpZCJ9",
+        "signature": "MEcCIGGJIsiWqFJdem54R4bj0WesL1PZP1sqI_Hd87NrACNhAiEAgfWSfkAl1h-B6P75BdsMZ0B1DDuKqA4iX8vCVeXdZpwFAA"
+      }
+    },
+    {
+      "name": "a negative r",
+      "assertion": {
+        "authenticatorData": "kYcvRy8hkJ_W44GLyHB189FGwI3mt3COzUx-bU8QidkFAAAAAA",
+        "clientDataJson": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiWVZCZ1RiN3JFOGx2YW5UQnNIRVZwV2VZZFRLTXJfUGhCcTQ5N0FCTGg5OCIsIm9yaWdpbiI6Imh0dHBzOi8vY29uZm9ybWFuY2UuaW52YWxpZCJ9",
+        "signature": "MEUCIOGJIsiWqFJdem54R4bj0WesL1PZP1sqI_Hd87NrACNhAiEAgfWSfkAl1h-B6P75BdsMZ0B1DDuKqA4iX8vCVeXdZpw"
+      }
+    },
+    {
+      "name": "an r of n, the group order",
+      "assertion": {
+        "authenticatorData": "kYcvRy8hkJ_W44GLyHB189FGwI3mt3COzUx-bU8QidkFAAAAAA",
+        "clientDataJson": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiWVZCZ1RiN3JFOGx2YW5UQnNIRVZwV2VZZFRLTXJfUGhCcTQ5N0FCTGg5OCIsIm9yaWdpbiI6Imh0dHBzOi8vY29uZm9ybWFuY2UuaW52YWxpZCJ9",
+        "signature": "MEYCIQD_____AAAAAP__________vOb6racXnoTzucrC_GMlUQIhAIH1kn5AJdYfgej--QXbDGdAdQw7iqgOIl_LwlXl3Wac"
+      }
+    },
+    {
+      "name": "an r of 33 significant bytes",
+      "assertion": {
+        "authenticatorData": "kYcvRy8hkJ_W44GLyHB189FGwI3mt3COzUx-bU8QidkFAAAAAA",
+        "clientDataJson": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiWVZCZ1RiN3JFOGx2YW5UQnNIRVZwV2VZZFRLTXJfUGhCcTQ5N0FCTGg5OCIsIm9yaWdpbiI6Imh0dHBzOi8vY29uZm9ybWFuY2UuaW52YWxpZCJ9",
+        "signature": "MEYCIQFhiSLIlqhSXXpueEeG49FnrC9T2T9bKiPx3fOzawAjYQIhAIH1kn5AJdYfgej--QXbDGdAdQw7iqgOIl_LwlXl3Wac"
+      }
+    },
+    {
+      "name": "an r padded with a zero it does not need",
+      "assertion": {
+        "authenticatorData": "kYcvRy8hkJ_W44GLyHB189FGwI3mt3COzUx-bU8QidkFAAAAAA",
+        "clientDataJson": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiWVZCZ1RiN3JFOGx2YW5UQnNIRVZwV2VZZFRLTXJfUGhCcTQ5N0FCTGg5OCIsIm9yaWdpbiI6Imh0dHBzOi8vY29uZm9ybWFuY2UuaW52YWxpZCJ9",
+        "signature": "MEYCIQBhiSLIlqhSXXpueEeG49FnrC9T2T9bKiPx3fOzawAjYQIhAIH1kn5AJdYfgej--QXbDGdAdQw7iqgOIl_LwlXl3Wac"
+      }
+    },
+    {
+      "name": "a length in long form",
+      "assertion": {
+        "authenticatorData": "kYcvRy8hkJ_W44GLyHB189FGwI3mt3COzUx-bU8QidkFAAAAAA",
+        "clientDataJson": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiWVZCZ1RiN3JFOGx2YW5UQnNIRVZwV2VZZFRLTXJfUGhCcTQ5N0FCTGg5OCIsIm9yaWdpbiI6Imh0dHBzOi8vY29uZm9ybWFuY2UuaW52YWxpZCJ9",
+        "signature": "MIFFAiBhiSLIlqhSXXpueEeG49FnrC9T2T9bKiPx3fOzawAjYQIhAIH1kn5AJdYfgej--QXbDGdAdQw7iqgOIl_LwlXl3Wac"
+      }
+    }
+  ]
+}

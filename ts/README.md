@@ -17,7 +17,8 @@ npm install @metacensus/library-api
 import { Client, ApiError, type Signer } from "@metacensus/library-api";
 
 const client = new Client({ baseUrl: "https://api.example.com", signer });
-await client.login({ email, password });          // token stored internally
+const { challenge } = await client.createLoginChallenge({});
+await client.login({ assertion });                // a passkey's assertion over challenge; token stored internally
 const topic = await client.getTopic({ topicId }); // TopicRecord: { id, recorded, name, description }
 ```
 
@@ -104,6 +105,8 @@ signing mechanism is a **passkey (WebAuthn)**: the signer runs the ceremony and
 packages its assertion — the private key never enters the client, and cannot,
 because a passkey's key is non-extractable in the authenticator.
 
+`createKey` enrols a further key: the signer signs `userSignature` with a key the account holds, and the caller supplies `possession`, which the key being enrolled signs over the same `content` and `interpretation` (`metacensus.v1.Key`).
+
 ```ts
 import {
   interpretation, signingTime, userChallenge, keyId, participantPolicy,
@@ -175,8 +178,14 @@ every later request, and `session.expiresIn` (seconds) says how long it lasts.
 the `token` option. `signUp` signs its `User` content through the same signer;
 the signer returns the enrolling `publicKey`, which the client sends on the
 request (not on the signature — no record carries its own verification key) and
-the store binds under the signature's `keyId`. Keep the password out of
-`content`, since content is what gets stored.
+the store binds under the signature's `keyId`.
+
+`login` takes a passkey assertion over a challenge `createLoginChallenge`
+minted: `navigator.credentials.get` with that challenge, its response encoded
+base64url as `Signature.Assertion`. It names no key; the server recovers the
+candidates from the signature, as `candidateKeys` in
+`@metacensus/library-api/signing` does, and the account holding one logs in. A
+challenge serves one login, succeeding or not, for five minutes.
 
 The **refresh token** is long-lived and never touches JavaScript. In a browser
 the server keeps it in an `HttpOnly` cookie, so `refresh()` sends an empty body

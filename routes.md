@@ -21,6 +21,11 @@ Each message links to two examples of it on the wire: a case, and another with o
 | POST | `/topic/{topicId}/analysis-spec/{analysisSpecId}/message` | SendAnalysisMessage | · | [AnalysisMessageSendRequest](#analysismessagesendrequest) | [AnalysisMessage](#analysismessage) |
 | POST | `/topic/{topicId}/analysis-spec/{analysisSpecId}/reply` | ReplyAnalysisMessage | · | [AnalysisMessageReplyRequest](#analysismessagereplyrequest) | [AnalysisMessage](#analysismessage) |
 | GET | `/topic/{topicId}/analysis-spec/{analysisSpecId}/message` | ListAnalysisMessages | · | [AnalysisMessageListRequest](#analysismessagelistrequest) | [AnalysisMessageList](#analysismessagelist) |
+| POST | `/device-link` | CreateDeviceLink | · | [DeviceLinkCreateRequest](#devicelinkcreaterequest) | [DeviceLink](#devicelink) |
+| GET | `/device-link/{deviceLinkId}` | GetDeviceLink | · | [DeviceLinkGetRequest](#devicelinkgetrequest) | [DeviceLink](#devicelink) |
+| GET | `/device-link` | LookupDeviceLink | · | [DeviceLinkLookupRequest](#devicelinklookuprequest) | [DeviceLink](#devicelink) |
+| POST | `/device-link/{deviceLinkId}/claim` | CreateDeviceLinkClaim | · | [DeviceLinkClaimCreateRequest](#devicelinkclaimcreaterequest) | [DeviceLinkClaim](#devicelinkclaim) |
+| POST | `/device-link/{deviceLinkId}/possession` | CreateDeviceLinkPossession | · | [DeviceLinkPossessionCreateRequest](#devicelinkpossessioncreaterequest) | [DeviceLinkPossession](#devicelinkpossession) |
 | GET | `/methodology` | ListMethodologies | · | [MethodologyListRequest](#methodologylistrequest) | [MethodologyList](#methodologylist) |
 | GET | `/methodology/{methodologyId}` | GetMethodology | · | [MethodologyGetRequest](#methodologygetrequest) | [Methodology](#methodology) |
 | GET | `/topic/{topicId}/protocol` | GetProtocol | · | [ProtocolGetRequest](#protocolgetrequest) | [Protocol](#protocol) |
@@ -41,6 +46,7 @@ Each message links to two examples of it on the wire: a case, and another with o
 | GET | `/topic/{topicId}/run` | ListRuns | · | [RunListRequest](#runlistrequest) | [RunList](#runlist) |
 | GET | `/topic/{topicId}/run/{runId}` | GetRun | · | [RunGetRequest](#rungetrequest) | [Run](#run) |
 | POST | `/topic/{topicId}/run` | CreateRun | · | [RunCreateRequest](#runcreaterequest) | [Run](#run) |
+| GET | `/topic/{topicId}/run/{runId}/result` | ListResults | · | [ResultListRequest](#resultlistrequest) | [ResultList](#resultlist) |
 | GET | `/topic/{topicId}/run/{runId}/result/{resultId}` | GetResult | · | [ResultGetRequest](#resultgetrequest) | [Result](#result) |
 | POST | `/topic/{topicId}/run/{runId}/result` | CreateResult | · | [ResultCreateRequest](#resultcreaterequest) | [Result](#result) |
 | GET | `/topic/{topicId}/run/{runId}/vocabulary` | ListVocabularies | · | [VocabularyListRequest](#vocabularylistrequest) | [VocabularyList](#vocabularylist) |
@@ -76,6 +82,8 @@ No route.
 | GET | `/user` | ListUsers | · | [UserListRequest](#userlistrequest) | [UserList](#userlist) |
 | GET | `/user/{userId}` | GetUser | · | [UserGetRequest](#usergetrequest) | [UserSigned](#usersigned) |
 | GET | `/self` | GetSelf | · | [SelfGetRequest](#selfgetrequest) | [UserSigned](#usersigned) |
+| POST | `/self/key` | CreateKey | ✅ | [KeyCreateRequest](#keycreaterequest) | [KeySigned](#keysigned) |
+| GET | `/self/key` | ListKeys | · | [KeyListRequest](#keylistrequest) | [KeyList](#keylist) |
 
 ## None
 
@@ -83,12 +91,12 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 | Method | Path | RPC | Signed | Request | Response |
 |---|---|---|---|---|---|
+| POST | `/login-challenge` | CreateLoginChallenge | · | [LoginChallengeCreateRequest](#loginchallengecreaterequest) | [LoginChallenge](#loginchallenge) |
 | POST | `/login` | Login | · | [LoginRequest](#loginrequest) | [Session](#session) |
 | POST | `/refresh` | Refresh | · | [RefreshRequest](#refreshrequest) | [Session](#session) |
 | POST | `/logout` | Logout | · | [LogoutRequest](#logoutrequest) | [LogoutResponse](#logoutresponse) |
 | GET | `/healthcheck` | Healthcheck | · | [HealthcheckRequest](#healthcheckrequest) | [HealthcheckResponse](#healthcheckresponse) |
 | GET | `/publication/{publicationId}/file/{publicationFileId}` | GetPublicationFile | · | [PublicationFileGetRequest](#publicationfilegetrequest) | `google.api.HttpBody` |
-| GET | `/topic/{topicId}/run/{runId}/result` | ListResults | · | [ResultListRequest](#resultlistrequest) | [ResultList](#resultlist) |
 | GET | `/topic/{topicId}/member` | ListMembers | · | [MemberListRequest](#memberlistrequest) | [MemberList](#memberlist) |
 | GET | `/topic/{topicId}/member/{userId}` | GetMember | · | [MemberGetRequest](#membergetrequest) | [Member](#member) |
 
@@ -5304,6 +5312,218 @@ Session and health routes carry no record, and a route serving bytes answers wit
 }
 ```
 
+### DeviceLinkCreateRequest
+
+**1 · a case**
+
+```json
+{
+  "publicKey": "bRscJsa3e9qoQF2qgWNKJWtGUsNWgrNMmzg4wGp7wcux0A3CsOK9DAUk3aVAqTHfJyLKKL3PS1iicFQAMfhTCseVZz2LCy8M_xuUnbV1OQqtUOFLlG67stBwwQ",
+  "credentialId": "credential:01a27548-4400-7265-b6f5-64601a1fe8dc",
+  "deviceLabel": "<device_label>"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "publicKey": "QeWvSg9o25Uf0VpzqlJMD-aYtcCBNsTUJGmng9xgYneCD2oSIA3SIHdrgFHQ6IX19TW-RTN-yUoI2BX4N8wCi71CwqlKNHfts-oTSofgTzmLpiymeraub4yprQ",
+  "credentialId": "credential:01a27548-4400-7648-8dd1-f23f3c181b84",
+  "deviceLabel": "<device_label>"
+}
+```
+
+### DeviceLink
+
+**1 · a case**
+
+```json
+{
+  "id": "devicelink:01a27548-4400-73bb-91a1-0553dda65517",
+  "recorded": "2026-12-14T16:00:00Z",
+  "publicKey": "bRscJsa3e9qoQF2qgWNKJWtGUsNWgrNMmzg4wGp7wcux0A3CsOK9DAUk3aVAqTHfJyLKKL3PS1iicFQAMfhTCseVZz2LCy8M_xuUnbV1OQqtUOFLlG67stBwwQ",
+  "credentialId": "credential:01a27548-4400-7265-b6f5-64601a1fe8dc",
+  "deviceLabel": "<device_label>",
+  "code": "<code>",
+  "expires": "2026-12-14T16:00:00Z",
+  "state": "Pending",
+  "claim": {
+    "recorded": "2026-12-14T16:00:00Z",
+    "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+    "userName": "<user_name>"
+  },
+  "possession": {
+    "recorded": "2026-12-14T16:00:00Z",
+    "assertion": {
+      "authenticatorData": "PhNOz57nDb97y4gb7tn9KZtt9gMKgfbt8Ks-tB_giy6FQpatlw",
+      "clientDataJson": "Q9Z_K27Odmx2yUI2UH9FjpUSERALY-kDacR0rv5IS7bsTox-LAsZGxEZee-12kdL0MH0dnDAkh98Qftivg9RTw96eUXIb595GDvVQeHYKW584Di1hlbeVEGvitXOk_tbPMWM6gHJup-oo7mrAZTvitcyF4lYTAyV",
+      "signature": "XMETOAVhN2b5-LwUd4OhlVggsUv5Z_N8jGLoikKpld9Br7jDE5IKzqMaBOFsWZF7bFzqvwKREoQwtdxh4fSkGGIcLq5mVDw"
+    },
+    "time": "2026-12-14T16:00:00Z"
+  }
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "id": "devicelink:01a27548-4400-76b3-b020-355a73ec2b06",
+  "recorded": "2026-12-14T16:00:00Z",
+  "publicKey": "QeWvSg9o25Uf0VpzqlJMD-aYtcCBNsTUJGmng9xgYneCD2oSIA3SIHdrgFHQ6IX19TW-RTN-yUoI2BX4N8wCi71CwqlKNHfts-oTSofgTzmLpiymeraub4yprQ",
+  "credentialId": "credential:01a27548-4400-7648-8dd1-f23f3c181b84",
+  "deviceLabel": "<device_label>",
+  "code": "<code>",
+  "expires": "2026-12-14T16:00:00Z",
+  "state": "Claimed",
+  "claim": {
+    "recorded": "2026-12-14T16:00:00Z",
+    "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+    "userName": "<user_name>"
+  },
+  "possession": {
+    "recorded": "2026-12-14T16:00:00Z",
+    "assertion": {
+      "authenticatorData": "Vx_XbhzbLUmUwnCXbo2GsE2Z3nrUShzJYrE52C6-4BqWLBsgbw",
+      "clientDataJson": "XmiA6yg1J-jRL_80xdYzSxk3MSKR2O6GhxqMF1PTQqanuwrrmP-pKhnxP2GJDCWzas3iSNCBd3XKLq-KkCOcybbu1hzXeGLFbHURkHrx-NVFvJFkbcmBIB5Z74JZw22MjaTc72SFilEC-hH1mwhTxc_CLMUAz5U0",
+      "signature": "azcTxQOmYrJ9YMKpZt2CaVdOV8O7x8H5fk9ObL7tSwHFbKWlf5vs2RYLZwUKtFv_pFE81YVjfMQgUK8RPtkg6um4FbdAo-g"
+    },
+    "time": "2026-12-14T16:00:00Z"
+  }
+}
+```
+
+### DeviceLinkGetRequest
+
+**1 · a case**
+
+```json
+{
+  "deviceLinkId": "device_link:01a27548-4400-77a1-8c77-ce2d969f3c1c"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "deviceLinkId": "device_link:01a27548-4400-7971-9e8b-f563d36297c3"
+}
+```
+
+### DeviceLinkLookupRequest
+
+**1 · a case**
+
+```json
+{
+  "code": "<code>"
+}
+```
+
+**2 ·** as 1: nothing in it varies.
+
+### DeviceLinkClaimCreateRequest
+
+**1 · a case**
+
+```json
+{
+  "deviceLinkId": "device_link:01a27548-4400-77a1-8c77-ce2d969f3c1c"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "deviceLinkId": "device_link:01a27548-4400-7971-9e8b-f563d36297c3"
+}
+```
+
+### DeviceLinkClaim
+
+**1 · a case**
+
+```json
+{
+  "recorded": "2026-12-14T16:00:00Z",
+  "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+  "userName": "<user_name>"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "recorded": "2026-12-14T16:00:00Z",
+  "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+  "userName": "<user_name>"
+}
+```
+
+### DeviceLinkPossessionCreateRequest
+
+**1 · a case**
+
+```json
+{
+  "deviceLinkId": "device_link:01a27548-4400-77a1-8c77-ce2d969f3c1c",
+  "assertion": {
+    "authenticatorData": "PhNOz57nDb97y4gb7tn9KZtt9gMKgfbt8Ks-tB_giy6FQpatlw",
+    "clientDataJson": "Q9Z_K27Odmx2yUI2UH9FjpUSERALY-kDacR0rv5IS7bsTox-LAsZGxEZee-12kdL0MH0dnDAkh98Qftivg9RTw96eUXIb595GDvVQeHYKW584Di1hlbeVEGvitXOk_tbPMWM6gHJup-oo7mrAZTvitcyF4lYTAyV",
+    "signature": "XMETOAVhN2b5-LwUd4OhlVggsUv5Z_N8jGLoikKpld9Br7jDE5IKzqMaBOFsWZF7bFzqvwKREoQwtdxh4fSkGGIcLq5mVDw"
+  },
+  "time": "2026-12-14T16:00:00Z"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "deviceLinkId": "device_link:01a27548-4400-7971-9e8b-f563d36297c3",
+  "assertion": {
+    "authenticatorData": "Vx_XbhzbLUmUwnCXbo2GsE2Z3nrUShzJYrE52C6-4BqWLBsgbw",
+    "clientDataJson": "XmiA6yg1J-jRL_80xdYzSxk3MSKR2O6GhxqMF1PTQqanuwrrmP-pKhnxP2GJDCWzas3iSNCBd3XKLq-KkCOcybbu1hzXeGLFbHURkHrx-NVFvJFkbcmBIB5Z74JZw22MjaTc72SFilEC-hH1mwhTxc_CLMUAz5U0",
+    "signature": "azcTxQOmYrJ9YMKpZt2CaVdOV8O7x8H5fk9ObL7tSwHFbKWlf5vs2RYLZwUKtFv_pFE81YVjfMQgUK8RPtkg6um4FbdAo-g"
+  },
+  "time": "2026-12-14T16:00:00Z"
+}
+```
+
+### DeviceLinkPossession
+
+**1 · a case**
+
+```json
+{
+  "recorded": "2026-12-14T16:00:00Z",
+  "assertion": {
+    "authenticatorData": "PhNOz57nDb97y4gb7tn9KZtt9gMKgfbt8Ks-tB_giy6FQpatlw",
+    "clientDataJson": "Q9Z_K27Odmx2yUI2UH9FjpUSERALY-kDacR0rv5IS7bsTox-LAsZGxEZee-12kdL0MH0dnDAkh98Qftivg9RTw96eUXIb595GDvVQeHYKW584Di1hlbeVEGvitXOk_tbPMWM6gHJup-oo7mrAZTvitcyF4lYTAyV",
+    "signature": "XMETOAVhN2b5-LwUd4OhlVggsUv5Z_N8jGLoikKpld9Br7jDE5IKzqMaBOFsWZF7bFzqvwKREoQwtdxh4fSkGGIcLq5mVDw"
+  },
+  "time": "2026-12-14T16:00:00Z"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "recorded": "2026-12-14T16:00:00Z",
+  "assertion": {
+    "authenticatorData": "Vx_XbhzbLUmUwnCXbo2GsE2Z3nrUShzJYrE52C6-4BqWLBsgbw",
+    "clientDataJson": "XmiA6yg1J-jRL_80xdYzSxk3MSKR2O6GhxqMF1PTQqanuwrrmP-pKhnxP2GJDCWzas3iSNCBd3XKLq-KkCOcybbu1hzXeGLFbHURkHrx-NVFvJFkbcmBIB5Z74JZw22MjaTc72SFilEC-hH1mwhTxc_CLMUAz5U0",
+    "signature": "azcTxQOmYrJ9YMKpZt2CaVdOV8O7x8H5fk9ObL7tSwHFbKWlf5vs2RYLZwUKtFv_pFE81YVjfMQgUK8RPtkg6um4FbdAo-g"
+  },
+  "time": "2026-12-14T16:00:00Z"
+}
+```
+
 ### MethodologyListRequest
 
 **1 · a case**
@@ -7375,6 +7595,62 @@ Session and health routes carry no record, and a route serving bytes answers wit
           ]
         }
       ]
+    }
+  ]
+}
+```
+
+### ResultListRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+  "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+  "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed"
+}
+```
+
+### ResultList
+
+**1 · a case**
+
+```json
+{
+  "items": [
+    {
+      "id": "resultsummary:01a27548-4400-7744-b7f4-50084fa20500",
+      "recorded": "2026-12-14T16:00:00Z",
+      "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
+      "schemaVersion": "<schema_version>",
+      "rows": 1
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "items": [
+    {
+      "id": "resultsummary:01a27548-4400-7c4b-84e1-13cb3790e4eb",
+      "recorded": "2026-12-14T16:00:00Z",
+      "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+      "schemaVersion": "<schema_version>",
+      "rows": 1
     }
   ]
 }
@@ -10264,18 +10540,288 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 **2 ·** as 1: nothing in it varies.
 
+### KeyCreateRequest
+
+**1 · a case**
+
+```json
+{
+  "content": {
+    "publicKey": "bRscJsa3e9qoQF2qgWNKJWtGUsNWgrNMmzg4wGp7wcux0A3CsOK9DAUk3aVAqTHfJyLKKL3PS1iicFQAMfhTCseVZz2LCy8M_xuUnbV1OQqtUOFLlG67stBwwQ",
+    "credentialId": "credential:01a27548-4400-7265-b6f5-64601a1fe8dc",
+    "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1"
+  },
+  "interpretation": {
+    "spec": "metacensus.sig/2",
+    "contentType": "metacensus.v1.Key"
+  },
+  "userSignature": {
+    "keyId": "y9TZ_qLjNdEir2wlSHUA2BxHNrxfFos37vpzW0BFB1w",
+    "time": "2026-12-14T16:00:00Z",
+    "assertion": {
+      "authenticatorData": "RmvqSDKeUzmGCbtf5Rt6VJYf8GZ8wxPr69Hja0u5MVC1fJu_9w",
+      "clientDataJson": "bf5VLFfKtV22QL-MFZ1VWDsaCX54yrc1FQnbpYuV0uDz1mp09T1994zMSv624c2WLu5oFic0RDoPOFfIUhAiALEvnh1xoaZF81J4z8ZteF2EBSxHK8qZJvWipG8FMWA_VaSPM4JrBhj_gTxItR-HI2PFl3rjLs7e",
+      "signature": "WfoDVd-xhcV1QueEao6VgBy5PVlQJXk9NzJ-jm9HOCZ4FL6MKpwLgmoITgyl4AXJjp_ph3a7wBj3INdhqY4VYbxxOt8td6s"
+    }
+  },
+  "possession": {
+    "keyId": "u8myPjyWfoskvABLmGLE62kSAj3UzITsKnK-7npRU98",
+    "time": "2026-12-14T16:00:00Z",
+    "assertion": {
+      "authenticatorData": "nj9W6WTUTGHluGMhq6G5qRQ3pG-zCBlZ0czpCD1gBXc6IayRqQ",
+      "clientDataJson": "l2qInWGQGZD9EiLnmwW_9mjfyJb56-xk5_1sjjtQ1vj0N2PcvjCdiCfK2LeBMYwpan2or0Ay1AEbINqRTzPWIIZOL1dI5jq_MvYB7fB-X8HAJohmJFJri2ADJikl2m6y7ZDzxXsdRcfZm_bCKDxzI2-q_71tMzcA",
+      "signature": "jXnA49obbj3esvtkfOMsJ0CYum5B0t2EZSTmq4522zlAUmI4lHgtFylYZcgxKl9U3XShy557xeyZpkcOXDNLbGnFjUciYcw"
+    }
+  }
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "content": {
+    "publicKey": "QeWvSg9o25Uf0VpzqlJMD-aYtcCBNsTUJGmng9xgYneCD2oSIA3SIHdrgFHQ6IX19TW-RTN-yUoI2BX4N8wCi71CwqlKNHfts-oTSofgTzmLpiymeraub4yprQ",
+    "credentialId": "credential:01a27548-4400-7648-8dd1-f23f3c181b84",
+    "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da"
+  },
+  "interpretation": {
+    "spec": "metacensus.sig/2",
+    "contentType": "metacensus.v1.Key"
+  },
+  "userSignature": {
+    "keyId": "3Ylc-JvvAAxN4Vo89yzVJm4RysxzgAx2gEvnZMOE5NI",
+    "time": "2026-12-14T16:00:00Z",
+    "assertion": {
+      "authenticatorData": "1ci3fu38nZH2CEob4NP_5LfE8f2SMXcIfCEm6kNAmcqGo4-o7w",
+      "clientDataJson": "G3BuUTifHhUA3BoPKjz8KHaSOPe3UFVyPnkiwnhU6E4MY2Cew7XH8kSmtxh_ilGYeug3_xjdi3DLrVGm8ZL3vVEfYdeGdJ5GVYatshMD8gimyXUeukoRw9i0zVJUpfVVe3Uj1z55XlYWOEjobtStt_jatiodMbN6",
+      "signature": "iQLv3Yf2zF0trLGFTfs5MVBoTu8btvbUbW23NrySzDp0M7fg3_baQiIJdSvfNWmWJv3omKeLzASunssXP5rVWkm807IH1i0"
+    }
+  },
+  "possession": {
+    "keyId": "PAHscgjNRNEX7uwTdz_JKoYtI3Hw3XOVtTLxizqZtUg",
+    "time": "2026-12-14T16:00:00Z",
+    "assertion": {
+      "authenticatorData": "vLXLm8hWQUIQevE3ZnKPHu8AR6rzHWpL7eCZYjhiOPUkQJejGw",
+      "clientDataJson": "8YwShYr5IYEziWZ8eCsMJl_FdZHsJSRoYa63C5QTVDf_GBgFYdrIGn-Yjmb_CuZqoV4NESAOEDQT0pceijreOtlHHoB1DSK4yfrD58U7HPHA7viUhV4P82bcykDYGbj-nOjt5tB2ab6NTORtSVsG0aYLbbTiQ3gZ",
+      "signature": "RQlc17oIY_ZotdPH4bYU2X6sEkzflSBJpZyx6ohRz_DyfDrD5jQl79SNlNpqLzNL1tmfBo76Xnc2C0MJ0tddWgIPQjOCDJA"
+    }
+  }
+}
+```
+
+### KeySigned
+
+**1 · a case**
+
+```json
+{
+  "id": "key:01a27548-4400-7c70-a12b-7a0646f92279",
+  "recorded": "2026-12-14T16:00:00Z",
+  "content": {
+    "publicKey": "bRscJsa3e9qoQF2qgWNKJWtGUsNWgrNMmzg4wGp7wcux0A3CsOK9DAUk3aVAqTHfJyLKKL3PS1iicFQAMfhTCseVZz2LCy8M_xuUnbV1OQqtUOFLlG67stBwwQ",
+    "credentialId": "credential:01a27548-4400-7265-b6f5-64601a1fe8dc",
+    "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1"
+  },
+  "interpretation": {
+    "spec": "metacensus.sig/2",
+    "contentType": "metacensus.v1.Key"
+  },
+  "userSignature": {
+    "keyId": "y9TZ_qLjNdEir2wlSHUA2BxHNrxfFos37vpzW0BFB1w",
+    "time": "2026-12-14T16:00:00Z",
+    "assertion": {
+      "authenticatorData": "RmvqSDKeUzmGCbtf5Rt6VJYf8GZ8wxPr69Hja0u5MVC1fJu_9w",
+      "clientDataJson": "bf5VLFfKtV22QL-MFZ1VWDsaCX54yrc1FQnbpYuV0uDz1mp09T1994zMSv624c2WLu5oFic0RDoPOFfIUhAiALEvnh1xoaZF81J4z8ZteF2EBSxHK8qZJvWipG8FMWA_VaSPM4JrBhj_gTxItR-HI2PFl3rjLs7e",
+      "signature": "WfoDVd-xhcV1QueEao6VgBy5PVlQJXk9NzJ-jm9HOCZ4FL6MKpwLgmoITgyl4AXJjp_ph3a7wBj3INdhqY4VYbxxOt8td6s"
+    }
+  },
+  "institutionalSignature": {
+    "keyId": "AHWpl1lfa-2rtxHxUU19RA9plQQVqEN3WjIlLFLZbWM",
+    "time": "2026-12-14T16:00:00Z",
+    "assertion": {
+      "authenticatorData": "n_YFBmDh5ORJOl-PbSOMVqm-oDCB7dijjlS334oKo0cMc5G8mw",
+      "clientDataJson": "B4z9McKVZQfjpucIPD3xkQAWko223puCEJ3--ICR1N6U_3ia6EX3JMKmn1mAmq-221dxRU0uMMn1lWHjyp6zhHY7AGW7on4iBRPcKCK4l3noNbQulENccqG-b3Bj1n2BAc3UwYqfuR9jwx0Ax21X_JNxd_IoImZI",
+      "signature": "d-BVp1re9iAK0x3hsif8ftIDuB12oTgha8ORu0j3vKCKuaPO57T8pVKIu-6N1Kds3lAuQHZ_xzGbtgC8LA7I04FV99Bl4-4"
+    }
+  }
+}
+```
+
+**2 · removed: content gone, removal and signatures kept**
+
+```json
+{
+  "id": "key:01a27548-4400-76c0-9262-eeaa9a0f5f72",
+  "recorded": "2026-12-14T16:00:00Z",
+  "interpretation": {
+    "spec": "metacensus.sig/2",
+    "contentType": "metacensus.v1.Key"
+  },
+  "userSignature": {
+    "keyId": "3Ylc-JvvAAxN4Vo89yzVJm4RysxzgAx2gEvnZMOE5NI",
+    "time": "2026-12-14T16:00:00Z",
+    "assertion": {
+      "authenticatorData": "1ci3fu38nZH2CEob4NP_5LfE8f2SMXcIfCEm6kNAmcqGo4-o7w",
+      "clientDataJson": "G3BuUTifHhUA3BoPKjz8KHaSOPe3UFVyPnkiwnhU6E4MY2Cew7XH8kSmtxh_ilGYeug3_xjdi3DLrVGm8ZL3vVEfYdeGdJ5GVYatshMD8gimyXUeukoRw9i0zVJUpfVVe3Uj1z55XlYWOEjobtStt_jatiodMbN6",
+      "signature": "iQLv3Yf2zF0trLGFTfs5MVBoTu8btvbUbW23NrySzDp0M7fg3_baQiIJdSvfNWmWJv3omKeLzASunssXP5rVWkm807IH1i0"
+    }
+  },
+  "institutionalSignature": {
+    "keyId": "iUmsm64qX8xVbIURbOQf03Xt0SPG39Q68yNC4UwYN2o",
+    "time": "2026-12-14T16:00:00Z",
+    "assertion": {
+      "authenticatorData": "ZIzsPZb2MD_sIoon8MdUwXL8Yxf8hoiZQvmVrB1X--M2VZcLSQ",
+      "clientDataJson": "GjCD7xeXhAUEGYaz4LxzQdojzk1XDmEg0o7XIhERZX7okD3dTnxG03lrmdtNy5VWSSW7c4Kdn8lajs0yacSy4k4x_8hIlMveQEW66aVUvS9sRDOHcFCFUYHCuXZXhANUk42SuZygRG4LoVLR_vra7CnlMARlHAXc",
+      "signature": "7PonKj7Mcl3uJ8RJzXB__khnkQeUbye4yQgmZ9CpMKJs4FL-WUewO1ageV_SQSVZyhJ6UDgp235o4nqQay9FpkLN5pFn8q4"
+    }
+  },
+  "removal": {
+    "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+    "recorded": "2026-12-14T16:00:00Z"
+  }
+}
+```
+
+### KeyListRequest
+
+**1 · a case**
+
+```json
+{}
+```
+
+**2 ·** as 1: nothing in it varies.
+
+### KeyList
+
+**1 · a case**
+
+```json
+{
+  "items": [
+    {
+      "id": "key:01a27548-4400-7c70-a12b-7a0646f92279",
+      "recorded": "2026-12-14T16:00:00Z",
+      "content": {
+        "publicKey": "bRscJsa3e9qoQF2qgWNKJWtGUsNWgrNMmzg4wGp7wcux0A3CsOK9DAUk3aVAqTHfJyLKKL3PS1iicFQAMfhTCseVZz2LCy8M_xuUnbV1OQqtUOFLlG67stBwwQ",
+        "credentialId": "credential:01a27548-4400-7265-b6f5-64601a1fe8dc",
+        "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1"
+      },
+      "interpretation": {
+        "spec": "metacensus.sig/2",
+        "contentType": "metacensus.v1.Key"
+      },
+      "userSignature": {
+        "keyId": "y9TZ_qLjNdEir2wlSHUA2BxHNrxfFos37vpzW0BFB1w",
+        "time": "2026-12-14T16:00:00Z",
+        "assertion": {
+          "authenticatorData": "RmvqSDKeUzmGCbtf5Rt6VJYf8GZ8wxPr69Hja0u5MVC1fJu_9w",
+          "clientDataJson": "bf5VLFfKtV22QL-MFZ1VWDsaCX54yrc1FQnbpYuV0uDz1mp09T1994zMSv624c2WLu5oFic0RDoPOFfIUhAiALEvnh1xoaZF81J4z8ZteF2EBSxHK8qZJvWipG8FMWA_VaSPM4JrBhj_gTxItR-HI2PFl3rjLs7e",
+          "signature": "WfoDVd-xhcV1QueEao6VgBy5PVlQJXk9NzJ-jm9HOCZ4FL6MKpwLgmoITgyl4AXJjp_ph3a7wBj3INdhqY4VYbxxOt8td6s"
+        }
+      },
+      "institutionalSignature": {
+        "keyId": "AHWpl1lfa-2rtxHxUU19RA9plQQVqEN3WjIlLFLZbWM",
+        "time": "2026-12-14T16:00:00Z",
+        "assertion": {
+          "authenticatorData": "n_YFBmDh5ORJOl-PbSOMVqm-oDCB7dijjlS334oKo0cMc5G8mw",
+          "clientDataJson": "B4z9McKVZQfjpucIPD3xkQAWko223puCEJ3--ICR1N6U_3ia6EX3JMKmn1mAmq-221dxRU0uMMn1lWHjyp6zhHY7AGW7on4iBRPcKCK4l3noNbQulENccqG-b3Bj1n2BAc3UwYqfuR9jwx0Ax21X_JNxd_IoImZI",
+          "signature": "d-BVp1re9iAK0x3hsif8ftIDuB12oTgha8ORu0j3vKCKuaPO57T8pVKIu-6N1Kds3lAuQHZ_xzGbtgC8LA7I04FV99Bl4-4"
+        }
+      }
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "items": [
+    {
+      "id": "key:01a27548-4400-76c0-9262-eeaa9a0f5f72",
+      "recorded": "2026-12-14T16:00:00Z",
+      "interpretation": {
+        "spec": "metacensus.sig/2",
+        "contentType": "metacensus.v1.Key"
+      },
+      "userSignature": {
+        "keyId": "3Ylc-JvvAAxN4Vo89yzVJm4RysxzgAx2gEvnZMOE5NI",
+        "time": "2026-12-14T16:00:00Z",
+        "assertion": {
+          "authenticatorData": "1ci3fu38nZH2CEob4NP_5LfE8f2SMXcIfCEm6kNAmcqGo4-o7w",
+          "clientDataJson": "G3BuUTifHhUA3BoPKjz8KHaSOPe3UFVyPnkiwnhU6E4MY2Cew7XH8kSmtxh_ilGYeug3_xjdi3DLrVGm8ZL3vVEfYdeGdJ5GVYatshMD8gimyXUeukoRw9i0zVJUpfVVe3Uj1z55XlYWOEjobtStt_jatiodMbN6",
+          "signature": "iQLv3Yf2zF0trLGFTfs5MVBoTu8btvbUbW23NrySzDp0M7fg3_baQiIJdSvfNWmWJv3omKeLzASunssXP5rVWkm807IH1i0"
+        }
+      },
+      "institutionalSignature": {
+        "keyId": "iUmsm64qX8xVbIURbOQf03Xt0SPG39Q68yNC4UwYN2o",
+        "time": "2026-12-14T16:00:00Z",
+        "assertion": {
+          "authenticatorData": "ZIzsPZb2MD_sIoon8MdUwXL8Yxf8hoiZQvmVrB1X--M2VZcLSQ",
+          "clientDataJson": "GjCD7xeXhAUEGYaz4LxzQdojzk1XDmEg0o7XIhERZX7okD3dTnxG03lrmdtNy5VWSSW7c4Kdn8lajs0yacSy4k4x_8hIlMveQEW66aVUvS9sRDOHcFCFUYHCuXZXhANUk42SuZygRG4LoVLR_vra7CnlMARlHAXc",
+          "signature": "7PonKj7Mcl3uJ8RJzXB__khnkQeUbye4yQgmZ9CpMKJs4FL-WUewO1ageV_SQSVZyhJ6UDgp235o4nqQay9FpkLN5pFn8q4"
+        }
+      },
+      "removal": {
+        "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+        "recorded": "2026-12-14T16:00:00Z"
+      }
+    }
+  ]
+}
+```
+
+### LoginChallengeCreateRequest
+
+**1 · a case**
+
+```json
+{}
+```
+
+**2 ·** as 1: nothing in it varies.
+
+### LoginChallenge
+
+**1 · a case**
+
+```json
+{
+  "challenge": "<challenge>",
+  "expires": "2026-12-14T16:00:00Z"
+}
+```
+
+**2 ·** as 1: nothing in it varies.
+
 ### LoginRequest
 
 **1 · a case**
 
 ```json
 {
-  "email": "ada@example.org",
-  "password": "correct horse battery staple"
+  "assertion": {
+    "authenticatorData": "PhNOz57nDb97y4gb7tn9KZtt9gMKgfbt8Ks-tB_giy6FQpatlw",
+    "clientDataJson": "Q9Z_K27Odmx2yUI2UH9FjpUSERALY-kDacR0rv5IS7bsTox-LAsZGxEZee-12kdL0MH0dnDAkh98Qftivg9RTw96eUXIb595GDvVQeHYKW584Di1hlbeVEGvitXOk_tbPMWM6gHJup-oo7mrAZTvitcyF4lYTAyV",
+    "signature": "XMETOAVhN2b5-LwUd4OhlVggsUv5Z_N8jGLoikKpld9Br7jDE5IKzqMaBOFsWZF7bFzqvwKREoQwtdxh4fSkGGIcLq5mVDw"
+  }
 }
 ```
 
-**2 ·** as 1: nothing in it varies.
+**2 · another case**
+
+```json
+{
+  "assertion": {
+    "authenticatorData": "Vx_XbhzbLUmUwnCXbo2GsE2Z3nrUShzJYrE52C6-4BqWLBsgbw",
+    "clientDataJson": "XmiA6yg1J-jRL_80xdYzSxk3MSKR2O6GhxqMF1PTQqanuwrrmP-pKhnxP2GJDCWzas3iSNCBd3XKLq-KkCOcybbu1hzXeGLFbHURkHrx-NVFvJFkbcmBIB5Z74JZw22MjaTc72SFilEC-hH1mwhTxc_CLMUAz5U0",
+    "signature": "azcTxQOmYrJ9YMKpZt2CaVdOV8O7x8H5fk9ObL7tSwHFbKWlf5vs2RYLZwUKtFv_pFE81YVjfMQgUK8RPtkg6um4FbdAo-g"
+  }
+}
+```
 
 ### RefreshRequest
 
@@ -10362,62 +10908,6 @@ Session and health routes carry no record, and a route serving bytes answers wit
 {
   "publicationId": "publ:01a27548-4400-7d24-9ba7-ebe7cbfcb59a",
   "publicationFileId": "publication_file:01a27548-4400-7d9a-8933-104f015eb59c"
-}
-```
-
-### ResultListRequest
-
-**1 · a case**
-
-```json
-{
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
-  "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc"
-}
-```
-
-**2 · another case**
-
-```json
-{
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
-  "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed"
-}
-```
-
-### ResultList
-
-**1 · a case**
-
-```json
-{
-  "items": [
-    {
-      "id": "resultsummary:01a27548-4400-7744-b7f4-50084fa20500",
-      "recorded": "2026-12-14T16:00:00Z",
-      "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
-      "schemaVersion": "<schema_version>",
-      "rows": 1
-    }
-  ]
-}
-```
-
-**2 · another case**
-
-```json
-{
-  "items": [
-    {
-      "id": "resultsummary:01a27548-4400-7c4b-84e1-13cb3790e4eb",
-      "recorded": "2026-12-14T16:00:00Z",
-      "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
-      "schemaVersion": "<schema_version>",
-      "rows": 1
-    }
-  ]
 }
 ```
 

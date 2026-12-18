@@ -18,6 +18,15 @@ var createTopicCases = []storeCase{
 		want:    store.Unauthenticated,
 		then:    []step{topicUnknown},
 	},
+	{
+		name:    "author's content removed",
+		promise: "A key whose owner's content a Remover removed matches no callerID",
+		remover: true,
+		given:   []step{adaEnrolled, adaDraftsTopic, targets(func(sc *scene) proto.Message { return sc.ada.user }), removeFirst},
+		call:    adaSubmitsTopic,
+		want:    store.Unauthenticated,
+		then:    []step{topicUnknown},
+	},
 	// Omitted: a key_id that resolves to no enrolled key — store.go says
 	// Unauthenticated, errors.go says SignatureInvalid.
 	{
