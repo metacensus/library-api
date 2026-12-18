@@ -21,22 +21,64 @@ import (
 // at is every example's time, and the time every example id was minted.
 var at = time.Date(2026, 12, 14, 16, 0, 0, 0, time.UTC)
 
-// idKinds maps the resource an id field names to the kind go/store mints it
-// under. A resource missing here mints under its own name.
+// idKinds maps a resource an id names to the kind go/store mints it under: the
+// record's name, or the name an id field carries before `_id`, lowercased with
+// its `_` and `-` removed (`publication_file` and PublicationFile are
+// `publicationfile`). It is the one place a name becomes a kind.
 var idKinds = map[string]store.IDKind{
-	"user":        store.UserID,
-	"member":      store.UserID,
-	"author":      store.UserID,
-	"topic":       store.TopicID,
-	"prop":        store.PropID,
-	"publication": store.PublicationID,
-	"paper":       store.PaperID,
-
-	"scale":          store.MethodologyScaleID,
-	"strength_scale": store.MethodologyScaleID,
-	"group":          store.MethodologyGroupID,
-	"criterion":      store.MethodologyCriterionID,
+	"user":                 store.UserID,
+	"member":               store.UserID,
+	"author":               store.UserID,
+	"topic":                store.TopicID,
+	"prop":                 store.PropID,
+	"key":                  store.KeyID,
+	"publication":          store.PublicationID,
+	"publicationversion":   store.PublicationVersionID,
+	"publicationfile":      store.PublicationFileID,
+	"paper":                store.PaperID,
+	"keptpaper":            store.PaperID,
+	"droppedpaper":         store.PaperID,
+	"protocol":             store.ProtocolID,
+	"protocolsection":      store.ProtocolSectionID,
+	"section":              store.ProtocolSectionID,
+	"protocolelement":      store.ProtocolElementID,
+	"element":              store.ProtocolElementID,
+	"methodology":          store.MethodologyID,
+	"question":             store.QuestionID,
+	"analysisspec":         store.AnalysisSpecID,
+	"analysis":             store.AnalysisID,
+	"scale":                store.MethodologyScaleID,
+	"strengthscale":        store.MethodologyScaleID,
+	"methodologyscale":     store.MethodologyScaleID,
+	"group":                store.MethodologyGroupID,
+	"methodologygroup":     store.MethodologyGroupID,
+	"criterion":            store.MethodologyCriterionID,
+	"methodologycriterion": store.MethodologyCriterionID,
+	"run":                  store.RunID,
+	"result":               store.ResultID,
+	"vocabulary":           store.VocabularyID,
+	"reviewset":            store.ReviewSetID,
+	"judgment":             store.JudgmentID,
+	"devicelink":           store.DeviceLinkID,
 }
+
+// notStoreIDs are the kinds of example ids no go/store record has: the id of a
+// part of a record the contract holds inside it, or one the engine or a
+// credential's holder names, never minted by the store. A resource in neither
+// table shows under its own spelling, which TestExamplesAreWire refuses unless
+// it is here.
+var notStoreIDs = map[store.IDKind]bool{
+	"row":             true, // a row of a run's extraction, held inside it
+	"exposed_row":     true,
+	"comparator_row":  true,
+	"credential":      true, // a device's WebAuthn credential, named by its authenticator
+	"valueterm":       true, // a vocabulary entry's id, unique in its vocabulary
+	"vocabularyentry": true,
+	"old":             true, // a retired entry's id
+}
+
+// sealed is the record a seal's example entry names.
+const sealed = "Run"
 
 // strs is the placeholder for a string field, by `Message.field` and then by
 // field; a field in neither shows as `<field>`.
@@ -53,8 +95,6 @@ var strs = map[string]string{
 	"term":              "DPYD fluoropyrimidine toxicity",
 	"explanation":       "Its effect sizes are reported per variant.",
 	"journal":           "Journal of Clinical Oncology",
-	// A seal's entry names the Run it seals.
-	"Entry.content_type": "metacensus.v1.Run",
 	// An Identifier's value is the entry its scheme names, lowercased.
 	"doi":       "10.1200/jco.21.01234",
 	"pmid":      "34567890",
@@ -209,6 +249,16 @@ func (f filler) fill(m protoreflect.Message) {
 		}
 	}
 
+	// A seal's entry names the record it seals, and carries its id.
+	if md.FullName() == "metacensus.v1.SealSet.Entry" {
+		m.Set(fields.ByName("content_type"), protoreflect.ValueOfString(string(md.ParentFile().Package())+"."+sealed))
+		instance := ""
+		if f.second {
+			instance = "/2"
+		}
+		m.Set(fields.ByName("id"), protoreflect.ValueOfString(mintID(kindOf(sealed), instance)))
+	}
+
 	// A signed message's interpretation names the message its content holds.
 	if content, interp := fields.ByName("content"), fields.ByName("interpretation"); content != nil && interp != nil && content.Message() != nil {
 		im := m.Mutable(interp).Message()
@@ -284,18 +334,24 @@ func (f filler) str(owner protoreflect.MessageDescriptor, field string) string {
 	}
 	resource, isID := strings.CutSuffix(field, "_id")
 	if field == "id" {
-		resource, isID = strings.ToLower(recordOf(owner)), true
-		if owner.FullName() == "metacensus.v1.SealSet.Entry" {
-			resource = "run" // the sealed record's, named by the entry's content_type
-		}
+		resource, isID = recordOf(owner), true
 	}
 	if !isID {
 		return "<" + field + ">"
 	}
-	kind, ok := idKinds[resource]
-	if !ok {
-		kind = store.IDKind(resource)
+	return mintID(kindOf(resource), instance)
+}
+
+// kindOf is the kind of the id of resource: idKinds', else its own spelling.
+func kindOf(resource string) store.IDKind {
+	if k, ok := idKinds[strings.NewReplacer("_", "", "-", "").Replace(strings.ToLower(resource))]; ok {
+		return k
 	}
+	return store.IDKind(strings.ToLower(resource))
+}
+
+// mintID is an id of kind, the same everywhere one instance holds it.
+func mintID(kind store.IDKind, instance string) string {
 	return string(kind) + ":" + uuidV7(string(kind)+instance)
 }
 

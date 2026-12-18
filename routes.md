@@ -339,8 +339,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         ],
         "overlaps": [
           {
-            "keptPaperId": "kept_paper:01a27548-4400-7cb6-9c0e-ac11163dc13b",
-            "droppedPaperId": "dropped_paper:01a27548-4400-7a8f-9059-552035ae86c4",
+            "keptPaperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
+            "droppedPaperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
             "why": "<why>",
             "acts": [
               {
@@ -437,7 +437,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "confirmation": {
         "recorded": "2026-12-14T16:00:00Z",
         "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-        "analysisSpecId": "analysis_spec:01a27548-4400-7782-9843-54511a9a52f8",
+        "analysisSpecId": "analysisspec:01a27548-4400-71d1-91f4-862971d2b981",
         "revision": 1,
         "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1"
       },
@@ -658,8 +658,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         ],
         "overlaps": [
           {
-            "keptPaperId": "kept_paper:01a27548-4400-71e5-b369-ae0ad5341378",
-            "droppedPaperId": "dropped_paper:01a27548-4400-784b-9ad0-8ba12630967d",
+            "keptPaperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+            "droppedPaperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
             "why": "<why>",
             "acts": [
               {
@@ -756,7 +756,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "confirmation": {
         "recorded": "2026-12-14T16:00:00Z",
         "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-        "analysisSpecId": "analysis_spec:01a27548-4400-7f19-be87-39ab2f4854d6",
+        "analysisSpecId": "analysisspec:01a27548-4400-7f81-80c8-70812eaaa8ec",
         "revision": 1,
         "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da"
       },
@@ -773,7 +773,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 ```json
 {
   "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "analysisSpecId": "analysis_spec:01a27548-4400-7782-9843-54511a9a52f8",
+  "analysisSpecId": "analysisspec:01a27548-4400-71d1-91f4-862971d2b981",
   "revision": 1
 }
 ```
@@ -783,7 +783,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 ```json
 {
   "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "analysisSpecId": "analysis_spec:01a27548-4400-7f19-be87-39ab2f4854d6",
+  "analysisSpecId": "analysisspec:01a27548-4400-7f81-80c8-70812eaaa8ec",
   "revision": 1
 }
 ```
@@ -999,8 +999,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
     ],
     "overlaps": [
       {
-        "keptPaperId": "kept_paper:01a27548-4400-7cb6-9c0e-ac11163dc13b",
-        "droppedPaperId": "dropped_paper:01a27548-4400-7a8f-9059-552035ae86c4",
+        "keptPaperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
+        "droppedPaperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
         "why": "<why>",
         "acts": [
           {
@@ -1097,7 +1097,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "confirmation": {
     "recorded": "2026-12-14T16:00:00Z",
     "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-    "analysisSpecId": "analysis_spec:01a27548-4400-7782-9843-54511a9a52f8",
+    "analysisSpecId": "analysisspec:01a27548-4400-71d1-91f4-862971d2b981",
     "revision": 1,
     "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1"
   },
@@ -1314,8 +1314,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
     ],
     "overlaps": [
       {
-        "keptPaperId": "kept_paper:01a27548-4400-71e5-b369-ae0ad5341378",
-        "droppedPaperId": "dropped_paper:01a27548-4400-784b-9ad0-8ba12630967d",
+        "keptPaperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+        "droppedPaperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
         "why": "<why>",
         "acts": [
           {
@@ -1412,7 +1412,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "confirmation": {
     "recorded": "2026-12-14T16:00:00Z",
     "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-    "analysisSpecId": "analysis_spec:01a27548-4400-7f19-be87-39ab2f4854d6",
+    "analysisSpecId": "analysisspec:01a27548-4400-7f81-80c8-70812eaaa8ec",
     "revision": 1,
     "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da"
   },
@@ -1627,8 +1627,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
     ],
     "overlaps": [
       {
-        "keptPaperId": "kept_paper:01a27548-4400-7cb6-9c0e-ac11163dc13b",
-        "droppedPaperId": "dropped_paper:01a27548-4400-7a8f-9059-552035ae86c4",
+        "keptPaperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
+        "droppedPaperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
         "why": "<why>",
         "acts": [
           {
@@ -1907,8 +1907,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
     ],
     "overlaps": [
       {
-        "keptPaperId": "kept_paper:01a27548-4400-71e5-b369-ae0ad5341378",
-        "droppedPaperId": "dropped_paper:01a27548-4400-784b-9ad0-8ba12630967d",
+        "keptPaperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+        "droppedPaperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
         "why": "<why>",
         "acts": [
           {
@@ -1989,7 +1989,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 ```json
 {
   "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "analysisSpecId": "analysis_spec:01a27548-4400-7782-9843-54511a9a52f8",
+  "analysisSpecId": "analysisspec:01a27548-4400-71d1-91f4-862971d2b981",
   "expectedRevision": 1,
   "question": "<question>",
   "selection": {
@@ -2191,8 +2191,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
     ],
     "overlaps": [
       {
-        "keptPaperId": "kept_paper:01a27548-4400-7cb6-9c0e-ac11163dc13b",
-        "droppedPaperId": "dropped_paper:01a27548-4400-7a8f-9059-552035ae86c4",
+        "keptPaperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
+        "droppedPaperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
         "why": "<why>",
         "acts": [
           {
@@ -2271,7 +2271,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 ```json
 {
   "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "analysisSpecId": "analysis_spec:01a27548-4400-7f19-be87-39ab2f4854d6",
+  "analysisSpecId": "analysisspec:01a27548-4400-7f81-80c8-70812eaaa8ec",
   "expectedRevision": 1,
   "question": "<question>",
   "selection": {
@@ -2473,8 +2473,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
     ],
     "overlaps": [
       {
-        "keptPaperId": "kept_paper:01a27548-4400-71e5-b369-ae0ad5341378",
-        "droppedPaperId": "dropped_paper:01a27548-4400-784b-9ad0-8ba12630967d",
+        "keptPaperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+        "droppedPaperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
         "why": "<why>",
         "acts": [
           {
@@ -2555,7 +2555,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 ```json
 {
   "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "analysisSpecId": "analysis_spec:01a27548-4400-7782-9843-54511a9a52f8",
+  "analysisSpecId": "analysisspec:01a27548-4400-71d1-91f4-862971d2b981",
   "revision": 1
 }
 ```
@@ -2565,7 +2565,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 ```json
 {
   "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "analysisSpecId": "analysis_spec:01a27548-4400-7f19-be87-39ab2f4854d6",
+  "analysisSpecId": "analysisspec:01a27548-4400-7f81-80c8-70812eaaa8ec",
   "revision": 1
 }
 ```
@@ -2578,7 +2578,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 {
   "recorded": "2026-12-14T16:00:00Z",
   "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "analysisSpecId": "analysis_spec:01a27548-4400-7782-9843-54511a9a52f8",
+  "analysisSpecId": "analysisspec:01a27548-4400-71d1-91f4-862971d2b981",
   "revision": 1,
   "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1"
 }
@@ -2590,7 +2590,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 {
   "recorded": "2026-12-14T16:00:00Z",
   "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "analysisSpecId": "analysis_spec:01a27548-4400-7f19-be87-39ab2f4854d6",
+  "analysisSpecId": "analysisspec:01a27548-4400-7f81-80c8-70812eaaa8ec",
   "revision": 1,
   "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da"
 }
@@ -2625,7 +2625,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "id": "analysis:01a27548-4400-744e-85c4-b8ea2addc796",
       "recorded": "2026-12-14T16:00:00Z",
       "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-      "analysisSpecId": "analysis_spec:01a27548-4400-7782-9843-54511a9a52f8",
+      "analysisSpecId": "analysisspec:01a27548-4400-71d1-91f4-862971d2b981",
       "specRevision": 1,
       "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
       "sandbox": "StatsPython",
@@ -2761,7 +2761,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "id": "analysis:01a27548-4400-79f4-a767-3f367f643387",
       "recorded": "2026-12-14T16:00:00Z",
       "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-      "analysisSpecId": "analysis_spec:01a27548-4400-7f19-be87-39ab2f4854d6",
+      "analysisSpecId": "analysisspec:01a27548-4400-7f81-80c8-70812eaaa8ec",
       "specRevision": 1,
       "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
       "sandbox": "StatsR",
@@ -2917,7 +2917,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "id": "analysis:01a27548-4400-744e-85c4-b8ea2addc796",
   "recorded": "2026-12-14T16:00:00Z",
   "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "analysisSpecId": "analysis_spec:01a27548-4400-7782-9843-54511a9a52f8",
+  "analysisSpecId": "analysisspec:01a27548-4400-71d1-91f4-862971d2b981",
   "specRevision": 1,
   "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
   "sandbox": "StatsPython",
@@ -3049,7 +3049,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "id": "analysis:01a27548-4400-79f4-a767-3f367f643387",
   "recorded": "2026-12-14T16:00:00Z",
   "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "analysisSpecId": "analysis_spec:01a27548-4400-7f19-be87-39ab2f4854d6",
+  "analysisSpecId": "analysisspec:01a27548-4400-7f81-80c8-70812eaaa8ec",
   "specRevision": 1,
   "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
   "sandbox": "StatsR",
@@ -3181,7 +3181,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 ```json
 {
   "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "analysisSpecId": "analysis_spec:01a27548-4400-7782-9843-54511a9a52f8",
+  "analysisSpecId": "analysisspec:01a27548-4400-71d1-91f4-862971d2b981",
   "specRevision": 1,
   "sandbox": "StatsPython"
 }
@@ -3192,7 +3192,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 ```json
 {
   "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "analysisSpecId": "analysis_spec:01a27548-4400-7f19-be87-39ab2f4854d6",
+  "analysisSpecId": "analysisspec:01a27548-4400-7f81-80c8-70812eaaa8ec",
   "specRevision": 1,
   "sandbox": "StatsR"
 }
@@ -3461,7 +3461,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 ```json
 {
   "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "analysisSpecId": "analysis_spec:01a27548-4400-7782-9843-54511a9a52f8",
+  "analysisSpecId": "analysisspec:01a27548-4400-71d1-91f4-862971d2b981",
   "text": "<text>",
   "about": {
     "cell": {
@@ -3481,7 +3481,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 ```json
 {
   "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "analysisSpecId": "analysis_spec:01a27548-4400-7f19-be87-39ab2f4854d6",
+  "analysisSpecId": "analysisspec:01a27548-4400-7f81-80c8-70812eaaa8ec",
   "text": "<text>",
   "about": {
     "cell": {
@@ -3504,7 +3504,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 {
   "recorded": "2026-12-14T16:00:00Z",
   "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "analysisSpecId": "analysis_spec:01a27548-4400-7782-9843-54511a9a52f8",
+  "analysisSpecId": "analysisspec:01a27548-4400-71d1-91f4-862971d2b981",
   "seq": 1,
   "role": "Member",
   "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
@@ -3721,8 +3721,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       ],
       "overlaps": [
         {
-          "keptPaperId": "kept_paper:01a27548-4400-7cb6-9c0e-ac11163dc13b",
-          "droppedPaperId": "dropped_paper:01a27548-4400-7a8f-9059-552035ae86c4",
+          "keptPaperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
+          "droppedPaperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
           "why": "<why>",
           "acts": [
             {
@@ -3803,7 +3803,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 {
   "recorded": "2026-12-14T16:00:00Z",
   "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "analysisSpecId": "analysis_spec:01a27548-4400-7f19-be87-39ab2f4854d6",
+  "analysisSpecId": "analysisspec:01a27548-4400-7f81-80c8-70812eaaa8ec",
   "seq": 1,
   "role": "Agent",
   "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
@@ -4020,8 +4020,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       ],
       "overlaps": [
         {
-          "keptPaperId": "kept_paper:01a27548-4400-71e5-b369-ae0ad5341378",
-          "droppedPaperId": "dropped_paper:01a27548-4400-784b-9ad0-8ba12630967d",
+          "keptPaperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+          "droppedPaperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
           "why": "<why>",
           "acts": [
             {
@@ -4103,7 +4103,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 ```json
 {
   "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "analysisSpecId": "analysis_spec:01a27548-4400-7782-9843-54511a9a52f8",
+  "analysisSpecId": "analysisspec:01a27548-4400-71d1-91f4-862971d2b981",
   "text": "<text>",
   "about": {
     "cell": {
@@ -4317,8 +4317,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       ],
       "overlaps": [
         {
-          "keptPaperId": "kept_paper:01a27548-4400-7cb6-9c0e-ac11163dc13b",
-          "droppedPaperId": "dropped_paper:01a27548-4400-7a8f-9059-552035ae86c4",
+          "keptPaperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
+          "droppedPaperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
           "why": "<why>",
           "acts": [
             {
@@ -4398,7 +4398,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 ```json
 {
   "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "analysisSpecId": "analysis_spec:01a27548-4400-7f19-be87-39ab2f4854d6",
+  "analysisSpecId": "analysisspec:01a27548-4400-7f81-80c8-70812eaaa8ec",
   "text": "<text>",
   "about": {
     "cell": {
@@ -4612,8 +4612,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       ],
       "overlaps": [
         {
-          "keptPaperId": "kept_paper:01a27548-4400-71e5-b369-ae0ad5341378",
-          "droppedPaperId": "dropped_paper:01a27548-4400-784b-9ad0-8ba12630967d",
+          "keptPaperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+          "droppedPaperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
           "why": "<why>",
           "acts": [
             {
@@ -4695,7 +4695,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 ```json
 {
   "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "analysisSpecId": "analysis_spec:01a27548-4400-7782-9843-54511a9a52f8",
+  "analysisSpecId": "analysisspec:01a27548-4400-71d1-91f4-862971d2b981",
   "after": 1
 }
 ```
@@ -4705,7 +4705,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 ```json
 {
   "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "analysisSpecId": "analysis_spec:01a27548-4400-7f19-be87-39ab2f4854d6",
+  "analysisSpecId": "analysisspec:01a27548-4400-7f81-80c8-70812eaaa8ec",
   "after": 1
 }
 ```
@@ -4720,7 +4720,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
     {
       "recorded": "2026-12-14T16:00:00Z",
       "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-      "analysisSpecId": "analysis_spec:01a27548-4400-7782-9843-54511a9a52f8",
+      "analysisSpecId": "analysisspec:01a27548-4400-71d1-91f4-862971d2b981",
       "seq": 1,
       "role": "Member",
       "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
@@ -4937,8 +4937,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
           ],
           "overlaps": [
             {
-              "keptPaperId": "kept_paper:01a27548-4400-7cb6-9c0e-ac11163dc13b",
-              "droppedPaperId": "dropped_paper:01a27548-4400-7a8f-9059-552035ae86c4",
+              "keptPaperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
+              "droppedPaperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
               "why": "<why>",
               "acts": [
                 {
@@ -5023,7 +5023,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
     {
       "recorded": "2026-12-14T16:00:00Z",
       "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-      "analysisSpecId": "analysis_spec:01a27548-4400-7f19-be87-39ab2f4854d6",
+      "analysisSpecId": "analysisspec:01a27548-4400-7f81-80c8-70812eaaa8ec",
       "seq": 1,
       "role": "Agent",
       "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
@@ -5240,8 +5240,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
           ],
           "overlaps": [
             {
-              "keptPaperId": "kept_paper:01a27548-4400-71e5-b369-ae0ad5341378",
-              "droppedPaperId": "dropped_paper:01a27548-4400-784b-9ad0-8ba12630967d",
+              "keptPaperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+              "droppedPaperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
               "why": "<why>",
               "acts": [
                 {
@@ -5346,7 +5346,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "id": "devicelink:01a27548-4400-73bb-91a1-0553dda65517",
+  "id": "link:01a27548-4400-71b1-bdb4-80c61d075300",
   "recorded": "2026-12-14T16:00:00Z",
   "publicKey": "bRscJsa3e9qoQF2qgWNKJWtGUsNWgrNMmzg4wGp7wcux0A3CsOK9DAUk3aVAqTHfJyLKKL3PS1iicFQAMfhTCseVZz2LCy8M_xuUnbV1OQqtUOFLlG67stBwwQ",
   "credentialId": "credential:01a27548-4400-7265-b6f5-64601a1fe8dc",
@@ -5375,7 +5375,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "id": "devicelink:01a27548-4400-76b3-b020-355a73ec2b06",
+  "id": "link:01a27548-4400-7da3-8689-26d61f63664a",
   "recorded": "2026-12-14T16:00:00Z",
   "publicKey": "QeWvSg9o25Uf0VpzqlJMD-aYtcCBNsTUJGmng9xgYneCD2oSIA3SIHdrgFHQ6IX19TW-RTN-yUoI2BX4N8wCi71CwqlKNHfts-oTSofgTzmLpiymeraub4yprQ",
   "credentialId": "credential:01a27548-4400-7648-8dd1-f23f3c181b84",
@@ -5406,7 +5406,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "deviceLinkId": "device_link:01a27548-4400-77a1-8c77-ce2d969f3c1c"
+  "deviceLinkId": "link:01a27548-4400-71b1-bdb4-80c61d075300"
 }
 ```
 
@@ -5414,7 +5414,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "deviceLinkId": "device_link:01a27548-4400-7971-9e8b-f563d36297c3"
+  "deviceLinkId": "link:01a27548-4400-7da3-8689-26d61f63664a"
 }
 ```
 
@@ -5436,7 +5436,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "deviceLinkId": "device_link:01a27548-4400-77a1-8c77-ce2d969f3c1c"
+  "deviceLinkId": "link:01a27548-4400-71b1-bdb4-80c61d075300"
 }
 ```
 
@@ -5444,7 +5444,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "deviceLinkId": "device_link:01a27548-4400-7971-9e8b-f563d36297c3"
+  "deviceLinkId": "link:01a27548-4400-7da3-8689-26d61f63664a"
 }
 ```
 
@@ -5476,7 +5476,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "deviceLinkId": "device_link:01a27548-4400-77a1-8c77-ce2d969f3c1c",
+  "deviceLinkId": "link:01a27548-4400-71b1-bdb4-80c61d075300",
   "assertion": {
     "authenticatorData": "PhNOz57nDb97y4gb7tn9KZtt9gMKgfbt8Ks-tB_giy6FQpatlw",
     "clientDataJson": "Q9Z_K27Odmx2yUI2UH9FjpUSERALY-kDacR0rv5IS7bsTox-LAsZGxEZee-12kdL0MH0dnDAkh98Qftivg9RTw96eUXIb595GDvVQeHYKW584Di1hlbeVEGvitXOk_tbPMWM6gHJup-oo7mrAZTvitcyF4lYTAyV",
@@ -5490,7 +5490,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "deviceLinkId": "device_link:01a27548-4400-7971-9e8b-f563d36297c3",
+  "deviceLinkId": "link:01a27548-4400-7da3-8689-26d61f63664a",
   "assertion": {
     "authenticatorData": "Vx_XbhzbLUmUwnCXbo2GsE2Z3nrUShzJYrE52C6-4BqWLBsgbw",
     "clientDataJson": "XmiA6yg1J-jRL_80xdYzSxk3MSKR2O6GhxqMF1PTQqanuwrrmP-pKhnxP2GJDCWzas3iSNCBd3XKLq-KkCOcybbu1hzXeGLFbHURkHrx-NVFvJFkbcmBIB5Z74JZw22MjaTc72SFilEC-hH1mwhTxc_CLMUAz5U0",
@@ -5880,16 +5880,16 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "id": "protocol:01a27548-4400-7ea8-8c7a-30351b12a4dc",
+  "id": "prtc:01a27548-4400-7926-9b73-4081d48fa90f",
   "recorded": "2026-12-14T16:00:00Z",
   "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
   "sections": [
     {
-      "sectionId": "section:01a27548-4400-7fb4-9623-cb3075a8af9a",
+      "sectionId": "psec:01a27548-4400-7a70-af9f-58f9669c4b24",
       "title": "<title>",
       "elements": [
         {
-          "elementId": "element:01a27548-4400-7459-a926-7209c034d1e3",
+          "elementId": "pelm:01a27548-4400-781b-9997-9b26888e65d5",
           "type": "Text",
           "name": "<name>",
           "label": "<label>",
@@ -5912,16 +5912,16 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "id": "protocol:01a27548-4400-7994-b182-eae0dff73b3c",
+  "id": "prtc:01a27548-4400-77b7-a910-6cfc323e84e0",
   "recorded": "2026-12-14T16:00:00Z",
   "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
   "sections": [
     {
-      "sectionId": "section:01a27548-4400-7adb-9090-69651fd7d4af",
+      "sectionId": "psec:01a27548-4400-75d2-a320-9e8f9697430c",
       "title": "<title>",
       "elements": [
         {
-          "elementId": "element:01a27548-4400-74e7-9317-a2926a3cf889",
+          "elementId": "pelm:01a27548-4400-7003-acf9-dff3fdeefaa0",
           "type": "Textarea",
           "name": "<name>",
           "label": "<label>",
@@ -5949,11 +5949,11 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
   "sections": [
     {
-      "sectionId": "section:01a27548-4400-7fb4-9623-cb3075a8af9a",
+      "sectionId": "psec:01a27548-4400-7a70-af9f-58f9669c4b24",
       "title": "<title>",
       "elements": [
         {
-          "elementId": "element:01a27548-4400-7459-a926-7209c034d1e3",
+          "elementId": "pelm:01a27548-4400-781b-9997-9b26888e65d5",
           "type": "Text",
           "name": "<name>",
           "label": "<label>",
@@ -5979,11 +5979,11 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
   "sections": [
     {
-      "sectionId": "section:01a27548-4400-7adb-9090-69651fd7d4af",
+      "sectionId": "psec:01a27548-4400-75d2-a320-9e8f9697430c",
       "title": "<title>",
       "elements": [
         {
-          "elementId": "element:01a27548-4400-74e7-9317-a2926a3cf889",
+          "elementId": "pelm:01a27548-4400-7003-acf9-dff3fdeefaa0",
           "type": "Textarea",
           "name": "<name>",
           "label": "<label>",
@@ -6009,14 +6009,14 @@ Session and health routes carry no record, and a route serving bytes answers wit
 ```json
 {
   "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "protocolId": "protocol:01a27548-4400-7ea8-8c7a-30351b12a4dc",
+  "protocolId": "prtc:01a27548-4400-7926-9b73-4081d48fa90f",
   "sections": [
     {
-      "sectionId": "section:01a27548-4400-7fb4-9623-cb3075a8af9a",
+      "sectionId": "psec:01a27548-4400-7a70-af9f-58f9669c4b24",
       "title": "<title>",
       "elements": [
         {
-          "elementId": "element:01a27548-4400-7459-a926-7209c034d1e3",
+          "elementId": "pelm:01a27548-4400-781b-9997-9b26888e65d5",
           "type": "Text",
           "name": "<name>",
           "label": "<label>",
@@ -6040,14 +6040,14 @@ Session and health routes carry no record, and a route serving bytes answers wit
 ```json
 {
   "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "protocolId": "protocol:01a27548-4400-7994-b182-eae0dff73b3c",
+  "protocolId": "prtc:01a27548-4400-77b7-a910-6cfc323e84e0",
   "sections": [
     {
-      "sectionId": "section:01a27548-4400-7adb-9090-69651fd7d4af",
+      "sectionId": "psec:01a27548-4400-75d2-a320-9e8f9697430c",
       "title": "<title>",
       "elements": [
         {
-          "elementId": "element:01a27548-4400-74e7-9317-a2926a3cf889",
+          "elementId": "pelm:01a27548-4400-7003-acf9-dff3fdeefaa0",
           "type": "Textarea",
           "name": "<name>",
           "label": "<label>",
@@ -6282,7 +6282,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 {
   "items": [
     {
-      "id": "publicationversion:01a27548-4400-7a77-a39b-62a98e29e35d",
+      "id": "version:01a27548-4400-7ca4-b385-0ccc331aaf8a",
       "recorded": "2026-12-14T16:00:00Z",
       "publicationId": "publ:01a27548-4400-72f3-9ae6-447166567669",
       "stage": "AuthorsOriginal",
@@ -6304,7 +6304,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 {
   "items": [
     {
-      "id": "publicationversion:01a27548-4400-72ba-bff7-b98db44006cc",
+      "id": "version:01a27548-4400-7a3d-ac73-c677f69e094d",
       "recorded": "2026-12-14T16:00:00Z",
       "publicationId": "publ:01a27548-4400-7d24-9ba7-ebe7cbfcb59a",
       "stage": "SubmittedManuscriptUnderReview",
@@ -6360,7 +6360,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "id": "publicationversion:01a27548-4400-7a77-a39b-62a98e29e35d",
+  "id": "version:01a27548-4400-7ca4-b385-0ccc331aaf8a",
   "recorded": "2026-12-14T16:00:00Z",
   "publicationId": "publ:01a27548-4400-72f3-9ae6-447166567669",
   "stage": "AuthorsOriginal",
@@ -6378,7 +6378,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "id": "publicationversion:01a27548-4400-72ba-bff7-b98db44006cc",
+  "id": "version:01a27548-4400-7a3d-ac73-c677f69e094d",
   "recorded": "2026-12-14T16:00:00Z",
   "publicationId": "publ:01a27548-4400-7d24-9ba7-ebe7cbfcb59a",
   "stage": "SubmittedManuscriptUnderReview",
@@ -6638,8 +6638,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "reason": "<reason>",
       "anchors": [
         {
-          "publicationVersionId": "publication_version:01a27548-4400-7e03-9ac2-d79eb5dfc355",
-          "publicationFileId": "publication_file:01a27548-4400-7866-804b-caca6f379757",
+          "publicationVersionId": "version:01a27548-4400-7ca4-b385-0ccc331aaf8a",
+          "publicationFileId": "file:01a27548-4400-7b9c-b58f-36f0a31b6ad3",
           "page": 1,
           "quads": [
             {
@@ -6699,8 +6699,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "reason": "<reason>",
       "anchors": [
         {
-          "publicationVersionId": "publication_version:01a27548-4400-7fb0-a2ee-46b6026c8977",
-          "publicationFileId": "publication_file:01a27548-4400-7d9a-8933-104f015eb59c",
+          "publicationVersionId": "version:01a27548-4400-7a3d-ac73-c677f69e094d",
+          "publicationFileId": "file:01a27548-4400-7650-88ae-c8fb62936a4f",
           "page": 1,
           "quads": [
             {
@@ -6758,8 +6758,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "reason": "<reason>",
   "anchors": [
     {
-      "publicationVersionId": "publication_version:01a27548-4400-7e03-9ac2-d79eb5dfc355",
-      "publicationFileId": "publication_file:01a27548-4400-7866-804b-caca6f379757",
+      "publicationVersionId": "version:01a27548-4400-7ca4-b385-0ccc331aaf8a",
+      "publicationFileId": "file:01a27548-4400-7b9c-b58f-36f0a31b6ad3",
       "page": 1,
       "quads": [
         {
@@ -6813,8 +6813,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "reason": "<reason>",
   "anchors": [
     {
-      "publicationVersionId": "publication_version:01a27548-4400-7fb0-a2ee-46b6026c8977",
-      "publicationFileId": "publication_file:01a27548-4400-7d9a-8933-104f015eb59c",
+      "publicationVersionId": "version:01a27548-4400-7a3d-ac73-c677f69e094d",
+      "publicationFileId": "file:01a27548-4400-7650-88ae-c8fb62936a4f",
       "page": 1,
       "quads": [
         {
@@ -6872,8 +6872,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "reason": "<reason>",
   "anchors": [
     {
-      "publicationVersionId": "publication_version:01a27548-4400-7e03-9ac2-d79eb5dfc355",
-      "publicationFileId": "publication_file:01a27548-4400-7866-804b-caca6f379757",
+      "publicationVersionId": "version:01a27548-4400-7ca4-b385-0ccc331aaf8a",
+      "publicationFileId": "file:01a27548-4400-7b9c-b58f-36f0a31b6ad3",
       "page": 1,
       "quads": [
         {
@@ -6929,8 +6929,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "reason": "<reason>",
   "anchors": [
     {
-      "publicationVersionId": "publication_version:01a27548-4400-7fb0-a2ee-46b6026c8977",
-      "publicationFileId": "publication_file:01a27548-4400-7d9a-8933-104f015eb59c",
+      "publicationVersionId": "version:01a27548-4400-7a3d-ac73-c677f69e094d",
+      "publicationFileId": "file:01a27548-4400-7650-88ae-c8fb62936a4f",
       "page": 1,
       "quads": [
         {
@@ -8436,10 +8436,10 @@ Session and health routes carry no record, and a route serving bytes answers wit
 {
   "items": [
     {
-      "id": "publicationfile:01a27548-4400-7288-9b96-c51748baf40b",
+      "id": "file:01a27548-4400-7b9c-b58f-36f0a31b6ad3",
       "recorded": "2026-12-14T16:00:00Z",
       "content": {
-        "publicationVersionId": "publication_version:01a27548-4400-7e03-9ac2-d79eb5dfc355",
+        "publicationVersionId": "version:01a27548-4400-7ca4-b385-0ccc331aaf8a",
         "sha256": "<sha256>",
         "name": "<value>"
       },
@@ -8477,7 +8477,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 {
   "items": [
     {
-      "id": "publicationfile:01a27548-4400-7b8c-8cbd-768aa3e690eb",
+      "id": "file:01a27548-4400-7650-88ae-c8fb62936a4f",
       "recorded": "2026-12-14T16:00:00Z",
       "interpretation": {
         "spec": "metacensus.sig/2",
@@ -8517,9 +8517,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "publicationVersionId": "publication_version:01a27548-4400-7e03-9ac2-d79eb5dfc355",
+  "publicationVersionId": "version:01a27548-4400-7ca4-b385-0ccc331aaf8a",
   "content": {
-    "publicationVersionId": "publication_version:01a27548-4400-7e03-9ac2-d79eb5dfc355",
+    "publicationVersionId": "version:01a27548-4400-7ca4-b385-0ccc331aaf8a",
     "sha256": "<sha256>",
     "name": "<value>"
   },
@@ -8544,9 +8544,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "publicationVersionId": "publication_version:01a27548-4400-7fb0-a2ee-46b6026c8977",
+  "publicationVersionId": "version:01a27548-4400-7a3d-ac73-c677f69e094d",
   "content": {
-    "publicationVersionId": "publication_version:01a27548-4400-7fb0-a2ee-46b6026c8977",
+    "publicationVersionId": "version:01a27548-4400-7a3d-ac73-c677f69e094d",
     "sha256": "<sha256>",
     "name": "<value>"
   },
@@ -8573,10 +8573,10 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "id": "publicationfile:01a27548-4400-7288-9b96-c51748baf40b",
+  "id": "file:01a27548-4400-7b9c-b58f-36f0a31b6ad3",
   "recorded": "2026-12-14T16:00:00Z",
   "content": {
-    "publicationVersionId": "publication_version:01a27548-4400-7e03-9ac2-d79eb5dfc355",
+    "publicationVersionId": "version:01a27548-4400-7ca4-b385-0ccc331aaf8a",
     "sha256": "<sha256>",
     "name": "<value>"
   },
@@ -8610,7 +8610,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "id": "publicationfile:01a27548-4400-7b8c-8cbd-768aa3e690eb",
+  "id": "file:01a27548-4400-7650-88ae-c8fb62936a4f",
   "recorded": "2026-12-14T16:00:00Z",
   "interpretation": {
     "spec": "metacensus.sig/2",
@@ -9357,7 +9357,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "papers": [
         {
           "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
-          "publicationFileId": "publication_file:01a27548-4400-7866-804b-caca6f379757",
+          "publicationFileId": "file:01a27548-4400-7b9c-b58f-36f0a31b6ad3",
           "inputSha256": "<input_sha256>",
           "outcome": "Extracted",
           "reason": "<reason>",
@@ -9470,7 +9470,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "papers": [
         {
           "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
-          "publicationFileId": "publication_file:01a27548-4400-7d9a-8933-104f015eb59c",
+          "publicationFileId": "file:01a27548-4400-7650-88ae-c8fb62936a4f",
           "inputSha256": "<input_sha256>",
           "outcome": "Failed",
           "reason": "<reason>",
@@ -9603,7 +9603,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "papers": [
     {
       "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
-      "publicationFileId": "publication_file:01a27548-4400-7866-804b-caca6f379757",
+      "publicationFileId": "file:01a27548-4400-7b9c-b58f-36f0a31b6ad3",
       "inputSha256": "<input_sha256>",
       "outcome": "Extracted",
       "reason": "<reason>",
@@ -9712,7 +9712,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "papers": [
     {
       "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
-      "publicationFileId": "publication_file:01a27548-4400-7d9a-8933-104f015eb59c",
+      "publicationFileId": "file:01a27548-4400-7650-88ae-c8fb62936a4f",
       "inputSha256": "<input_sha256>",
       "outcome": "Failed",
       "reason": "<reason>",
@@ -9820,7 +9820,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "papers": [
     {
       "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
-      "publicationFileId": "publication_file:01a27548-4400-7866-804b-caca6f379757",
+      "publicationFileId": "file:01a27548-4400-7b9c-b58f-36f0a31b6ad3",
       "inputSha256": "<input_sha256>",
       "outcome": "Extracted",
       "reason": "<reason>",
@@ -9902,7 +9902,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "papers": [
     {
       "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
-      "publicationFileId": "publication_file:01a27548-4400-7d9a-8933-104f015eb59c",
+      "publicationFileId": "file:01a27548-4400-7650-88ae-c8fb62936a4f",
       "inputSha256": "<input_sha256>",
       "outcome": "Failed",
       "reason": "<reason>",
@@ -10714,7 +10714,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 {
   "items": [
     {
-      "id": "reviewset:01a27548-4400-718f-b916-d000a77368b5",
+      "id": "review-set:01a27548-4400-709e-a359-4240560fad65",
       "recorded": "2026-12-14T16:00:00Z",
       "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
       "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
@@ -10751,7 +10751,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 {
   "items": [
     {
-      "id": "reviewset:01a27548-4400-7291-a412-58b5ec73d907",
+      "id": "review-set:01a27548-4400-7c25-b14f-88305788b6ed",
       "recorded": "2026-12-14T16:00:00Z",
       "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
       "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
@@ -10852,7 +10852,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "id": "reviewset:01a27548-4400-718f-b916-d000a77368b5",
+  "id": "review-set:01a27548-4400-709e-a359-4240560fad65",
   "recorded": "2026-12-14T16:00:00Z",
   "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
   "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
@@ -10885,7 +10885,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "id": "reviewset:01a27548-4400-7291-a412-58b5ec73d907",
+  "id": "review-set:01a27548-4400-7c25-b14f-88305788b6ed",
   "recorded": "2026-12-14T16:00:00Z",
   "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
   "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
@@ -11038,7 +11038,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 ```json
 {
   "publicationId": "publ:01a27548-4400-72f3-9ae6-447166567669",
-  "publicationFileId": "publication_file:01a27548-4400-7866-804b-caca6f379757"
+  "publicationFileId": "file:01a27548-4400-7b9c-b58f-36f0a31b6ad3"
 }
 ```
 
@@ -11047,7 +11047,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 ```json
 {
   "publicationId": "publ:01a27548-4400-7d24-9ba7-ebe7cbfcb59a",
-  "publicationFileId": "publication_file:01a27548-4400-7d9a-8933-104f015eb59c"
+  "publicationFileId": "file:01a27548-4400-7650-88ae-c8fb62936a4f"
 }
 ```
 
