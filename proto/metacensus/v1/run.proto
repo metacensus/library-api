@@ -553,9 +553,25 @@ message ResultCell {
   // One, or several for a list field.
   repeated Value values = 2;
 
-  // The evidence the values rest on, as `ResultEvidence.key`; empty for a
-  // computed field, whose derivation is in the paper's pinned formal record.
+  // The evidence the values rest on, as `ResultEvidence.key`; empty for
+  // a value a rule made, whose evidence is in `derivations`.
   repeated string evidence_keys = 3;
+
+  // The rules behind the values, in the order they applied: each made the
+  // values or reworded them or, for a field whose `mode` is "stated",
+  // confirmed them. Empty when the engine names none.
+  repeated Derivation derivations = 4;
+
+  // One rule's part in the values.
+  message Derivation {
+    // The engine's id for the rule, and the rule's version.
+    string rule = 1;
+    string version = 2;
+
+    // The evidence the rule used, as `ResultEvidence.key`; empty when the
+    // engine names none.
+    repeated string evidence_keys = 3;
+  }
 }
 
 // One vocabulary of a run, as the run ended. Retired ids are never reused,

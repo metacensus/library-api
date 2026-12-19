@@ -40,7 +40,8 @@
           ],
           "evidenceKeys": [
             "counts"
-          ]
+          ],
+          "derivations": []
         },
         {
           "field": "successes",
@@ -60,7 +61,8 @@
           ],
           "evidenceKeys": [
             "counts"
-          ]
+          ],
+          "derivations": []
         },
         {
           "field": "tested",
@@ -80,7 +82,8 @@
           ],
           "evidenceKeys": [
             "counts"
-          ]
+          ],
+          "derivations": []
         },
         {
           "field": "yield_fraction",
@@ -100,7 +103,8 @@
           ],
           "evidenceKeys": [
             "counts"
-          ]
+          ],
+          "derivations": []
         },
         {
           "field": "material",
@@ -120,7 +124,8 @@
           ],
           "evidenceKeys": [
             "counts"
-          ]
+          ],
+          "derivations": []
         },
         {
           "field": "printed_material",
@@ -135,7 +140,8 @@
           ],
           "evidenceKeys": [
             "label"
-          ]
+          ],
+          "derivations": []
         },
         {
           "field": "family",
@@ -148,7 +154,8 @@
               "missing": ""
             }
           ],
-          "evidenceKeys": []
+          "evidenceKeys": [],
+          "derivations": []
         },
         {
           "field": "verified_partition",
@@ -161,7 +168,8 @@
               "missing": ""
             }
           ],
-          "evidenceKeys": []
+          "evidenceKeys": [],
+          "derivations": []
         },
         {
           "field": "net_count",
@@ -174,7 +182,16 @@
               "missing": ""
             }
           ],
-          "evidenceKeys": []
+          "evidenceKeys": [],
+          "derivations": [
+            {
+              "rule": "count_difference",
+              "version": "2",
+              "evidenceKeys": [
+                "counts"
+              ]
+            }
+          ]
         },
         {
           "field": "sampling_note",
@@ -189,7 +206,8 @@
           ],
           "evidenceKeys": [
             "counts"
-          ]
+          ],
+          "derivations": []
         }
       ]
     }

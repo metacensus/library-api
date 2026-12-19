@@ -10934,6 +10934,15 @@ Session and health routes carry no record, and a route serving bytes answers wit
           ],
           "evidenceKeys": [
             "<evidence_keys>"
+          ],
+          "derivations": [
+            {
+              "rule": "<rule>",
+              "version": "<version>",
+              "evidenceKeys": [
+                "<evidence_keys>"
+              ]
+            }
           ]
         }
       ]
@@ -10998,6 +11007,15 @@ Session and health routes carry no record, and a route serving bytes answers wit
           ],
           "evidenceKeys": [
             "<evidence_keys>"
+          ],
+          "derivations": [
+            {
+              "rule": "<rule>",
+              "version": "<version>",
+              "evidenceKeys": [
+                "<evidence_keys>"
+              ]
+            }
           ]
         }
       ]
@@ -11062,6 +11080,15 @@ Session and health routes carry no record, and a route serving bytes answers wit
           ],
           "evidenceKeys": [
             "<evidence_keys>"
+          ],
+          "derivations": [
+            {
+              "rule": "<rule>",
+              "version": "<version>",
+              "evidenceKeys": [
+                "<evidence_keys>"
+              ]
+            }
           ]
         }
       ]
@@ -11124,6 +11151,15 @@ Session and health routes carry no record, and a route serving bytes answers wit
           ],
           "evidenceKeys": [
             "<evidence_keys>"
+          ],
+          "derivations": [
+            {
+              "rule": "<rule>",
+              "version": "<version>",
+              "evidenceKeys": [
+                "<evidence_keys>"
+              ]
+            }
           ]
         }
       ]
