@@ -25,9 +25,10 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// A signed record. Also the key directory, read through ListUserKeys: a user's
-// enrolling key (carried on the SignUpRequest that created them) and each key
-// enrolled since are how a verifier resolves a `key_id` to its trust anchor.
+// A signed record. Also the key directory, with ListUserKeys' items: the
+// enrolling key, which `user_signature` names (carried on the SignUpRequest
+// that created the user), and each key enrolled since are how a verifier
+// resolves a `key_id` to its trust anchor.
 // Sign-up's `user_signature` and CreateKey's `possession` are
 // the two signatures verified against a key their own request carries.
 type UserSigned struct {

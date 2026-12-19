@@ -4,6 +4,8 @@ import (
 	"net/http"
 	"testing"
 
+	"google.golang.org/protobuf/proto"
+
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/store"
 )
@@ -178,7 +180,12 @@ func TestKeyRoutes_ListUserKeys(t *testing.T) {
 		}
 	}
 	if len(own.GetItems()) != len(got) {
-		t.Errorf("/self/key lists %d, /user/{id}/key %d, want the same", len(own.GetItems()), len(got))
+		t.Fatalf("/self/key lists %d, /user/{id}/key %d, want the same", len(own.GetItems()), len(got))
+	}
+	for i := range got {
+		if !proto.Equal(got[i], own.GetItems()[i]) {
+			t.Errorf("item %d is %v, want Ada's own %v whole", i, got[i], own.GetItems()[i])
+		}
 	}
 
 	var bobs v1.KeyList

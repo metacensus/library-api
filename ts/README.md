@@ -89,7 +89,11 @@ read has a **`getXSigned`** twin that returns the raw envelope:
 import { verifyUser, participantPolicy } from "@metacensus/library-api/signing";
 
 const signed = await client.getTopicSigned({ topicId }); // { id, recorded, content, interpretation, userSignature }
-const pub = await resolveEnrolledKey(signed.userSignature.keyId); // your key directory
+// Your key directory: a user's sign-up key is the one of
+// `candidateKeys(signed.userSignature.assertion)` whose `keyId` equals
+// `signed.userSignature.keyId` (a recovered key proves nothing without that
+// match); the rest are `listUserKeys`' items.
+const pub = await resolveEnrolledKey(signed.userSignature.keyId);
 await verifyUser(pub, signed.content, signed.interpretation, signed.userSignature, participantPolicy(origin));
 ```
 

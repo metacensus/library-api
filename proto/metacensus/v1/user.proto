@@ -53,7 +53,11 @@ service UserRoutes {
 
   // The keys a user enrolled through CreateKey, oldest first, so a reader can
   // tie a signature's `key_id` to its signer. The sign-up key is not among
-  // them: it is the key that signed GetUser's `user_signature`.
+  // them: it is the key that signed GetUser's `user_signature`, whose
+  // `key_id` is a thumbprint, not a key. Its public key is the one of
+  // `signing.CandidateKeys` over that signature's assertion whose `KeyID`
+  // equals `user_signature.key_id`; a recovered key proves nothing without
+  // that match.
   //
   // Answers 401 `unauthenticated`, 404 `not_found` and 503 `unavailable`.
   rpc ListUserKeys(UserKeyListRequest) returns (KeyList) {
@@ -61,9 +65,10 @@ service UserRoutes {
   }
 }
 
-// A signed record. Also the key directory, read through ListUserKeys: a user's
-// enrolling key (carried on the SignUpRequest that created them) and each key
-// enrolled since are how a verifier resolves a `key_id` to its trust anchor.
+// A signed record. Also the key directory, with ListUserKeys' items: the
+// enrolling key, which `user_signature` names (carried on the SignUpRequest
+// that created the user), and each key enrolled since are how a verifier
+// resolves a `key_id` to its trust anchor.
 // Sign-up's `user_signature` and CreateKey's `possession` are
 // the two signatures verified against a key their own request carries.
 message UserSigned {
