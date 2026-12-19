@@ -13,7 +13,7 @@ import (
 // checkRun refuses, as CreateAnalysisSpec's invalid_content lists it, content
 // the selection's run does not hold: the run itself, a schema version, field,
 // value, paper or row; a counts field its arm rows' entity lacks or that is
-// neither an integer nor a quantity; and two arm rows of different parents.
+// neither an integer nor a quantity; and an arm row of another paper than its study's.
 // It runs after checkSpec, so the spec's own shape holds. A service with no
 // run store checks nothing here.
 //
@@ -105,7 +105,7 @@ func (h *Handlers) checkFilters(ctx context.Context, topicID, runID string, fram
 }
 
 // checkStudies refuses a study of a paper the run does not hold, a row its
-// paper's results do not hold, arm rows of different parents, and a counts
+// paper's results do not hold, and a counts
 // field the arm rows' entity lacks or that is neither an integer nor a
 // quantity.
 func (h *Handlers) checkStudies(ctx context.Context, topicID string, run *v1.Run, frame *v1.RunFrame, spec *v1.AnalysisSpec) *server.Error {
@@ -138,9 +138,6 @@ func (h *Handlers) checkStudies(ctx context.Context, topicID string, run *v1.Run
 			continue
 		}
 		exposed, comparator := rows[s.GetExposedRowId()], rows[s.GetComparatorRowId()]
-		if exposed.GetParentKey() != comparator.GetParentKey() {
-			return invalidContent(fmt.Sprintf("the arm rows of the study of %s have different parents", paper))
-		}
 		for _, arm := range []*v1.ResultRow{exposed, comparator} {
 			if rerr := checkCountsFields(frame, arm.GetEntity(), counts); rerr != nil {
 				return rerr

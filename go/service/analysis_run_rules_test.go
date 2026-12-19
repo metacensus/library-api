@@ -99,6 +99,7 @@ func TestSpecChecksItsRun(t *testing.T) {
 	}{
 		{name: "success - rows the run holds", want: http.StatusOK},
 		{name: "success - arm rows of one parent", counts: true, want: http.StatusOK},
+		{name: "success - arm rows of one paper under different parents", counts: true, want: http.StatusOK, fault: arms("papr:a", "arm-a1", "arm-a3")},
 		{name: "error - a run the topic does not hold", want: http.StatusUnprocessableEntity,
 			fault: func(r *v1.AnalysisSpecCreateRequest) { r.Selection.RunId = store.NewID(store.RunID) }},
 		{name: "error - a schema version the run does not hold", want: http.StatusUnprocessableEntity,
@@ -130,7 +131,6 @@ func TestSpecChecksItsRun(t *testing.T) {
 		{name: "error - a counts field the schema lacks", counts: true, want: http.StatusUnprocessableEntity,
 			fault: func(r *v1.AnalysisSpecCreateRequest) { r.Selection.Counts.Events = "nope" }},
 		{name: "error - an arm row the run does not hold", counts: true, want: http.StatusUnprocessableEntity, fault: arms("papr:a", "arm-a1", "arm-a9")},
-		{name: "error - arm rows of different parents", counts: true, want: http.StatusUnprocessableEntity, fault: arms("papr:a", "arm-a1", "arm-a3")},
 		{name: "error - an arm row of another paper", counts: true, want: http.StatusUnprocessableEntity, fault: arms("papr:a", "arm-a1", "arm-b1")},
 		{name: "error - a counts field that is not an integer or a quantity", counts: true, want: http.StatusUnprocessableEntity, fault: arms("papr:a", "slip-1", "slip-2")},
 		{name: "error - a counts field the arm rows' entity lacks", counts: true, want: http.StatusUnprocessableEntity, fault: arms("papr:a", "bare-1", "bare-2")},
