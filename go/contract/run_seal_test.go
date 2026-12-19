@@ -20,7 +20,7 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-var update = flag.Bool("update", false, "rebuild testdata/run/Run-sealed.json and InstitutionKey.json (make seal-testdata)")
+var update = flag.Bool("update", false, "rebuild the generated testdata files (make seal-testdata, make registration-testdata)")
 
 // testInstitutionKey is the key testdata/run's seal is made with: a fixed
 // scalar, so the key id and public key in InstitutionKey.json stay the same

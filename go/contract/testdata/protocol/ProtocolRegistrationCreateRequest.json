@@ -1,0 +1,22 @@
+{
+  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+  "protocolId": "prtc:01a27548-4400-7ea8-8c7a-30351b12a4dc",
+  "content": {
+    "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+    "protocolId": "prtc:01a27548-4400-7ea8-8c7a-30351b12a4dc",
+    "protocolSha256": "sha256:6d69592c331956d31cd50f48819326c29c15b2d0d0b533dac5264eba2ca6590a"
+  },
+  "interpretation": {
+    "spec": "metacensus.sig/2",
+    "contentType": "metacensus.v1.ProtocolRegistration"
+  },
+  "userSignature": {
+    "keyId": "AQX22VcFR-ZmH7YKG1SJg6VbfoNc4bdQxtCMIpQgRGU",
+    "time": "2026-12-14T16:00:00Z",
+    "assertion": {
+      "authenticatorData": "p8PzPgOM-FH4OY388T2RGHMEDi0jaxj0YMpb2etxuWkFAAAAAA",
+      "clientDataJson": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiT1hrQUQ3aldxUkJzUVV5dDZYXzZyaGExLTFyZ182V1E5OGF5VVlqeUlYRSIsIm9yaWdpbiI6Imh0dHBzOi8vbWV0YWNlbnN1cy50ZXN0In0",
+      "signature": "MEYCIQD0zNxuIM0rQyLYHG5ta5L7zNF-yc_I6FWEI-78YFVxWwIhAI-MDC1IQGAf4dIidFxR4Q-wO7JDKZpyTyc5Z-wOateg"
+    }
+  }
+}

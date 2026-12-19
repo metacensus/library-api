@@ -65,6 +65,8 @@ No route.
 | GET | `/topic/{topicId}/prop/{propId}/vote` | ListVotes | · | [VoteListRequest](#votelistrequest) | [VoteList](#votelist) |
 | GET | `/topic/{topicId}/vote` | ListTopicVotes | · | [TopicVoteListRequest](#topicvotelistrequest) | [VoteList](#votelist) |
 | POST | `/topic/{topicId}/prop/{propId}/vote` | SetVote | ✅ | [VoteSetRequest](#votesetrequest) | [VoteSigned](#votesigned) |
+| POST | `/topic/{topicId}/protocol/{protocolId}/registration` | CreateProtocolRegistration | ✅ | [ProtocolRegistrationCreateRequest](#protocolregistrationcreaterequest) | [ProtocolRegistrationSigned](#protocolregistrationsigned) |
+| GET | `/topic/{topicId}/protocol/{protocolId}/registration` | ListProtocolRegistrations | · | [ProtocolRegistrationListRequest](#protocolregistrationlistrequest) | [ProtocolRegistrationList](#protocolregistrationlist) |
 | GET | `/publication/{publicationId}/file` | ListPublicationFiles | · | [PublicationFileListRequest](#publicationfilelistrequest) | [PublicationFileList](#publicationfilelist) |
 | POST | `/publication-version/{publicationVersionId}/file` | CreatePublicationFile | ✅ | [PublicationFileCreateRequest](#publicationfilecreaterequest) | [PublicationFileSigned](#publicationfilesigned) |
 | GET | `/topic` | ListTopics | · | [TopicListRequest](#topiclistrequest) | [TopicList](#topiclist) |
@@ -8412,6 +8414,240 @@ Session and health routes carry no record, and a route serving bytes answers wit
     "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
     "recorded": "2026-12-14T16:00:00Z"
   }
+}
+```
+
+### ProtocolRegistrationCreateRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "protocolId": "prtc:01a27548-4400-7db4-a6d0-c298dfc68a8e",
+  "content": {
+    "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+    "protocolId": "prtc:01a27548-4400-7db4-a6d0-c298dfc68a8e",
+    "protocolSha256": "<protocol_sha256>"
+  },
+  "interpretation": {
+    "spec": "metacensus.sig/2",
+    "contentType": "metacensus.v1.ProtocolRegistration"
+  },
+  "userSignature": {
+    "keyId": "y9TZ_qLjNdEir2wlSHUA2BxHNrxfFos37vpzW0BFB1w",
+    "time": "2026-12-14T16:00:00Z",
+    "assertion": {
+      "authenticatorData": "RmvqSDKeUzmGCbtf5Rt6VJYf8GZ8wxPr69Hja0u5MVC1fJu_9w",
+      "clientDataJson": "bf5VLFfKtV22QL-MFZ1VWDsaCX54yrc1FQnbpYuV0uDz1mp09T1994zMSv624c2WLu5oFic0RDoPOFfIUhAiALEvnh1xoaZF81J4z8ZteF2EBSxHK8qZJvWipG8FMWA_VaSPM4JrBhj_gTxItR-HI2PFl3rjLs7e",
+      "signature": "WfoDVd-xhcV1QueEao6VgBy5PVlQJXk9NzJ-jm9HOCZ4FL6MKpwLgmoITgyl4AXJjp_ph3a7wBj3INdhqY4VYbxxOt8td6s"
+    }
+  }
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "protocolId": "prtc:01a27548-4400-74e5-81b8-b70dcbb51c6d",
+  "content": {
+    "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+    "protocolId": "prtc:01a27548-4400-74e5-81b8-b70dcbb51c6d",
+    "protocolSha256": "<protocol_sha256>"
+  },
+  "interpretation": {
+    "spec": "metacensus.sig/2",
+    "contentType": "metacensus.v1.ProtocolRegistration"
+  },
+  "userSignature": {
+    "keyId": "3Ylc-JvvAAxN4Vo89yzVJm4RysxzgAx2gEvnZMOE5NI",
+    "time": "2026-12-14T16:00:00Z",
+    "assertion": {
+      "authenticatorData": "1ci3fu38nZH2CEob4NP_5LfE8f2SMXcIfCEm6kNAmcqGo4-o7w",
+      "clientDataJson": "G3BuUTifHhUA3BoPKjz8KHaSOPe3UFVyPnkiwnhU6E4MY2Cew7XH8kSmtxh_ilGYeug3_xjdi3DLrVGm8ZL3vVEfYdeGdJ5GVYatshMD8gimyXUeukoRw9i0zVJUpfVVe3Uj1z55XlYWOEjobtStt_jatiodMbN6",
+      "signature": "iQLv3Yf2zF0trLGFTfs5MVBoTu8btvbUbW23NrySzDp0M7fg3_baQiIJdSvfNWmWJv3omKeLzASunssXP5rVWkm807IH1i0"
+    }
+  }
+}
+```
+
+### ProtocolRegistrationSigned
+
+**1 · a case**
+
+```json
+{
+  "id": "preg:01a27548-4400-7531-87dd-1b73ba31aeaf",
+  "recorded": "2026-12-14T16:00:00Z",
+  "content": {
+    "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+    "protocolId": "prtc:01a27548-4400-7db4-a6d0-c298dfc68a8e",
+    "protocolSha256": "<protocol_sha256>"
+  },
+  "interpretation": {
+    "spec": "metacensus.sig/2",
+    "contentType": "metacensus.v1.ProtocolRegistration"
+  },
+  "userSignature": {
+    "keyId": "y9TZ_qLjNdEir2wlSHUA2BxHNrxfFos37vpzW0BFB1w",
+    "time": "2026-12-14T16:00:00Z",
+    "assertion": {
+      "authenticatorData": "RmvqSDKeUzmGCbtf5Rt6VJYf8GZ8wxPr69Hja0u5MVC1fJu_9w",
+      "clientDataJson": "bf5VLFfKtV22QL-MFZ1VWDsaCX54yrc1FQnbpYuV0uDz1mp09T1994zMSv624c2WLu5oFic0RDoPOFfIUhAiALEvnh1xoaZF81J4z8ZteF2EBSxHK8qZJvWipG8FMWA_VaSPM4JrBhj_gTxItR-HI2PFl3rjLs7e",
+      "signature": "WfoDVd-xhcV1QueEao6VgBy5PVlQJXk9NzJ-jm9HOCZ4FL6MKpwLgmoITgyl4AXJjp_ph3a7wBj3INdhqY4VYbxxOt8td6s"
+    }
+  },
+  "institutionalSignature": {
+    "keyId": "AHWpl1lfa-2rtxHxUU19RA9plQQVqEN3WjIlLFLZbWM",
+    "time": "2026-12-14T16:00:00Z",
+    "assertion": {
+      "authenticatorData": "n_YFBmDh5ORJOl-PbSOMVqm-oDCB7dijjlS334oKo0cMc5G8mw",
+      "clientDataJson": "B4z9McKVZQfjpucIPD3xkQAWko223puCEJ3--ICR1N6U_3ia6EX3JMKmn1mAmq-221dxRU0uMMn1lWHjyp6zhHY7AGW7on4iBRPcKCK4l3noNbQulENccqG-b3Bj1n2BAc3UwYqfuR9jwx0Ax21X_JNxd_IoImZI",
+      "signature": "d-BVp1re9iAK0x3hsif8ftIDuB12oTgha8ORu0j3vKCKuaPO57T8pVKIu-6N1Kds3lAuQHZ_xzGbtgC8LA7I04FV99Bl4-4"
+    }
+  },
+  "authorId": "user:01a27548-4400-7484-82d6-785acaff0f59"
+}
+```
+
+**2 · removed: content gone, removal and signatures kept**
+
+```json
+{
+  "id": "preg:01a27548-4400-7629-b861-0819275c3d3c",
+  "recorded": "2026-12-14T16:00:00Z",
+  "interpretation": {
+    "spec": "metacensus.sig/2",
+    "contentType": "metacensus.v1.ProtocolRegistration"
+  },
+  "userSignature": {
+    "keyId": "3Ylc-JvvAAxN4Vo89yzVJm4RysxzgAx2gEvnZMOE5NI",
+    "time": "2026-12-14T16:00:00Z",
+    "assertion": {
+      "authenticatorData": "1ci3fu38nZH2CEob4NP_5LfE8f2SMXcIfCEm6kNAmcqGo4-o7w",
+      "clientDataJson": "G3BuUTifHhUA3BoPKjz8KHaSOPe3UFVyPnkiwnhU6E4MY2Cew7XH8kSmtxh_ilGYeug3_xjdi3DLrVGm8ZL3vVEfYdeGdJ5GVYatshMD8gimyXUeukoRw9i0zVJUpfVVe3Uj1z55XlYWOEjobtStt_jatiodMbN6",
+      "signature": "iQLv3Yf2zF0trLGFTfs5MVBoTu8btvbUbW23NrySzDp0M7fg3_baQiIJdSvfNWmWJv3omKeLzASunssXP5rVWkm807IH1i0"
+    }
+  },
+  "institutionalSignature": {
+    "keyId": "iUmsm64qX8xVbIURbOQf03Xt0SPG39Q68yNC4UwYN2o",
+    "time": "2026-12-14T16:00:00Z",
+    "assertion": {
+      "authenticatorData": "ZIzsPZb2MD_sIoon8MdUwXL8Yxf8hoiZQvmVrB1X--M2VZcLSQ",
+      "clientDataJson": "GjCD7xeXhAUEGYaz4LxzQdojzk1XDmEg0o7XIhERZX7okD3dTnxG03lrmdtNy5VWSSW7c4Kdn8lajs0yacSy4k4x_8hIlMveQEW66aVUvS9sRDOHcFCFUYHCuXZXhANUk42SuZygRG4LoVLR_vra7CnlMARlHAXc",
+      "signature": "7PonKj7Mcl3uJ8RJzXB__khnkQeUbye4yQgmZ9CpMKJs4FL-WUewO1ageV_SQSVZyhJ6UDgp235o4nqQay9FpkLN5pFn8q4"
+    }
+  },
+  "removal": {
+    "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+    "recorded": "2026-12-14T16:00:00Z"
+  },
+  "authorId": "user:01a27548-4400-79d5-a530-60328344e0d2"
+}
+```
+
+### ProtocolRegistrationListRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "protocolId": "prtc:01a27548-4400-7db4-a6d0-c298dfc68a8e"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "protocolId": "prtc:01a27548-4400-74e5-81b8-b70dcbb51c6d"
+}
+```
+
+### ProtocolRegistrationList
+
+**1 · a case**
+
+```json
+{
+  "items": [
+    {
+      "id": "preg:01a27548-4400-7531-87dd-1b73ba31aeaf",
+      "recorded": "2026-12-14T16:00:00Z",
+      "content": {
+        "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+        "protocolId": "prtc:01a27548-4400-7db4-a6d0-c298dfc68a8e",
+        "protocolSha256": "<protocol_sha256>"
+      },
+      "interpretation": {
+        "spec": "metacensus.sig/2",
+        "contentType": "metacensus.v1.ProtocolRegistration"
+      },
+      "userSignature": {
+        "keyId": "y9TZ_qLjNdEir2wlSHUA2BxHNrxfFos37vpzW0BFB1w",
+        "time": "2026-12-14T16:00:00Z",
+        "assertion": {
+          "authenticatorData": "RmvqSDKeUzmGCbtf5Rt6VJYf8GZ8wxPr69Hja0u5MVC1fJu_9w",
+          "clientDataJson": "bf5VLFfKtV22QL-MFZ1VWDsaCX54yrc1FQnbpYuV0uDz1mp09T1994zMSv624c2WLu5oFic0RDoPOFfIUhAiALEvnh1xoaZF81J4z8ZteF2EBSxHK8qZJvWipG8FMWA_VaSPM4JrBhj_gTxItR-HI2PFl3rjLs7e",
+          "signature": "WfoDVd-xhcV1QueEao6VgBy5PVlQJXk9NzJ-jm9HOCZ4FL6MKpwLgmoITgyl4AXJjp_ph3a7wBj3INdhqY4VYbxxOt8td6s"
+        }
+      },
+      "institutionalSignature": {
+        "keyId": "AHWpl1lfa-2rtxHxUU19RA9plQQVqEN3WjIlLFLZbWM",
+        "time": "2026-12-14T16:00:00Z",
+        "assertion": {
+          "authenticatorData": "n_YFBmDh5ORJOl-PbSOMVqm-oDCB7dijjlS334oKo0cMc5G8mw",
+          "clientDataJson": "B4z9McKVZQfjpucIPD3xkQAWko223puCEJ3--ICR1N6U_3ia6EX3JMKmn1mAmq-221dxRU0uMMn1lWHjyp6zhHY7AGW7on4iBRPcKCK4l3noNbQulENccqG-b3Bj1n2BAc3UwYqfuR9jwx0Ax21X_JNxd_IoImZI",
+          "signature": "d-BVp1re9iAK0x3hsif8ftIDuB12oTgha8ORu0j3vKCKuaPO57T8pVKIu-6N1Kds3lAuQHZ_xzGbtgC8LA7I04FV99Bl4-4"
+        }
+      },
+      "authorId": "user:01a27548-4400-7484-82d6-785acaff0f59"
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "items": [
+    {
+      "id": "preg:01a27548-4400-7629-b861-0819275c3d3c",
+      "recorded": "2026-12-14T16:00:00Z",
+      "interpretation": {
+        "spec": "metacensus.sig/2",
+        "contentType": "metacensus.v1.ProtocolRegistration"
+      },
+      "userSignature": {
+        "keyId": "3Ylc-JvvAAxN4Vo89yzVJm4RysxzgAx2gEvnZMOE5NI",
+        "time": "2026-12-14T16:00:00Z",
+        "assertion": {
+          "authenticatorData": "1ci3fu38nZH2CEob4NP_5LfE8f2SMXcIfCEm6kNAmcqGo4-o7w",
+          "clientDataJson": "G3BuUTifHhUA3BoPKjz8KHaSOPe3UFVyPnkiwnhU6E4MY2Cew7XH8kSmtxh_ilGYeug3_xjdi3DLrVGm8ZL3vVEfYdeGdJ5GVYatshMD8gimyXUeukoRw9i0zVJUpfVVe3Uj1z55XlYWOEjobtStt_jatiodMbN6",
+          "signature": "iQLv3Yf2zF0trLGFTfs5MVBoTu8btvbUbW23NrySzDp0M7fg3_baQiIJdSvfNWmWJv3omKeLzASunssXP5rVWkm807IH1i0"
+        }
+      },
+      "institutionalSignature": {
+        "keyId": "iUmsm64qX8xVbIURbOQf03Xt0SPG39Q68yNC4UwYN2o",
+        "time": "2026-12-14T16:00:00Z",
+        "assertion": {
+          "authenticatorData": "ZIzsPZb2MD_sIoon8MdUwXL8Yxf8hoiZQvmVrB1X--M2VZcLSQ",
+          "clientDataJson": "GjCD7xeXhAUEGYaz4LxzQdojzk1XDmEg0o7XIhERZX7okD3dTnxG03lrmdtNy5VWSSW7c4Kdn8lajs0yacSy4k4x_8hIlMveQEW66aVUvS9sRDOHcFCFUYHCuXZXhANUk42SuZygRG4LoVLR_vra7CnlMARlHAXc",
+          "signature": "7PonKj7Mcl3uJ8RJzXB__khnkQeUbye4yQgmZ9CpMKJs4FL-WUewO1ageV_SQSVZyhJ6UDgp235o4nqQay9FpkLN5pFn8q4"
+        }
+      },
+      "removal": {
+        "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+        "recorded": "2026-12-14T16:00:00Z"
+      },
+      "authorId": "user:01a27548-4400-79d5-a530-60328344e0d2"
+    }
+  ]
 }
 ```
 

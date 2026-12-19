@@ -28,6 +28,9 @@ const (
 	ProtocolSectionID IDKind = "psec"
 	ProtocolElementID IDKind = "pelm"
 
+	// A signed registration of a protocol's draft.
+	ProtocolRegistrationID IDKind = "preg"
+
 	MethodologyID IDKind = "methodology"
 	QuestionID    IDKind = "question"
 
@@ -63,6 +66,7 @@ var Kinds = []IDKind{
 	ProtocolID,
 	ProtocolSectionID,
 	ProtocolElementID,
+	ProtocolRegistrationID,
 	MethodologyID,
 	QuestionID,
 	AnalysisSpecID,

@@ -44,6 +44,32 @@ service ProtocolRoutes {
       body: "*"
     };
   }
+
+  // Registers the protocol as it stands: the member signs its digest, and the
+  // draft stays Unsigned and editable. A registration is never replaced;
+  // registering again after an edit adds one, and the last one that still has
+  // its content stands. 403 `not_member` when the caller is not the topic's
+  // member; 404 when `protocol_id` is not the topic's protocol; 422
+  // `invalid_content` when `content.protocol_sha256` is not the digest of the
+  // draft as the server reads it before the write.
+  //
+  // Answers 400 `signature_invalid`, 401 `unauthenticated`, 403 `not_member`, 404
+  // `not_found`, 409 `already_exists`, 422 `invalid_content` and 503
+  // `unavailable`.
+  rpc CreateProtocolRegistration(ProtocolRegistrationCreateRequest) returns (ProtocolRegistrationSigned) {
+    option (google.api.http) = {
+      post: "/topic/{topic_id}/protocol/{protocol_id}/registration"
+      body: "*"
+    };
+  }
+
+  // The protocol's registrations, oldest first; the last one that still has its
+  // content stands. 404 when `protocol_id` is not the topic's protocol.
+  //
+  // Answers 401 `unauthenticated`, 404 `not_found` and 503 `unavailable`.
+  rpc ListProtocolRegistrations(ProtocolRegistrationListRequest) returns (ProtocolRegistrationList) {
+    option (google.api.http) = {get: "/topic/{topic_id}/protocol/{protocol_id}/registration"};
+  }
 }
 
 // A topic's one protocol.
@@ -132,4 +158,75 @@ message ProtocolUpdateRequest {
   string topic_id = 1;
   string protocol_id = 2;
   repeated ProtocolSection sections = 3;
+}
+
+// A protocol's registration, as a signed record. The author is `author_id`; the
+// claimed time is `user_signature.time`. The server keeps only the live draft,
+// so after an edit a registration shows that its author registered a draft with
+// this digest, which a reader checks against a copy they kept. A field added to
+// `Protocol` changes every draft's `Leaf`, so a draft registered before it must
+// be registered again.
+message ProtocolRegistrationSigned {
+  option (form) = Anchored;
+
+  // Minted by the server, outside every signature.
+  string id = 1;
+
+  // Server's observation; see Signature.time for the author's claim.
+  google.protobuf.Timestamp recorded = 2;
+
+  ProtocolRegistration content = 3;
+
+  // How to read this record; sealed by both signatures below.
+  Interpretation interpretation = 4;
+
+  // The participant vouches for `content`.
+  Signature user_signature = 5;
+
+  // The institution vouches for `user_signature` (it nests over it); see
+  // UserSigned and README.md, "The signing chain".
+  Signature institutional_signature = 6;
+
+  // Held for the next signature layer — see the reserve-the-next-field rule in
+  // go/contract/signing_test.go.
+  reserved 7;
+
+  // Set once the content is removed, which leaves `content` unset.
+  Removal removal = 8;
+
+  // Set by the server to the owner `user_signature.key_id` resolves to, outside
+  // every signature, beside `id` and `recorded`.
+  string author_id = 9;
+}
+
+// What a member signs to register a protocol: the draft as it stood, by its
+// digest. Both ids are the protocol's, and the registration's own id is minted
+// by the server.
+message ProtocolRegistration {
+  string topic_id = 1;
+  string protocol_id = 2;
+
+  // `signing.Leaf` of the `Protocol` as `GetProtocol` answered it: SHA-256 of
+  // its canonical JSON, "sha256:" and 64 lowercase hex characters. The draft is
+  // registered unchanged while its `Leaf` still equals this; any edit, including
+  // one that changes nothing, mints `recorded` again and so changes it.
+  string protocol_sha256 = 3;
+}
+
+message ProtocolRegistrationList {
+  repeated ProtocolRegistrationSigned items = 1;
+}
+
+message ProtocolRegistrationListRequest {
+  string topic_id = 1;
+  string protocol_id = 2;
+}
+
+// Both path ids are re-signed inside `content` (see PropCreateRequest).
+message ProtocolRegistrationCreateRequest {
+  string topic_id = 1;
+  string protocol_id = 2;
+  ProtocolRegistration content = 3;
+  Interpretation interpretation = 4;
+  Signature user_signature = 5;
 }

@@ -1,0 +1,68 @@
+{
+  "items": [
+    {
+      "id": "preg:01a27548-4400-7b61-a3d2-5e9c0f47b18e",
+      "recorded": "2026-12-14T16:00:01Z",
+      "content": {
+        "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+        "protocolId": "prtc:01a27548-4400-7ea8-8c7a-30351b12a4dc",
+        "protocolSha256": "sha256:6d69592c331956d31cd50f48819326c29c15b2d0d0b533dac5264eba2ca6590a"
+      },
+      "interpretation": {
+        "spec": "metacensus.sig/2",
+        "contentType": "metacensus.v1.ProtocolRegistration"
+      },
+      "userSignature": {
+        "keyId": "AQX22VcFR-ZmH7YKG1SJg6VbfoNc4bdQxtCMIpQgRGU",
+        "time": "2026-12-14T16:00:00Z",
+        "assertion": {
+          "authenticatorData": "p8PzPgOM-FH4OY388T2RGHMEDi0jaxj0YMpb2etxuWkFAAAAAA",
+          "clientDataJson": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiT1hrQUQ3aldxUkJzUVV5dDZYXzZyaGExLTFyZ182V1E5OGF5VVlqeUlYRSIsIm9yaWdpbiI6Imh0dHBzOi8vbWV0YWNlbnN1cy50ZXN0In0",
+          "signature": "MEYCIQD0zNxuIM0rQyLYHG5ta5L7zNF-yc_I6FWEI-78YFVxWwIhAI-MDC1IQGAf4dIidFxR4Q-wO7JDKZpyTyc5Z-wOateg"
+        }
+      },
+      "institutionalSignature": {
+        "keyId": "7EiwfbQgrzWLrk066SnOk-wvNLIzkODX0sfeU40q-WA",
+        "time": "2026-12-14T16:00:01Z",
+        "assertion": {
+          "authenticatorData": "p8PzPgOM-FH4OY388T2RGHMEDi0jaxj0YMpb2etxuWkBAAAAAA",
+          "clientDataJson": "eyJ0eXBlIjoibWV0YWNlbnN1cy5jb3VudGVyc2lnbiIsImNoYWxsZW5nZSI6ImFYZk9KY2h5eEF1aExET0tQMkwtb2JOWmNNdTdZcFBLX0pMS184dEFGcmsifQ",
+          "signature": "MEUCIHqIZP0Df0ZxEdUc0Za7Rxogdk6zmKvfc3vLdpY0S9WVAiEA9wUjYSrWyDUeYDVmr0QxrlWAekNhyLg2TAbTlkVefSY"
+        }
+      },
+      "authorId": "user:01a27548-4400-74f8-996d-a763b7a969b1"
+    },
+    {
+      "id": "preg:01a27548-4400-7c0d-9f58-1b6e2a83d470",
+      "recorded": "2026-12-14T17:00:01Z",
+      "content": {
+        "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+        "protocolId": "prtc:01a27548-4400-7ea8-8c7a-30351b12a4dc",
+        "protocolSha256": "sha256:b4c683f5cd2abedb22355e3d6231d8234946d20b1cb2f28a17882a894e1fd68d"
+      },
+      "interpretation": {
+        "spec": "metacensus.sig/2",
+        "contentType": "metacensus.v1.ProtocolRegistration"
+      },
+      "userSignature": {
+        "keyId": "AQX22VcFR-ZmH7YKG1SJg6VbfoNc4bdQxtCMIpQgRGU",
+        "time": "2026-12-14T17:00:00Z",
+        "assertion": {
+          "authenticatorData": "p8PzPgOM-FH4OY388T2RGHMEDi0jaxj0YMpb2etxuWkFAAAAAA",
+          "clientDataJson": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiM3dhdEwyeXl1WFlRbHVCM0liQ2xWeUpUbWw2ck12M01DWXpMV0pJU3I4SSIsIm9yaWdpbiI6Imh0dHBzOi8vbWV0YWNlbnN1cy50ZXN0In0",
+          "signature": "MEUCIQCjl968xugYLg0mDoW-0yiAUSXXvTEtUW2Ye94EhvfqnwIgQrWpFi5NBpRwT9WizL8qlU8deUpOi_rJHpItnAbkVwU"
+        }
+      },
+      "institutionalSignature": {
+        "keyId": "7EiwfbQgrzWLrk066SnOk-wvNLIzkODX0sfeU40q-WA",
+        "time": "2026-12-14T17:00:01Z",
+        "assertion": {
+          "authenticatorData": "p8PzPgOM-FH4OY388T2RGHMEDi0jaxj0YMpb2etxuWkBAAAAAA",
+          "clientDataJson": "eyJ0eXBlIjoibWV0YWNlbnN1cy5jb3VudGVyc2lnbiIsImNoYWxsZW5nZSI6IkR3cXgxbUlzRlM1eEFLdGw5UDlXQlNyYUtoR0hkVW5YUWpXWnFZMkdjZ0kifQ",
+          "signature": "MEUCIEGE1l7FjiBwH1yB9mQnxKVcXYhxqIyeWXVvo3wkA2R4AiEAoD4M4a_eaC8gtFcbctr9VFeXARv8PDIE7pGt0AFlvm0"
+        }
+      },
+      "authorId": "user:01a27548-4400-74f8-996d-a763b7a969b1"
+    }
+  ]
+}
