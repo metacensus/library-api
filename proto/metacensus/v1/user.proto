@@ -50,9 +50,18 @@ service UserRoutes {
   rpc ListKeys(KeyListRequest) returns (KeyList) {
     option (google.api.http) = {get: "/self/key"};
   }
+
+  // The keys a user enrolled through CreateKey, oldest first, so a reader can
+  // tie a signature's `key_id` to its signer. The sign-up key is not among
+  // them: it is the key that signed GetUser's `user_signature`.
+  //
+  // Answers 401 `unauthenticated`, 404 `not_found` and 503 `unavailable`.
+  rpc ListUserKeys(UserKeyListRequest) returns (KeyList) {
+    option (google.api.http) = {get: "/user/{user_id}/key"};
+  }
 }
 
-// A signed record. Also the key directory, with ListKeys' items: a user's
+// A signed record. Also the key directory, read through ListUserKeys: a user's
 // enrolling key (carried on the SignUpRequest that created them) and each key
 // enrolled since are how a verifier resolves a `key_id` to its trust anchor.
 // Sign-up's `user_signature` and CreateKey's `possession` are
@@ -162,6 +171,10 @@ message KeySigned {
 }
 
 message KeyListRequest {}
+
+message UserKeyListRequest {
+  string user_id = 1;
+}
 
 message KeyList {
   repeated KeySigned items = 1;

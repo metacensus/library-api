@@ -2075,6 +2075,8 @@ type UserRoutes interface {
 	CreateKey(context.Context, *v1.KeyCreateRequest) (*v1.KeySigned, error)
 	// GET /self/key
 	ListKeys(context.Context, *v1.KeyListRequest) (*v1.KeyList, error)
+	// GET /user/{userId}/key
+	ListUserKeys(context.Context, *v1.UserKeyListRequest) (*v1.KeyList, error)
 }
 
 // UnimplementedUserRoutes answers every UserRoutes route with 501. Embed it to
@@ -2099,6 +2101,10 @@ func (UnimplementedUserRoutes) CreateKey(context.Context, *v1.KeyCreateRequest) 
 
 func (UnimplementedUserRoutes) ListKeys(context.Context, *v1.KeyListRequest) (*v1.KeyList, error) {
 	return nil, errNotImplemented("UserRoutes.ListKeys")
+}
+
+func (UnimplementedUserRoutes) ListUserKeys(context.Context, *v1.UserKeyListRequest) (*v1.KeyList, error) {
+	return nil, errNotImplemented("UserRoutes.ListUserKeys")
 }
 
 // RegisterUserRoutes registers every UserRoutes route on mux, under rt.Prefix,
@@ -2175,6 +2181,20 @@ func RegisterUserRoutes(mux Mux, rt *Runtime, impl UserRoutes) {
 			return
 		}
 		resp, err := impl.ListKeys(r.Context(), req)
+		rt.respond(w, resp, err)
+	}))
+	mux.Method("GET", rt.Prefix+"/user/{userId}/key", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req := new(v1.UserKeyListRequest)
+		var err error
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.UserId, err = rt.pathParam(r, "userId", req.UserId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		resp, err := impl.ListUserKeys(r.Context(), req)
 		rt.respond(w, resp, err)
 	}))
 }

@@ -85,6 +85,19 @@ func (h *Handlers) ListKeys(ctx context.Context, _ *v1.KeyListRequest) (*v1.KeyL
 	return &v1.KeyList{Items: keys}, nil
 }
 
+// ListUserKeys answers the keys a user's account enrolled through CreateKey,
+// oldest first. The user's sign-up key is not among them.
+func (h *Handlers) ListUserKeys(ctx context.Context, req *v1.UserKeyListRequest) (*v1.KeyList, error) {
+	if _, err := h.store.GetUser(ctx, req.GetUserId()); err != nil {
+		return nil, mapErr(err)
+	}
+	keys, err := h.store.ListKeys(ctx, req.GetUserId())
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	return &v1.KeyList{Items: keys}, nil
+}
+
 // withoutEmail is u with its content's email empty, leaving the stored record
 // untouched. The signatures cover the email, so the record answered verifies
 // only for the caller holding it whole.
