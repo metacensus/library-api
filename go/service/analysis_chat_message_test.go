@@ -1,7 +1,6 @@
 package service
 
 import (
-	"context"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -44,17 +43,23 @@ func conversationUp(t *testing.T) *conversing {
 	cfg.Now = func() time.Time { return testNow }
 	mux := mount(New(cfg))
 	member.mux, worker.mux = mux, mux
-	return &conversing{member: member, worker: worker, topicID: member.topic(), m: m}
+	cv := &conversing{member: member, worker: worker, topicID: member.topic(), m: m}
+	cv.runID = holdRun(t, m, cv.topicID).GetId()
+	return cv
+}
+
+// content is specContent selecting the run holdRun stored.
+func (cv *conversing) content() *v1.AnalysisSpecCreateRequest {
+	content := specContent(cv.topicID)
+	content.Selection.RunId = cv.runID
+	return content
 }
 
 // specIn is a spec of the topic whose sandbox is sandbox.
 func (cv *conversing) specIn(sandbox v1.AnalysisSandbox_Kind) *v1.AnalysisSpec {
 	cv.member.t.Helper()
-	content := specContent(cv.topicID)
+	content := cv.content()
 	content.Sandbox = sandbox
-	if cv.runID != "" {
-		content.Selection.RunId = cv.runID
-	}
 	return cv.member.spec(content)
 }
 
@@ -82,10 +87,10 @@ func (cv *conversing) list(c *client, spec *v1.AnalysisSpec, after uint32) *v1.A
 	return &list
 }
 
-// proposalOf is a proposal on revision base that the spec's content is
+// proposal is a proposal on revision base that the spec's content is
 // changed in, in sandbox.
-func proposalOf(topicID string, base uint32, sandbox v1.AnalysisSandbox_Kind) *v1.AnalysisChatMessage_Proposal {
-	content := specContent(topicID)
+func (cv *conversing) proposal(base uint32, sandbox v1.AnalysisSandbox_Kind) *v1.AnalysisChatMessage_Proposal {
+	content := cv.content()
 	return &v1.AnalysisChatMessage_Proposal{
 		BaseRevision: base, Question: "Does DPYD*2A raise the odds of any toxicity?",
 		Selection: content.GetSelection(), Comparability: content.GetComparability(), Plan: content.GetPlan(), Sandbox: sandbox,
@@ -107,7 +112,7 @@ func TestAnalysisConversationJourney(t *testing.T) {
 
 	var replied v1.AnalysisChatMessage
 	decode(t, cv.reply(cv.worker, spec, &v1.AnalysisChatMessageReplyRequest{
-		Text: "The studies differ in design.", Proposal: proposalOf(cv.topicID, 1, v1.AnalysisSandbox_StatsPython),
+		Text: "The studies differ in design.", Proposal: cv.proposal(1, v1.AnalysisSandbox_StatsPython),
 	}), &replied)
 	if replied.GetSeq() != 2 || replied.GetRole() != v1.AnalysisChatMessage_Agent || replied.GetUserId() != "" || replied.GetProposal().GetBaseRevision() != 1 {
 		t.Fatalf("replied = %v", &replied)
@@ -189,7 +194,6 @@ func TestSendAnalysisChatMessage(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			cv := conversationUp(t)
-			cv.holdRun()
 			spec := cv.specIn(tt.spec)
 			var about *v1.AnalysisChatMessage_About
 			if tt.about != nil {
@@ -251,19 +255,18 @@ func TestReplyAnalysisChatMessage(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			cv := conversationUp(t)
-			cv.holdRun()
 			spec := cv.specIn(v1.AnalysisSandbox_StatsPython)
 			if tt.opened {
 				decode(t, cv.send(spec, "Why?", nil), &v1.AnalysisChatMessage{})
 			}
 			if tt.revised {
-				content := specContent(cv.topicID)
+				content := cv.content()
 				content.Sandbox = v1.AnalysisSandbox_StatsPython
 				decode(t, cv.member.edit(spec, 1, content), &v1.AnalysisSpec{})
 			}
 			req := tt.req
 			if p := req.GetProposal(); p != nil && tt.code != "message_invalid" {
-				req.Proposal = proposalOf(cv.topicID, p.GetBaseRevision(), p.GetSandbox())
+				req.Proposal = cv.proposal(p.GetBaseRevision(), p.GetSandbox())
 			}
 			by := cv.worker
 			if tt.by != nil {
@@ -315,9 +318,9 @@ func TestReplyAnalysisChatMessageWithoutAWorker(t *testing.T) {
 func TestUpdateAnalysisSpecKeepsTheSessionsSandbox(t *testing.T) {
 	cv := conversationUp(t)
 	spec := cv.specIn(v1.AnalysisSandbox_StatsPython)
-	opened := specContent(cv.topicID)
+	opened := cv.content()
 	opened.Sandbox = v1.AnalysisSandbox_StatsR
-	elsewhere := specContent(cv.topicID)
+	elsewhere := cv.content()
 	elsewhere.Sandbox = v1.AnalysisSandbox_StatsPython
 
 	if rec := cv.member.edit(spec, 1, opened); rec.Code != http.StatusOK {
@@ -332,7 +335,7 @@ func TestUpdateAnalysisSpecKeepsTheSessionsSandbox(t *testing.T) {
 		code     string
 	}{
 		{"error - another sandbox", 2, elsewhere, http.StatusConflict, "sandbox_changed"},
-		{"error - no sandbox", 2, specContent(cv.topicID), http.StatusConflict, "sandbox_changed"},
+		{"error - no sandbox", 2, cv.content(), http.StatusConflict, "sandbox_changed"},
 		{"error - a stale revision in another sandbox", 1, elsewhere, http.StatusConflict, "stale_revision"},
 		{"success - the session's sandbox", 2, opened, http.StatusOK, ""},
 	} {
@@ -363,25 +366,6 @@ func TestAnalysisConversationNeedsAMember(t *testing.T) {
 	if rec := cv.member.do("GET", cv.path(unknown, "message"), nil); rec.Code != http.StatusNotFound {
 		t.Errorf("a list of an unknown spec = %d, want 404", rec.Code)
 	}
-}
-
-// holdRun stores a run holding one row with an n_events cell, which the specs
-// made after it select.
-func (cv *conversing) holdRun() {
-	cv.member.t.Helper()
-	run := &v1.Run{Id: store.NewID(store.RunID), TopicId: cv.topicID}
-	result := &v1.Result{
-		Id: store.NewID(store.ResultID), TopicId: cv.topicID, RunId: run.GetId(), PaperId: store.NewID(store.PaperID),
-		Rows: []*v1.ResultRow{{Entity: "arm", Key: "row-1", Cells: []*v1.ResultCell{{Field: "n_events"}}}},
-	}
-	ctx := context.Background()
-	if err := cv.m.CreateRun(ctx, run); err != nil {
-		cv.member.t.Fatal(err)
-	}
-	if err := cv.m.CreateResult(ctx, result); err != nil {
-		cv.member.t.Fatal(err)
-	}
-	cv.runID = run.GetId()
 }
 
 // finished is a Complete analysis of spec, its receipt holding s1/estimate.

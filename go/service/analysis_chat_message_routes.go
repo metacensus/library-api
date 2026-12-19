@@ -61,6 +61,11 @@ func (h *Handlers) ReplyAnalysisChatMessage(ctx context.Context, req *v1.Analysi
 		}); err != nil {
 			return nil, badRequest("message_invalid", "the proposal: "+err.Error())
 		}
+		if rerr := h.checkRun(ctx, req.GetTopicId(), &v1.AnalysisSpec{
+			Selection: p.GetSelection(), Comparability: p.GetComparability(),
+		}); rerr != nil {
+			return nil, rerr
+		}
 	}
 	if herr := h.heldAbout(ctx, as, req.GetTopicId(), req.GetAnalysisSpecId(), req.GetAbout()); herr != nil {
 		return nil, herr

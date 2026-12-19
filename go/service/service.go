@@ -90,7 +90,7 @@ type Config struct {
 
 	// Runs holds topics' runs and their results, vocabularies, review sets,
 	// judgments and approved versions. Optional: without it, the run routes answer 501, and so
-	// does a message about a cell.
+	// does a message about a cell, and a spec is not checked against its run.
 	Runs store.Runs
 
 	// InstitutionKey is MetaCensus's signing key: the key a finished run is
