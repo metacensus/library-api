@@ -56,6 +56,9 @@ var unsignedWrites = map[string]string{
 	"POST /metacensus/api/v1/device-link/{deviceLinkId}/claim":                            "moves no content; the caller claims a Pending link for their account, and the account's key signs the CreateKey that follows",
 	"POST /metacensus/api/v1/device-link/{deviceLinkId}/possession":                       "relays CreateKey's possession for the approver to copy: EnrollKey verifies it again, the store checks it only so that garbage cannot wedge the link, and nothing keeps it beyond the link",
 	"POST /metacensus/api/v1/topic/{topicId}/run/{runId}/judgment":                        "a judgment is Unsigned and records its actor (library-api#232)",
+	"POST /metacensus/api/v1/topic/{topicId}/run/{runId}/approved-run":                    "an approved run is Unsigned and records its actor: a member saves the version of a run they stand behind, and each removal carries its Confirmed act",
+	"POST /metacensus/api/v1/topic/{topicId}/run/{runId}/message":                         "a message is Unsigned and not evidence: a member's words to the run's agent, and nobody signs them",
+	"POST /metacensus/api/v1/topic/{topicId}/run/{runId}/reply":                           "as a message: the agent's reply, posted by the worker the service bound",
 }
 
 // TestEveryWriteCarriesASignature: a login token says who is connected, not

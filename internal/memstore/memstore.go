@@ -1,9 +1,9 @@
 // Package memstore is an in-memory store.Store, store.Remover,
 // store.Unsigned, store.Bytes, store.Protocols, store.Reviews,
-// store.Analyses, store.Runs and store.DeviceLinks; it passes storetest's Run
-// under both Soft and Hard, its RunUnsigned, its RunBytes, its RunProtocols,
-// its RunReviews, its RunAnalyses, its RunRuns and its RunDeviceLinks under
-// both.
+// store.Analyses, store.Runs, store.RunChats and store.DeviceLinks; it passes
+// storetest's Run under both Soft and Hard, its RunUnsigned, its RunBytes, its
+// RunProtocols, its RunReviews, its RunAnalyses, its RunRuns, its RunRunChats
+// and its RunDeviceLinks under both.
 //
 // It is internal so that exporting a store from the published module is
 // decided when a consumer asks, not by an import.
@@ -25,7 +25,7 @@ import (
 )
 
 // Store is the in-memory store.Store, and its store.Unsigned, store.Bytes,
-// store.Protocols, store.Reviews, store.Analyses, store.Runs and
+// store.Protocols, store.Reviews, store.Analyses, store.Runs, store.RunChats and
 // store.DeviceLinks. It is not safe for concurrent use.
 type Store struct {
 	verify    *signing.Policy
@@ -110,6 +110,7 @@ var (
 	_ store.Reviews   = (*Store)(nil)
 	_ store.Analyses  = (*Store)(nil)
 	_ store.Runs      = (*Store)(nil)
+	_ store.RunChats  = (*Store)(nil)
 
 	_ store.DeviceLinks = (*Store)(nil)
 )

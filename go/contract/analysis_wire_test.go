@@ -17,13 +17,13 @@ import (
 // analysis as the contract encodes them. Each file is named for its message,
 // with an optional "-<case>" suffix.
 var analysisExamples = map[string]func() proto.Message{
-	"AnalysisSpec":                func() proto.Message { return new(v1.AnalysisSpec) },
-	"AnalysisSpecCreateRequest":   func() proto.Message { return new(v1.AnalysisSpecCreateRequest) },
-	"AnalysisMessage":             func() proto.Message { return new(v1.AnalysisMessage) },
-	"AnalysisMessageList":         func() proto.Message { return new(v1.AnalysisMessageList) },
-	"AnalysisMessageSendRequest":  func() proto.Message { return new(v1.AnalysisMessageSendRequest) },
-	"AnalysisMessageReplyRequest": func() proto.Message { return new(v1.AnalysisMessageReplyRequest) },
-	"AnalysisUpdateRequest":       func() proto.Message { return new(v1.AnalysisUpdateRequest) },
+	"AnalysisSpec":                    func() proto.Message { return new(v1.AnalysisSpec) },
+	"AnalysisSpecCreateRequest":       func() proto.Message { return new(v1.AnalysisSpecCreateRequest) },
+	"AnalysisChatMessage":             func() proto.Message { return new(v1.AnalysisChatMessage) },
+	"AnalysisChatMessageList":         func() proto.Message { return new(v1.AnalysisChatMessageList) },
+	"AnalysisChatMessageSendRequest":  func() proto.Message { return new(v1.AnalysisChatMessageSendRequest) },
+	"AnalysisChatMessageReplyRequest": func() proto.Message { return new(v1.AnalysisChatMessageReplyRequest) },
+	"AnalysisUpdateRequest":           func() proto.Message { return new(v1.AnalysisUpdateRequest) },
 }
 
 func TestAnalysisExamplesRoundTrip(t *testing.T) {

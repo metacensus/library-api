@@ -18,9 +18,9 @@ Each message links to two examples of it on the wire: a case, and another with o
 | GET | `/topic/{topicId}/analysis/{analysisId}` | GetAnalysis | · | [AnalysisGetRequest](#analysisgetrequest) | [Analysis](#analysis) |
 | POST | `/topic/{topicId}/analysis` | CreateAnalysis | · | [AnalysisCreateRequest](#analysiscreaterequest) | [Analysis](#analysis) |
 | POST | `/topic/{topicId}/analysis/{analysisId}` | UpdateAnalysis | · | [AnalysisUpdateRequest](#analysisupdaterequest) | [Analysis](#analysis) |
-| POST | `/topic/{topicId}/analysis-spec/{analysisSpecId}/message` | SendAnalysisMessage | · | [AnalysisMessageSendRequest](#analysismessagesendrequest) | [AnalysisMessage](#analysismessage) |
-| POST | `/topic/{topicId}/analysis-spec/{analysisSpecId}/reply` | ReplyAnalysisMessage | · | [AnalysisMessageReplyRequest](#analysismessagereplyrequest) | [AnalysisMessage](#analysismessage) |
-| GET | `/topic/{topicId}/analysis-spec/{analysisSpecId}/message` | ListAnalysisMessages | · | [AnalysisMessageListRequest](#analysismessagelistrequest) | [AnalysisMessageList](#analysismessagelist) |
+| POST | `/topic/{topicId}/analysis-spec/{analysisSpecId}/message` | SendAnalysisChatMessage | · | [AnalysisChatMessageSendRequest](#analysischatmessagesendrequest) | [AnalysisChatMessage](#analysischatmessage) |
+| POST | `/topic/{topicId}/analysis-spec/{analysisSpecId}/reply` | ReplyAnalysisChatMessage | · | [AnalysisChatMessageReplyRequest](#analysischatmessagereplyrequest) | [AnalysisChatMessage](#analysischatmessage) |
+| GET | `/topic/{topicId}/analysis-spec/{analysisSpecId}/message` | ListAnalysisChatMessages | · | [AnalysisChatMessageListRequest](#analysischatmessagelistrequest) | [AnalysisChatMessageList](#analysischatmessagelist) |
 | POST | `/device-link` | CreateDeviceLink | · | [DeviceLinkCreateRequest](#devicelinkcreaterequest) | [DeviceLink](#devicelink) |
 | GET | `/device-link/{deviceLinkId}` | GetDeviceLink | · | [DeviceLinkGetRequest](#devicelinkgetrequest) | [DeviceLink](#devicelink) |
 | GET | `/device-link` | LookupDeviceLink | · | [DeviceLinkLookupRequest](#devicelinklookuprequest) | [DeviceLink](#devicelink) |
@@ -46,6 +46,11 @@ Each message links to two examples of it on the wire: a case, and another with o
 | POST | `/topic/{topicId}/question/{questionId}/grade` | SetGrade | · | [GradeSetRequest](#gradesetrequest) | [Grade](#grade) |
 | GET | `/topic/{topicId}/run/{runId}/judgment` | ListJudgments | · | [JudgmentListRequest](#judgmentlistrequest) | [JudgmentList](#judgmentlist) |
 | POST | `/topic/{topicId}/run/{runId}/judgment` | CreateJudgment | · | [JudgmentCreateRequest](#judgmentcreaterequest) | [Judgment](#judgment) |
+| GET | `/topic/{topicId}/run/{runId}/approved-run` | GetApprovedRun | · | [ApprovedRunGetRequest](#approvedrungetrequest) | [ApprovedRun](#approvedrun) |
+| POST | `/topic/{topicId}/run/{runId}/approved-run` | UpdateApprovedRun | · | [ApprovedRunUpdateRequest](#approvedrunupdaterequest) | [ApprovedRun](#approvedrun) |
+| POST | `/topic/{topicId}/run/{runId}/message` | SendRunChatMessage | · | [RunChatMessageSendRequest](#runchatmessagesendrequest) | [RunChatMessage](#runchatmessage) |
+| POST | `/topic/{topicId}/run/{runId}/reply` | ReplyRunChatMessage | · | [RunChatMessageReplyRequest](#runchatmessagereplyrequest) | [RunChatMessage](#runchatmessage) |
+| GET | `/topic/{topicId}/run/{runId}/message` | ListRunChatMessages | · | [RunChatMessageListRequest](#runchatmessagelistrequest) | [RunChatMessageList](#runchatmessagelist) |
 
 ## Signed
 
@@ -3461,7 +3466,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 }
 ```
 
-### AnalysisMessageSendRequest
+### AnalysisChatMessageSendRequest
 
 **1 · a case**
 
@@ -3503,7 +3508,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 }
 ```
 
-### AnalysisMessage
+### AnalysisChatMessage
 
 **1 · a case**
 
@@ -4103,7 +4108,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 }
 ```
 
-### AnalysisMessageReplyRequest
+### AnalysisChatMessageReplyRequest
 
 **1 · a case**
 
@@ -4695,7 +4700,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 }
 ```
 
-### AnalysisMessageListRequest
+### AnalysisChatMessageListRequest
 
 **1 · a case**
 
@@ -4717,7 +4722,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 }
 ```
 
-### AnalysisMessageList
+### AnalysisChatMessageList
 
 **1 · a case**
 
@@ -7504,6 +7509,582 @@ Session and health routes carry no record, and a route serving bytes answers wit
         }
       },
       "missing": "<missing>"
+    }
+  ]
+}
+```
+
+### ApprovedRunGetRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
+  "revision": 1
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
+  "revision": 1
+}
+```
+
+### ApprovedRun
+
+**1 · a case**
+
+```json
+{
+  "recorded": "2026-12-14T16:00:00Z",
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
+  "revision": 1,
+  "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+  "removed": [
+    {
+      "paperId": "papr:01a27548-4400-7e4c-9e3d-d9b4347ff9f4",
+      "why": "<why>",
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+            "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Produced",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
+      ]
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "recorded": "2026-12-14T16:00:00Z",
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
+  "revision": 1,
+  "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+  "removed": [
+    {
+      "paperId": "papr:01a27548-4400-75fd-97de-47c27a3a7287",
+      "why": "<why>",
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+            "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Confirmed",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
+      ]
+    }
+  ]
+}
+```
+
+### ApprovedRunUpdateRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
+  "expectedRevision": 1,
+  "removed": [
+    {
+      "paperId": "papr:01a27548-4400-7e4c-9e3d-d9b4347ff9f4",
+      "why": "<why>",
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+            "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Produced",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
+      ]
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
+  "expectedRevision": 1,
+  "removed": [
+    {
+      "paperId": "papr:01a27548-4400-75fd-97de-47c27a3a7287",
+      "why": "<why>",
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+            "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Confirmed",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
+      ]
+    }
+  ]
+}
+```
+
+### RunChatMessageSendRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
+  "text": "<text>",
+  "about": {
+    "rowId": "synthetic-workshop/arm/2e6daa3af89c",
+    "field": "<field>"
+  }
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
+  "text": "<text>",
+  "about": {
+    "rowId": "synthetic-workshop/arm/10ab5214d882",
+    "field": "<field>"
+  }
+}
+```
+
+### RunChatMessage
+
+**1 · a case**
+
+```json
+{
+  "recorded": "2026-12-14T16:00:00Z",
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
+  "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+  "seq": 1,
+  "role": "Member",
+  "text": "<text>",
+  "about": {
+    "rowId": "synthetic-workshop/arm/2e6daa3af89c",
+    "field": "<field>"
+  },
+  "cites": [
+    {
+      "rowId": "synthetic-workshop/arm/2e6daa3af89c",
+      "field": "<field>"
+    }
+  ],
+  "proposal": {
+    "baseRevision": 1,
+    "removed": [
+      {
+        "paperId": "papr:01a27548-4400-7e4c-9e3d-d9b4347ff9f4",
+        "why": "<why>",
+        "acts": [
+          {
+            "producer": {
+              "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+              "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
+              "role": "<role>",
+              "model": {
+                "provider": "<provider>",
+                "name": "<name>",
+                "effort": "<effort>"
+              },
+              "tool": "<tool>"
+            },
+            "act": "Produced",
+            "method": "<method>",
+            "confidence": {
+              "grade": "<grade>",
+              "score": 1
+            },
+            "time": "2026-12-14T16:00:00Z",
+            "note": "<note>"
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "recorded": "2026-12-14T16:00:00Z",
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
+  "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+  "seq": 1,
+  "role": "Agent",
+  "text": "<text>",
+  "about": {
+    "rowId": "synthetic-workshop/arm/10ab5214d882",
+    "field": "<field>"
+  },
+  "cites": [
+    {
+      "rowId": "synthetic-workshop/arm/10ab5214d882",
+      "field": "<field>"
+    }
+  ],
+  "proposal": {
+    "baseRevision": 1,
+    "removed": [
+      {
+        "paperId": "papr:01a27548-4400-75fd-97de-47c27a3a7287",
+        "why": "<why>",
+        "acts": [
+          {
+            "producer": {
+              "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+              "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
+              "role": "<role>",
+              "model": {
+                "provider": "<provider>",
+                "name": "<name>",
+                "effort": "<effort>"
+              },
+              "tool": "<tool>"
+            },
+            "act": "Confirmed",
+            "method": "<method>",
+            "confidence": {
+              "grade": "<grade>",
+              "score": 1
+            },
+            "time": "2026-12-14T16:00:00Z",
+            "note": "<note>"
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+### RunChatMessageReplyRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
+  "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+  "text": "<text>",
+  "cites": [
+    {
+      "rowId": "synthetic-workshop/arm/2e6daa3af89c",
+      "field": "<field>"
+    }
+  ],
+  "proposal": {
+    "baseRevision": 1,
+    "removed": [
+      {
+        "paperId": "papr:01a27548-4400-7e4c-9e3d-d9b4347ff9f4",
+        "why": "<why>",
+        "acts": [
+          {
+            "producer": {
+              "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+              "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
+              "role": "<role>",
+              "model": {
+                "provider": "<provider>",
+                "name": "<name>",
+                "effort": "<effort>"
+              },
+              "tool": "<tool>"
+            },
+            "act": "Produced",
+            "method": "<method>",
+            "confidence": {
+              "grade": "<grade>",
+              "score": 1
+            },
+            "time": "2026-12-14T16:00:00Z",
+            "note": "<note>"
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
+  "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+  "text": "<text>",
+  "cites": [
+    {
+      "rowId": "synthetic-workshop/arm/10ab5214d882",
+      "field": "<field>"
+    }
+  ],
+  "proposal": {
+    "baseRevision": 1,
+    "removed": [
+      {
+        "paperId": "papr:01a27548-4400-75fd-97de-47c27a3a7287",
+        "why": "<why>",
+        "acts": [
+          {
+            "producer": {
+              "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+              "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
+              "role": "<role>",
+              "model": {
+                "provider": "<provider>",
+                "name": "<name>",
+                "effort": "<effort>"
+              },
+              "tool": "<tool>"
+            },
+            "act": "Confirmed",
+            "method": "<method>",
+            "confidence": {
+              "grade": "<grade>",
+              "score": 1
+            },
+            "time": "2026-12-14T16:00:00Z",
+            "note": "<note>"
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+### RunChatMessageListRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
+  "after": 1,
+  "userId": "user:01a27548-4400-7662-9c25-67d169188e7e"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
+  "after": 1,
+  "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3"
+}
+```
+
+### RunChatMessageList
+
+**1 · a case**
+
+```json
+{
+  "items": [
+    {
+      "recorded": "2026-12-14T16:00:00Z",
+      "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+      "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
+      "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+      "seq": 1,
+      "role": "Member",
+      "text": "<text>",
+      "about": {
+        "rowId": "synthetic-workshop/arm/2e6daa3af89c",
+        "field": "<field>"
+      },
+      "cites": [
+        {
+          "rowId": "synthetic-workshop/arm/2e6daa3af89c",
+          "field": "<field>"
+        }
+      ],
+      "proposal": {
+        "baseRevision": 1,
+        "removed": [
+          {
+            "paperId": "papr:01a27548-4400-7e4c-9e3d-d9b4347ff9f4",
+            "why": "<why>",
+            "acts": [
+              {
+                "producer": {
+                  "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+                  "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
+                  "role": "<role>",
+                  "model": {
+                    "provider": "<provider>",
+                    "name": "<name>",
+                    "effort": "<effort>"
+                  },
+                  "tool": "<tool>"
+                },
+                "act": "Produced",
+                "method": "<method>",
+                "confidence": {
+                  "grade": "<grade>",
+                  "score": 1
+                },
+                "time": "2026-12-14T16:00:00Z",
+                "note": "<note>"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "items": [
+    {
+      "recorded": "2026-12-14T16:00:00Z",
+      "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+      "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
+      "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+      "seq": 1,
+      "role": "Agent",
+      "text": "<text>",
+      "about": {
+        "rowId": "synthetic-workshop/arm/10ab5214d882",
+        "field": "<field>"
+      },
+      "cites": [
+        {
+          "rowId": "synthetic-workshop/arm/10ab5214d882",
+          "field": "<field>"
+        }
+      ],
+      "proposal": {
+        "baseRevision": 1,
+        "removed": [
+          {
+            "paperId": "papr:01a27548-4400-75fd-97de-47c27a3a7287",
+            "why": "<why>",
+            "acts": [
+              {
+                "producer": {
+                  "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+                  "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
+                  "role": "<role>",
+                  "model": {
+                    "provider": "<provider>",
+                    "name": "<name>",
+                    "effort": "<effort>"
+                  },
+                  "tool": "<tool>"
+                },
+                "act": "Confirmed",
+                "method": "<method>",
+                "confidence": {
+                  "grade": "<grade>",
+                  "score": 1
+                },
+                "time": "2026-12-14T16:00:00Z",
+                "note": "<note>"
+              }
+            ]
+          }
+        ]
+      }
     }
   ]
 }

@@ -6,7 +6,7 @@
 // request's. Nothing here is published as the topic's result.
 //
 // A spec also holds one conversation, shared by its members and the agent
-// working for them, in `AnalysisMessage`s.
+// working for them, in `AnalysisChatMessage`s.
 //
 // A worker the service binds reads and writes only what its binding names. One
 // bound to an Analysis reads `GetAnalysis` (its own), `GetAnalysisSpec` (its
@@ -14,10 +14,10 @@
 // and posts `UpdateAnalysis` once; its reads end when the Analysis leaves
 // `Running`, and then answer 403 `not_member`. One bound to a spec's session reads `GetAnalysis` (that spec's
 // Analyses), `GetAnalysisSpec` (any revision), `ListResults` and `GetResult`
-// (any revision's run) and `ListAnalysisMessages`, and posts
-// `ReplyAnalysisMessage`.
+// (any revision's run) and `ListAnalysisChatMessages`, and posts
+// `ReplyAnalysisChatMessage`.
 //
-// `UpdateAnalysis` and `ReplyAnalysisMessage` answer 403 `not_runner` to any
+// `UpdateAnalysis` and `ReplyAnalysisChatMessage` answer 403 `not_runner` to any
 // caller but their bound worker. Every other route answers 403 `not_member` to
 // a caller who is not the topic's member, except a worker reading what its
 // binding names. Every route answers 404 for an unknown topic, spec, revision
@@ -171,7 +171,7 @@ service AnalysisRoutes {
   // Answers 400 `message_invalid`, 401 `unauthenticated`, 403 `not_member`,
   // 404 `not_found`, 409 `sandbox_required`, 422 `invalid_content`, 503
   // `unavailable` and 501 `unimplemented`.
-  rpc SendAnalysisMessage(AnalysisMessageSendRequest) returns (AnalysisMessage) {
+  rpc SendAnalysisChatMessage(AnalysisChatMessageSendRequest) returns (AnalysisChatMessage) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/analysis-spec/{analysis_spec_id}/message"
       body: "*"
@@ -180,7 +180,7 @@ service AnalysisRoutes {
 
   // The agent's reply, posted by the worker the service bound to the spec's
   // session. 400 `message_invalid` and 422 `invalid_content` as
-  // `SendAnalysisMessage`; a proposal's content is checked as
+  // `SendAnalysisChatMessage`; a proposal's content is checked as
   // `CreateAnalysisSpec` checks a spec, and what that route refuses as 400
   // `spec_invalid` answers 400 `message_invalid` here, its 422s as they are;
   // 409 `stale_revision` for a proposal whose `base_revision` is not the
@@ -190,7 +190,7 @@ service AnalysisRoutes {
   // Answers 400 `message_invalid`, 401 `unauthenticated`, 403 `not_runner`,
   // 404 `not_found`, 409 `sandbox_changed`, 409 `stale_revision`, 422
   // `invalid_content`, 503 `unavailable` and 501 `unimplemented`.
-  rpc ReplyAnalysisMessage(AnalysisMessageReplyRequest) returns (AnalysisMessage) {
+  rpc ReplyAnalysisChatMessage(AnalysisChatMessageReplyRequest) returns (AnalysisChatMessage) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/analysis-spec/{analysis_spec_id}/reply"
       body: "*"
@@ -203,7 +203,7 @@ service AnalysisRoutes {
   //
   // Answers 401 `unauthenticated`, 403 `not_member`, 404 `not_found`, 503
   // `unavailable` and 501 `unimplemented`.
-  rpc ListAnalysisMessages(AnalysisMessageListRequest) returns (AnalysisMessageList) {
+  rpc ListAnalysisChatMessages(AnalysisChatMessageListRequest) returns (AnalysisChatMessageList) {
     option (google.api.http) = {get: "/topic/{topic_id}/analysis-spec/{analysis_spec_id}/message"};
   }
 }
@@ -928,7 +928,7 @@ message AnalysisUpdateRequest {
 
 // One message of a spec's conversation, which its members share with the
 // agent. Not evidence: no finding cites it.
-message AnalysisMessage {
+message AnalysisChatMessage {
   option (form) = Unsigned;
 
   enum Role {
@@ -993,27 +993,27 @@ message AnalysisMessage {
   }
 }
 
-message AnalysisMessageSendRequest {
+message AnalysisChatMessageSendRequest {
   string topic_id = 1;
   string analysis_spec_id = 2;
   string text = 3;
-  AnalysisMessage.About about = 4;
+  AnalysisChatMessage.About about = 4;
 }
 
-message AnalysisMessageReplyRequest {
+message AnalysisChatMessageReplyRequest {
   string topic_id = 1;
   string analysis_spec_id = 2;
   string text = 3;
-  AnalysisMessage.About about = 4;
-  AnalysisMessage.Proposal proposal = 5;
+  AnalysisChatMessage.About about = 4;
+  AnalysisChatMessage.Proposal proposal = 5;
 }
 
-message AnalysisMessageListRequest {
+message AnalysisChatMessageListRequest {
   string topic_id = 1;
   string analysis_spec_id = 2;
   uint32 after = 3;
 }
 
-message AnalysisMessageList {
-  repeated AnalysisMessage items = 1;
+message AnalysisChatMessageList {
+  repeated AnalysisChatMessage items = 1;
 }

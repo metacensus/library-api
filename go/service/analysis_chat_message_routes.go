@@ -10,7 +10,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-func (h *Handlers) SendAnalysisMessage(ctx context.Context, req *v1.AnalysisMessageSendRequest) (*v1.AnalysisMessage, error) {
+func (h *Handlers) SendAnalysisChatMessage(ctx context.Context, req *v1.AnalysisChatMessageSendRequest) (*v1.AnalysisChatMessage, error) {
 	as, caller, aerr := h.analyst(ctx, req.GetTopicId())
 	if aerr != nil {
 		return nil, aerr
@@ -21,22 +21,22 @@ func (h *Handlers) SendAnalysisMessage(ctx context.Context, req *v1.AnalysisMess
 	if herr := h.heldAbout(ctx, as, req.GetTopicId(), req.GetAnalysisSpecId(), req.GetAbout()); herr != nil {
 		return nil, herr
 	}
-	record := &v1.AnalysisMessage{
+	record := &v1.AnalysisChatMessage{
 		Recorded:       timestamppb.New(h.now()),
 		TopicId:        req.GetTopicId(),
 		AnalysisSpecId: req.GetAnalysisSpecId(),
-		Role:           v1.AnalysisMessage_Member,
+		Role:           v1.AnalysisChatMessage_Member,
 		UserId:         caller,
 		Text:           req.GetText(),
 		About:          req.GetAbout(),
 	}
-	if err := as.SendAnalysisMessage(ctx, record); err != nil {
+	if err := as.SendAnalysisChatMessage(ctx, record); err != nil {
 		return nil, mapErr(err)
 	}
 	return record, nil
 }
 
-func (h *Handlers) ReplyAnalysisMessage(ctx context.Context, req *v1.AnalysisMessageReplyRequest) (*v1.AnalysisMessage, error) {
+func (h *Handlers) ReplyAnalysisChatMessage(ctx context.Context, req *v1.AnalysisChatMessageReplyRequest) (*v1.AnalysisChatMessage, error) {
 	caller, cerr := h.caller(ctx)
 	if cerr != nil {
 		return nil, cerr
@@ -65,35 +65,35 @@ func (h *Handlers) ReplyAnalysisMessage(ctx context.Context, req *v1.AnalysisMes
 	if herr := h.heldAbout(ctx, as, req.GetTopicId(), req.GetAnalysisSpecId(), req.GetAbout()); herr != nil {
 		return nil, herr
 	}
-	record := &v1.AnalysisMessage{
+	record := &v1.AnalysisChatMessage{
 		Recorded:       timestamppb.New(h.now()),
 		TopicId:        req.GetTopicId(),
 		AnalysisSpecId: req.GetAnalysisSpecId(),
-		Role:           v1.AnalysisMessage_Agent,
+		Role:           v1.AnalysisChatMessage_Agent,
 		Text:           req.GetText(),
 		About:          req.GetAbout(),
 		Proposal:       req.GetProposal(),
 	}
-	if err := as.ReplyAnalysisMessage(ctx, record); err != nil {
+	if err := as.ReplyAnalysisChatMessage(ctx, record); err != nil {
 		return nil, mapErr(err)
 	}
 	return record, nil
 }
 
-func (h *Handlers) ListAnalysisMessages(ctx context.Context, req *v1.AnalysisMessageListRequest) (*v1.AnalysisMessageList, error) {
+func (h *Handlers) ListAnalysisChatMessages(ctx context.Context, req *v1.AnalysisChatMessageListRequest) (*v1.AnalysisChatMessageList, error) {
 	as, _, aerr := h.analyst(ctx, req.GetTopicId())
 	if aerr != nil {
 		return nil, aerr
 	}
-	items, err := as.ListAnalysisMessages(ctx, req.GetTopicId(), req.GetAnalysisSpecId(), req.GetAfter())
+	items, err := as.ListAnalysisChatMessages(ctx, req.GetTopicId(), req.GetAnalysisSpecId(), req.GetAfter())
 	if err != nil {
 		return nil, mapErr(err)
 	}
-	return &v1.AnalysisMessageList{Items: items}, nil
+	return &v1.AnalysisChatMessageList{Items: items}, nil
 }
 
 // checkMessage refuses what the contract answers 400 message_invalid.
-func checkMessage(text string, about *v1.AnalysisMessage_About) *server.Error {
+func checkMessage(text string, about *v1.AnalysisChatMessage_About) *server.Error {
 	switch {
 	case strings.TrimSpace(text) == "":
 		return badRequest("message_invalid", "a message needs text")
@@ -114,7 +114,7 @@ func checkMessage(text string, about *v1.AnalysisMessage_About) *server.Error {
 // hold, another spec's analysis, or a ref that analysis's receipt does not
 // hold. It reads before the store's write: a revision landing between the two
 // leaves a cell checked against the run the message was written about.
-func (h *Handlers) heldAbout(ctx context.Context, as store.Analyses, topicID, specID string, about *v1.AnalysisMessage_About) *server.Error {
+func (h *Handlers) heldAbout(ctx context.Context, as store.Analyses, topicID, specID string, about *v1.AnalysisChatMessage_About) *server.Error {
 	spec, err := as.GetAnalysisSpec(ctx, topicID, specID, 0)
 	if err != nil {
 		return mapErr(err)

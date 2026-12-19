@@ -9,14 +9,22 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-// run is one run and what it holds, each in the order it was created.
+// run is one run and what it holds, each in the order it was created: its
+// approved revisions, oldest first, and each member's conversation, by user id,
+// in seq order.
 type run struct {
 	run          *v1.Run
 	results      []*v1.Result
 	vocabularies []*v1.Vocabulary
 	reviewSets   []*v1.ReviewSet
 	judgments    []*v1.Judgment
+	approved     []*v1.ApprovedRun
+	chats        map[string][]*v1.RunChatMessage
 }
+
+// latestApproved is the revision of the run's latest approved version, 0 when
+// none is saved.
+func (r *run) latestApproved() uint32 { return uint32(len(r.approved)) } //nolint:gosec // revisions fit far under 2^32
 
 // heldRun is the topic's run, or NotFound.
 func (s *Store) heldRun(topicID, runID string) (*run, error) {
@@ -76,7 +84,7 @@ func (s *Store) CreateRun(_ context.Context, record *v1.Run) error {
 	if s.minted(record.GetId()) {
 		return store.AlreadyExists
 	}
-	s.runs[record.GetId()] = &run{run: proto.Clone(record).(*v1.Run)}
+	s.runs[record.GetId()] = &run{run: proto.Clone(record).(*v1.Run), chats: map[string][]*v1.RunChatMessage{}}
 	s.runOrder = append(s.runOrder, record.GetId())
 	return nil
 }
@@ -250,4 +258,36 @@ func (s *Store) ListJudgments(_ context.Context, topicID, runID, userID, itemKey
 	return clones(r.judgments, func(m *v1.Judgment) bool {
 		return (userID == "" || m.GetUserId() == userID) && (itemKey == "" || m.GetItemKey() == itemKey)
 	}), nil
+}
+
+func (s *Store) GetApprovedRun(_ context.Context, topicID, runID string, revision uint32) (*v1.ApprovedRun, error) {
+	r, err := s.heldRun(topicID, runID)
+	if err != nil {
+		return nil, err
+	}
+	if revision == 0 {
+		revision = r.latestApproved()
+	}
+	switch {
+	case revision == 0:
+		return &v1.ApprovedRun{TopicId: topicID, RunId: runID}, nil
+	case revision > r.latestApproved():
+		return nil, store.NotFound
+	}
+	return proto.Clone(r.approved[revision-1]).(*v1.ApprovedRun), nil
+}
+
+func (s *Store) UpdateApprovedRun(_ context.Context, record *v1.ApprovedRun, expectedRevision uint32) error {
+	r, err := s.heldRun(record.GetTopicId(), record.GetRunId())
+	switch {
+	case err != nil:
+		return err
+	case r.run.GetSeal() == nil:
+		return store.Incomplete
+	case expectedRevision != r.latestApproved():
+		return store.StaleRevision
+	}
+	record.Revision = expectedRevision + 1
+	r.approved = append(r.approved, proto.Clone(record).(*v1.ApprovedRun))
+	return nil
 }

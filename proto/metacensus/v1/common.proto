@@ -451,7 +451,8 @@ message Anchor {
 //   - `signature_invalid` (400): the user's signature on a signed write does
 //     not stand, or the possession a device link carries does not.
 //   - `not_member` (403): the caller is neither the topic's member nor a
-//     worker bound to what the route reads.
+//     worker bound to what the route reads, or a member naming another
+//     member's conversation with an agent.
 //   - `not_holder` (403): the caller does not hold the question.
 //   - `not_runner` (403): the caller is not the worker bound to the write.
 //   - `not_recorder` (403): the caller is not the run's recorder.
@@ -471,7 +472,8 @@ message Anchor {
 //   - `incomplete` (400): a submission lacks the grade, a required answer or
 //     a required reason; (422) a run's run-wide review set while an
 //     extracted paper lacks its result or its review set, or a vocabulary a
-//     frame names is missing.
+//     frame names is missing, or an approved version of a run that is not
+//     complete.
 //   - `reason_omitted` (400): a reason where the methodology omits one.
 //   - `field_invalid` (400): a sign-up without the enrolling public key, or a
 //     device link whose key is not P-256 SPKI, whose credential id is absent,
@@ -490,17 +492,19 @@ message Anchor {
 //   - `spec_invalid` (400): content an analysis spec cannot hold.
 //   - `analysis_invalid` (400): a sandbox, revision, status, receipt or
 //     finding an analysis cannot hold.
-//   - `message_invalid` (400): a message an analysis conversation cannot hold.
-//   - `run_invalid` (400): content a run, result, vocabulary, review set or
-//     judgment cannot hold.
+//   - `message_invalid` (400): a message an analysis or run conversation
+//     cannot hold.
+//   - `run_invalid` (400): content a run, result, vocabulary, review set,
+//     judgment or approved version cannot hold.
 //   - `invalid_content` (422): the request cannot be satisfied against
 //     stored state.
 //   - `rate_limited` (429): a `CreateLoginChallenge` or `Login` past its
 //     address's rate, or a `SignUp` past its address's or email's, or a
-//     device-link route past its address's, link's or account's; the
+//     device-link route past its address's, link's or account's, or a
+//     `SendRunChatMessage` past its member's; the
 //     `Retry-After` header holds the seconds until it may retry, and the
 //     refusal is the same whichever address or email ran out.
-//   - `unavailable` (503): a store or provider the route needs is not
+//   - `unavailable` (503): a store, provider or agent the route needs is not
 //     configured or cannot be reached; the same request may succeed later.
 //     Every route can answer it.
 //   - `unimplemented` (501): no backend serves the route; none serves the analysis or run routes yet.

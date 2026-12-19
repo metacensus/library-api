@@ -17,8 +17,10 @@ export const protobufFileName = "metacensus/v1/run.proto";
  * digests of what it read and wrote; a `Result` is what it read from one
  * paper; a `Vocabulary` is one of the term lists its values are drawn from; a
  * `ReviewSet` is what a person must judge for its values to be trusted; a
- * `Judgment` is one member's act on one of those items. A member never edits
- * or copies a run's value: their work is a judgment beside it.
+ * `Judgment` is one member's act on one of those items; an `ApprovedRun` is the
+ * version of the run its members stand behind, the run less the papers they
+ * removed. A member never edits or copies a run's value: their work is a
+ * judgment beside it.
  *
  * A member records a run with `CreateRun`, and its recorder posts its output:
  * each paper's result and review set, each vocabulary, and last the run-wide
@@ -38,9 +40,6 @@ export const protobufFileName = "metacensus/v1/run.proto";
  * something only inside the run that wrote them. Every `sha256` but a seal
  * entry's is the engine's digest of the bytes it names.
  *
- * Revisit: which of a run's papers a member works on (#204) is not recorded
- * here; `AnalysisComparability.exclusions` holds a spec's today.
- *
  * Revisit: the formal layer (readings, routes, rules, conflicts and the
  * certificate) is pinned by digest, not typed. Only the review items a
  * person acts on are typed.
@@ -53,7 +52,9 @@ export const protobufFileName = "metacensus/v1/run.proto";
  * Every route answers 403 `not_member` when the caller is neither the
  * topic's member nor the worker bound to the run, which reads the run and
  * makes its recorder's writes, nor, on `ListResults` and `GetResult` alone, a
- * worker bound as `analysis.proto` says; and 404 for an unknown topic, run or
+ * worker bound as `analysis.proto` says, nor, on `GetRun`, `ListResults`,
+ * `GetResult`, `ListVocabularies`, `ListReviewSets`, `ListJudgments` and
+ * `GetApprovedRun`, the agent `run_chat.proto` binds; and 404 for an unknown topic, run or
  * result.
  */
 
@@ -591,6 +592,38 @@ export interface Judgment {
   corrected: Value[];
 }
 
+/**
+ * The version of a run its topic's members stand behind: the run less the
+ * papers they removed. One per run; each save is a new revision.
+ */
+export interface ApprovedRun {
+  recorded?: string | undefined;
+  topicId: string;
+  runId: string;
+  /**
+   * From 1, one more for each save. 0 when no member has saved one: the run
+   * has no approved version yet.
+   */
+  revision: number;
+  /** The member who saved this revision, set by the server. */
+  userId: string;
+  /**
+   * Each paper once. A saved revision with none approves every paper; empty
+   * at revision 0.
+   */
+  removed: ApprovedRun_Removal[];
+}
+
+export interface ApprovedRun_Removal {
+  paperId: string;
+  why: string;
+  /**
+   * The member's `Confirmed` act, after the agent's `Produced` act when it
+   * proposed the removal.
+   */
+  acts: Provenance[];
+}
+
 export interface RunListRequest {
   topicId: string;
 }
@@ -704,4 +737,18 @@ export interface JudgmentCreateRequest {
   itemKey: string;
   acts: Provenance[];
   corrected: Value[];
+}
+
+export interface ApprovedRunGetRequest {
+  topicId: string;
+  runId: string;
+  revision: number;
+}
+
+export interface ApprovedRunUpdateRequest {
+  topicId: string;
+  runId: string;
+  /** 0 for the first. */
+  expectedRevision: number;
+  removed: ApprovedRun_Removal[];
 }

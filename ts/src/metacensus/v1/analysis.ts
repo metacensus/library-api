@@ -20,7 +20,7 @@ export const protobufFileName = "metacensus/v1/analysis.proto";
  * request's. Nothing here is published as the topic's result.
  *
  * A spec also holds one conversation, shared by its members and the agent
- * working for them, in `AnalysisMessage`s.
+ * working for them, in `AnalysisChatMessage`s.
  *
  * A worker the service binds reads and writes only what its binding names. One
  * bound to an Analysis reads `GetAnalysis` (its own), `GetAnalysisSpec` (its
@@ -28,10 +28,10 @@ export const protobufFileName = "metacensus/v1/analysis.proto";
  * and posts `UpdateAnalysis` once; its reads end when the Analysis leaves
  * `Running`, and then answer 403 `not_member`. One bound to a spec's session reads `GetAnalysis` (that spec's
  * Analyses), `GetAnalysisSpec` (any revision), `ListResults` and `GetResult`
- * (any revision's run) and `ListAnalysisMessages`, and posts
- * `ReplyAnalysisMessage`.
+ * (any revision's run) and `ListAnalysisChatMessages`, and posts
+ * `ReplyAnalysisChatMessage`.
  *
- * `UpdateAnalysis` and `ReplyAnalysisMessage` answer 403 `not_runner` to any
+ * `UpdateAnalysis` and `ReplyAnalysisChatMessage` answer 403 `not_runner` to any
  * caller but their bound worker. Every other route answers 403 `not_member` to
  * a caller who is not the topic's member, except a worker reading what its
  * binding names. Every route answers 404 for an unknown topic, spec, revision
@@ -687,26 +687,26 @@ export interface AnalysisUpdateRequest {
  * One message of a spec's conversation, which its members share with the
  * agent. Not evidence: no finding cites it.
  */
-export interface AnalysisMessage {
+export interface AnalysisChatMessage {
   /** Server's observation. */
   recorded?: string | undefined;
   topicId: string;
   analysisSpecId: string;
   /** Assigned by the server, from 1, one more for each message. */
   seq: number;
-  role: AnalysisMessage_Role;
+  role: AnalysisChatMessage_Role;
   /** The member who sent it, set by the server; empty for the agent's. */
   userId: string;
   text: string;
   /** Set when a message asks or answers about one element. */
   about?:
-    | AnalysisMessage_About
+    | AnalysisChatMessage_About
     | undefined;
   /** Set on an agent's reply that proposes a change. */
-  proposal?: AnalysisMessage_Proposal | undefined;
+  proposal?: AnalysisChatMessage_Proposal | undefined;
 }
 
-export enum AnalysisMessage_Role {
+export enum AnalysisChatMessage_Role {
   Unspecified = "Unspecified",
   Member = "Member",
   Agent = "Agent",
@@ -717,7 +717,7 @@ export enum AnalysisMessage_Role {
  * for display only; it is the only field set when nothing else names the
  * element, such as a plot's axis.
  */
-export interface AnalysisMessage_About {
+export interface AnalysisChatMessage_About {
   cell?:
     | AnalysisCell
     | undefined;
@@ -734,7 +734,7 @@ export interface AnalysisMessage_About {
  * `AnalysisSpecUpdateRequest`'s content, which the member applies with
  * `expected_revision` = `base_revision`.
  */
-export interface AnalysisMessage_Proposal {
+export interface AnalysisChatMessage_Proposal {
   baseRevision: number;
   question: string;
   selection?: AnalysisSelection | undefined;
@@ -743,27 +743,27 @@ export interface AnalysisMessage_Proposal {
   sandbox: AnalysisSandbox_Kind;
 }
 
-export interface AnalysisMessageSendRequest {
+export interface AnalysisChatMessageSendRequest {
   topicId: string;
   analysisSpecId: string;
   text: string;
-  about?: AnalysisMessage_About | undefined;
+  about?: AnalysisChatMessage_About | undefined;
 }
 
-export interface AnalysisMessageReplyRequest {
+export interface AnalysisChatMessageReplyRequest {
   topicId: string;
   analysisSpecId: string;
   text: string;
-  about?: AnalysisMessage_About | undefined;
-  proposal?: AnalysisMessage_Proposal | undefined;
+  about?: AnalysisChatMessage_About | undefined;
+  proposal?: AnalysisChatMessage_Proposal | undefined;
 }
 
-export interface AnalysisMessageListRequest {
+export interface AnalysisChatMessageListRequest {
   topicId: string;
   analysisSpecId: string;
   after: number;
 }
 
-export interface AnalysisMessageList {
-  items: AnalysisMessage[];
+export interface AnalysisChatMessageList {
+  items: AnalysisChatMessage[];
 }

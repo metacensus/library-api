@@ -62,31 +62,31 @@ func (cv *conversing) path(spec *v1.AnalysisSpec, leaf string) string {
 	return "/topic/" + cv.topicID + "/analysis-spec/" + spec.GetId() + "/" + leaf
 }
 
-func (cv *conversing) send(spec *v1.AnalysisSpec, text string, about *v1.AnalysisMessage_About) *httptest.ResponseRecorder {
+func (cv *conversing) send(spec *v1.AnalysisSpec, text string, about *v1.AnalysisChatMessage_About) *httptest.ResponseRecorder {
 	cv.member.t.Helper()
-	return cv.member.do("POST", cv.path(spec, "message"), &v1.AnalysisMessageSendRequest{
+	return cv.member.do("POST", cv.path(spec, "message"), &v1.AnalysisChatMessageSendRequest{
 		TopicId: cv.topicID, AnalysisSpecId: spec.GetId(), Text: text, About: about,
 	})
 }
 
-func (cv *conversing) reply(c *client, spec *v1.AnalysisSpec, req *v1.AnalysisMessageReplyRequest) *httptest.ResponseRecorder {
+func (cv *conversing) reply(c *client, spec *v1.AnalysisSpec, req *v1.AnalysisChatMessageReplyRequest) *httptest.ResponseRecorder {
 	c.t.Helper()
 	req.TopicId, req.AnalysisSpecId = cv.topicID, spec.GetId()
 	return c.do("POST", cv.path(spec, "reply"), req)
 }
 
-func (cv *conversing) list(c *client, spec *v1.AnalysisSpec, after uint32) *v1.AnalysisMessageList {
+func (cv *conversing) list(c *client, spec *v1.AnalysisSpec, after uint32) *v1.AnalysisChatMessageList {
 	c.t.Helper()
-	var list v1.AnalysisMessageList
+	var list v1.AnalysisChatMessageList
 	decode(c.t, c.do("GET", cv.path(spec, "message")+"?after="+strconv.Itoa(int(after)), nil), &list)
 	return &list
 }
 
 // proposalOf is a proposal on revision base that the spec's content is
 // changed in, in sandbox.
-func proposalOf(topicID string, base uint32, sandbox v1.AnalysisSandbox_Kind) *v1.AnalysisMessage_Proposal {
+func proposalOf(topicID string, base uint32, sandbox v1.AnalysisSandbox_Kind) *v1.AnalysisChatMessage_Proposal {
 	content := specContent(topicID)
-	return &v1.AnalysisMessage_Proposal{
+	return &v1.AnalysisChatMessage_Proposal{
 		BaseRevision: base, Question: "Does DPYD*2A raise the odds of any toxicity?",
 		Selection: content.GetSelection(), Comparability: content.GetComparability(), Plan: content.GetPlan(), Sandbox: sandbox,
 	}
@@ -98,18 +98,18 @@ func TestAnalysisConversationJourney(t *testing.T) {
 	cv := conversationUp(t)
 	spec := cv.specIn(v1.AnalysisSandbox_StatsPython)
 
-	var sent v1.AnalysisMessage
-	decode(t, cv.send(spec, "Why a random-effects model?", &v1.AnalysisMessage_About{Quote: "random effects"}), &sent)
-	if sent.GetSeq() != 1 || sent.GetRole() != v1.AnalysisMessage_Member || sent.GetUserId() != cv.member.self() ||
+	var sent v1.AnalysisChatMessage
+	decode(t, cv.send(spec, "Why a random-effects model?", &v1.AnalysisChatMessage_About{Quote: "random effects"}), &sent)
+	if sent.GetSeq() != 1 || sent.GetRole() != v1.AnalysisChatMessage_Member || sent.GetUserId() != cv.member.self() ||
 		sent.GetTopicId() != cv.topicID || sent.GetAnalysisSpecId() != spec.GetId() || sent.GetRecorded() == nil {
 		t.Fatalf("sent = %v", &sent)
 	}
 
-	var replied v1.AnalysisMessage
-	decode(t, cv.reply(cv.worker, spec, &v1.AnalysisMessageReplyRequest{
+	var replied v1.AnalysisChatMessage
+	decode(t, cv.reply(cv.worker, spec, &v1.AnalysisChatMessageReplyRequest{
 		Text: "The studies differ in design.", Proposal: proposalOf(cv.topicID, 1, v1.AnalysisSandbox_StatsPython),
 	}), &replied)
-	if replied.GetSeq() != 2 || replied.GetRole() != v1.AnalysisMessage_Agent || replied.GetUserId() != "" || replied.GetProposal().GetBaseRevision() != 1 {
+	if replied.GetSeq() != 2 || replied.GetRole() != v1.AnalysisChatMessage_Agent || replied.GetUserId() != "" || replied.GetProposal().GetBaseRevision() != 1 {
 		t.Fatalf("replied = %v", &replied)
 	}
 
@@ -140,50 +140,50 @@ func TestAnalysisConversationJourney(t *testing.T) {
 	}
 }
 
-func TestSendAnalysisMessage(t *testing.T) {
+func TestSendAnalysisChatMessage(t *testing.T) {
 	for _, tt := range []struct {
 		name  string
 		text  string
-		about func(cv *conversing, spec *v1.AnalysisSpec) *v1.AnalysisMessage_About
+		about func(cv *conversing, spec *v1.AnalysisSpec) *v1.AnalysisChatMessage_About
 		spec  v1.AnalysisSandbox_Kind
 		want  int
 		code  string
 	}{
 		{name: "success - text alone", text: "Why?", spec: v1.AnalysisSandbox_StatsR, want: http.StatusOK},
-		{name: "success - about a quote", text: "Why?", spec: v1.AnalysisSandbox_StatsR, want: http.StatusOK, about: func(*conversing, *v1.AnalysisSpec) *v1.AnalysisMessage_About {
-			return &v1.AnalysisMessage_About{Quote: "axis"}
+		{name: "success - about a quote", text: "Why?", spec: v1.AnalysisSandbox_StatsR, want: http.StatusOK, about: func(*conversing, *v1.AnalysisSpec) *v1.AnalysisChatMessage_About {
+			return &v1.AnalysisChatMessage_About{Quote: "axis"}
 		}},
-		{name: "success - about a cell the run holds", text: "Why?", spec: v1.AnalysisSandbox_StatsR, want: http.StatusOK, about: func(*conversing, *v1.AnalysisSpec) *v1.AnalysisMessage_About {
-			return &v1.AnalysisMessage_About{Cell: &v1.AnalysisCell{RowId: "row-1", Field: "n_events"}}
+		{name: "success - about a cell the run holds", text: "Why?", spec: v1.AnalysisSandbox_StatsR, want: http.StatusOK, about: func(*conversing, *v1.AnalysisSpec) *v1.AnalysisChatMessage_About {
+			return &v1.AnalysisChatMessage_About{Cell: &v1.AnalysisCell{RowId: "row-1", Field: "n_events"}}
 		}},
-		{name: "success - about an analysis's ref", text: "Why?", spec: v1.AnalysisSandbox_StatsR, want: http.StatusOK, about: func(cv *conversing, spec *v1.AnalysisSpec) *v1.AnalysisMessage_About {
-			return &v1.AnalysisMessage_About{AnalysisId: cv.finished(spec).GetId(), Step: "s1", Ref: "s1/estimate"}
+		{name: "success - about an analysis's ref", text: "Why?", spec: v1.AnalysisSandbox_StatsR, want: http.StatusOK, about: func(cv *conversing, spec *v1.AnalysisSpec) *v1.AnalysisChatMessage_About {
+			return &v1.AnalysisChatMessage_About{AnalysisId: cv.finished(spec).GetId(), Step: "s1", Ref: "s1/estimate"}
 		}},
 		{name: "error - empty text", text: "", spec: v1.AnalysisSandbox_StatsR, want: http.StatusBadRequest, code: "message_invalid"},
 		{name: "error - blank text", text: " \n", spec: v1.AnalysisSandbox_StatsR, want: http.StatusBadRequest, code: "message_invalid"},
-		{name: "error - an empty about", text: "Why?", spec: v1.AnalysisSandbox_StatsR, want: http.StatusBadRequest, code: "message_invalid", about: func(*conversing, *v1.AnalysisSpec) *v1.AnalysisMessage_About {
-			return &v1.AnalysisMessage_About{}
+		{name: "error - an empty about", text: "Why?", spec: v1.AnalysisSandbox_StatsR, want: http.StatusBadRequest, code: "message_invalid", about: func(*conversing, *v1.AnalysisSpec) *v1.AnalysisChatMessage_About {
+			return &v1.AnalysisChatMessage_About{}
 		}},
-		{name: "error - a step without an analysis", text: "Why?", spec: v1.AnalysisSandbox_StatsR, want: http.StatusBadRequest, code: "message_invalid", about: func(*conversing, *v1.AnalysisSpec) *v1.AnalysisMessage_About {
-			return &v1.AnalysisMessage_About{Quote: "q", Step: "s1"}
+		{name: "error - a step without an analysis", text: "Why?", spec: v1.AnalysisSandbox_StatsR, want: http.StatusBadRequest, code: "message_invalid", about: func(*conversing, *v1.AnalysisSpec) *v1.AnalysisChatMessage_About {
+			return &v1.AnalysisChatMessage_About{Quote: "q", Step: "s1"}
 		}},
-		{name: "error - a ref without an analysis", text: "Why?", spec: v1.AnalysisSandbox_StatsR, want: http.StatusBadRequest, code: "message_invalid", about: func(*conversing, *v1.AnalysisSpec) *v1.AnalysisMessage_About {
-			return &v1.AnalysisMessage_About{Quote: "q", Ref: "s1/estimate"}
+		{name: "error - a ref without an analysis", text: "Why?", spec: v1.AnalysisSandbox_StatsR, want: http.StatusBadRequest, code: "message_invalid", about: func(*conversing, *v1.AnalysisSpec) *v1.AnalysisChatMessage_About {
+			return &v1.AnalysisChatMessage_About{Quote: "q", Ref: "s1/estimate"}
 		}},
-		{name: "error - a ref not under its step", text: "Why?", spec: v1.AnalysisSandbox_StatsR, want: http.StatusBadRequest, code: "message_invalid", about: func(cv *conversing, spec *v1.AnalysisSpec) *v1.AnalysisMessage_About {
-			return &v1.AnalysisMessage_About{AnalysisId: cv.finished(spec).GetId(), Step: "s2", Ref: "s1/estimate"}
+		{name: "error - a ref not under its step", text: "Why?", spec: v1.AnalysisSandbox_StatsR, want: http.StatusBadRequest, code: "message_invalid", about: func(cv *conversing, spec *v1.AnalysisSpec) *v1.AnalysisChatMessage_About {
+			return &v1.AnalysisChatMessage_About{AnalysisId: cv.finished(spec).GetId(), Step: "s2", Ref: "s1/estimate"}
 		}},
-		{name: "error - a cell the run does not hold", text: "Why?", spec: v1.AnalysisSandbox_StatsR, want: http.StatusUnprocessableEntity, code: "invalid_content", about: func(*conversing, *v1.AnalysisSpec) *v1.AnalysisMessage_About {
-			return &v1.AnalysisMessage_About{Cell: &v1.AnalysisCell{RowId: "row-1", Field: "n_total"}}
+		{name: "error - a cell the run does not hold", text: "Why?", spec: v1.AnalysisSandbox_StatsR, want: http.StatusUnprocessableEntity, code: "invalid_content", about: func(*conversing, *v1.AnalysisSpec) *v1.AnalysisChatMessage_About {
+			return &v1.AnalysisChatMessage_About{Cell: &v1.AnalysisCell{RowId: "row-1", Field: "n_total"}}
 		}},
-		{name: "error - an analysis no topic holds", text: "Why?", spec: v1.AnalysisSandbox_StatsR, want: http.StatusNotFound, code: "not_found", about: func(*conversing, *v1.AnalysisSpec) *v1.AnalysisMessage_About {
-			return &v1.AnalysisMessage_About{AnalysisId: store.NewID(store.AnalysisID)}
+		{name: "error - an analysis no topic holds", text: "Why?", spec: v1.AnalysisSandbox_StatsR, want: http.StatusNotFound, code: "not_found", about: func(*conversing, *v1.AnalysisSpec) *v1.AnalysisChatMessage_About {
+			return &v1.AnalysisChatMessage_About{AnalysisId: store.NewID(store.AnalysisID)}
 		}},
-		{name: "error - another spec's analysis", text: "Why?", spec: v1.AnalysisSandbox_StatsR, want: http.StatusUnprocessableEntity, code: "invalid_content", about: func(cv *conversing, _ *v1.AnalysisSpec) *v1.AnalysisMessage_About {
-			return &v1.AnalysisMessage_About{AnalysisId: cv.finished(cv.specIn(v1.AnalysisSandbox_StatsR)).GetId()}
+		{name: "error - another spec's analysis", text: "Why?", spec: v1.AnalysisSandbox_StatsR, want: http.StatusUnprocessableEntity, code: "invalid_content", about: func(cv *conversing, _ *v1.AnalysisSpec) *v1.AnalysisChatMessage_About {
+			return &v1.AnalysisChatMessage_About{AnalysisId: cv.finished(cv.specIn(v1.AnalysisSandbox_StatsR)).GetId()}
 		}},
-		{name: "error - a ref the receipt does not hold", text: "Why?", spec: v1.AnalysisSandbox_StatsR, want: http.StatusUnprocessableEntity, code: "invalid_content", about: func(cv *conversing, spec *v1.AnalysisSpec) *v1.AnalysisMessage_About {
-			return &v1.AnalysisMessage_About{AnalysisId: cv.finished(spec).GetId(), Step: "s1", Ref: "s1/median"}
+		{name: "error - a ref the receipt does not hold", text: "Why?", spec: v1.AnalysisSandbox_StatsR, want: http.StatusUnprocessableEntity, code: "invalid_content", about: func(cv *conversing, spec *v1.AnalysisSpec) *v1.AnalysisChatMessage_About {
+			return &v1.AnalysisChatMessage_About{AnalysisId: cv.finished(spec).GetId(), Step: "s1", Ref: "s1/median"}
 		}},
 		{name: "error - no sandbox to open the session in", text: "Why?", spec: v1.AnalysisSandbox_Unspecified, want: http.StatusConflict, code: "sandbox_required"},
 	} {
@@ -191,7 +191,7 @@ func TestSendAnalysisMessage(t *testing.T) {
 			cv := conversationUp(t)
 			cv.holdRun()
 			spec := cv.specIn(tt.spec)
-			var about *v1.AnalysisMessage_About
+			var about *v1.AnalysisChatMessage_About
 			if tt.about != nil {
 				about = tt.about(cv, spec)
 			}
@@ -208,7 +208,7 @@ func TestSendAnalysisMessage(t *testing.T) {
 
 // A refusal of the message answers before a spec it names is looked up, and a
 // spec's lookup answers before the session opens.
-func TestSendAnalysisMessageChecksInOrder(t *testing.T) {
+func TestSendAnalysisChatMessageChecksInOrder(t *testing.T) {
 	cv := conversationUp(t)
 	unknown := &v1.AnalysisSpec{Id: store.NewID(store.AnalysisSpecID)}
 	if rec := cv.send(unknown, "", nil); rec.Code != http.StatusBadRequest {
@@ -219,42 +219,42 @@ func TestSendAnalysisMessageChecksInOrder(t *testing.T) {
 	}
 }
 
-func TestReplyAnalysisMessage(t *testing.T) {
+func TestReplyAnalysisChatMessage(t *testing.T) {
 	for _, tt := range []struct {
 		name    string
 		by      func(cv *conversing) *client
 		opened  bool
-		req     *v1.AnalysisMessageReplyRequest
+		req     *v1.AnalysisChatMessageReplyRequest
 		want    int
 		code    string
 		revised bool // the spec is on revision 2
 	}{
-		{name: "success - text alone", opened: true, req: &v1.AnalysisMessageReplyRequest{Text: "Because."}, want: http.StatusOK},
+		{name: "success - text alone", opened: true, req: &v1.AnalysisChatMessageReplyRequest{Text: "Because."}, want: http.StatusOK},
 		{name: "success - a proposal on the latest revision in the session's sandbox", opened: true, want: http.StatusOK,
-			req: &v1.AnalysisMessageReplyRequest{Text: "Try this.", Proposal: &v1.AnalysisMessage_Proposal{BaseRevision: 1, Sandbox: v1.AnalysisSandbox_StatsPython}}},
-		{name: "error - a member", by: func(cv *conversing) *client { return cv.member }, opened: true, req: &v1.AnalysisMessageReplyRequest{Text: "Because."}, want: http.StatusForbidden, code: "not_runner"},
-		{name: "error - a member's empty text", by: func(cv *conversing) *client { return cv.member }, opened: true, req: &v1.AnalysisMessageReplyRequest{}, want: http.StatusForbidden, code: "not_runner"},
-		{name: "error - no session", req: &v1.AnalysisMessageReplyRequest{Text: "Because."}, want: http.StatusForbidden, code: "not_runner"},
-		{name: "error - empty text", opened: true, req: &v1.AnalysisMessageReplyRequest{}, want: http.StatusBadRequest, code: "message_invalid"},
+			req: &v1.AnalysisChatMessageReplyRequest{Text: "Try this.", Proposal: &v1.AnalysisChatMessage_Proposal{BaseRevision: 1, Sandbox: v1.AnalysisSandbox_StatsPython}}},
+		{name: "error - a member", by: func(cv *conversing) *client { return cv.member }, opened: true, req: &v1.AnalysisChatMessageReplyRequest{Text: "Because."}, want: http.StatusForbidden, code: "not_runner"},
+		{name: "error - a member's empty text", by: func(cv *conversing) *client { return cv.member }, opened: true, req: &v1.AnalysisChatMessageReplyRequest{}, want: http.StatusForbidden, code: "not_runner"},
+		{name: "error - no session", req: &v1.AnalysisChatMessageReplyRequest{Text: "Because."}, want: http.StatusForbidden, code: "not_runner"},
+		{name: "error - empty text", opened: true, req: &v1.AnalysisChatMessageReplyRequest{}, want: http.StatusBadRequest, code: "message_invalid"},
 		{name: "error - an empty about", opened: true, want: http.StatusBadRequest, code: "message_invalid",
-			req: &v1.AnalysisMessageReplyRequest{Text: "Because.", About: &v1.AnalysisMessage_About{}}},
+			req: &v1.AnalysisChatMessageReplyRequest{Text: "Because.", About: &v1.AnalysisChatMessage_About{}}},
 		{name: "error - a proposal the spec cannot hold", opened: true, want: http.StatusBadRequest, code: "message_invalid",
-			req: &v1.AnalysisMessageReplyRequest{Text: "Try this.", Proposal: &v1.AnalysisMessage_Proposal{BaseRevision: 1, Sandbox: v1.AnalysisSandbox_StatsPython}}},
+			req: &v1.AnalysisChatMessageReplyRequest{Text: "Try this.", Proposal: &v1.AnalysisChatMessage_Proposal{BaseRevision: 1, Sandbox: v1.AnalysisSandbox_StatsPython}}},
 		{name: "error - a cell the run does not hold", opened: true, want: http.StatusUnprocessableEntity, code: "invalid_content",
-			req: &v1.AnalysisMessageReplyRequest{Text: "Because.", About: &v1.AnalysisMessage_About{Cell: &v1.AnalysisCell{RowId: "row-9", Field: "n_events"}}}},
+			req: &v1.AnalysisChatMessageReplyRequest{Text: "Because.", About: &v1.AnalysisChatMessage_About{Cell: &v1.AnalysisCell{RowId: "row-9", Field: "n_events"}}}},
 		{name: "error - a proposal on an earlier revision", opened: true, revised: true, want: http.StatusConflict, code: "stale_revision",
-			req: &v1.AnalysisMessageReplyRequest{Text: "Try this.", Proposal: &v1.AnalysisMessage_Proposal{BaseRevision: 1, Sandbox: v1.AnalysisSandbox_StatsPython}}},
+			req: &v1.AnalysisChatMessageReplyRequest{Text: "Try this.", Proposal: &v1.AnalysisChatMessage_Proposal{BaseRevision: 1, Sandbox: v1.AnalysisSandbox_StatsPython}}},
 		{name: "error - a proposal in another sandbox", opened: true, want: http.StatusConflict, code: "sandbox_changed",
-			req: &v1.AnalysisMessageReplyRequest{Text: "Try this.", Proposal: &v1.AnalysisMessage_Proposal{BaseRevision: 1, Sandbox: v1.AnalysisSandbox_StatsR}}},
+			req: &v1.AnalysisChatMessageReplyRequest{Text: "Try this.", Proposal: &v1.AnalysisChatMessage_Proposal{BaseRevision: 1, Sandbox: v1.AnalysisSandbox_StatsR}}},
 		{name: "error - a proposal in no sandbox", opened: true, want: http.StatusConflict, code: "sandbox_changed",
-			req: &v1.AnalysisMessageReplyRequest{Text: "Try this.", Proposal: &v1.AnalysisMessage_Proposal{BaseRevision: 1}}},
+			req: &v1.AnalysisChatMessageReplyRequest{Text: "Try this.", Proposal: &v1.AnalysisChatMessage_Proposal{BaseRevision: 1}}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			cv := conversationUp(t)
 			cv.holdRun()
 			spec := cv.specIn(v1.AnalysisSandbox_StatsPython)
 			if tt.opened {
-				decode(t, cv.send(spec, "Why?", nil), &v1.AnalysisMessage{})
+				decode(t, cv.send(spec, "Why?", nil), &v1.AnalysisChatMessage{})
 			}
 			if tt.revised {
 				content := specContent(cv.topicID)
@@ -282,14 +282,14 @@ func TestReplyAnalysisMessage(t *testing.T) {
 }
 
 // A message about a cell needs the runs store that holds the cell.
-func TestSendAnalysisMessageAboutACellWithoutRuns(t *testing.T) {
+func TestSendAnalysisChatMessageAboutACellWithoutRuns(t *testing.T) {
 	c, topicID, _ := analysesUp(t)
 	content := specContent(topicID)
 	content.Sandbox = v1.AnalysisSandbox_StatsPython
 	spec := c.spec(content)
-	rec := c.do("POST", "/topic/"+topicID+"/analysis-spec/"+spec.GetId()+"/message", &v1.AnalysisMessageSendRequest{
+	rec := c.do("POST", "/topic/"+topicID+"/analysis-spec/"+spec.GetId()+"/message", &v1.AnalysisChatMessageSendRequest{
 		TopicId: topicID, AnalysisSpecId: spec.GetId(), Text: "Why?",
-		About: &v1.AnalysisMessage_About{Cell: &v1.AnalysisCell{RowId: "row-1", Field: "n_events"}},
+		About: &v1.AnalysisChatMessage_About{Cell: &v1.AnalysisCell{RowId: "row-1", Field: "n_events"}},
 	})
 	if rec.Code != http.StatusNotImplemented {
 		t.Errorf("a message about a cell with no runs store = %d, want 501", rec.Code)
@@ -297,12 +297,12 @@ func TestSendAnalysisMessageAboutACellWithoutRuns(t *testing.T) {
 }
 
 // With no Worker configured, no caller replies.
-func TestReplyAnalysisMessageWithoutAWorker(t *testing.T) {
+func TestReplyAnalysisChatMessageWithoutAWorker(t *testing.T) {
 	c, topicID, _ := analysesUp(t)
 	content := specContent(topicID)
 	content.Sandbox = v1.AnalysisSandbox_StatsPython
 	spec := c.spec(content)
-	rec := c.do("POST", "/topic/"+topicID+"/analysis-spec/"+spec.GetId()+"/reply", &v1.AnalysisMessageReplyRequest{
+	rec := c.do("POST", "/topic/"+topicID+"/analysis-spec/"+spec.GetId()+"/reply", &v1.AnalysisChatMessageReplyRequest{
 		TopicId: topicID, AnalysisSpecId: spec.GetId(), Text: "Because.",
 	})
 	if rec.Code != http.StatusForbidden || errorCode(t, rec) != "not_runner" {
@@ -323,7 +323,7 @@ func TestUpdateAnalysisSpecKeepsTheSessionsSandbox(t *testing.T) {
 	if rec := cv.member.edit(spec, 1, opened); rec.Code != http.StatusOK {
 		t.Fatalf("a revision in another sandbox before the session opens = %d, want 200", rec.Code)
 	}
-	decode(t, cv.send(spec, "Why?", nil), &v1.AnalysisMessage{})
+	decode(t, cv.send(spec, "Why?", nil), &v1.AnalysisChatMessage{})
 	for _, tt := range []struct {
 		name     string
 		expected uint32
@@ -350,9 +350,9 @@ func TestUpdateAnalysisSpecKeepsTheSessionsSandbox(t *testing.T) {
 func TestAnalysisConversationNeedsAMember(t *testing.T) {
 	cv := conversationUp(t)
 	spec := cv.specIn(v1.AnalysisSandbox_StatsPython)
-	decode(t, cv.send(spec, "Why?", nil), &v1.AnalysisMessage{})
+	decode(t, cv.send(spec, "Why?", nil), &v1.AnalysisChatMessage{})
 	for name, rec := range map[string]*httptest.ResponseRecorder{
-		"send": cv.worker.do("POST", cv.path(spec, "message"), &v1.AnalysisMessageSendRequest{TopicId: cv.topicID, AnalysisSpecId: spec.GetId(), Text: "Why?"}),
+		"send": cv.worker.do("POST", cv.path(spec, "message"), &v1.AnalysisChatMessageSendRequest{TopicId: cv.topicID, AnalysisSpecId: spec.GetId(), Text: "Why?"}),
 		"list": cv.worker.do("GET", cv.path(spec, "message"), nil),
 	} {
 		if rec.Code != http.StatusForbidden || errorCode(t, rec) != "not_member" {

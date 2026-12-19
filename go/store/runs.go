@@ -8,8 +8,9 @@ import (
 
 // Runs is the seam for a topic's runs and what each holds: its results,
 // vocabularies, review sets and members' judgments, each written once, never
-// updated or removed. A run and its results, vocabularies and review sets are
-// Sealed (FormOf) and a judgment is Unsigned. Every record is fully minted and
+// updated or removed, and its approved version, each save a new revision kept
+// beside the last. A run and its results, vocabularies and review sets are
+// Sealed (FormOf) and a judgment and an approved version are Unsigned. Every record is fully minted and
 // checked above this seam, against its topic, its run and the caller; a
 // backend keys a run by its id under the topic_id it is given, holds one for
 // any topic_id, and keys each of the rest under its run. A run is complete
@@ -92,4 +93,19 @@ type Runs interface {
 	// ListJudgments returns a run's judgments; userID and itemKey narrow them,
 	// and empty means no filter.
 	ListJudgments(ctx context.Context, topicID, runID, userID, itemKey string) ([]*v1.Judgment, error)
+
+	// GetApprovedRun returns a run's approved version at revision, or at its
+	// latest when revision is 0; a run with none saved returns an ApprovedRun
+	// of the topic and run at revision 0, with no removals. NotFound if the
+	// topic holds no such run, or the run no such revision.
+	GetApprovedRun(ctx context.Context, topicID, runID string, revision uint32) (*v1.ApprovedRun, error)
+
+	// UpdateApprovedRun persists record as the run's next approved revision,
+	// keeping every earlier one, and sets record's revision to
+	// expectedRevision plus one.
+	//
+	// NotFound if the topic holds no such run. Incomplete if the run is not
+	// complete. StaleRevision if expectedRevision is not the run's latest
+	// approved revision, 0 when none is saved; a refusal stores nothing.
+	UpdateApprovedRun(ctx context.Context, record *v1.ApprovedRun, expectedRevision uint32) error
 }

@@ -16,7 +16,7 @@ type spec struct {
 	revisions     []*v1.AnalysisSpec
 	confirmations map[uint32]*v1.AnalysisConfirmation
 	session       v1.AnalysisSandbox_Kind
-	messages      []*v1.AnalysisMessage
+	messages      []*v1.AnalysisChatMessage
 }
 
 func (s *spec) latest() *v1.AnalysisSpec { return s.revisions[len(s.revisions)-1] }
@@ -188,7 +188,7 @@ func (s *Store) UpdateAnalysis(_ context.Context, callerID string, record *v1.An
 	return nil
 }
 
-func (s *Store) SendAnalysisMessage(_ context.Context, record *v1.AnalysisMessage) error {
+func (s *Store) SendAnalysisChatMessage(_ context.Context, record *v1.AnalysisChatMessage) error {
 	sp := s.spec(record.GetTopicId(), record.GetAnalysisSpecId())
 	if sp == nil {
 		return store.NotFound
@@ -203,7 +203,7 @@ func (s *Store) SendAnalysisMessage(_ context.Context, record *v1.AnalysisMessag
 	return nil
 }
 
-func (s *Store) ReplyAnalysisMessage(_ context.Context, record *v1.AnalysisMessage) error {
+func (s *Store) ReplyAnalysisChatMessage(_ context.Context, record *v1.AnalysisChatMessage) error {
 	sp := s.spec(record.GetTopicId(), record.GetAnalysisSpecId())
 	switch {
 	case sp == nil:
@@ -225,17 +225,17 @@ func (s *Store) ReplyAnalysisMessage(_ context.Context, record *v1.AnalysisMessa
 
 // appendMessage stores a copy of record as the spec's next message, setting record's
 // seq.
-func (sp *spec) appendMessage(record *v1.AnalysisMessage) {
+func (sp *spec) appendMessage(record *v1.AnalysisChatMessage) {
 	record.Seq = uint32(len(sp.messages)) + 1
-	sp.messages = append(sp.messages, proto.Clone(record).(*v1.AnalysisMessage))
+	sp.messages = append(sp.messages, proto.Clone(record).(*v1.AnalysisChatMessage))
 }
 
-func (s *Store) ListAnalysisMessages(_ context.Context, topicID, specID string, after uint32) ([]*v1.AnalysisMessage, error) {
+func (s *Store) ListAnalysisChatMessages(_ context.Context, topicID, specID string, after uint32) ([]*v1.AnalysisChatMessage, error) {
 	sp := s.spec(topicID, specID)
 	if sp == nil {
 		return nil, store.NotFound
 	}
-	return clones(sp.messages, func(m *v1.AnalysisMessage) bool { return m.GetSeq() > after }), nil
+	return clones(sp.messages, func(m *v1.AnalysisChatMessage) bool { return m.GetSeq() > after }), nil
 }
 
 func (s *Store) AnalysisSessionSandbox(_ context.Context, topicID, specID string) (v1.AnalysisSandbox_Kind, error) {

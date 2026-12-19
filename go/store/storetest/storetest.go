@@ -1,5 +1,5 @@
 // Package storetest is the conformance suite for store.Store, store.Unsigned,
-// store.Bytes, store.Protocols, store.Reviews, store.Analyses, store.Runs and
+// store.Bytes, store.Protocols, store.Reviews, store.Analyses, store.Runs, store.RunChats and
 // store.DeviceLinks: every
 // implementation runs it to prove it honours go/store's doc comments.
 //
@@ -26,6 +26,9 @@
 //		})
 //		storetest.RunRuns(t, storetest.RunsHarness{
 //			Open: func(t *testing.T) store.Runs { return myRuns(t) },
+//		})
+//		storetest.RunRunChats(t, storetest.RunChatsHarness{
+//			Open: func(t *testing.T) storetest.RunChatsStore { return myRunChats(t) },
 //		})
 //		storetest.RunDeviceLinks(t, storetest.DeviceLinksHarness{
 //			Open:       func(t *testing.T) store.DeviceLinks { return myDeviceLinks(t) },
@@ -309,6 +312,11 @@ func RunAnalyses(t *testing.T, h AnalysesHarness) {
 type RunsHarness struct {
 	// Open returns the runs store one case runs against, as Harness.Open does.
 	Open func(t *testing.T) store.Runs
+
+	// Concurrent holds the store to versioning atomically under concurrent
+	// calls: of several UpdateApprovedRun calls at one expected revision,
+	// exactly one wins. Optional, as DeviceLinksHarness.Concurrent is.
+	Concurrent bool
 }
 
 // RunRuns runs every conformance case of store.Runs against the runs store h
@@ -322,6 +330,46 @@ func RunRuns(t *testing.T, h RunsHarness) {
 		t.Run(method, func(t *testing.T) {
 			for _, c := range runsSuite[method] {
 				t.Run(c.title(), func(t *testing.T) { c.runRuns(t, h) })
+			}
+			if method == "UpdateApprovedRun" && h.Concurrent {
+				t.Run("success - exactly one of concurrent saves at one revision wins", func(t *testing.T) { concurrentApprovedSaves(t, h) })
+			}
+		})
+	}
+}
+
+// RunChatsStore is the backend a RunRunChats case runs against: the runs, and
+// the conversations beside them that a reply's proposal is checked against the
+// runs' approved version for.
+type RunChatsStore interface {
+	store.Runs
+	store.RunChats
+}
+
+type RunChatsHarness struct {
+	// Open returns the store one case runs against, as Harness.Open does.
+	Open func(t *testing.T) RunChatsStore
+
+	// Concurrent holds the store to numbering atomically under concurrent
+	// calls: concurrent SendRunChatMessage calls on one conversation take
+	// distinct seqs with no gap. Optional, as DeviceLinksHarness.Concurrent is.
+	Concurrent bool
+}
+
+// RunRunChats runs every conformance case of store.RunChats against the store
+// h opens. A backend that holds no run conversations does not call it.
+func RunRunChats(t *testing.T, h RunChatsHarness) {
+	t.Helper()
+	if h.Open == nil {
+		t.Fatal("storetest: RunChatsHarness.Open is nil")
+	}
+	for _, method := range runChatsMethods() {
+		t.Run(method, func(t *testing.T) {
+			for _, c := range runChatsSuite[method] {
+				t.Run(c.title(), func(t *testing.T) { c.runRunChats(t, h) })
+			}
+			if method == "SendRunChatMessage" && h.Concurrent {
+				t.Run("success - concurrent sends take distinct seqs with no gap", func(t *testing.T) { concurrentChatSends(t, h) })
 			}
 		})
 	}
@@ -417,10 +465,10 @@ var analysesSuite = map[string][]storeCase{
 	"ListAnalyses":            listAnalysesCases,
 	"UpdateAnalysis":          updateAnalysisCases,
 
-	"SendAnalysisMessage":    sendAnalysisMessageCases,
-	"ReplyAnalysisMessage":   replyAnalysisMessageCases,
-	"ListAnalysisMessages":   listAnalysisMessagesCases,
-	"AnalysisSessionSandbox": analysisSessionSandboxCases,
+	"SendAnalysisChatMessage":  sendAnalysisChatMessageCases,
+	"ReplyAnalysisChatMessage": replyAnalysisChatMessageCases,
+	"ListAnalysisChatMessages": listAnalysisChatMessagesCases,
+	"AnalysisSessionSandbox":   analysisSessionSandboxCases,
 }
 
 // runsSuite is every case of RunRuns, keyed by the store.Runs method it
@@ -441,6 +489,16 @@ var runsSuite = map[string][]storeCase{
 	"ListReviewSets":      listReviewSetsCases,
 	"CreateJudgment":      createJudgmentCases,
 	"ListJudgments":       listJudgmentsCases,
+	"GetApprovedRun":      getApprovedRunCases,
+	"UpdateApprovedRun":   updateApprovedRunCases,
+}
+
+// runChatsSuite is every case of RunRunChats, keyed by the store.RunChats
+// method it covers.
+var runChatsSuite = map[string][]storeCase{
+	"SendRunChatMessage":  sendRunChatMessageCases,
+	"ReplyRunChatMessage": replyRunChatMessageCases,
+	"ListRunChatMessages": listRunChatMessagesCases,
 }
 
 // deviceLinksSuite is every case of RunDeviceLinks, keyed by the
@@ -475,6 +533,9 @@ func analysesMethods() []string { return methodsOf(reflect.TypeFor[store.Analyse
 
 // runsMethods is every method of store.Runs.
 func runsMethods() []string { return methodsOf(reflect.TypeFor[store.Runs]()) }
+
+// runChatsMethods is every method of store.RunChats.
+func runChatsMethods() []string { return methodsOf(reflect.TypeFor[store.RunChats]()) }
 
 // deviceLinksMethods is every method of store.DeviceLinks.
 func deviceLinksMethods() []string { return methodsOf(reflect.TypeFor[store.DeviceLinks]()) }

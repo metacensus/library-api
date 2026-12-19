@@ -21,8 +21,8 @@ type Rate struct {
 	Window time.Duration
 }
 
-// RateLimits sets the rates CreateLoginChallenge, Login, SignUp and the
-// device-link routes are held to. A Rate left zero takes its default; Disabled
+// RateLimits sets the rates CreateLoginChallenge, Login, SignUp, the
+// device-link routes and SendRunChatMessage are held to. A Rate left zero takes its default; Disabled
 // turns the limits off, for a deployment that limits at its edge or a test that signs in repeatedly.
 type RateLimits struct {
 	Disabled bool
@@ -54,6 +54,10 @@ type RateLimits struct {
 	// hour.
 	LookupPerIP Rate
 
+	// RunChatPerUser counts every SendRunChatMessage that passes the route's
+	// other checks per member. Default 60 an hour.
+	RunChatPerUser Rate
+
 	// TrustedProxyHops is how many proxies in front append to
 	// X-Forwarded-For. The caller's address is the entry that many from the
 	// right; 0 ignores the header and keys on the connection's address, which
@@ -73,6 +77,8 @@ var defaultRates = RateLimits{
 	DeviceLinkClaimPerIP:        Rate{30, time.Hour},
 	LookupMissPerUser:           Rate{10, time.Hour},
 	LookupPerIP:                 Rate{30, time.Hour},
+
+	RunChatPerUser: Rate{60, time.Hour},
 }
 
 // limiterFor is r, or def where r is zero; nil when limits are disabled.

@@ -223,7 +223,7 @@ func (h *Handlers) CreateReviewSet(ctx context.Context, req *v1.ReviewSetCreateR
 			return nil, mapErr(err)
 		}
 		if err := runIsWhole(run, results, sets, vocabularies); err != nil {
-			return nil, &server.Error{Status: http.StatusUnprocessableEntity, Code: "incomplete", Message: err.Error()}
+			return nil, incomplete(err.Error())
 		}
 	}
 	if err := setLiesInTheResults(results, sets, record); err != nil {
@@ -367,6 +367,12 @@ func (h *Handlers) recorder(ctx context.Context, topicID, runID string) (store.R
 }
 
 func runInvalid(err error) *server.Error { return badRequest("run_invalid", err.Error()) }
+
+// incomplete is the 422 for a run that is not complete yet; mapErr answers
+// store.Incomplete 400, as a review's.
+func incomplete(msg string) *server.Error {
+	return &server.Error{Status: http.StatusUnprocessableEntity, Code: "incomplete", Message: msg}
+}
 
 // shapeError is a fault of the posted content alone, found where the check
 // needs stored state to read it: a 400, not a 422.

@@ -207,6 +207,20 @@ func TestNoMessageFieldCrossesResourceFiles(t *testing.T) {
 	// carry another resource's message: it aggregates two records, as
 	// `PaperSigned.publication` does, and signs nothing.
 	aggregates := map[protoreflect.FullName]bool{"metacensus.v1.PaperSigned.publication": true}
+
+	// A run chat message is about the cells of a run's rows, and proposes
+	// removals from the run's approved version: it names the cell and role
+	// the analysis conversation names, and the removal the approved run holds.
+	for _, name := range []protoreflect.FullName{
+		"metacensus.v1.RunChatMessage.role",
+		"metacensus.v1.RunChatMessage.about",
+		"metacensus.v1.RunChatMessage.cites",
+		"metacensus.v1.RunChatMessage.Proposal.removed",
+		"metacensus.v1.RunChatMessageSendRequest.about",
+		"metacensus.v1.RunChatMessageReplyRequest.cites",
+	} {
+		aggregates[name] = true
+	}
 	forEachContractMessage(t, func(md protoreflect.MessageDescriptor) {
 		home := md.ParentFile().Path()
 		homePkg := string(md.ParentFile().Package())

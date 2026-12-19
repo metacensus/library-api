@@ -52,7 +52,7 @@ A record has a form (`Anchored`, `Sealed` or `Unsigned`; see the repository READ
 | Client | Records | Signs |
 | --- | --- | --- |
 | `Client` | the auth, health and member routes, a publication file's bytes, and every anchored record: topic, paper, prop, vote, user, key, publication file, protocol registration | writes, through `signer` |
-| `UnsignedClient` | every unsigned or sealed record, which no caller signs: a run and what it holds (`getRun`, `listResults`), the institution's keys (`listInstitutionKeys`), publication (`createPublication`, `getPublication`), its versions (`listPublicationVersions`, `createPublicationVersion`) and the search hits matched against a topic (`listHits`) | never; it takes no `signer` |
+| `UnsignedClient` | every unsigned or sealed record, which no caller signs: a run and what it holds (`getRun`, `listResults`), its approved version (`getApprovedRun`, `updateApprovedRun`) and a member's conversation with an agent about it (`sendRunChatMessage`, `listRunChatMessages`), the institution's keys (`listInstitutionKeys`), publication (`createPublication`, `getPublication`), its versions (`listPublicationVersions`, `createPublicationVersion`) and the search hits matched against a topic (`listHits`) | never; it takes no `signer` |
 
 `client.unsigned` is an `UnsignedClient` over the same session as `client`, so a `login` or `logout` on `client` is already in effect for it. `new UnsignedClient({ baseUrl, fetch?, prefix?, token?, credentials? })` also stands alone, for a caller that writes only unsigned records.
 

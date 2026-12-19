@@ -3,8 +3,10 @@
 // digests of what it read and wrote; a `Result` is what it read from one
 // paper; a `Vocabulary` is one of the term lists its values are drawn from; a
 // `ReviewSet` is what a person must judge for its values to be trusted; a
-// `Judgment` is one member's act on one of those items. A member never edits
-// or copies a run's value: their work is a judgment beside it.
+// `Judgment` is one member's act on one of those items; an `ApprovedRun` is the
+// version of the run its members stand behind, the run less the papers they
+// removed. A member never edits or copies a run's value: their work is a
+// judgment beside it.
 //
 // A member records a run with `CreateRun`, and its recorder posts its output:
 // each paper's result and review set, each vocabulary, and last the run-wide
@@ -24,9 +26,6 @@
 // something only inside the run that wrote them. Every `sha256` but a seal
 // entry's is the engine's digest of the bytes it names.
 //
-// Revisit: which of a run's papers a member works on (#204) is not recorded
-// here; `AnalysisComparability.exclusions` holds a spec's today.
-//
 // Revisit: the formal layer (readings, routes, rules, conflicts and the
 // certificate) is pinned by digest, not typed. Only the review items a
 // person acts on are typed.
@@ -39,7 +38,9 @@
 // Every route answers 403 `not_member` when the caller is neither the
 // topic's member nor the worker bound to the run, which reads the run and
 // makes its recorder's writes, nor, on `ListResults` and `GetResult` alone, a
-// worker bound as `analysis.proto` says; and 404 for an unknown topic, run or
+// worker bound as `analysis.proto` says, nor, on `GetRun`, `ListResults`,
+// `GetResult`, `ListVocabularies`, `ListReviewSets`, `ListJudgments` and
+// `GetApprovedRun`, the agent `run_chat.proto` binds; and 404 for an unknown topic, run or
 // result.
 syntax = "proto3";
 
@@ -205,6 +206,38 @@ service RunRoutes {
   rpc CreateJudgment(JudgmentCreateRequest) returns (Judgment) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/run/{run_id}/judgment"
+      body: "*"
+    };
+  }
+
+  // The run's approved version at `revision`, or at its latest when `revision`
+  // is 0. A run no member has saved a version of answers revision 0 with no
+  // removals; any other revision it does not hold answers 404.
+  //
+  // Answers 401 `unauthenticated`, 403 `not_member`, 404 `not_found`, 503
+  // `unavailable` and 501 `unimplemented`.
+  rpc GetApprovedRun(ApprovedRunGetRequest) returns (ApprovedRun) {
+    option (google.api.http) = {get: "/topic/{topic_id}/run/{run_id}/approved-run"};
+  }
+
+  // Saves the caller's version of the run as its next revision, the list of
+  // removals replacing the last whole. 409 `stale_revision` when
+  // `expected_revision` is not the latest, refused before any removal is read
+  // against it. 422 `incomplete` while the run is unfinished. 400 `run_invalid`
+  // for a paper listed twice, a removal without `why`, acts other than
+  // `Confirmed` or `Produced` then `Confirmed`, a `Confirmed` act whose
+  // producer has no `user_id` or names a run, a `Produced` act whose producer
+  // is not that user or names a run, or a removal the latest version
+  // does not hold as it is whose `Confirmed` act is not the caller's: a removal
+  // the latest version holds as it is stays, with its member's act. 422
+  // `invalid_content` for a paper the run did not extract.
+  //
+  // Answers 400 `run_invalid`, 401 `unauthenticated`, 403 `not_member`, 404
+  // `not_found`, 409 `stale_revision`, 422 `incomplete`, 422 `invalid_content`,
+  // 503 `unavailable` and 501 `unimplemented`.
+  rpc UpdateApprovedRun(ApprovedRunUpdateRequest) returns (ApprovedRun) {
+    option (google.api.http) = {
+      post: "/topic/{topic_id}/run/{run_id}/approved-run"
       body: "*"
     };
   }
@@ -782,6 +815,38 @@ message Judgment {
   repeated Value corrected = 9;
 }
 
+// The version of a run its topic's members stand behind: the run less the
+// papers they removed. One per run; each save is a new revision.
+message ApprovedRun {
+  option (form) = Unsigned;
+
+  // Keyed by its run; mints no id.
+  reserved 1;
+  google.protobuf.Timestamp recorded = 2;
+  string topic_id = 3;
+  string run_id = 4;
+
+  // From 1, one more for each save. 0 when no member has saved one: the run
+  // has no approved version yet.
+  uint32 revision = 5;
+
+  // The member who saved this revision, set by the server.
+  string user_id = 6;
+
+  // Each paper once. A saved revision with none approves every paper; empty
+  // at revision 0.
+  repeated Removal removed = 7;
+
+  message Removal {
+    string paper_id = 1;
+    string why = 2;
+
+    // The member's `Confirmed` act, after the agent's `Produced` act when it
+    // proposed the removal.
+    repeated Provenance acts = 3;
+  }
+}
+
 message RunListRequest {
   string topic_id = 1;
 }
@@ -900,4 +965,19 @@ message JudgmentCreateRequest {
   string item_key = 3;
   repeated Provenance acts = 4;
   repeated Value corrected = 5;
+}
+
+message ApprovedRunGetRequest {
+  string topic_id = 1;
+  string run_id = 2;
+  uint32 revision = 3;
+}
+
+message ApprovedRunUpdateRequest {
+  string topic_id = 1;
+  string run_id = 2;
+
+  // 0 for the first.
+  uint32 expected_revision = 3;
+  repeated ApprovedRun.Removal removed = 4;
 }

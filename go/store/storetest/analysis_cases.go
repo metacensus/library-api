@@ -23,9 +23,9 @@ type analysisScene struct {
 	revision     uint32 // the revision GetAnalysisSpec reads
 	topicID      string // the topic a read or write is addressed to
 
-	message *v1.AnalysisMessage     // the message the call under test writes
-	sent    []*v1.AnalysisMessage   // the spec's stored messages, oldest first
-	sandbox v1.AnalysisSandbox_Kind // what AnalysisSessionSandbox returned
+	message *v1.AnalysisChatMessage   // the message the call under test writes
+	sent    []*v1.AnalysisChatMessage // the spec's stored messages, oldest first
+	sandbox v1.AnalysisSandbox_Kind   // what AnalysisSessionSandbox returned
 }
 
 const createAnalysisSpecRefusals = "InvalidContent if the id is not an analysis spec id or the revision is not 1. AlreadyExists on id collision."

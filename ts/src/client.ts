@@ -3,7 +3,7 @@
 // A batteries-included client per MetaCensus surface, over fetch. See README.md,
 // "The generated client", and ts/README.md.
 
-import type { Analysis, AnalysisConfirmation, AnalysisConfirmationSetRequest, AnalysisCreateRequest, AnalysisGetRequest, AnalysisList, AnalysisListRequest, AnalysisMessage, AnalysisMessageList, AnalysisMessageListRequest, AnalysisMessageReplyRequest, AnalysisMessageSendRequest, AnalysisSpec, AnalysisSpecCreateRequest, AnalysisSpecGetRequest, AnalysisSpecList, AnalysisSpecListRequest, AnalysisSpecUpdateRequest, AnalysisUpdateRequest } from "./metacensus/v1/analysis.js";
+import type { Analysis, AnalysisChatMessage, AnalysisChatMessageList, AnalysisChatMessageListRequest, AnalysisChatMessageReplyRequest, AnalysisChatMessageSendRequest, AnalysisConfirmation, AnalysisConfirmationSetRequest, AnalysisCreateRequest, AnalysisGetRequest, AnalysisList, AnalysisListRequest, AnalysisSpec, AnalysisSpecCreateRequest, AnalysisSpecGetRequest, AnalysisSpecList, AnalysisSpecListRequest, AnalysisSpecUpdateRequest, AnalysisUpdateRequest } from "./metacensus/v1/analysis.js";
 import type { LoginChallenge, LoginChallengeCreateRequest, LoginRequest, LogoutRequest, LogoutResponse, RefreshRequest, Session, SignUpRequest } from "./metacensus/v1/auth.js";
 import type { Failure, HealthcheckRequest, HealthcheckResponse, Interpretation, Signature, User } from "./metacensus/v1/common.js";
 import type { DeviceLink, DeviceLinkClaim, DeviceLinkClaimCreateRequest, DeviceLinkCreateRequest, DeviceLinkGetRequest, DeviceLinkLookupRequest, DeviceLinkPossession, DeviceLinkPossessionCreateRequest } from "./metacensus/v1/device_link.js";
@@ -14,7 +14,8 @@ import type { Prop, PropCreateRequest, PropGetRequest, PropList, PropListRequest
 import type { Protocol, ProtocolCreateRequest, ProtocolGetRequest, ProtocolRegistration, ProtocolRegistrationCreateRequest, ProtocolRegistrationList, ProtocolRegistrationListRequest, ProtocolRegistrationSigned, ProtocolUpdateRequest } from "./metacensus/v1/protocol.js";
 import type { HitList, HitListRequest, Publication, PublicationCreateRequest, PublicationFile, PublicationFileCreateRequest, PublicationFileGetRequest, PublicationFileList, PublicationFileListRequest, PublicationFileSigned, PublicationGetRequest, PublicationVersion, PublicationVersionCreateRequest, PublicationVersionList, PublicationVersionListRequest } from "./metacensus/v1/publication.js";
 import type { Answer, AnswerList, AnswerListRequest, AnswerSetRequest, Grade, GradeList, GradeListRequest, GradeSetRequest, Hold, HoldSetRequest, Question, QuestionGetRequest, QuestionList, QuestionListRequest } from "./metacensus/v1/question.js";
-import type { Judgment, JudgmentCreateRequest, JudgmentList, JudgmentListRequest, Result, ResultCreateRequest, ResultGetRequest, ResultList, ResultListRequest, ResultSummary, ReviewSet, ReviewSetCreateRequest, ReviewSetList, ReviewSetListRequest, Run, RunCreateRequest, RunGetRequest, RunList, RunListRequest, Vocabulary, VocabularyCreateRequest, VocabularyList, VocabularyListRequest } from "./metacensus/v1/run.js";
+import type { ApprovedRun, ApprovedRunGetRequest, ApprovedRunUpdateRequest, Judgment, JudgmentCreateRequest, JudgmentList, JudgmentListRequest, Result, ResultCreateRequest, ResultGetRequest, ResultList, ResultListRequest, ResultSummary, ReviewSet, ReviewSetCreateRequest, ReviewSetList, ReviewSetListRequest, Run, RunCreateRequest, RunGetRequest, RunList, RunListRequest, Vocabulary, VocabularyCreateRequest, VocabularyList, VocabularyListRequest } from "./metacensus/v1/run.js";
+import type { RunChatMessage, RunChatMessageList, RunChatMessageListRequest, RunChatMessageReplyRequest, RunChatMessageSendRequest } from "./metacensus/v1/run_chat.js";
 import type { Member, MemberGetRequest, MemberList, MemberListRequest, Topic, TopicCreateRequest, TopicGetRequest, TopicList, TopicListRequest, TopicSigned } from "./metacensus/v1/topic.js";
 import type { Key, KeyCreateRequest, KeyList, KeyListRequest, KeySigned, SelfGetRequest, UserGetRequest, UserKeyListRequest, UserList, UserListRequest, UserSigned } from "./metacensus/v1/user.js";
 import { apiPrefix } from "./route-manifest.js";
@@ -251,19 +252,19 @@ export class UnsignedClient {
     return this.#request<Analysis>("POST", `/topic/${param(req.topicId)}/analysis/${param(req.analysisId)}`, JSON.stringify(req));
   }
 
-  // AnalysisRoutes.SendAnalysisMessage: POST /topic/{topicId}/analysis-spec/{analysisSpecId}/message
-  sendAnalysisMessage(req: AnalysisMessageSendRequest): Promise<AnalysisMessage> {
-    return this.#request<AnalysisMessage>("POST", `/topic/${param(req.topicId)}/analysis-spec/${param(req.analysisSpecId)}/message`, JSON.stringify(req));
+  // AnalysisRoutes.SendAnalysisChatMessage: POST /topic/{topicId}/analysis-spec/{analysisSpecId}/message
+  sendAnalysisChatMessage(req: AnalysisChatMessageSendRequest): Promise<AnalysisChatMessage> {
+    return this.#request<AnalysisChatMessage>("POST", `/topic/${param(req.topicId)}/analysis-spec/${param(req.analysisSpecId)}/message`, JSON.stringify(req));
   }
 
-  // AnalysisRoutes.ReplyAnalysisMessage: POST /topic/{topicId}/analysis-spec/{analysisSpecId}/reply
-  replyAnalysisMessage(req: AnalysisMessageReplyRequest): Promise<AnalysisMessage> {
-    return this.#request<AnalysisMessage>("POST", `/topic/${param(req.topicId)}/analysis-spec/${param(req.analysisSpecId)}/reply`, JSON.stringify(req));
+  // AnalysisRoutes.ReplyAnalysisChatMessage: POST /topic/{topicId}/analysis-spec/{analysisSpecId}/reply
+  replyAnalysisChatMessage(req: AnalysisChatMessageReplyRequest): Promise<AnalysisChatMessage> {
+    return this.#request<AnalysisChatMessage>("POST", `/topic/${param(req.topicId)}/analysis-spec/${param(req.analysisSpecId)}/reply`, JSON.stringify(req));
   }
 
-  // AnalysisRoutes.ListAnalysisMessages: GET /topic/{topicId}/analysis-spec/{analysisSpecId}/message
-  listAnalysisMessages(req: Omit<AnalysisMessageListRequest, "after"> & Partial<Pick<AnalysisMessageListRequest, "after">>): Promise<AnalysisMessage[]> {
-    return this.#request<AnalysisMessageList>("GET", `/topic/${param(req.topicId)}/analysis-spec/${param(req.analysisSpecId)}/message` + query({ after: req.after }), undefined).then((r) => r.items);
+  // AnalysisRoutes.ListAnalysisChatMessages: GET /topic/{topicId}/analysis-spec/{analysisSpecId}/message
+  listAnalysisChatMessages(req: Omit<AnalysisChatMessageListRequest, "after"> & Partial<Pick<AnalysisChatMessageListRequest, "after">>): Promise<AnalysisChatMessage[]> {
+    return this.#request<AnalysisChatMessageList>("GET", `/topic/${param(req.topicId)}/analysis-spec/${param(req.analysisSpecId)}/message` + query({ after: req.after }), undefined).then((r) => r.items);
   }
 
   // DeviceLinkRoutes.CreateDeviceLink: POST /device-link
@@ -439,6 +440,31 @@ export class UnsignedClient {
   // RunRoutes.CreateJudgment: POST /topic/{topicId}/run/{runId}/judgment
   createJudgment(req: JudgmentCreateRequest): Promise<Judgment> {
     return this.#request<Judgment>("POST", `/topic/${param(req.topicId)}/run/${param(req.runId)}/judgment`, JSON.stringify(req));
+  }
+
+  // RunRoutes.GetApprovedRun: GET /topic/{topicId}/run/{runId}/approved-run
+  getApprovedRun(req: Omit<ApprovedRunGetRequest, "revision"> & Partial<Pick<ApprovedRunGetRequest, "revision">>): Promise<ApprovedRun> {
+    return this.#request<ApprovedRun>("GET", `/topic/${param(req.topicId)}/run/${param(req.runId)}/approved-run` + query({ revision: req.revision }), undefined);
+  }
+
+  // RunRoutes.UpdateApprovedRun: POST /topic/{topicId}/run/{runId}/approved-run
+  updateApprovedRun(req: ApprovedRunUpdateRequest): Promise<ApprovedRun> {
+    return this.#request<ApprovedRun>("POST", `/topic/${param(req.topicId)}/run/${param(req.runId)}/approved-run`, JSON.stringify(req));
+  }
+
+  // RunChatRoutes.SendRunChatMessage: POST /topic/{topicId}/run/{runId}/message
+  sendRunChatMessage(req: RunChatMessageSendRequest): Promise<RunChatMessage> {
+    return this.#request<RunChatMessage>("POST", `/topic/${param(req.topicId)}/run/${param(req.runId)}/message`, JSON.stringify(req));
+  }
+
+  // RunChatRoutes.ReplyRunChatMessage: POST /topic/{topicId}/run/{runId}/reply
+  replyRunChatMessage(req: RunChatMessageReplyRequest): Promise<RunChatMessage> {
+    return this.#request<RunChatMessage>("POST", `/topic/${param(req.topicId)}/run/${param(req.runId)}/reply`, JSON.stringify(req));
+  }
+
+  // RunChatRoutes.ListRunChatMessages: GET /topic/{topicId}/run/{runId}/message
+  listRunChatMessages(req: Omit<RunChatMessageListRequest, "after" | "userId"> & Partial<Pick<RunChatMessageListRequest, "after" | "userId">>): Promise<RunChatMessage[]> {
+    return this.#request<RunChatMessageList>("GET", `/topic/${param(req.topicId)}/run/${param(req.runId)}/message` + query({ after: req.after, userId: req.userId }), undefined).then((r) => r.items);
   }
 }
 

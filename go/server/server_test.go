@@ -74,6 +74,7 @@ func registerAll(t *testing.T, rt *server.Runtime, topics server.TopicRoutes, pr
 	server.RegisterPublicationRoutes(std, rt, server.UnimplementedPublicationRoutes{})
 	server.RegisterQuestionRoutes(std, rt, server.UnimplementedQuestionRoutes{})
 	server.RegisterRunRoutes(std, rt, server.UnimplementedRunRoutes{})
+	server.RegisterRunChatRoutes(std, rt, server.UnimplementedRunChatRoutes{})
 	server.RegisterTopicRoutes(std, rt, topics)
 	server.RegisterUserRoutes(std, rt, server.UnimplementedUserRoutes{})
 	return mux
