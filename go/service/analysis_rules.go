@@ -264,6 +264,9 @@ func checkResult(ctx context.Context, as store.Analyses, a *v1.Analysis) *server
 // soon the revision was confirmed, was not visible when the plan was set; a
 // Failed one has no result.
 func markAfterResult(ctx context.Context, as store.Analyses, a *v1.Analysis) *server.Error {
+	if len(a.GetReceipt().GetFits()) == 0 {
+		return nil
+	}
 	all, err := as.ListAnalyses(ctx, a.GetTopicId())
 	if err != nil {
 		return mapErr(err)
