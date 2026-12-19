@@ -81,7 +81,8 @@ func (h *Handlers) UpdateApprovedRun(ctx context.Context, req *v1.ApprovedRunUpd
 // removalsShaped is an error for removals no approved version can hold: a
 // paper twice, a removal without its reason, or acts other than a Confirmed
 // act, or a Produced act and then a Confirmed one, the Confirmed act's
-// producer a user and no run.
+// producer a user and no run, and the Produced act's the same user and no
+// run.
 func removalsShaped(removed []*v1.ApprovedRun_Removal) error {
 	papers := map[string]bool{}
 	for _, r := range removed {
@@ -108,8 +109,14 @@ func removalActsShaped(paperID string, acts []*v1.Provenance) error {
 		!slices.Equal(kinds, []v1.Provenance_Act{v1.Provenance_Produced, v1.Provenance_Confirmed}) {
 		return fmt.Errorf("the acts of paper %s's removal are not Confirmed, or Produced and then Confirmed", paperID)
 	}
-	if p := acts[len(acts)-1].GetProducer(); p.GetUserId() == "" || p.GetRunId() != "" {
+	confirmed := acts[len(acts)-1].GetProducer()
+	if confirmed.GetUserId() == "" || confirmed.GetRunId() != "" {
 		return errors.New("a removal's Confirmed act is by a user, and names no run")
+	}
+	if len(acts) == 2 {
+		if p := acts[0].GetProducer(); p.GetUserId() != confirmed.GetUserId() || p.GetRunId() != "" {
+			return errors.New("a removal's Produced act is for the user who confirms it, and names no run")
+		}
 	}
 	return nil
 }

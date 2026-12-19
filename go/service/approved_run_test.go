@@ -182,6 +182,14 @@ func TestUpdateApprovedRun(t *testing.T) {
 		{name: "error - Confirmed, then Produced", do: by(0, bobs(func(r *runRig, rm *v1.ApprovedRun_Removal) {
 			rm.Acts = []*v1.Provenance{confirmedAct(r.bobID), producedAct(r.bobID)}
 		})), want: http.StatusBadRequest, code: "run_invalid"},
+		{name: "error - a Produced act by another user", do: by(0, bobs(func(r *runRig, rm *v1.ApprovedRun_Removal) {
+			rm.Acts = []*v1.Provenance{producedAct(r.ada.self()), confirmedAct(r.bobID)}
+		})), want: http.StatusBadRequest, code: "run_invalid"},
+		{name: "error - a Produced act naming a run", do: by(0, bobs(func(r *runRig, rm *v1.ApprovedRun_Removal) {
+			produced := producedAct(r.bobID)
+			produced.Producer.RunId = store.NewID(store.RunID)
+			rm.Acts = []*v1.Provenance{produced, confirmedAct(r.bobID)}
+		})), want: http.StatusBadRequest, code: "run_invalid"},
 		{name: "error - a Corrected act", do: by(0, bobs(func(_ *runRig, rm *v1.ApprovedRun_Removal) { rm.Acts[0].Act = v1.Provenance_Corrected })), want: http.StatusBadRequest, code: "run_invalid"},
 		{name: "error - a Confirmed act by no user", do: by(0, bobs(func(_ *runRig, rm *v1.ApprovedRun_Removal) { rm.Acts[0].Producer.UserId = "" })), want: http.StatusBadRequest, code: "run_invalid"},
 		{name: "error - a Confirmed act naming a run", do: by(0, bobs(func(_ *runRig, rm *v1.ApprovedRun_Removal) { rm.Acts[0].Producer.RunId = store.NewID(store.RunID) })), want: http.StatusBadRequest, code: "run_invalid"},

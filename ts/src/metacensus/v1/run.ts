@@ -52,7 +52,9 @@ export const protobufFileName = "metacensus/v1/run.proto";
  * Every route answers 403 `not_member` when the caller is neither the
  * topic's member nor the worker bound to the run, which reads the run and
  * makes its recorder's writes, nor, on `ListResults` and `GetResult` alone, a
- * worker bound as `analysis.proto` says; and 404 for an unknown topic, run or
+ * worker bound as `analysis.proto` says, nor, on `GetRun`, `ListResults`,
+ * `GetResult`, `ListVocabularies`, `ListReviewSets`, `ListJudgments` and
+ * `GetApprovedRun`, the agent `run_chat.proto` binds; and 404 for an unknown topic, run or
  * result.
  */
 

@@ -1,6 +1,8 @@
 package storetest
 
 import (
+	"sync"
+	"testing"
 	"time"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
@@ -19,6 +21,11 @@ type chatScene struct {
 	// member's conversation leaves as they were.
 	asideMember string
 	asideSent   []*v1.RunChatMessage
+
+	// The run a case turned from, and the member's messages on it, which a
+	// conversation on another run leaves as they were.
+	asideRun     *v1.Run
+	asideRunSent []*v1.RunChatMessage
 }
 
 const (
@@ -49,6 +56,13 @@ var sendRunChatMessageCases = []storeCase{
 		given:   []step{chatRunHeld, chatSent, chatSent, chatOtherMember, chatDrafted},
 		call:    sendChat,
 		then:    []step{chatSeq(1), chatReadsBack, asideUntouched},
+	},
+	{
+		name:    "the same member's first on a second run, at seq 1",
+		promise: sendRunChatMessagePromise,
+		given:   []step{chatRunHeld, chatSent, chatSent, secondRunHeld, chatOnSecondRun, chatDrafted},
+		call:    sendChat,
+		then:    []step{chatSeq(1), chatReadsBack, otherRunUntouched},
 	},
 	{
 		name:    "no such run",
@@ -94,6 +108,29 @@ var replyRunChatMessageCases = []storeCase{
 		given:   []step{chatRunHeld, runCompleted, chatSent, approvedSaved, chatReplyDrafted, chatProposed(1)},
 		call:    replyChat,
 		then:    []step{chatSeq(2), chatReadsBack},
+	},
+	{
+		name:    "a member who sent only on the other run",
+		promise: replyRunChatMessageRefusal,
+		given:   []step{chatRunHeld, chatSent, secondRunHeld, chatOnSecondRun, chatReplyDrafted},
+		call:    replyChat,
+		want:    store.NotFound,
+		then:    []step{noChat, otherRunUntouched},
+	},
+	{
+		name:    "a proposal on base 0, beside another run with an approved version",
+		promise: replyRunChatMessagePromise,
+		given:   []step{chatRunHeld, runCompleted, chatSent, secondRunCompleted, approvedSavedOnSecondRun, chatReplyDrafted, chatProposed(0)},
+		call:    replyChat,
+		then:    []step{chatSeq(2), chatReadsBack},
+	},
+	{
+		name:    "a proposal on the other run's revision",
+		promise: replyRunChatMessageRefusal,
+		given:   []step{chatRunHeld, runCompleted, chatSent, secondRunCompleted, approvedSavedOnSecondRun, chatReplyDrafted, chatProposed(1)},
+		call:    replyChat,
+		want:    store.StaleRevision,
+		then:    []step{onlyTheChatSentRemain},
 	},
 	{
 		name:    "no such run",
@@ -191,6 +228,13 @@ var listRunChatMessagesCases = []storeCase{
 		promise: "none for a member who has sent none.",
 		given:   []step{chatRunHeld, chatSent, chatOtherMember},
 		call:    listChat(0, 0),
+	},
+	{
+		name:    "its own run's alone",
+		promise: listRunChatMessagesPromise,
+		given:   []step{chatRunHeld, chatSent, chatSent, secondRunHeld, chatOnSecondRun, chatSent},
+		call:    listChat(0, 1),
+		then:    []step{otherRunUntouched},
 	},
 	{
 		name:    "no such run",
@@ -357,5 +401,63 @@ func listChat(after uint32, n int) func(*scene) error {
 		}
 		assertInOrder(sc, messages(list), messages(sc.rc.sent[len(sc.rc.sent)-n:])...)
 		return nil
+	}
+}
+
+// chatOnSecondRun turns the case to the same member's conversation on the
+// second run, setting the held run's aside.
+func chatOnSecondRun(sc *scene) {
+	sc.rc.asideRun, sc.rc.asideRunSent = sc.rn.heldRun, sc.rc.sent
+	sc.rn.heldRun, sc.rc.sent = sc.rn.secondRun, nil
+}
+
+// otherRunUntouched reads back the set-aside run's messages as they were
+// sent: a conversation on another run leaves them alone.
+func otherRunUntouched(sc *scene) {
+	sc.t.Helper()
+	run := sc.rc.asideRun
+	list, err := sc.chats.ListRunChatMessages(sc.ctx, run.GetTopicId(), run.GetId(), sc.rc.member, 0)
+	sc.must(err, "list the other run's messages")
+	assertInOrder(sc, messages(list), messages(sc.rc.asideRunSent)...)
+}
+
+// concurrentChatSends has one member send at once on one run: every send
+// succeeds, and the conversation holds them at seqs 1 to n, each once.
+func concurrentChatSends(t *testing.T, h RunChatsHarness) {
+	const senders = 8
+	st := h.Open(t)
+	sc := &scene{t: t, ctx: t.Context(), runs: st, chats: st, c: &storeCase{promise: sendRunChatMessagePromise}}
+	chatRunHeld(sc)
+
+	sent := make([]*v1.RunChatMessage, senders)
+	errs := make([]error, senders)
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	for i := range senders {
+		chatDrafted(sc)
+		sent[i] = sc.rc.message
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-start
+			errs[i] = sc.chats.SendRunChatMessage(sc.ctx, proto.Clone(sent[i]).(*v1.RunChatMessage))
+		}()
+	}
+	close(start)
+	wg.Wait()
+
+	for i, err := range errs {
+		if err != nil {
+			t.Fatalf("send %d = %v, want success\n  promise: %s", i, err, sendRunChatMessagePromise)
+		}
+	}
+	list := listedChat(sc, sc.rc.member, 0)
+	if len(list) != senders {
+		t.Fatalf("the conversation holds %d messages, want %d\n  promise: %s", len(list), senders, sendRunChatMessagePromise)
+	}
+	for i, m := range list {
+		if want := uint32(i) + 1; m.GetSeq() != want { //nolint:gosec // a fixture's seqs are few
+			t.Fatalf("message %d has seq %d, want %d\n  promise: %s", i, m.GetSeq(), want, sendRunChatMessagePromise)
+		}
 	}
 }

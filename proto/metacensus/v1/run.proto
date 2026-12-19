@@ -38,7 +38,9 @@
 // Every route answers 403 `not_member` when the caller is neither the
 // topic's member nor the worker bound to the run, which reads the run and
 // makes its recorder's writes, nor, on `ListResults` and `GetResult` alone, a
-// worker bound as `analysis.proto` says; and 404 for an unknown topic, run or
+// worker bound as `analysis.proto` says, nor, on `GetRun`, `ListResults`,
+// `GetResult`, `ListVocabularies`, `ListReviewSets`, `ListJudgments` and
+// `GetApprovedRun`, the agent `run_chat.proto` binds; and 404 for an unknown topic, run or
 // result.
 syntax = "proto3";
 
@@ -224,7 +226,8 @@ service RunRoutes {
   // against it. 422 `incomplete` while the run is unfinished. 400 `run_invalid`
   // for a paper listed twice, a removal without `why`, acts other than
   // `Confirmed` or `Produced` then `Confirmed`, a `Confirmed` act whose
-  // producer has no `user_id` or names a run, or a removal the latest version
+  // producer has no `user_id` or names a run, a `Produced` act whose producer
+  // is not that user or names a run, or a removal the latest version
   // does not hold as it is whose `Confirmed` act is not the caller's: a removal
   // the latest version holds as it is stays, with its member's act. 422
   // `invalid_content` for a paper the run did not extract.

@@ -263,6 +263,36 @@ func TestRunDeviceLinks_Concurrent(t *testing.T) {
 	}})
 }
 
+// lockedRunChats serializes a memstore's run writes, as lockedLinks does.
+type lockedRunChats struct {
+	mu sync.Mutex
+	RunChatsStore
+}
+
+func (l *lockedRunChats) UpdateApprovedRun(ctx context.Context, record *v1.ApprovedRun, expected uint32) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.RunChatsStore.UpdateApprovedRun(ctx, record, expected)
+}
+
+func (l *lockedRunChats) SendRunChatMessage(ctx context.Context, m *v1.RunChatMessage) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.RunChatsStore.SendRunChatMessage(ctx, m)
+}
+
+func TestRunRuns_Concurrent(t *testing.T) {
+	RunRuns(t, RunsHarness{Concurrent: true, Open: func(*testing.T) store.Runs {
+		return &lockedRunChats{RunChatsStore: memstore.New(nil)}
+	}})
+}
+
+func TestRunRunChats_Concurrent(t *testing.T) {
+	RunRunChats(t, RunChatsHarness{Concurrent: true, Open: func(*testing.T) RunChatsStore {
+		return &lockedRunChats{RunChatsStore: memstore.New(nil)}
+	}})
+}
+
 func TestHarness_Validate(t *testing.T) {
 	open := func(*testing.T) store.Store { return memstore.New(nil) }
 	for _, tt := range []struct {

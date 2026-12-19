@@ -312,6 +312,11 @@ func RunAnalyses(t *testing.T, h AnalysesHarness) {
 type RunsHarness struct {
 	// Open returns the runs store one case runs against, as Harness.Open does.
 	Open func(t *testing.T) store.Runs
+
+	// Concurrent holds the store to versioning atomically under concurrent
+	// calls: of several UpdateApprovedRun calls at one expected revision,
+	// exactly one wins. Optional, as DeviceLinksHarness.Concurrent is.
+	Concurrent bool
 }
 
 // RunRuns runs every conformance case of store.Runs against the runs store h
@@ -325,6 +330,9 @@ func RunRuns(t *testing.T, h RunsHarness) {
 		t.Run(method, func(t *testing.T) {
 			for _, c := range runsSuite[method] {
 				t.Run(c.title(), func(t *testing.T) { c.runRuns(t, h) })
+			}
+			if method == "UpdateApprovedRun" && h.Concurrent {
+				t.Run("success - exactly one of concurrent saves at one revision wins", func(t *testing.T) { concurrentApprovedSaves(t, h) })
 			}
 		})
 	}
@@ -341,6 +349,11 @@ type RunChatsStore interface {
 type RunChatsHarness struct {
 	// Open returns the store one case runs against, as Harness.Open does.
 	Open func(t *testing.T) RunChatsStore
+
+	// Concurrent holds the store to numbering atomically under concurrent
+	// calls: concurrent SendRunChatMessage calls on one conversation take
+	// distinct seqs with no gap. Optional, as DeviceLinksHarness.Concurrent is.
+	Concurrent bool
 }
 
 // RunRunChats runs every conformance case of store.RunChats against the store
@@ -354,6 +367,9 @@ func RunRunChats(t *testing.T, h RunChatsHarness) {
 		t.Run(method, func(t *testing.T) {
 			for _, c := range runChatsSuite[method] {
 				t.Run(c.title(), func(t *testing.T) { c.runRunChats(t, h) })
+			}
+			if method == "SendRunChatMessage" && h.Concurrent {
+				t.Run("success - concurrent sends take distinct seqs with no gap", func(t *testing.T) { concurrentChatSends(t, h) })
 			}
 		})
 	}

@@ -29,6 +29,13 @@ type chatRig struct {
 // chattingWith is a chatRig over a service the tweak may change.
 func chattingWith(t *testing.T, tweak func(*Config, *memstore.Store)) *chatRig {
 	t.Helper()
+	return chattingOver(t, false, tweak)
+}
+
+// chattingOver is chattingWith over a run that extracted both papers, when
+// extractBoth.
+func chattingOver(t *testing.T, extractBoth bool, tweak func(*Config, *memstore.Store)) *chatRig {
+	t.Helper()
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
 		t.Fatal(err)
@@ -40,7 +47,7 @@ func chattingWith(t *testing.T, tweak func(*Config, *memstore.Store)) *chatRig {
 		Store: s, Runs: m, Resolver: &fakeResolver{works: works}, InstitutionKey: key, InstitutionRPID: "example.test",
 		Sessions: auth.NewMemorySessions(), Now: func() time.Time { return testNow },
 	}
-	r := &runRig{}
+	r := &runRig{extractBoth: extractBoth}
 	r.ada = signedUpWith(t, cfg)
 	rig := &chatRig{runRig: r, agent: newClient(t, r.ada.mux), analyst: newClient(t, r.ada.mux)}
 	r.bob, r.cat = newClient(t, r.ada.mux), newClient(t, r.ada.mux)
@@ -514,4 +521,57 @@ func TestNew_TheAgentsDiffer(t *testing.T) {
 		}
 	}()
 	New(Config{Store: memstore.New(nil), Worker: "user:agent", RunWorker: "user:agent"})
+}
+
+// A proposal is the whole list: it restates a removal the latest version
+// holds as it stands, with its member's acts, beside one the agent produced for
+// the member it answers; a restated removal with its acts changed is judged as
+// a new one.
+func TestReplyRunChatMessageRestatesHeldRemovals(t *testing.T) {
+	cr := chattingOver(t, true, nil)
+	decode(t, cr.send(cr.bob, "Why?", nil), &v1.RunChatMessage{})
+	held := removal(cr.papers[0], "A different population.", confirmedAct(cr.ada.self()))
+	decode(t, cr.ada.do("POST", approvedPath(cr.runRig, cr.runID, ""), cr.approve(cr.ada, cr.runID, 0, held)), &v1.ApprovedRun{})
+	fresh := removal(cr.papers[1], "No tables.", producedAct(cr.bobID))
+
+	for _, tt := range []struct {
+		name    string
+		removed []*v1.ApprovedRun_Removal
+		want    int
+	}{
+		{"success - the held removal as it stands, and a new one", []*v1.ApprovedRun_Removal{proto.Clone(held).(*v1.ApprovedRun_Removal), fresh}, http.StatusOK},
+		{"success - the held removal alone", []*v1.ApprovedRun_Removal{proto.Clone(held).(*v1.ApprovedRun_Removal)}, http.StatusOK},
+		{"error - the held removal with another act", []*v1.ApprovedRun_Removal{removal(cr.papers[0], "A different population.", confirmedAct(cr.bobID)), fresh}, http.StatusBadRequest},
+		{"error - the held removal reworded", []*v1.ApprovedRun_Removal{removal(cr.papers[0], "Another reason.", confirmedAct(cr.ada.self())), fresh}, http.StatusBadRequest},
+		{"error - a new removal already Confirmed", []*v1.ApprovedRun_Removal{proto.Clone(held).(*v1.ApprovedRun_Removal), removal(cr.papers[1], "No tables.", confirmedAct(cr.bobID))}, http.StatusBadRequest},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			rec := cr.reply(cr.agent, &v1.RunChatMessageReplyRequest{UserId: cr.bobID, Text: "Try this.", Proposal: &v1.RunChatMessage_Proposal{BaseRevision: 1, Removed: tt.removed}})
+			if rec.Code != tt.want {
+				t.Fatalf("reply = %d %s, want %d", rec.Code, rec.Body, tt.want)
+			}
+		})
+	}
+
+	// Judged against the latest: a proposal on a stale base answers 409 whatever
+	// its removals hold, and a member who has sent nothing 404 ahead of it.
+	if rec := cr.reply(cr.agent, &v1.RunChatMessageReplyRequest{UserId: cr.bobID, Text: "Try this.", Proposal: &v1.RunChatMessage_Proposal{
+		BaseRevision: 0, Removed: []*v1.ApprovedRun_Removal{removal(cr.papers[1], "No tables.", confirmedAct(cr.bobID))},
+	}}); rec.Code != http.StatusConflict {
+		t.Errorf("a stale proposal = %d %s, want 409", rec.Code, rec.Body)
+	}
+	if rec := cr.reply(cr.agent, &v1.RunChatMessageReplyRequest{UserId: cr.ada.self(), Text: "Try this.", Proposal: &v1.RunChatMessage_Proposal{BaseRevision: 0}}); rec.Code != http.StatusNotFound {
+		t.Errorf("a stale proposal to a member with no conversation = %d %s, want 404", rec.Code, rec.Body)
+	}
+}
+
+// The run agent reads and replies on a run's conversation alone: the analysis
+// reply route refuses it.
+func TestRunAgentCannotReplyOnTheWorkbench(t *testing.T) {
+	cr := chattingWith(t, func(cfg *Config, m *memstore.Store) { cfg.Analyses = m })
+	specID := store.NewID(store.AnalysisSpecID)
+	rec := cr.agent.do("POST", "/topic/"+cr.topicID+"/analysis-spec/"+specID+"/reply", &v1.AnalysisChatMessageReplyRequest{TopicId: cr.topicID, AnalysisSpecId: specID, Text: "Because."})
+	if rec.Code != http.StatusForbidden || errorCode(t, rec) != "not_runner" {
+		t.Errorf("the run agent's workbench reply = %d %s, want 403 not_runner", rec.Code, rec.Body)
+	}
 }

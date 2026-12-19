@@ -451,7 +451,8 @@ message Anchor {
 //   - `signature_invalid` (400): the user's signature on a signed write does
 //     not stand, or the possession a device link carries does not.
 //   - `not_member` (403): the caller is neither the topic's member nor a
-//     worker bound to what the route reads.
+//     worker bound to what the route reads, or a member naming another
+//     member's conversation with an agent.
 //   - `not_holder` (403): the caller does not hold the question.
 //   - `not_runner` (403): the caller is not the worker bound to the write.
 //   - `not_recorder` (403): the caller is not the run's recorder.

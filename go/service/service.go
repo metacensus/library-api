@@ -82,7 +82,10 @@ type Config struct {
 	// agent the service binds to every run's conversations. Empty admits
 	// none, and SendRunChatMessage answers 503, as no agent would answer. It
 	// differs from Worker when both are set, since each reply route refuses
-	// the other's agent; New panics if they are equal.
+	// the other's agent; New panics if they are equal. The agent reads the run
+	// routes run_chat.proto names, which the backend must admit it on, as a
+	// Store whose GetMember answers for it; go/service itself admits it only
+	// on ListRunChatMessages and ReplyRunChatMessage.
 	RunWorker string
 
 	// Runs holds topics' runs and their results, vocabularies, review sets,

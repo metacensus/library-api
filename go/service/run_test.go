@@ -22,6 +22,7 @@ type runRig struct {
 	bobID         string
 	topicID       string
 	papers        [2]string
+	extractBoth   bool // the run extracted its second paper too
 }
 
 func recording(t *testing.T) *runRig {
@@ -65,6 +66,10 @@ func runDigest(hex string) string {
 // runPosted is a run of the first paper extracted and the second failed, one
 // frame of a batch whose material draws on a vocabulary.
 func (r *runRig) runPosted() *v1.RunCreateRequest {
+	second := &v1.RunPaper{PaperId: r.papers[1], InputSha256: runDigest("d"), Outcome: v1.RunPaper_Failed, Reason: "no tables"}
+	if r.extractBoth {
+		second = &v1.RunPaper{PaperId: r.papers[1], InputSha256: runDigest("d"), Outcome: v1.RunPaper_Extracted}
+	}
 	return &v1.RunCreateRequest{
 		TopicId: r.topicID,
 		Name:    "pi-v3-r1",
@@ -72,7 +77,7 @@ func (r *runRig) runPosted() *v1.RunCreateRequest {
 		Roles:   []*v1.RunRole{{Name: "extractor", Model: &v1.Model{Provider: "anthropic", Name: "m"}, PromptSha256: runDigest("b")}},
 		Papers: []*v1.RunPaper{
 			{PaperId: r.papers[0], InputSha256: runDigest("c"), Outcome: v1.RunPaper_Extracted},
-			{PaperId: r.papers[1], InputSha256: runDigest("d"), Outcome: v1.RunPaper_Failed, Reason: "no tables"},
+			second,
 		},
 		Pins: []*v1.RunPin{{Role: "ir", Name: "ir.json", Sha256: runDigest("e")}},
 		Frames: []*v1.RunFrame{{Version: "s001", Sha256: runDigest("f"), Entities: []*v1.RunFrame_Entity{{
@@ -83,8 +88,12 @@ func (r *runRig) runPosted() *v1.RunCreateRequest {
 }
 
 func (r *runRig) resultPosted(runID string) *v1.ResultCreateRequest {
+	return r.resultPostedFor(runID, r.papers[0])
+}
+
+func (r *runRig) resultPostedFor(runID, paperID string) *v1.ResultCreateRequest {
 	return &v1.ResultCreateRequest{
-		TopicId: r.topicID, RunId: runID, PaperId: r.papers[0], SchemaVersion: "s001",
+		TopicId: r.topicID, RunId: runID, PaperId: paperID, SchemaVersion: "s001",
 		Evidence: []*v1.ResultEvidence{{Key: "counts", Kind: v1.ResultEvidence_Quote, Text: "Batch A, AL-10"}},
 		Rows: []*v1.ResultRow{{Entity: "batch", Key: "batch/1", Cells: []*v1.ResultCell{
 			{Field: "label", Values: []*v1.Value{{Kind: v1.Value_Text, Text: "A"}}, EvidenceKeys: []string{"counts"}},
@@ -133,6 +142,19 @@ func (r *runRig) recorded(t *testing.T, complete bool) *v1.Run {
 	decode(t, r.ada.do("POST", "/topic/"+r.topicID+"/run", r.runPosted()), &run)
 	decode(t, r.ada.do("POST", runPath(r.topicID, run.GetId(), "/vocabulary"), r.vocabularyPosted(run.GetId())), &v1.Vocabulary{})
 	decode(t, r.ada.do("POST", runPath(r.topicID, run.GetId(), "/result"), r.resultPosted(run.GetId())), &v1.Result{})
+	if r.extractBoth {
+		second := r.resultPostedFor(run.GetId(), r.papers[1])
+		second.Rows[0].Key = "batch/2"
+		decode(t, r.ada.do("POST", runPath(r.topicID, run.GetId(), "/result"), second), &v1.Result{})
+		set := r.reviewSetPosted(run.GetId())
+		set.PaperId = r.papers[1]
+		for _, item := range set.ReviewItems {
+			item.Covers[0].RowKey = "batch/2"
+		}
+		set.ReviewItems[0].Key, set.ReviewItems[1].Key = `["atom","counts2"]`, `["value","batch/2","label"]`
+		set.ReviewItems[0].ContentSha256 = runDigest("9")
+		decode(t, r.ada.do("POST", runPath(r.topicID, run.GetId(), "/review-set"), set), &v1.ReviewSet{})
+	}
 	decode(t, r.ada.do("POST", runPath(r.topicID, run.GetId(), "/review-set"), r.reviewSetPosted(run.GetId())), &v1.ReviewSet{})
 	if complete {
 		decode(t, r.ada.do("POST", runPath(r.topicID, run.GetId(), "/review-set"), r.runWidePosted(run.GetId())), &v1.ReviewSet{})

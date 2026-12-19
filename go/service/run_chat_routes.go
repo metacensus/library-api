@@ -4,11 +4,13 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/server"
 	"github.com/metacensus/library-api/go/store"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -90,6 +92,19 @@ func (h *Handlers) ReplyRunChatMessage(ctx context.Context, req *v1.RunChatMessa
 			return nil, invalidContent(fmt.Sprintf("the run did not extract paper %s", r.GetPaperId()))
 		}
 	}
+	if p := req.GetProposal(); p != nil {
+		latest, err := rs.GetApprovedRun(ctx, req.GetTopicId(), req.GetRunId(), 0)
+		if err != nil {
+			return nil, mapErr(err)
+		}
+		// A proposal on an earlier base is judged by the store alone, which
+		// answers 404 for a member with no conversation ahead of 409.
+		if p.GetBaseRevision() == latest.GetRevision() {
+			if err := proposedActsShaped(p, latest, req.GetUserId()); err != nil {
+				return nil, badRequest("message_invalid", err.Error())
+			}
+		}
+	}
 	record := &v1.RunChatMessage{
 		Recorded: timestamppb.New(h.now()),
 		TopicId:  req.GetTopicId(),
@@ -162,9 +177,8 @@ func (h *Handlers) heldCells(ctx context.Context, rs store.Runs, topicID, runID 
 }
 
 // replyShaped is an error for a reply no agent can post: empty text, no
-// member, a cell cited twice, or a proposal whose removals list a paper twice,
-// give no reason, or hold acts other than the one Produced act by the member
-// the reply answers.
+// member, a cell cited twice, or a proposal whose removals list a paper twice
+// or give no reason.
 func replyShaped(req *v1.RunChatMessageReplyRequest) error {
 	if strings.TrimSpace(req.GetText()) == "" {
 		return fmt.Errorf("a reply needs text")
@@ -187,11 +201,24 @@ func replyShaped(req *v1.RunChatMessageReplyRequest) error {
 			return fmt.Errorf("the proposal lists paper %s twice", r.GetPaperId())
 		case strings.TrimSpace(r.GetWhy()) == "":
 			return fmt.Errorf("the proposal's removal of paper %s gives no reason", r.GetPaperId())
-		case len(r.GetActs()) != 1 || r.GetActs()[0].GetAct() != v1.Provenance_Produced ||
-			r.GetActs()[0].GetProducer().GetUserId() != req.GetUserId() || r.GetActs()[0].GetProducer().GetRunId() != "":
-			return fmt.Errorf("the proposal's removal of paper %s has acts other than one Produced act by the member", r.GetPaperId())
 		}
 		papers[r.GetPaperId()] = true
+	}
+	return nil
+}
+
+// proposedActsShaped is an error for a proposal removal that neither stands
+// in the latest approved version as it is, with its acts, nor holds exactly
+// one Produced act by the member the reply answers, naming no run.
+func proposedActsShaped(p *v1.RunChatMessage_Proposal, latest *v1.ApprovedRun, userID string) error {
+	for _, r := range p.GetRemoved() {
+		if slices.ContainsFunc(latest.GetRemoved(), func(held *v1.ApprovedRun_Removal) bool { return proto.Equal(held, r) }) {
+			continue
+		}
+		if len(r.GetActs()) != 1 || r.GetActs()[0].GetAct() != v1.Provenance_Produced ||
+			r.GetActs()[0].GetProducer().GetUserId() != userID || r.GetActs()[0].GetProducer().GetRunId() != "" {
+			return fmt.Errorf("the proposal's removal of paper %s is neither held as it is nor one Produced act by the member", r.GetPaperId())
+		}
 	}
 	return nil
 }

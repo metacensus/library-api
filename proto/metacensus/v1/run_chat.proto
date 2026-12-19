@@ -7,9 +7,10 @@
 // It reads `GetRun`, `ListResults`, `GetResult`, `ListVocabularies`,
 // `ListReviewSets`, `ListJudgments`, `GetApprovedRun` and
 // `ListRunChatMessages`, and writes `ReplyRunChatMessage` alone, which answers
-// 403 `not_runner` to any other caller. Every other route answers 403
-// `not_member` to a caller who is not the topic's member, and 404 for an
-// unknown topic or run.
+// 403 `not_runner` to any other caller, as every other route's write does to
+// it. Every other route answers 403 `not_member` to a caller who is not the
+// topic's member and is not the agent reading what its binding names, and 404
+// for an unknown topic or run.
 syntax = "proto3";
 
 package metacensus.v1;
@@ -41,8 +42,12 @@ service RunChatRoutes {
 
   // The agent's reply to the member `user_id`, posted by the worker the
   // service bound. 400 `message_invalid` for empty text, no `user_id`, a cell
-  // cited twice, a proposal's paper listed twice, a removal without `why`, or
-  // a removal whose acts are not exactly one `Produced` act by `user_id`; 422
+  // cited twice, a proposal's paper listed twice, a removal without `why`, or,
+  // in a proposal on the run's latest approved revision, a removal that is
+  // neither held there as it is, with its acts, nor exactly one `Produced` act
+  // by `user_id` naming no run: a proposal is the whole list, so it restates
+  // the removals already held. A proposal on an unfinished run is accepted;
+  // applying it answers 422 `incomplete`. 422
   // `invalid_content` for a cell the run does not hold or a proposal's paper
   // it did not extract; 409 `stale_revision` for a proposal whose
   // `base_revision` is not the run's latest approved revision, 0 when none is
