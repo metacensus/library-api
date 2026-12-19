@@ -1615,6 +1615,10 @@ type RunRoutes interface {
 	ListJudgments(context.Context, *v1.JudgmentListRequest) (*v1.JudgmentList, error)
 	// POST /topic/{topicId}/run/{runId}/judgment
 	CreateJudgment(context.Context, *v1.JudgmentCreateRequest) (*v1.Judgment, error)
+	// GET /topic/{topicId}/run/{runId}/approved-run
+	GetApprovedRun(context.Context, *v1.ApprovedRunGetRequest) (*v1.ApprovedRun, error)
+	// POST /topic/{topicId}/run/{runId}/approved-run
+	UpdateApprovedRun(context.Context, *v1.ApprovedRunUpdateRequest) (*v1.ApprovedRun, error)
 }
 
 // UnimplementedRunRoutes answers every RunRoutes route with 501. Embed it to
@@ -1667,6 +1671,14 @@ func (UnimplementedRunRoutes) ListJudgments(context.Context, *v1.JudgmentListReq
 
 func (UnimplementedRunRoutes) CreateJudgment(context.Context, *v1.JudgmentCreateRequest) (*v1.Judgment, error) {
 	return nil, errNotImplemented("RunRoutes.CreateJudgment")
+}
+
+func (UnimplementedRunRoutes) GetApprovedRun(context.Context, *v1.ApprovedRunGetRequest) (*v1.ApprovedRun, error) {
+	return nil, errNotImplemented("RunRoutes.GetApprovedRun")
+}
+
+func (UnimplementedRunRoutes) UpdateApprovedRun(context.Context, *v1.ApprovedRunUpdateRequest) (*v1.ApprovedRun, error) {
+	return nil, errNotImplemented("RunRoutes.UpdateApprovedRun")
 }
 
 // RegisterRunRoutes registers every RunRoutes route on mux, under rt.Prefix,
@@ -1925,6 +1937,156 @@ func RegisterRunRoutes(mux Mux, rt *Runtime, impl RunRoutes) {
 			return
 		}
 		resp, err := impl.CreateJudgment(r.Context(), req)
+		rt.respond(w, resp, err)
+	}))
+	mux.Method("GET", rt.Prefix+"/topic/{topicId}/run/{runId}/approved-run", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req := new(v1.ApprovedRunGetRequest)
+		var err error
+		if err := rt.bindQuery(r, req, []string{"revision"}); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.RunId, err = rt.pathParam(r, "runId", req.RunId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		resp, err := impl.GetApprovedRun(r.Context(), req)
+		rt.respond(w, resp, err)
+	}))
+	mux.Method("POST", rt.Prefix+"/topic/{topicId}/run/{runId}/approved-run", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req := new(v1.ApprovedRunUpdateRequest)
+		raw, err := rt.readBody(w, r, rt.maxBody())
+		if err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.decodeBody(raw, req); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.RunId, err = rt.pathParam(r, "runId", req.RunId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		resp, err := impl.UpdateApprovedRun(r.Context(), req)
+		rt.respond(w, resp, err)
+	}))
+}
+
+// RunChatRoutes is what an implementation of the RunChatRoutes service provides.
+// One method per route; the request carries path, query and body fields
+// already bound. Its routes hang off routes.Prefix.
+type RunChatRoutes interface {
+	// POST /topic/{topicId}/run/{runId}/message
+	SendRunChatMessage(context.Context, *v1.RunChatMessageSendRequest) (*v1.RunChatMessage, error)
+	// POST /topic/{topicId}/run/{runId}/reply
+	ReplyRunChatMessage(context.Context, *v1.RunChatMessageReplyRequest) (*v1.RunChatMessage, error)
+	// GET /topic/{topicId}/run/{runId}/message
+	ListRunChatMessages(context.Context, *v1.RunChatMessageListRequest) (*v1.RunChatMessageList, error)
+}
+
+// UnimplementedRunChatRoutes answers every RunChatRoutes route with 501. Embed it to
+// implement a service one route at a time.
+type UnimplementedRunChatRoutes struct{}
+
+func (UnimplementedRunChatRoutes) SendRunChatMessage(context.Context, *v1.RunChatMessageSendRequest) (*v1.RunChatMessage, error) {
+	return nil, errNotImplemented("RunChatRoutes.SendRunChatMessage")
+}
+
+func (UnimplementedRunChatRoutes) ReplyRunChatMessage(context.Context, *v1.RunChatMessageReplyRequest) (*v1.RunChatMessage, error) {
+	return nil, errNotImplemented("RunChatRoutes.ReplyRunChatMessage")
+}
+
+func (UnimplementedRunChatRoutes) ListRunChatMessages(context.Context, *v1.RunChatMessageListRequest) (*v1.RunChatMessageList, error) {
+	return nil, errNotImplemented("RunChatRoutes.ListRunChatMessages")
+}
+
+// RegisterRunChatRoutes registers every RunChatRoutes route on mux, under rt.Prefix,
+// which for this service is routes.Prefix.
+//
+// How to mount: see [Mux], [Runtime.Prefix] and [Runtime.PathValue].
+func RegisterRunChatRoutes(mux Mux, rt *Runtime, impl RunChatRoutes) {
+	rt.checkPathValue(mux)
+	mux.Method("POST", rt.Prefix+"/topic/{topicId}/run/{runId}/message", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req := new(v1.RunChatMessageSendRequest)
+		raw, err := rt.readBody(w, r, rt.maxBody())
+		if err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.decodeBody(raw, req); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.RunId, err = rt.pathParam(r, "runId", req.RunId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		resp, err := impl.SendRunChatMessage(r.Context(), req)
+		rt.respond(w, resp, err)
+	}))
+	mux.Method("POST", rt.Prefix+"/topic/{topicId}/run/{runId}/reply", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req := new(v1.RunChatMessageReplyRequest)
+		raw, err := rt.readBody(w, r, rt.maxBody())
+		if err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.decodeBody(raw, req); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.RunId, err = rt.pathParam(r, "runId", req.RunId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		resp, err := impl.ReplyRunChatMessage(r.Context(), req)
+		rt.respond(w, resp, err)
+	}))
+	mux.Method("GET", rt.Prefix+"/topic/{topicId}/run/{runId}/message", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req := new(v1.RunChatMessageListRequest)
+		var err error
+		if err := rt.bindQuery(r, req, []string{"after", "userId"}); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.RunId, err = rt.pathParam(r, "runId", req.RunId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		resp, err := impl.ListRunChatMessages(r.Context(), req)
 		rt.respond(w, resp, err)
 	}))
 }

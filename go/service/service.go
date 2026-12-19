@@ -1,6 +1,6 @@
 // Package service is the middle of the MetaCensus API: it implements the
 // generated handler interfaces (go/server) in terms of the persistence ports
-// (go/store's Store, Unsigned, Protocols, Reviews, Analyses, Runs, DeviceLinks
+// (go/store's Store, Unsigned, Protocols, Reviews, Analyses, Runs, RunChats, DeviceLinks
 // and Bytes) and the session port (go/auth). A backend supplies only its own stores and sessions, and either serves the handlers
 // (Serve) or mounts them on its own mux (Register).
 //
@@ -71,8 +71,22 @@ type Config struct {
 	// serves them all. Empty admits none.
 	Worker string
 
-	// Runs holds topics' runs and their results, vocabularies, review sets
-	// and judgments. Optional: without it, the run routes answer 501, and so
+	// RunChats holds each member's conversation with an agent about a run.
+	// Optional: without it, the run chat routes answer 501. It sits beside
+	// Runs, whose approved version a reply's proposal is checked against, so
+	// one backend holds both.
+	RunChats store.RunChats
+
+	// RunWorker is the caller ReplyRunChatMessage admits, and the one
+	// identity ListRunChatMessages reads any member's conversation as: the
+	// agent the service binds to every run's conversations. Empty admits
+	// none, and SendRunChatMessage answers 503, as no agent would answer. It
+	// differs from Worker when both are set, since each reply route refuses
+	// the other's agent; New panics if they are equal.
+	RunWorker string
+
+	// Runs holds topics' runs and their results, vocabularies, review sets,
+	// judgments and approved versions. Optional: without it, the run routes answer 501, and so
 	// does a message about a cell.
 	Runs store.Runs
 
@@ -158,6 +172,7 @@ type Handlers struct {
 	server.UnimplementedMethodologyRoutes
 	server.UnimplementedQuestionRoutes
 	server.UnimplementedAnalysisRoutes
+	server.UnimplementedRunChatRoutes
 
 	store        store.Store
 	unsigned     store.Unsigned    // nil if no backend holds unsigned records
@@ -168,6 +183,8 @@ type Handlers struct {
 	runs         store.Runs        // nil if no backend holds runs
 	deviceLinks  store.DeviceLinks // nil if no backend holds device links
 	worker       string            // the caller ReplyAnalysisChatMessage admits; empty admits none
+	runChats     store.RunChats    // nil if no backend holds run conversations
+	runWorker    string            // the caller ReplyRunChatMessage admits; empty admits none
 	institution  *ecdsa.PrivateKey // seals finished runs; nil if the service holds no key
 	rpID         string            // the rpId a seal binds
 	resolver     Resolver
@@ -181,6 +198,7 @@ type Handlers struct {
 	refreshTTL   time.Duration
 
 	// Each limiter holds one of Config.RateLimits' rates; nil when disabled.
+	runChatUser                                                     *limiter
 	loginIP, signUpIP, signUpEmail                                  *limiter
 	linkIP, linkPoll, linkPossession, lookupMiss, lookupIP, claimIP *limiter
 	trustedHops                                                     int
@@ -188,13 +206,17 @@ type Handlers struct {
 
 // New builds the handlers, filling defaults. It panics if Store is nil, because
 // a server with no persistence is a programming error, not a runtime condition,
-// and if InstitutionKey is set without InstitutionRPID.
+// if InstitutionKey is set without InstitutionRPID, and if Worker and RunWorker
+// are the same identity.
 func New(cfg Config) *Handlers {
 	if cfg.Store == nil {
 		panic("service: Config.Store is required")
 	}
 	if cfg.InstitutionKey != nil && cfg.InstitutionRPID == "" {
 		panic("service: Config.InstitutionRPID is required with Config.InstitutionKey")
+	}
+	if cfg.Worker != "" && cfg.Worker == cfg.RunWorker {
+		panic("service: Config.Worker and Config.RunWorker must differ: each reply route refuses the other's agent")
 	}
 	now := cfg.Now
 	if now == nil {
@@ -235,6 +257,8 @@ func New(cfg Config) *Handlers {
 		runs:           cfg.Runs,
 		deviceLinks:    cfg.DeviceLinks,
 		worker:         cfg.Worker,
+		runChats:       cfg.RunChats,
+		runWorker:      cfg.RunWorker,
 		institution:    cfg.InstitutionKey,
 		rpID:           cfg.InstitutionRPID,
 		resolver:       cfg.Resolver,
@@ -247,6 +271,7 @@ func New(cfg Config) *Handlers {
 		cookieSecure:   !cfg.InsecureCookies,
 		refreshTTL:     refreshTTL,
 		trustedHops:    cfg.RateLimits.TrustedProxyHops,
+		runChatUser:    cfg.RateLimits.limiterFor(cfg.RateLimits.RunChatPerUser, defaultRates.RunChatPerUser, now),
 		loginIP:        cfg.RateLimits.limiterFor(cfg.RateLimits.LoginPerIP, defaultRates.LoginPerIP, now),
 		signUpIP:       cfg.RateLimits.limiterFor(cfg.RateLimits.SignUpPerIP, defaultRates.SignUpPerIP, now),
 		signUpEmail:    failingOpen(cfg.RateLimits.limiterFor(cfg.RateLimits.SignUpPerEmail, defaultRates.SignUpPerEmail, now)),
@@ -290,6 +315,7 @@ func (h *Handlers) Register(mux server.Mux, rt *server.Runtime) {
 	server.RegisterQuestionRoutes(authed, rt, h)
 	server.RegisterAnalysisRoutes(authed, rt, h)
 	server.RegisterRunRoutes(authed, rt, h)
+	server.RegisterRunChatRoutes(authed, rt, h)
 	// The device-link routes serve a device with no key: three need no
 	// session, and two (CreateDeviceLinkClaim and LookupDeviceLink) take
 	// whoever one resolves to. All carry the caller's address, which their rate

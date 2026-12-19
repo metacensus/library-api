@@ -493,6 +493,8 @@ func TestRunRoutesWithoutAStore(t *testing.T) {
 		{"POST", runPath(topicID, runID, "/review-set")},
 		{"GET", runPath(topicID, runID, "/judgment")},
 		{"POST", runPath(topicID, runID, "/judgment")},
+		{"GET", runPath(topicID, runID, "/approved-run")},
+		{"POST", runPath(topicID, runID, "/approved-run")},
 	} {
 		var body proto.Message
 		if tt.method == "POST" {

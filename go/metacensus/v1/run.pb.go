@@ -3,8 +3,10 @@
 // digests of what it read and wrote; a `Result` is what it read from one
 // paper; a `Vocabulary` is one of the term lists its values are drawn from; a
 // `ReviewSet` is what a person must judge for its values to be trusted; a
-// `Judgment` is one member's act on one of those items. A member never edits
-// or copies a run's value: their work is a judgment beside it.
+// `Judgment` is one member's act on one of those items; an `ApprovedRun` is the
+// version of the run its members stand behind, the run less the papers they
+// removed. A member never edits or copies a run's value: their work is a
+// judgment beside it.
 //
 // A member records a run with `CreateRun`, and its recorder posts its output:
 // each paper's result and review set, each vocabulary, and last the run-wide
@@ -23,9 +25,6 @@
 // key, a review item key, a schema version and a vocabulary version each mean
 // something only inside the run that wrote them. Every `sha256` but a seal
 // entry's is the engine's digest of the bytes it names.
-//
-// Revisit: which of a run's papers a member works on (#204) is not recorded
-// here; `AnalysisComparability.exclusions` holds a spec's today.
 //
 // Revisit: the formal layer (readings, routes, rules, conflicts and the
 // certificate) is pinned by digest, not typed. Only the review items a
@@ -1798,6 +1797,97 @@ func (x *Judgment) GetCorrected() []*Value {
 	return nil
 }
 
+// The version of a run its topic's members stand behind: the run less the
+// papers they removed. One per run; each save is a new revision.
+type ApprovedRun struct {
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Recorded *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=recorded,proto3" json:"recorded,omitempty"`
+	TopicId  string                 `protobuf:"bytes,3,opt,name=topic_id,json=topicId,proto3" json:"topic_id,omitempty"`
+	RunId    string                 `protobuf:"bytes,4,opt,name=run_id,json=runId,proto3" json:"run_id,omitempty"`
+	// From 1, one more for each save. 0 when no member has saved one: the run
+	// has no approved version yet.
+	Revision uint32 `protobuf:"varint,5,opt,name=revision,proto3" json:"revision,omitempty"`
+	// The member who saved this revision, set by the server.
+	UserId string `protobuf:"bytes,6,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	// Each paper once. A saved revision with none approves every paper; empty
+	// at revision 0.
+	Removed       []*ApprovedRun_Removal `protobuf:"bytes,7,rep,name=removed,proto3" json:"removed,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ApprovedRun) Reset() {
+	*x = ApprovedRun{}
+	mi := &file_metacensus_v1_run_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ApprovedRun) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ApprovedRun) ProtoMessage() {}
+
+func (x *ApprovedRun) ProtoReflect() protoreflect.Message {
+	mi := &file_metacensus_v1_run_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ApprovedRun.ProtoReflect.Descriptor instead.
+func (*ApprovedRun) Descriptor() ([]byte, []int) {
+	return file_metacensus_v1_run_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *ApprovedRun) GetRecorded() *timestamppb.Timestamp {
+	if x != nil {
+		return x.Recorded
+	}
+	return nil
+}
+
+func (x *ApprovedRun) GetTopicId() string {
+	if x != nil {
+		return x.TopicId
+	}
+	return ""
+}
+
+func (x *ApprovedRun) GetRunId() string {
+	if x != nil {
+		return x.RunId
+	}
+	return ""
+}
+
+func (x *ApprovedRun) GetRevision() uint32 {
+	if x != nil {
+		return x.Revision
+	}
+	return 0
+}
+
+func (x *ApprovedRun) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *ApprovedRun) GetRemoved() []*ApprovedRun_Removal {
+	if x != nil {
+		return x.Removed
+	}
+	return nil
+}
+
 type RunListRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	TopicId       string                 `protobuf:"bytes,1,opt,name=topic_id,json=topicId,proto3" json:"topic_id,omitempty"`
@@ -1807,7 +1897,7 @@ type RunListRequest struct {
 
 func (x *RunListRequest) Reset() {
 	*x = RunListRequest{}
-	mi := &file_metacensus_v1_run_proto_msgTypes[16]
+	mi := &file_metacensus_v1_run_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1819,7 +1909,7 @@ func (x *RunListRequest) String() string {
 func (*RunListRequest) ProtoMessage() {}
 
 func (x *RunListRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_run_proto_msgTypes[16]
+	mi := &file_metacensus_v1_run_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1832,7 +1922,7 @@ func (x *RunListRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunListRequest.ProtoReflect.Descriptor instead.
 func (*RunListRequest) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_run_proto_rawDescGZIP(), []int{16}
+	return file_metacensus_v1_run_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *RunListRequest) GetTopicId() string {
@@ -1851,7 +1941,7 @@ type RunList struct {
 
 func (x *RunList) Reset() {
 	*x = RunList{}
-	mi := &file_metacensus_v1_run_proto_msgTypes[17]
+	mi := &file_metacensus_v1_run_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1863,7 +1953,7 @@ func (x *RunList) String() string {
 func (*RunList) ProtoMessage() {}
 
 func (x *RunList) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_run_proto_msgTypes[17]
+	mi := &file_metacensus_v1_run_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1876,7 +1966,7 @@ func (x *RunList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunList.ProtoReflect.Descriptor instead.
 func (*RunList) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_run_proto_rawDescGZIP(), []int{17}
+	return file_metacensus_v1_run_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *RunList) GetItems() []*Run {
@@ -1896,7 +1986,7 @@ type RunGetRequest struct {
 
 func (x *RunGetRequest) Reset() {
 	*x = RunGetRequest{}
-	mi := &file_metacensus_v1_run_proto_msgTypes[18]
+	mi := &file_metacensus_v1_run_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1908,7 +1998,7 @@ func (x *RunGetRequest) String() string {
 func (*RunGetRequest) ProtoMessage() {}
 
 func (x *RunGetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_run_proto_msgTypes[18]
+	mi := &file_metacensus_v1_run_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1921,7 +2011,7 @@ func (x *RunGetRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunGetRequest.ProtoReflect.Descriptor instead.
 func (*RunGetRequest) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_run_proto_rawDescGZIP(), []int{18}
+	return file_metacensus_v1_run_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *RunGetRequest) GetTopicId() string {
@@ -1953,7 +2043,7 @@ type RunCreateRequest struct {
 
 func (x *RunCreateRequest) Reset() {
 	*x = RunCreateRequest{}
-	mi := &file_metacensus_v1_run_proto_msgTypes[19]
+	mi := &file_metacensus_v1_run_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1965,7 +2055,7 @@ func (x *RunCreateRequest) String() string {
 func (*RunCreateRequest) ProtoMessage() {}
 
 func (x *RunCreateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_run_proto_msgTypes[19]
+	mi := &file_metacensus_v1_run_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1978,7 +2068,7 @@ func (x *RunCreateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunCreateRequest.ProtoReflect.Descriptor instead.
 func (*RunCreateRequest) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_run_proto_rawDescGZIP(), []int{19}
+	return file_metacensus_v1_run_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *RunCreateRequest) GetTopicId() string {
@@ -2042,7 +2132,7 @@ type ResultListRequest struct {
 
 func (x *ResultListRequest) Reset() {
 	*x = ResultListRequest{}
-	mi := &file_metacensus_v1_run_proto_msgTypes[20]
+	mi := &file_metacensus_v1_run_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2054,7 +2144,7 @@ func (x *ResultListRequest) String() string {
 func (*ResultListRequest) ProtoMessage() {}
 
 func (x *ResultListRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_run_proto_msgTypes[20]
+	mi := &file_metacensus_v1_run_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2067,7 +2157,7 @@ func (x *ResultListRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResultListRequest.ProtoReflect.Descriptor instead.
 func (*ResultListRequest) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_run_proto_rawDescGZIP(), []int{20}
+	return file_metacensus_v1_run_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *ResultListRequest) GetTopicId() string {
@@ -2100,7 +2190,7 @@ type ResultList struct {
 
 func (x *ResultList) Reset() {
 	*x = ResultList{}
-	mi := &file_metacensus_v1_run_proto_msgTypes[21]
+	mi := &file_metacensus_v1_run_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2112,7 +2202,7 @@ func (x *ResultList) String() string {
 func (*ResultList) ProtoMessage() {}
 
 func (x *ResultList) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_run_proto_msgTypes[21]
+	mi := &file_metacensus_v1_run_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2125,7 +2215,7 @@ func (x *ResultList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResultList.ProtoReflect.Descriptor instead.
 func (*ResultList) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_run_proto_rawDescGZIP(), []int{21}
+	return file_metacensus_v1_run_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *ResultList) GetItems() []*ResultSummary {
@@ -2146,7 +2236,7 @@ type ResultGetRequest struct {
 
 func (x *ResultGetRequest) Reset() {
 	*x = ResultGetRequest{}
-	mi := &file_metacensus_v1_run_proto_msgTypes[22]
+	mi := &file_metacensus_v1_run_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2158,7 +2248,7 @@ func (x *ResultGetRequest) String() string {
 func (*ResultGetRequest) ProtoMessage() {}
 
 func (x *ResultGetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_run_proto_msgTypes[22]
+	mi := &file_metacensus_v1_run_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2171,7 +2261,7 @@ func (x *ResultGetRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResultGetRequest.ProtoReflect.Descriptor instead.
 func (*ResultGetRequest) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_run_proto_rawDescGZIP(), []int{22}
+	return file_metacensus_v1_run_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *ResultGetRequest) GetTopicId() string {
@@ -2209,7 +2299,7 @@ type ResultCreateRequest struct {
 
 func (x *ResultCreateRequest) Reset() {
 	*x = ResultCreateRequest{}
-	mi := &file_metacensus_v1_run_proto_msgTypes[23]
+	mi := &file_metacensus_v1_run_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2221,7 +2311,7 @@ func (x *ResultCreateRequest) String() string {
 func (*ResultCreateRequest) ProtoMessage() {}
 
 func (x *ResultCreateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_run_proto_msgTypes[23]
+	mi := &file_metacensus_v1_run_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2234,7 +2324,7 @@ func (x *ResultCreateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResultCreateRequest.ProtoReflect.Descriptor instead.
 func (*ResultCreateRequest) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_run_proto_rawDescGZIP(), []int{23}
+	return file_metacensus_v1_run_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *ResultCreateRequest) GetTopicId() string {
@@ -2291,7 +2381,7 @@ type VocabularyListRequest struct {
 
 func (x *VocabularyListRequest) Reset() {
 	*x = VocabularyListRequest{}
-	mi := &file_metacensus_v1_run_proto_msgTypes[24]
+	mi := &file_metacensus_v1_run_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2303,7 +2393,7 @@ func (x *VocabularyListRequest) String() string {
 func (*VocabularyListRequest) ProtoMessage() {}
 
 func (x *VocabularyListRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_run_proto_msgTypes[24]
+	mi := &file_metacensus_v1_run_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2316,7 +2406,7 @@ func (x *VocabularyListRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VocabularyListRequest.ProtoReflect.Descriptor instead.
 func (*VocabularyListRequest) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_run_proto_rawDescGZIP(), []int{24}
+	return file_metacensus_v1_run_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *VocabularyListRequest) GetTopicId() string {
@@ -2349,7 +2439,7 @@ type VocabularyList struct {
 
 func (x *VocabularyList) Reset() {
 	*x = VocabularyList{}
-	mi := &file_metacensus_v1_run_proto_msgTypes[25]
+	mi := &file_metacensus_v1_run_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2361,7 +2451,7 @@ func (x *VocabularyList) String() string {
 func (*VocabularyList) ProtoMessage() {}
 
 func (x *VocabularyList) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_run_proto_msgTypes[25]
+	mi := &file_metacensus_v1_run_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2374,7 +2464,7 @@ func (x *VocabularyList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VocabularyList.ProtoReflect.Descriptor instead.
 func (*VocabularyList) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_run_proto_rawDescGZIP(), []int{25}
+	return file_metacensus_v1_run_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *VocabularyList) GetItems() []*Vocabulary {
@@ -2401,7 +2491,7 @@ type VocabularyCreateRequest struct {
 
 func (x *VocabularyCreateRequest) Reset() {
 	*x = VocabularyCreateRequest{}
-	mi := &file_metacensus_v1_run_proto_msgTypes[26]
+	mi := &file_metacensus_v1_run_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2413,7 +2503,7 @@ func (x *VocabularyCreateRequest) String() string {
 func (*VocabularyCreateRequest) ProtoMessage() {}
 
 func (x *VocabularyCreateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_run_proto_msgTypes[26]
+	mi := &file_metacensus_v1_run_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2426,7 +2516,7 @@ func (x *VocabularyCreateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VocabularyCreateRequest.ProtoReflect.Descriptor instead.
 func (*VocabularyCreateRequest) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_run_proto_rawDescGZIP(), []int{26}
+	return file_metacensus_v1_run_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *VocabularyCreateRequest) GetTopicId() string {
@@ -2505,7 +2595,7 @@ type ReviewSetListRequest struct {
 
 func (x *ReviewSetListRequest) Reset() {
 	*x = ReviewSetListRequest{}
-	mi := &file_metacensus_v1_run_proto_msgTypes[27]
+	mi := &file_metacensus_v1_run_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2517,7 +2607,7 @@ func (x *ReviewSetListRequest) String() string {
 func (*ReviewSetListRequest) ProtoMessage() {}
 
 func (x *ReviewSetListRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_run_proto_msgTypes[27]
+	mi := &file_metacensus_v1_run_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2530,7 +2620,7 @@ func (x *ReviewSetListRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReviewSetListRequest.ProtoReflect.Descriptor instead.
 func (*ReviewSetListRequest) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_run_proto_rawDescGZIP(), []int{27}
+	return file_metacensus_v1_run_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *ReviewSetListRequest) GetTopicId() string {
@@ -2563,7 +2653,7 @@ type ReviewSetList struct {
 
 func (x *ReviewSetList) Reset() {
 	*x = ReviewSetList{}
-	mi := &file_metacensus_v1_run_proto_msgTypes[28]
+	mi := &file_metacensus_v1_run_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2575,7 +2665,7 @@ func (x *ReviewSetList) String() string {
 func (*ReviewSetList) ProtoMessage() {}
 
 func (x *ReviewSetList) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_run_proto_msgTypes[28]
+	mi := &file_metacensus_v1_run_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2588,7 +2678,7 @@ func (x *ReviewSetList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReviewSetList.ProtoReflect.Descriptor instead.
 func (*ReviewSetList) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_run_proto_rawDescGZIP(), []int{28}
+	return file_metacensus_v1_run_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *ReviewSetList) GetItems() []*ReviewSet {
@@ -2611,7 +2701,7 @@ type ReviewSetCreateRequest struct {
 
 func (x *ReviewSetCreateRequest) Reset() {
 	*x = ReviewSetCreateRequest{}
-	mi := &file_metacensus_v1_run_proto_msgTypes[29]
+	mi := &file_metacensus_v1_run_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2623,7 +2713,7 @@ func (x *ReviewSetCreateRequest) String() string {
 func (*ReviewSetCreateRequest) ProtoMessage() {}
 
 func (x *ReviewSetCreateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_run_proto_msgTypes[29]
+	mi := &file_metacensus_v1_run_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2636,7 +2726,7 @@ func (x *ReviewSetCreateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReviewSetCreateRequest.ProtoReflect.Descriptor instead.
 func (*ReviewSetCreateRequest) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_run_proto_rawDescGZIP(), []int{29}
+	return file_metacensus_v1_run_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *ReviewSetCreateRequest) GetTopicId() string {
@@ -2681,7 +2771,7 @@ type JudgmentListRequest struct {
 
 func (x *JudgmentListRequest) Reset() {
 	*x = JudgmentListRequest{}
-	mi := &file_metacensus_v1_run_proto_msgTypes[30]
+	mi := &file_metacensus_v1_run_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2693,7 +2783,7 @@ func (x *JudgmentListRequest) String() string {
 func (*JudgmentListRequest) ProtoMessage() {}
 
 func (x *JudgmentListRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_run_proto_msgTypes[30]
+	mi := &file_metacensus_v1_run_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2706,7 +2796,7 @@ func (x *JudgmentListRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JudgmentListRequest.ProtoReflect.Descriptor instead.
 func (*JudgmentListRequest) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_run_proto_rawDescGZIP(), []int{30}
+	return file_metacensus_v1_run_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *JudgmentListRequest) GetTopicId() string {
@@ -2746,7 +2836,7 @@ type JudgmentList struct {
 
 func (x *JudgmentList) Reset() {
 	*x = JudgmentList{}
-	mi := &file_metacensus_v1_run_proto_msgTypes[31]
+	mi := &file_metacensus_v1_run_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2758,7 +2848,7 @@ func (x *JudgmentList) String() string {
 func (*JudgmentList) ProtoMessage() {}
 
 func (x *JudgmentList) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_run_proto_msgTypes[31]
+	mi := &file_metacensus_v1_run_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2771,7 +2861,7 @@ func (x *JudgmentList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JudgmentList.ProtoReflect.Descriptor instead.
 func (*JudgmentList) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_run_proto_rawDescGZIP(), []int{31}
+	return file_metacensus_v1_run_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *JudgmentList) GetItems() []*Judgment {
@@ -2794,7 +2884,7 @@ type JudgmentCreateRequest struct {
 
 func (x *JudgmentCreateRequest) Reset() {
 	*x = JudgmentCreateRequest{}
-	mi := &file_metacensus_v1_run_proto_msgTypes[32]
+	mi := &file_metacensus_v1_run_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2806,7 +2896,7 @@ func (x *JudgmentCreateRequest) String() string {
 func (*JudgmentCreateRequest) ProtoMessage() {}
 
 func (x *JudgmentCreateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_run_proto_msgTypes[32]
+	mi := &file_metacensus_v1_run_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2819,7 +2909,7 @@ func (x *JudgmentCreateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JudgmentCreateRequest.ProtoReflect.Descriptor instead.
 func (*JudgmentCreateRequest) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_run_proto_rawDescGZIP(), []int{32}
+	return file_metacensus_v1_run_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *JudgmentCreateRequest) GetTopicId() string {
@@ -2857,6 +2947,135 @@ func (x *JudgmentCreateRequest) GetCorrected() []*Value {
 	return nil
 }
 
+type ApprovedRunGetRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TopicId       string                 `protobuf:"bytes,1,opt,name=topic_id,json=topicId,proto3" json:"topic_id,omitempty"`
+	RunId         string                 `protobuf:"bytes,2,opt,name=run_id,json=runId,proto3" json:"run_id,omitempty"`
+	Revision      uint32                 `protobuf:"varint,3,opt,name=revision,proto3" json:"revision,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ApprovedRunGetRequest) Reset() {
+	*x = ApprovedRunGetRequest{}
+	mi := &file_metacensus_v1_run_proto_msgTypes[34]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ApprovedRunGetRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ApprovedRunGetRequest) ProtoMessage() {}
+
+func (x *ApprovedRunGetRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_metacensus_v1_run_proto_msgTypes[34]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ApprovedRunGetRequest.ProtoReflect.Descriptor instead.
+func (*ApprovedRunGetRequest) Descriptor() ([]byte, []int) {
+	return file_metacensus_v1_run_proto_rawDescGZIP(), []int{34}
+}
+
+func (x *ApprovedRunGetRequest) GetTopicId() string {
+	if x != nil {
+		return x.TopicId
+	}
+	return ""
+}
+
+func (x *ApprovedRunGetRequest) GetRunId() string {
+	if x != nil {
+		return x.RunId
+	}
+	return ""
+}
+
+func (x *ApprovedRunGetRequest) GetRevision() uint32 {
+	if x != nil {
+		return x.Revision
+	}
+	return 0
+}
+
+type ApprovedRunUpdateRequest struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	TopicId string                 `protobuf:"bytes,1,opt,name=topic_id,json=topicId,proto3" json:"topic_id,omitempty"`
+	RunId   string                 `protobuf:"bytes,2,opt,name=run_id,json=runId,proto3" json:"run_id,omitempty"`
+	// 0 for the first.
+	ExpectedRevision uint32                 `protobuf:"varint,3,opt,name=expected_revision,json=expectedRevision,proto3" json:"expected_revision,omitempty"`
+	Removed          []*ApprovedRun_Removal `protobuf:"bytes,4,rep,name=removed,proto3" json:"removed,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *ApprovedRunUpdateRequest) Reset() {
+	*x = ApprovedRunUpdateRequest{}
+	mi := &file_metacensus_v1_run_proto_msgTypes[35]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ApprovedRunUpdateRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ApprovedRunUpdateRequest) ProtoMessage() {}
+
+func (x *ApprovedRunUpdateRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_metacensus_v1_run_proto_msgTypes[35]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ApprovedRunUpdateRequest.ProtoReflect.Descriptor instead.
+func (*ApprovedRunUpdateRequest) Descriptor() ([]byte, []int) {
+	return file_metacensus_v1_run_proto_rawDescGZIP(), []int{35}
+}
+
+func (x *ApprovedRunUpdateRequest) GetTopicId() string {
+	if x != nil {
+		return x.TopicId
+	}
+	return ""
+}
+
+func (x *ApprovedRunUpdateRequest) GetRunId() string {
+	if x != nil {
+		return x.RunId
+	}
+	return ""
+}
+
+func (x *ApprovedRunUpdateRequest) GetExpectedRevision() uint32 {
+	if x != nil {
+		return x.ExpectedRevision
+	}
+	return 0
+}
+
+func (x *ApprovedRunUpdateRequest) GetRemoved() []*ApprovedRun_Removal {
+	if x != nil {
+		return x.Removed
+	}
+	return nil
+}
+
 // One kind of row.
 type RunFrame_Entity struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -2873,7 +3092,7 @@ type RunFrame_Entity struct {
 
 func (x *RunFrame_Entity) Reset() {
 	*x = RunFrame_Entity{}
-	mi := &file_metacensus_v1_run_proto_msgTypes[33]
+	mi := &file_metacensus_v1_run_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2885,7 +3104,7 @@ func (x *RunFrame_Entity) String() string {
 func (*RunFrame_Entity) ProtoMessage() {}
 
 func (x *RunFrame_Entity) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_run_proto_msgTypes[33]
+	mi := &file_metacensus_v1_run_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2963,7 +3182,7 @@ type RunFrame_Field struct {
 
 func (x *RunFrame_Field) Reset() {
 	*x = RunFrame_Field{}
-	mi := &file_metacensus_v1_run_proto_msgTypes[34]
+	mi := &file_metacensus_v1_run_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2975,7 +3194,7 @@ func (x *RunFrame_Field) String() string {
 func (*RunFrame_Field) ProtoMessage() {}
 
 func (x *RunFrame_Field) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_run_proto_msgTypes[34]
+	mi := &file_metacensus_v1_run_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3067,7 +3286,7 @@ type RunFrame_Computed struct {
 
 func (x *RunFrame_Computed) Reset() {
 	*x = RunFrame_Computed{}
-	mi := &file_metacensus_v1_run_proto_msgTypes[35]
+	mi := &file_metacensus_v1_run_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3079,7 +3298,7 @@ func (x *RunFrame_Computed) String() string {
 func (*RunFrame_Computed) ProtoMessage() {}
 
 func (x *RunFrame_Computed) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_run_proto_msgTypes[35]
+	mi := &file_metacensus_v1_run_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3132,7 +3351,7 @@ type Vocabulary_Retired struct {
 
 func (x *Vocabulary_Retired) Reset() {
 	*x = Vocabulary_Retired{}
-	mi := &file_metacensus_v1_run_proto_msgTypes[36]
+	mi := &file_metacensus_v1_run_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3144,7 +3363,7 @@ func (x *Vocabulary_Retired) String() string {
 func (*Vocabulary_Retired) ProtoMessage() {}
 
 func (x *Vocabulary_Retired) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_run_proto_msgTypes[36]
+	mi := &file_metacensus_v1_run_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3223,7 +3442,7 @@ type VocabularyEntry_Authority struct {
 
 func (x *VocabularyEntry_Authority) Reset() {
 	*x = VocabularyEntry_Authority{}
-	mi := &file_metacensus_v1_run_proto_msgTypes[37]
+	mi := &file_metacensus_v1_run_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3235,7 +3454,7 @@ func (x *VocabularyEntry_Authority) String() string {
 func (*VocabularyEntry_Authority) ProtoMessage() {}
 
 func (x *VocabularyEntry_Authority) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_run_proto_msgTypes[37]
+	mi := &file_metacensus_v1_run_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3275,7 +3494,7 @@ type VocabularyEntry_Attribute struct {
 
 func (x *VocabularyEntry_Attribute) Reset() {
 	*x = VocabularyEntry_Attribute{}
-	mi := &file_metacensus_v1_run_proto_msgTypes[38]
+	mi := &file_metacensus_v1_run_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3287,7 +3506,7 @@ func (x *VocabularyEntry_Attribute) String() string {
 func (*VocabularyEntry_Attribute) ProtoMessage() {}
 
 func (x *VocabularyEntry_Attribute) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_run_proto_msgTypes[38]
+	mi := &file_metacensus_v1_run_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3329,7 +3548,7 @@ type ReviewItem_Claim struct {
 
 func (x *ReviewItem_Claim) Reset() {
 	*x = ReviewItem_Claim{}
-	mi := &file_metacensus_v1_run_proto_msgTypes[39]
+	mi := &file_metacensus_v1_run_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3341,7 +3560,7 @@ func (x *ReviewItem_Claim) String() string {
 func (*ReviewItem_Claim) ProtoMessage() {}
 
 func (x *ReviewItem_Claim) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_run_proto_msgTypes[39]
+	mi := &file_metacensus_v1_run_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3369,6 +3588,68 @@ func (x *ReviewItem_Claim) GetField() string {
 		return x.Field
 	}
 	return ""
+}
+
+type ApprovedRun_Removal struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	PaperId string                 `protobuf:"bytes,1,opt,name=paper_id,json=paperId,proto3" json:"paper_id,omitempty"`
+	Why     string                 `protobuf:"bytes,2,opt,name=why,proto3" json:"why,omitempty"`
+	// The member's `Confirmed` act, after the agent's `Produced` act when it
+	// proposed the removal.
+	Acts          []*Provenance `protobuf:"bytes,3,rep,name=acts,proto3" json:"acts,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ApprovedRun_Removal) Reset() {
+	*x = ApprovedRun_Removal{}
+	mi := &file_metacensus_v1_run_proto_msgTypes[43]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ApprovedRun_Removal) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ApprovedRun_Removal) ProtoMessage() {}
+
+func (x *ApprovedRun_Removal) ProtoReflect() protoreflect.Message {
+	mi := &file_metacensus_v1_run_proto_msgTypes[43]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ApprovedRun_Removal.ProtoReflect.Descriptor instead.
+func (*ApprovedRun_Removal) Descriptor() ([]byte, []int) {
+	return file_metacensus_v1_run_proto_rawDescGZIP(), []int{16, 0}
+}
+
+func (x *ApprovedRun_Removal) GetPaperId() string {
+	if x != nil {
+		return x.PaperId
+	}
+	return ""
+}
+
+func (x *ApprovedRun_Removal) GetWhy() string {
+	if x != nil {
+		return x.Why
+	}
+	return ""
+}
+
+func (x *ApprovedRun_Removal) GetActs() []*Provenance {
+	if x != nil {
+		return x.Acts
+	}
+	return nil
 }
 
 var File_metacensus_v1_run_proto protoreflect.FileDescriptor
@@ -3561,7 +3842,18 @@ const file_metacensus_v1_run_proto_rawDesc = "" +
 	"\bitem_key\x18\x06 \x01(\tR\aitemKey\x12%\n" +
 	"\x0econtent_sha256\x18\a \x01(\tR\rcontentSha256\x12-\n" +
 	"\x04acts\x18\b \x03(\v2\x19.metacensus.v1.ProvenanceR\x04acts\x122\n" +
-	"\tcorrected\x18\t \x03(\v2\x14.metacensus.v1.ValueR\tcorrected:\x04\x80\xb5\x18\x01\"+\n" +
+	"\tcorrected\x18\t \x03(\v2\x14.metacensus.v1.ValueR\tcorrected:\x04\x80\xb5\x18\x01\"\xdd\x02\n" +
+	"\vApprovedRun\x126\n" +
+	"\brecorded\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\brecorded\x12\x19\n" +
+	"\btopic_id\x18\x03 \x01(\tR\atopicId\x12\x15\n" +
+	"\x06run_id\x18\x04 \x01(\tR\x05runId\x12\x1a\n" +
+	"\brevision\x18\x05 \x01(\rR\brevision\x12\x17\n" +
+	"\auser_id\x18\x06 \x01(\tR\x06userId\x12<\n" +
+	"\aremoved\x18\a \x03(\v2\".metacensus.v1.ApprovedRun.RemovalR\aremoved\x1ae\n" +
+	"\aRemoval\x12\x19\n" +
+	"\bpaper_id\x18\x01 \x01(\tR\apaperId\x12\x10\n" +
+	"\x03why\x18\x02 \x01(\tR\x03why\x12-\n" +
+	"\x04acts\x18\x03 \x03(\v2\x19.metacensus.v1.ProvenanceR\x04acts:\x04\x80\xb5\x18\x01J\x04\b\x01\x10\x02\"+\n" +
 	"\x0eRunListRequest\x12\x19\n" +
 	"\btopic_id\x18\x01 \x01(\tR\atopicId\"3\n" +
 	"\aRunList\x12(\n" +
@@ -3634,7 +3926,16 @@ const file_metacensus_v1_run_proto_rawDesc = "" +
 	"\x06run_id\x18\x02 \x01(\tR\x05runId\x12\x19\n" +
 	"\bitem_key\x18\x03 \x01(\tR\aitemKey\x12-\n" +
 	"\x04acts\x18\x04 \x03(\v2\x19.metacensus.v1.ProvenanceR\x04acts\x122\n" +
-	"\tcorrected\x18\x05 \x03(\v2\x14.metacensus.v1.ValueR\tcorrected2\xe6\v\n" +
+	"\tcorrected\x18\x05 \x03(\v2\x14.metacensus.v1.ValueR\tcorrected\"e\n" +
+	"\x15ApprovedRunGetRequest\x12\x19\n" +
+	"\btopic_id\x18\x01 \x01(\tR\atopicId\x12\x15\n" +
+	"\x06run_id\x18\x02 \x01(\tR\x05runId\x12\x1a\n" +
+	"\brevision\x18\x03 \x01(\rR\brevision\"\xb7\x01\n" +
+	"\x18ApprovedRunUpdateRequest\x12\x19\n" +
+	"\btopic_id\x18\x01 \x01(\tR\atopicId\x12\x15\n" +
+	"\x06run_id\x18\x02 \x01(\tR\x05runId\x12+\n" +
+	"\x11expected_revision\x18\x03 \x01(\rR\x10expectedRevision\x12<\n" +
+	"\aremoved\x18\x04 \x03(\v2\".metacensus.v1.ApprovedRun.RemovalR\aremoved2\x83\x0e\n" +
 	"\tRunRoutes\x12`\n" +
 	"\bListRuns\x12\x1d.metacensus.v1.RunListRequest\x1a\x16.metacensus.v1.RunList\"\x1d\x82\xd3\xe4\x93\x02\x17\x12\x15/topic/{topic_id}/run\x12b\n" +
 	"\x06GetRun\x12\x1c.metacensus.v1.RunGetRequest\x1a\x12.metacensus.v1.Run\"&\x82\xd3\xe4\x93\x02 \x12\x1e/topic/{topic_id}/run/{run_id}\x12b\n" +
@@ -3647,7 +3948,9 @@ const file_metacensus_v1_run_proto_rawDesc = "" +
 	"\x0eListReviewSets\x12#.metacensus.v1.ReviewSetListRequest\x1a\x1c.metacensus.v1.ReviewSetList\"1\x82\xd3\xe4\x93\x02+\x12)/topic/{topic_id}/run/{run_id}/review-set\x12\x88\x01\n" +
 	"\x0fCreateReviewSet\x12%.metacensus.v1.ReviewSetCreateRequest\x1a\x18.metacensus.v1.ReviewSet\"4\x82\xd3\xe4\x93\x02.:\x01*\")/topic/{topic_id}/run/{run_id}/review-set\x12\x81\x01\n" +
 	"\rListJudgments\x12\".metacensus.v1.JudgmentListRequest\x1a\x1b.metacensus.v1.JudgmentList\"/\x82\xd3\xe4\x93\x02)\x12'/topic/{topic_id}/run/{run_id}/judgment\x12\x83\x01\n" +
-	"\x0eCreateJudgment\x12$.metacensus.v1.JudgmentCreateRequest\x1a\x17.metacensus.v1.Judgment\"2\x82\xd3\xe4\x93\x02,:\x01*\"'/topic/{topic_id}/run/{run_id}/judgmentBAZ?github.com/metacensus/library-api/go/metacensus/v1;metacensusv1b\x06proto3"
+	"\x0eCreateJudgment\x12$.metacensus.v1.JudgmentCreateRequest\x1a\x17.metacensus.v1.Judgment\"2\x82\xd3\xe4\x93\x02,:\x01*\"'/topic/{topic_id}/run/{run_id}/judgment\x12\x87\x01\n" +
+	"\x0eGetApprovedRun\x12$.metacensus.v1.ApprovedRunGetRequest\x1a\x1a.metacensus.v1.ApprovedRun\"3\x82\xd3\xe4\x93\x02-\x12+/topic/{topic_id}/run/{run_id}/approved-run\x12\x90\x01\n" +
+	"\x11UpdateApprovedRun\x12'.metacensus.v1.ApprovedRunUpdateRequest\x1a\x1a.metacensus.v1.ApprovedRun\"6\x82\xd3\xe4\x93\x020:\x01*\"+/topic/{topic_id}/run/{run_id}/approved-runBAZ?github.com/metacensus/library-api/go/metacensus/v1;metacensusv1b\x06proto3"
 
 var (
 	file_metacensus_v1_run_proto_rawDescOnce sync.Once
@@ -3662,7 +3965,7 @@ func file_metacensus_v1_run_proto_rawDescGZIP() []byte {
 }
 
 var file_metacensus_v1_run_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_metacensus_v1_run_proto_msgTypes = make([]protoimpl.MessageInfo, 40)
+var file_metacensus_v1_run_proto_msgTypes = make([]protoimpl.MessageInfo, 44)
 var file_metacensus_v1_run_proto_goTypes = []any{
 	(RunPaper_Outcome)(0),             // 0: metacensus.v1.RunPaper.Outcome
 	(ResultEvidence_Kind)(0),          // 1: metacensus.v1.ResultEvidence.Kind
@@ -3683,116 +3986,128 @@ var file_metacensus_v1_run_proto_goTypes = []any{
 	(*ReviewSet)(nil),                 // 16: metacensus.v1.ReviewSet
 	(*ReviewItem)(nil),                // 17: metacensus.v1.ReviewItem
 	(*Judgment)(nil),                  // 18: metacensus.v1.Judgment
-	(*RunListRequest)(nil),            // 19: metacensus.v1.RunListRequest
-	(*RunList)(nil),                   // 20: metacensus.v1.RunList
-	(*RunGetRequest)(nil),             // 21: metacensus.v1.RunGetRequest
-	(*RunCreateRequest)(nil),          // 22: metacensus.v1.RunCreateRequest
-	(*ResultListRequest)(nil),         // 23: metacensus.v1.ResultListRequest
-	(*ResultList)(nil),                // 24: metacensus.v1.ResultList
-	(*ResultGetRequest)(nil),          // 25: metacensus.v1.ResultGetRequest
-	(*ResultCreateRequest)(nil),       // 26: metacensus.v1.ResultCreateRequest
-	(*VocabularyListRequest)(nil),     // 27: metacensus.v1.VocabularyListRequest
-	(*VocabularyList)(nil),            // 28: metacensus.v1.VocabularyList
-	(*VocabularyCreateRequest)(nil),   // 29: metacensus.v1.VocabularyCreateRequest
-	(*ReviewSetListRequest)(nil),      // 30: metacensus.v1.ReviewSetListRequest
-	(*ReviewSetList)(nil),             // 31: metacensus.v1.ReviewSetList
-	(*ReviewSetCreateRequest)(nil),    // 32: metacensus.v1.ReviewSetCreateRequest
-	(*JudgmentListRequest)(nil),       // 33: metacensus.v1.JudgmentListRequest
-	(*JudgmentList)(nil),              // 34: metacensus.v1.JudgmentList
-	(*JudgmentCreateRequest)(nil),     // 35: metacensus.v1.JudgmentCreateRequest
-	(*RunFrame_Entity)(nil),           // 36: metacensus.v1.RunFrame.Entity
-	(*RunFrame_Field)(nil),            // 37: metacensus.v1.RunFrame.Field
-	(*RunFrame_Computed)(nil),         // 38: metacensus.v1.RunFrame.Computed
-	(*Vocabulary_Retired)(nil),        // 39: metacensus.v1.Vocabulary.Retired
-	(*VocabularyEntry_Authority)(nil), // 40: metacensus.v1.VocabularyEntry.Authority
-	(*VocabularyEntry_Attribute)(nil), // 41: metacensus.v1.VocabularyEntry.Attribute
-	(*ReviewItem_Claim)(nil),          // 42: metacensus.v1.ReviewItem.Claim
-	(*timestamppb.Timestamp)(nil),     // 43: google.protobuf.Timestamp
-	(*Seal)(nil),                      // 44: metacensus.v1.Seal
-	(*Model)(nil),                     // 45: metacensus.v1.Model
-	(*Value)(nil),                     // 46: metacensus.v1.Value
-	(*Provenance)(nil),                // 47: metacensus.v1.Provenance
+	(*ApprovedRun)(nil),               // 19: metacensus.v1.ApprovedRun
+	(*RunListRequest)(nil),            // 20: metacensus.v1.RunListRequest
+	(*RunList)(nil),                   // 21: metacensus.v1.RunList
+	(*RunGetRequest)(nil),             // 22: metacensus.v1.RunGetRequest
+	(*RunCreateRequest)(nil),          // 23: metacensus.v1.RunCreateRequest
+	(*ResultListRequest)(nil),         // 24: metacensus.v1.ResultListRequest
+	(*ResultList)(nil),                // 25: metacensus.v1.ResultList
+	(*ResultGetRequest)(nil),          // 26: metacensus.v1.ResultGetRequest
+	(*ResultCreateRequest)(nil),       // 27: metacensus.v1.ResultCreateRequest
+	(*VocabularyListRequest)(nil),     // 28: metacensus.v1.VocabularyListRequest
+	(*VocabularyList)(nil),            // 29: metacensus.v1.VocabularyList
+	(*VocabularyCreateRequest)(nil),   // 30: metacensus.v1.VocabularyCreateRequest
+	(*ReviewSetListRequest)(nil),      // 31: metacensus.v1.ReviewSetListRequest
+	(*ReviewSetList)(nil),             // 32: metacensus.v1.ReviewSetList
+	(*ReviewSetCreateRequest)(nil),    // 33: metacensus.v1.ReviewSetCreateRequest
+	(*JudgmentListRequest)(nil),       // 34: metacensus.v1.JudgmentListRequest
+	(*JudgmentList)(nil),              // 35: metacensus.v1.JudgmentList
+	(*JudgmentCreateRequest)(nil),     // 36: metacensus.v1.JudgmentCreateRequest
+	(*ApprovedRunGetRequest)(nil),     // 37: metacensus.v1.ApprovedRunGetRequest
+	(*ApprovedRunUpdateRequest)(nil),  // 38: metacensus.v1.ApprovedRunUpdateRequest
+	(*RunFrame_Entity)(nil),           // 39: metacensus.v1.RunFrame.Entity
+	(*RunFrame_Field)(nil),            // 40: metacensus.v1.RunFrame.Field
+	(*RunFrame_Computed)(nil),         // 41: metacensus.v1.RunFrame.Computed
+	(*Vocabulary_Retired)(nil),        // 42: metacensus.v1.Vocabulary.Retired
+	(*VocabularyEntry_Authority)(nil), // 43: metacensus.v1.VocabularyEntry.Authority
+	(*VocabularyEntry_Attribute)(nil), // 44: metacensus.v1.VocabularyEntry.Attribute
+	(*ReviewItem_Claim)(nil),          // 45: metacensus.v1.ReviewItem.Claim
+	(*ApprovedRun_Removal)(nil),       // 46: metacensus.v1.ApprovedRun.Removal
+	(*timestamppb.Timestamp)(nil),     // 47: google.protobuf.Timestamp
+	(*Seal)(nil),                      // 48: metacensus.v1.Seal
+	(*Model)(nil),                     // 49: metacensus.v1.Model
+	(*Value)(nil),                     // 50: metacensus.v1.Value
+	(*Provenance)(nil),                // 51: metacensus.v1.Provenance
 }
 var file_metacensus_v1_run_proto_depIdxs = []int32{
-	43, // 0: metacensus.v1.Run.recorded:type_name -> google.protobuf.Timestamp
+	47, // 0: metacensus.v1.Run.recorded:type_name -> google.protobuf.Timestamp
 	4,  // 1: metacensus.v1.Run.engine:type_name -> metacensus.v1.RunEngine
 	5,  // 2: metacensus.v1.Run.roles:type_name -> metacensus.v1.RunRole
 	6,  // 3: metacensus.v1.Run.papers:type_name -> metacensus.v1.RunPaper
 	7,  // 4: metacensus.v1.Run.pins:type_name -> metacensus.v1.RunPin
 	8,  // 5: metacensus.v1.Run.frames:type_name -> metacensus.v1.RunFrame
-	44, // 6: metacensus.v1.Run.seal:type_name -> metacensus.v1.Seal
-	45, // 7: metacensus.v1.RunRole.model:type_name -> metacensus.v1.Model
+	48, // 6: metacensus.v1.Run.seal:type_name -> metacensus.v1.Seal
+	49, // 7: metacensus.v1.RunRole.model:type_name -> metacensus.v1.Model
 	0,  // 8: metacensus.v1.RunPaper.outcome:type_name -> metacensus.v1.RunPaper.Outcome
 	7,  // 9: metacensus.v1.RunPaper.pins:type_name -> metacensus.v1.RunPin
-	36, // 10: metacensus.v1.RunFrame.entities:type_name -> metacensus.v1.RunFrame.Entity
-	43, // 11: metacensus.v1.Result.recorded:type_name -> google.protobuf.Timestamp
+	39, // 10: metacensus.v1.RunFrame.entities:type_name -> metacensus.v1.RunFrame.Entity
+	47, // 11: metacensus.v1.Result.recorded:type_name -> google.protobuf.Timestamp
 	11, // 12: metacensus.v1.Result.evidence:type_name -> metacensus.v1.ResultEvidence
 	12, // 13: metacensus.v1.Result.rows:type_name -> metacensus.v1.ResultRow
-	43, // 14: metacensus.v1.ResultSummary.recorded:type_name -> google.protobuf.Timestamp
+	47, // 14: metacensus.v1.ResultSummary.recorded:type_name -> google.protobuf.Timestamp
 	1,  // 15: metacensus.v1.ResultEvidence.kind:type_name -> metacensus.v1.ResultEvidence.Kind
 	13, // 16: metacensus.v1.ResultRow.cells:type_name -> metacensus.v1.ResultCell
-	46, // 17: metacensus.v1.ResultCell.values:type_name -> metacensus.v1.Value
-	43, // 18: metacensus.v1.Vocabulary.recorded:type_name -> google.protobuf.Timestamp
+	50, // 17: metacensus.v1.ResultCell.values:type_name -> metacensus.v1.Value
+	47, // 18: metacensus.v1.Vocabulary.recorded:type_name -> google.protobuf.Timestamp
 	15, // 19: metacensus.v1.Vocabulary.entries:type_name -> metacensus.v1.VocabularyEntry
-	39, // 20: metacensus.v1.Vocabulary.retired:type_name -> metacensus.v1.Vocabulary.Retired
+	42, // 20: metacensus.v1.Vocabulary.retired:type_name -> metacensus.v1.Vocabulary.Retired
 	2,  // 21: metacensus.v1.VocabularyEntry.status:type_name -> metacensus.v1.VocabularyEntry.Status
-	40, // 22: metacensus.v1.VocabularyEntry.authority:type_name -> metacensus.v1.VocabularyEntry.Authority
-	41, // 23: metacensus.v1.VocabularyEntry.attributes:type_name -> metacensus.v1.VocabularyEntry.Attribute
-	43, // 24: metacensus.v1.ReviewSet.recorded:type_name -> google.protobuf.Timestamp
+	43, // 22: metacensus.v1.VocabularyEntry.authority:type_name -> metacensus.v1.VocabularyEntry.Authority
+	44, // 23: metacensus.v1.VocabularyEntry.attributes:type_name -> metacensus.v1.VocabularyEntry.Attribute
+	47, // 24: metacensus.v1.ReviewSet.recorded:type_name -> google.protobuf.Timestamp
 	17, // 25: metacensus.v1.ReviewSet.review_items:type_name -> metacensus.v1.ReviewItem
-	42, // 26: metacensus.v1.ReviewItem.covers:type_name -> metacensus.v1.ReviewItem.Claim
-	43, // 27: metacensus.v1.Judgment.recorded:type_name -> google.protobuf.Timestamp
-	47, // 28: metacensus.v1.Judgment.acts:type_name -> metacensus.v1.Provenance
-	46, // 29: metacensus.v1.Judgment.corrected:type_name -> metacensus.v1.Value
-	3,  // 30: metacensus.v1.RunList.items:type_name -> metacensus.v1.Run
-	4,  // 31: metacensus.v1.RunCreateRequest.engine:type_name -> metacensus.v1.RunEngine
-	5,  // 32: metacensus.v1.RunCreateRequest.roles:type_name -> metacensus.v1.RunRole
-	6,  // 33: metacensus.v1.RunCreateRequest.papers:type_name -> metacensus.v1.RunPaper
-	7,  // 34: metacensus.v1.RunCreateRequest.pins:type_name -> metacensus.v1.RunPin
-	8,  // 35: metacensus.v1.RunCreateRequest.frames:type_name -> metacensus.v1.RunFrame
-	10, // 36: metacensus.v1.ResultList.items:type_name -> metacensus.v1.ResultSummary
-	11, // 37: metacensus.v1.ResultCreateRequest.evidence:type_name -> metacensus.v1.ResultEvidence
-	12, // 38: metacensus.v1.ResultCreateRequest.rows:type_name -> metacensus.v1.ResultRow
-	14, // 39: metacensus.v1.VocabularyList.items:type_name -> metacensus.v1.Vocabulary
-	15, // 40: metacensus.v1.VocabularyCreateRequest.entries:type_name -> metacensus.v1.VocabularyEntry
-	39, // 41: metacensus.v1.VocabularyCreateRequest.retired:type_name -> metacensus.v1.Vocabulary.Retired
-	16, // 42: metacensus.v1.ReviewSetList.items:type_name -> metacensus.v1.ReviewSet
-	17, // 43: metacensus.v1.ReviewSetCreateRequest.review_items:type_name -> metacensus.v1.ReviewItem
-	18, // 44: metacensus.v1.JudgmentList.items:type_name -> metacensus.v1.Judgment
-	47, // 45: metacensus.v1.JudgmentCreateRequest.acts:type_name -> metacensus.v1.Provenance
-	46, // 46: metacensus.v1.JudgmentCreateRequest.corrected:type_name -> metacensus.v1.Value
-	37, // 47: metacensus.v1.RunFrame.Entity.fields:type_name -> metacensus.v1.RunFrame.Field
-	38, // 48: metacensus.v1.RunFrame.Field.computed:type_name -> metacensus.v1.RunFrame.Computed
-	41, // 49: metacensus.v1.VocabularyEntry.Authority.attributes:type_name -> metacensus.v1.VocabularyEntry.Attribute
-	19, // 50: metacensus.v1.RunRoutes.ListRuns:input_type -> metacensus.v1.RunListRequest
-	21, // 51: metacensus.v1.RunRoutes.GetRun:input_type -> metacensus.v1.RunGetRequest
-	22, // 52: metacensus.v1.RunRoutes.CreateRun:input_type -> metacensus.v1.RunCreateRequest
-	23, // 53: metacensus.v1.RunRoutes.ListResults:input_type -> metacensus.v1.ResultListRequest
-	25, // 54: metacensus.v1.RunRoutes.GetResult:input_type -> metacensus.v1.ResultGetRequest
-	26, // 55: metacensus.v1.RunRoutes.CreateResult:input_type -> metacensus.v1.ResultCreateRequest
-	27, // 56: metacensus.v1.RunRoutes.ListVocabularies:input_type -> metacensus.v1.VocabularyListRequest
-	29, // 57: metacensus.v1.RunRoutes.CreateVocabulary:input_type -> metacensus.v1.VocabularyCreateRequest
-	30, // 58: metacensus.v1.RunRoutes.ListReviewSets:input_type -> metacensus.v1.ReviewSetListRequest
-	32, // 59: metacensus.v1.RunRoutes.CreateReviewSet:input_type -> metacensus.v1.ReviewSetCreateRequest
-	33, // 60: metacensus.v1.RunRoutes.ListJudgments:input_type -> metacensus.v1.JudgmentListRequest
-	35, // 61: metacensus.v1.RunRoutes.CreateJudgment:input_type -> metacensus.v1.JudgmentCreateRequest
-	20, // 62: metacensus.v1.RunRoutes.ListRuns:output_type -> metacensus.v1.RunList
-	3,  // 63: metacensus.v1.RunRoutes.GetRun:output_type -> metacensus.v1.Run
-	3,  // 64: metacensus.v1.RunRoutes.CreateRun:output_type -> metacensus.v1.Run
-	24, // 65: metacensus.v1.RunRoutes.ListResults:output_type -> metacensus.v1.ResultList
-	9,  // 66: metacensus.v1.RunRoutes.GetResult:output_type -> metacensus.v1.Result
-	9,  // 67: metacensus.v1.RunRoutes.CreateResult:output_type -> metacensus.v1.Result
-	28, // 68: metacensus.v1.RunRoutes.ListVocabularies:output_type -> metacensus.v1.VocabularyList
-	14, // 69: metacensus.v1.RunRoutes.CreateVocabulary:output_type -> metacensus.v1.Vocabulary
-	31, // 70: metacensus.v1.RunRoutes.ListReviewSets:output_type -> metacensus.v1.ReviewSetList
-	16, // 71: metacensus.v1.RunRoutes.CreateReviewSet:output_type -> metacensus.v1.ReviewSet
-	34, // 72: metacensus.v1.RunRoutes.ListJudgments:output_type -> metacensus.v1.JudgmentList
-	18, // 73: metacensus.v1.RunRoutes.CreateJudgment:output_type -> metacensus.v1.Judgment
-	62, // [62:74] is the sub-list for method output_type
-	50, // [50:62] is the sub-list for method input_type
-	50, // [50:50] is the sub-list for extension type_name
-	50, // [50:50] is the sub-list for extension extendee
-	0,  // [0:50] is the sub-list for field type_name
+	45, // 26: metacensus.v1.ReviewItem.covers:type_name -> metacensus.v1.ReviewItem.Claim
+	47, // 27: metacensus.v1.Judgment.recorded:type_name -> google.protobuf.Timestamp
+	51, // 28: metacensus.v1.Judgment.acts:type_name -> metacensus.v1.Provenance
+	50, // 29: metacensus.v1.Judgment.corrected:type_name -> metacensus.v1.Value
+	47, // 30: metacensus.v1.ApprovedRun.recorded:type_name -> google.protobuf.Timestamp
+	46, // 31: metacensus.v1.ApprovedRun.removed:type_name -> metacensus.v1.ApprovedRun.Removal
+	3,  // 32: metacensus.v1.RunList.items:type_name -> metacensus.v1.Run
+	4,  // 33: metacensus.v1.RunCreateRequest.engine:type_name -> metacensus.v1.RunEngine
+	5,  // 34: metacensus.v1.RunCreateRequest.roles:type_name -> metacensus.v1.RunRole
+	6,  // 35: metacensus.v1.RunCreateRequest.papers:type_name -> metacensus.v1.RunPaper
+	7,  // 36: metacensus.v1.RunCreateRequest.pins:type_name -> metacensus.v1.RunPin
+	8,  // 37: metacensus.v1.RunCreateRequest.frames:type_name -> metacensus.v1.RunFrame
+	10, // 38: metacensus.v1.ResultList.items:type_name -> metacensus.v1.ResultSummary
+	11, // 39: metacensus.v1.ResultCreateRequest.evidence:type_name -> metacensus.v1.ResultEvidence
+	12, // 40: metacensus.v1.ResultCreateRequest.rows:type_name -> metacensus.v1.ResultRow
+	14, // 41: metacensus.v1.VocabularyList.items:type_name -> metacensus.v1.Vocabulary
+	15, // 42: metacensus.v1.VocabularyCreateRequest.entries:type_name -> metacensus.v1.VocabularyEntry
+	42, // 43: metacensus.v1.VocabularyCreateRequest.retired:type_name -> metacensus.v1.Vocabulary.Retired
+	16, // 44: metacensus.v1.ReviewSetList.items:type_name -> metacensus.v1.ReviewSet
+	17, // 45: metacensus.v1.ReviewSetCreateRequest.review_items:type_name -> metacensus.v1.ReviewItem
+	18, // 46: metacensus.v1.JudgmentList.items:type_name -> metacensus.v1.Judgment
+	51, // 47: metacensus.v1.JudgmentCreateRequest.acts:type_name -> metacensus.v1.Provenance
+	50, // 48: metacensus.v1.JudgmentCreateRequest.corrected:type_name -> metacensus.v1.Value
+	46, // 49: metacensus.v1.ApprovedRunUpdateRequest.removed:type_name -> metacensus.v1.ApprovedRun.Removal
+	40, // 50: metacensus.v1.RunFrame.Entity.fields:type_name -> metacensus.v1.RunFrame.Field
+	41, // 51: metacensus.v1.RunFrame.Field.computed:type_name -> metacensus.v1.RunFrame.Computed
+	44, // 52: metacensus.v1.VocabularyEntry.Authority.attributes:type_name -> metacensus.v1.VocabularyEntry.Attribute
+	51, // 53: metacensus.v1.ApprovedRun.Removal.acts:type_name -> metacensus.v1.Provenance
+	20, // 54: metacensus.v1.RunRoutes.ListRuns:input_type -> metacensus.v1.RunListRequest
+	22, // 55: metacensus.v1.RunRoutes.GetRun:input_type -> metacensus.v1.RunGetRequest
+	23, // 56: metacensus.v1.RunRoutes.CreateRun:input_type -> metacensus.v1.RunCreateRequest
+	24, // 57: metacensus.v1.RunRoutes.ListResults:input_type -> metacensus.v1.ResultListRequest
+	26, // 58: metacensus.v1.RunRoutes.GetResult:input_type -> metacensus.v1.ResultGetRequest
+	27, // 59: metacensus.v1.RunRoutes.CreateResult:input_type -> metacensus.v1.ResultCreateRequest
+	28, // 60: metacensus.v1.RunRoutes.ListVocabularies:input_type -> metacensus.v1.VocabularyListRequest
+	30, // 61: metacensus.v1.RunRoutes.CreateVocabulary:input_type -> metacensus.v1.VocabularyCreateRequest
+	31, // 62: metacensus.v1.RunRoutes.ListReviewSets:input_type -> metacensus.v1.ReviewSetListRequest
+	33, // 63: metacensus.v1.RunRoutes.CreateReviewSet:input_type -> metacensus.v1.ReviewSetCreateRequest
+	34, // 64: metacensus.v1.RunRoutes.ListJudgments:input_type -> metacensus.v1.JudgmentListRequest
+	36, // 65: metacensus.v1.RunRoutes.CreateJudgment:input_type -> metacensus.v1.JudgmentCreateRequest
+	37, // 66: metacensus.v1.RunRoutes.GetApprovedRun:input_type -> metacensus.v1.ApprovedRunGetRequest
+	38, // 67: metacensus.v1.RunRoutes.UpdateApprovedRun:input_type -> metacensus.v1.ApprovedRunUpdateRequest
+	21, // 68: metacensus.v1.RunRoutes.ListRuns:output_type -> metacensus.v1.RunList
+	3,  // 69: metacensus.v1.RunRoutes.GetRun:output_type -> metacensus.v1.Run
+	3,  // 70: metacensus.v1.RunRoutes.CreateRun:output_type -> metacensus.v1.Run
+	25, // 71: metacensus.v1.RunRoutes.ListResults:output_type -> metacensus.v1.ResultList
+	9,  // 72: metacensus.v1.RunRoutes.GetResult:output_type -> metacensus.v1.Result
+	9,  // 73: metacensus.v1.RunRoutes.CreateResult:output_type -> metacensus.v1.Result
+	29, // 74: metacensus.v1.RunRoutes.ListVocabularies:output_type -> metacensus.v1.VocabularyList
+	14, // 75: metacensus.v1.RunRoutes.CreateVocabulary:output_type -> metacensus.v1.Vocabulary
+	32, // 76: metacensus.v1.RunRoutes.ListReviewSets:output_type -> metacensus.v1.ReviewSetList
+	16, // 77: metacensus.v1.RunRoutes.CreateReviewSet:output_type -> metacensus.v1.ReviewSet
+	35, // 78: metacensus.v1.RunRoutes.ListJudgments:output_type -> metacensus.v1.JudgmentList
+	18, // 79: metacensus.v1.RunRoutes.CreateJudgment:output_type -> metacensus.v1.Judgment
+	19, // 80: metacensus.v1.RunRoutes.GetApprovedRun:output_type -> metacensus.v1.ApprovedRun
+	19, // 81: metacensus.v1.RunRoutes.UpdateApprovedRun:output_type -> metacensus.v1.ApprovedRun
+	68, // [68:82] is the sub-list for method output_type
+	54, // [54:68] is the sub-list for method input_type
+	54, // [54:54] is the sub-list for extension type_name
+	54, // [54:54] is the sub-list for extension extendee
+	0,  // [0:54] is the sub-list for field type_name
 }
 
 func init() { file_metacensus_v1_run_proto_init() }
@@ -3807,7 +4122,7 @@ func file_metacensus_v1_run_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_metacensus_v1_run_proto_rawDesc), len(file_metacensus_v1_run_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   40,
+			NumMessages:   44,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -1,0 +1,142 @@
+// A member's conversation with an agent about a run: each member holds one
+// beside the run, which no other member reads. The agent answers with the
+// values it read and, where it suggests a change, a `Proposal` of the run's
+// approved version (`ApprovedRun`), which the member applies or leaves.
+//
+// The agent is the one worker the service binds to every run's conversations.
+// It reads `GetRun`, `ListResults`, `GetResult`, `ListVocabularies`,
+// `ListReviewSets`, `ListJudgments`, `GetApprovedRun` and
+// `ListRunChatMessages`, and writes `ReplyRunChatMessage` alone, which answers
+// 403 `not_runner` to any other caller. Every other route answers 403
+// `not_member` to a caller who is not the topic's member, and 404 for an
+// unknown topic or run.
+syntax = "proto3";
+
+package metacensus.v1;
+
+import "google/api/annotations.proto";
+import "google/protobuf/timestamp.proto";
+import "metacensus/v1/analysis.proto";
+import "metacensus/v1/common.proto";
+import "metacensus/v1/run.proto";
+
+option go_package = "github.com/metacensus/library-api/go/metacensus/v1;metacensusv1";
+
+service RunChatRoutes {
+  // A member's message to the run's agent. 400 `message_invalid` for empty
+  // text; 422 `invalid_content` for an `about` the run does not hold; 429
+  // `rate_limited` past the member's budget, counted only for a message that
+  // passes every other check; 503 `unavailable` while no agent is bound,
+  // storing nothing.
+  //
+  // Answers 400 `message_invalid`, 401 `unauthenticated`, 403 `not_member`, 404
+  // `not_found`, 422 `invalid_content`, 429 `rate_limited`, 503 `unavailable`
+  // and 501 `unimplemented`.
+  rpc SendRunChatMessage(RunChatMessageSendRequest) returns (RunChatMessage) {
+    option (google.api.http) = {
+      post: "/topic/{topic_id}/run/{run_id}/message"
+      body: "*"
+    };
+  }
+
+  // The agent's reply to the member `user_id`, posted by the worker the
+  // service bound. 400 `message_invalid` for empty text, no `user_id`, a cell
+  // cited twice, a proposal's paper listed twice, a removal without `why`, or
+  // a removal whose acts are not exactly one `Produced` act by `user_id`; 422
+  // `invalid_content` for a cell the run does not hold or a proposal's paper
+  // it did not extract; 409 `stale_revision` for a proposal whose
+  // `base_revision` is not the run's latest approved revision, 0 when none is
+  // saved; 404 `not_found` when that member has sent no message on the run.
+  //
+  // Answers 400 `message_invalid`, 401 `unauthenticated`, 403 `not_runner`, 404
+  // `not_found`, 409 `stale_revision`, 422 `invalid_content`, 503
+  // `unavailable` and 501 `unimplemented`.
+  rpc ReplyRunChatMessage(RunChatMessageReplyRequest) returns (RunChatMessage) {
+    option (google.api.http) = {
+      post: "/topic/{topic_id}/run/{run_id}/reply"
+      body: "*"
+    };
+  }
+
+  // A member's conversation with every message whose `seq` is greater than
+  // `after`, as the request standard's incremental read; `after` 0 reads them
+  // all. A member reads their own, naming no `user_id` or their own, and
+  // another's answers 403 `not_member`; the agent reads the conversation of
+  // the `user_id` it names, and 400 `message_invalid` when it names none. A
+  // member with no conversation answers an empty list.
+  //
+  // Answers 400 `message_invalid`, 401 `unauthenticated`, 403 `not_member`, 404
+  // `not_found`, 503 `unavailable` and 501 `unimplemented`.
+  rpc ListRunChatMessages(RunChatMessageListRequest) returns (RunChatMessageList) {
+    option (google.api.http) = {get: "/topic/{topic_id}/run/{run_id}/message"};
+  }
+}
+
+// One message of a member's conversation with an agent about a run. Not
+// evidence: nothing cites it.
+message RunChatMessage {
+  option (form) = Unsigned;
+
+  // Keyed by its run, member and `seq`; mints no id.
+  reserved 1;
+  google.protobuf.Timestamp recorded = 2;
+  string topic_id = 3;
+  string run_id = 4;
+
+  // The member whose conversation it is, whoever wrote the message.
+  string user_id = 5;
+
+  // Assigned by the server, from 1, one more for each message.
+  uint32 seq = 6;
+  AnalysisChatMessage.Role role = 7;
+  string text = 8;
+
+  // The value a member asks about.
+  AnalysisCell about = 9;
+
+  // The values an agent's answer rests on, each once; empty on a member's
+  // message.
+  repeated AnalysisCell cites = 10;
+
+  // Set on an agent's reply that suggests a change.
+  Proposal proposal = 11;
+
+  // `ApprovedRunUpdateRequest`'s content, which the member applies with
+  // `expected_revision` = `base_revision`.
+  message Proposal {
+    uint32 base_revision = 1;
+    repeated ApprovedRun.Removal removed = 2;
+  }
+}
+
+message RunChatMessageListRequest {
+  string topic_id = 1;
+  string run_id = 2;
+  uint32 after = 3;
+
+  // The member whose conversation the bound agent reads; a member reads only
+  // their own, and may leave it empty.
+  string user_id = 4;
+}
+
+message RunChatMessageList {
+  repeated RunChatMessage items = 1;
+}
+
+message RunChatMessageSendRequest {
+  string topic_id = 1;
+  string run_id = 2;
+  string text = 3;
+  AnalysisCell about = 4;
+}
+
+message RunChatMessageReplyRequest {
+  string topic_id = 1;
+  string run_id = 2;
+
+  // The member whose conversation it answers.
+  string user_id = 3;
+  string text = 4;
+  repeated AnalysisCell cites = 5;
+  RunChatMessage.Proposal proposal = 6;
+}

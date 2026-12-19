@@ -99,6 +99,12 @@ type scene struct {
 	// stores there.
 	runs store.Runs
 	rn   runScene
+	ar   approvedScene
+
+	// The run conversations store a RunRunChats case runs against, and what it
+	// drafts and stores there.
+	chats store.RunChats
+	rc    chatScene
 
 	// The device-links store a RunDeviceLinks case runs against, and what it
 	// drafts and holds there.
@@ -164,6 +170,11 @@ func (c *storeCase) runAnalyses(t *testing.T, h AnalysesHarness) {
 
 func (c *storeCase) runRuns(t *testing.T, h RunsHarness) {
 	c.play(&scene{t: t, ctx: t.Context(), runs: h.Open(t), c: c})
+}
+
+func (c *storeCase) runRunChats(t *testing.T, h RunChatsHarness) {
+	st := h.Open(t)
+	c.play(&scene{t: t, ctx: t.Context(), runs: st, chats: st, c: c})
 }
 
 func (c *storeCase) runDeviceLinks(t *testing.T, h DeviceLinksHarness) {

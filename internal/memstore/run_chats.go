@@ -1,0 +1,49 @@
+package memstore
+
+import (
+	"context"
+
+	v1 "github.com/metacensus/library-api/go/metacensus/v1"
+	"github.com/metacensus/library-api/go/store"
+	"google.golang.org/protobuf/proto"
+)
+
+func (s *Store) SendRunChatMessage(_ context.Context, record *v1.RunChatMessage) error {
+	r, err := s.heldRun(record.GetTopicId(), record.GetRunId())
+	if err != nil {
+		return err
+	}
+	r.appendChat(record)
+	return nil
+}
+
+func (s *Store) ReplyRunChatMessage(_ context.Context, record *v1.RunChatMessage) error {
+	r, err := s.heldRun(record.GetTopicId(), record.GetRunId())
+	switch {
+	case err != nil:
+		return err
+	case len(r.chats[record.GetUserId()]) == 0:
+		return store.NotFound
+	}
+	if p := record.GetProposal(); p != nil && p.GetBaseRevision() != r.latestApproved() {
+		return store.StaleRevision
+	}
+	r.appendChat(record)
+	return nil
+}
+
+// appendChat stores a copy of record as the next message of its member's
+// conversation, setting record's seq.
+func (r *run) appendChat(record *v1.RunChatMessage) {
+	chat := r.chats[record.GetUserId()]
+	record.Seq = uint32(len(chat)) + 1 //nolint:gosec // a conversation's messages fit far under 2^32
+	r.chats[record.GetUserId()] = append(chat, proto.Clone(record).(*v1.RunChatMessage))
+}
+
+func (s *Store) ListRunChatMessages(_ context.Context, topicID, runID, userID string, after uint32) ([]*v1.RunChatMessage, error) {
+	r, err := s.heldRun(topicID, runID)
+	if err != nil {
+		return nil, err
+	}
+	return clones(r.chats[userID], func(m *v1.RunChatMessage) bool { return m.GetSeq() > after }), nil
+}
