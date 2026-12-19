@@ -144,25 +144,8 @@ func (h *Handlers) CreateAnalysis(ctx context.Context, req *v1.AnalysisCreateReq
 	if aerr != nil {
 		return nil, aerr
 	}
-	if req.GetSpecRevision() == 0 {
-		return nil, badRequest("analysis_invalid", "an analysis needs a spec revision")
-	}
-	if req.GetSandbox() != v1.AnalysisSandbox_Unspecified && !known(req.GetSandbox()) {
-		return nil, badRequest("analysis_invalid", "the sandbox is not one the contract names")
-	}
-	spec, err := as.GetAnalysisSpec(ctx, req.GetTopicId(), req.GetAnalysisSpecId(), req.GetSpecRevision())
-	if err != nil {
-		return nil, mapErr(err)
-	}
-	if spec.GetConfirmation() == nil {
-		return nil, mapErr(store.Unconfirmed)
-	}
-	want, have := req.GetSandbox(), spec.GetSandbox()
-	switch {
-	case want == v1.AnalysisSandbox_Unspecified && have == v1.AnalysisSandbox_Unspecified:
-		return nil, &server.Error{Status: http.StatusConflict, Code: "sandbox_required", Message: "neither the request nor the revision names a sandbox"}
-	case want != v1.AnalysisSandbox_Unspecified && have != v1.AnalysisSandbox_Unspecified && want != have:
-		return nil, invalidContent("the sandbox differs from the revision's")
+	if _, err := CheckAnalysisCreate(ctx, as, req); err != nil {
+		return nil, err
 	}
 	return nil, unavailable("no runner for analyses is configured", nil)
 }
@@ -231,4 +214,37 @@ func (h *Handlers) analyst(ctx context.Context, topicID string) (store.Analyses,
 		return nil, "", merr
 	}
 	return as, caller, nil
+}
+
+// CheckAnalysisCreate refuses a request CreateAnalysis answers with a 400, 404,
+// 409 or 422, and answers the sandbox the analysis runs in: the revision's,
+// or the request's when the revision names none. A service that starts the
+// analysis's worker calls it before storing anything.
+func CheckAnalysisCreate(ctx context.Context, as store.Analyses, req *v1.AnalysisCreateRequest) (v1.AnalysisSandbox_Kind, error) {
+	if req.GetSpecRevision() == 0 {
+		return 0, badRequest("analysis_invalid", "an analysis needs a spec revision")
+	}
+	if req.GetSandbox() != v1.AnalysisSandbox_Unspecified && !known(req.GetSandbox()) {
+		return 0, badRequest("analysis_invalid", "the sandbox is not one the contract names")
+	}
+	spec, err := as.GetAnalysisSpec(ctx, req.GetTopicId(), req.GetAnalysisSpecId(), req.GetSpecRevision())
+	if err != nil {
+		return 0, mapErr(err)
+	}
+	if spec.GetConfirmation() == nil {
+		return 0, mapErr(store.Unconfirmed)
+	}
+	if len(spec.GetPlan()) == 0 {
+		return 0, badRequest("analysis_invalid", "the revision's plan has no steps")
+	}
+	sandbox, want := spec.GetSandbox(), req.GetSandbox()
+	switch {
+	case want == v1.AnalysisSandbox_Unspecified && sandbox == v1.AnalysisSandbox_Unspecified:
+		return 0, &server.Error{Status: http.StatusConflict, Code: "sandbox_required", Message: "neither the request nor the revision names a sandbox"}
+	case want != v1.AnalysisSandbox_Unspecified && sandbox != v1.AnalysisSandbox_Unspecified && want != sandbox:
+		return 0, invalidContent("the sandbox differs from the revision's")
+	case sandbox == v1.AnalysisSandbox_Unspecified:
+		sandbox = want
+	}
+	return sandbox, nil
 }

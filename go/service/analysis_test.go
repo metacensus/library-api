@@ -199,6 +199,11 @@ func TestCreateAnalysis(t *testing.T) {
 
 	c.confirm(spec, 1)
 	c.confirm(withSandbox, 1)
+	emptied := specContent(topicID)
+	emptied.Plan = nil
+	noPlan := c.spec(emptied)
+	c.confirm(noPlan, 1)
+	check("error - a revision whose plan has no steps", noPlan, 1, v1.AnalysisSandbox_StatsR, http.StatusBadRequest, "analysis_invalid")
 	check("a confirmed revision with no runner", spec, 1, v1.AnalysisSandbox_StatsPython, http.StatusServiceUnavailable, "unavailable")
 	check("error - no sandbox in the request or the revision", spec, 1, v1.AnalysisSandbox_Unspecified, http.StatusConflict, "sandbox_required")
 	check("a request reading the revision's sandbox", withSandbox, 1, v1.AnalysisSandbox_Unspecified, http.StatusServiceUnavailable, "unavailable")
