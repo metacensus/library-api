@@ -188,6 +188,9 @@ func (h *Handlers) UpdateAnalysis(ctx context.Context, req *v1.AnalysisUpdateReq
 		return nil, rerr
 	}
 	caution(record.GetFindings())
+	if err := markAfterResult(ctx, as, record); err != nil {
+		return nil, err
+	}
 	if err := as.UpdateAnalysis(ctx, caller, record); err != nil {
 		return nil, mapErr(err)
 	}

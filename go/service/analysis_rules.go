@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"regexp"
 	"slices"
+	"time"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/server"
@@ -252,6 +253,37 @@ func checkResult(ctx context.Context, as store.Analyses, a *v1.Analysis) *server
 	}
 	if n := len(fits); n > 0 && fits[n-1].GetSpecRevision() != a.GetSpecRevision() {
 		return invalid("the last fit is not of the analysis's revision %d", a.GetSpecRevision())
+	}
+	return nil
+}
+
+// markAfterResult sets each fit's after_result_seen, whatever the runner
+// posted: true when another analysis of the spec had completed, so
+// its result was visible, strictly before the fit's revision was recorded. One
+// completed at the same instant, or after the revision was recorded, however
+// soon the revision was confirmed, was not visible when the plan was set; a
+// Failed one has no result.
+func markAfterResult(ctx context.Context, as store.Analyses, a *v1.Analysis) *server.Error {
+	if len(a.GetReceipt().GetFits()) == 0 {
+		return nil
+	}
+	all, err := as.ListAnalyses(ctx, a.GetTopicId())
+	if err != nil {
+		return mapErr(err)
+	}
+	var completed []time.Time
+	for _, o := range all {
+		if o.GetAnalysisSpecId() == a.GetAnalysisSpecId() && o.GetId() != a.GetId() && o.GetStatus() == v1.Analysis_Complete {
+			completed = append(completed, o.GetRecorded().AsTime())
+		}
+	}
+	for _, fit := range a.GetReceipt().GetFits() {
+		s, err := as.GetAnalysisSpec(ctx, a.GetTopicId(), a.GetAnalysisSpecId(), fit.GetSpecRevision())
+		if err != nil {
+			return mapErr(err)
+		}
+		set := s.GetRecorded().AsTime()
+		fit.AfterResultSeen = slices.ContainsFunc(completed, func(t time.Time) bool { return t.Before(set) })
 	}
 	return nil
 }
