@@ -20,13 +20,15 @@ type conversing struct {
 	member, worker *client
 	topicID        string
 	m              *memstore.Store
+	sessions       auth.Sessions
 	runID          string // the run holdRun stored, which a spec selects
 }
 
 func conversationUp(t *testing.T) *conversing {
 	t.Helper()
 	m := memstore.New(nil)
-	cfg := Config{Store: m, Analyses: m, Runs: m, Sessions: auth.NewMemorySessions()}
+	sessions := auth.NewMemorySessions()
+	cfg := Config{Store: m, Analyses: m, Runs: m, Sessions: sessions}
 	member := signedUpWith(t, cfg)
 	worker := newClient(t, member.mux)
 	user := &v1.User{Name: "Agent", Email: "agent@example.com", Country: "GB"}
@@ -43,7 +45,7 @@ func conversationUp(t *testing.T) *conversing {
 	cfg.Now = func() time.Time { return testNow }
 	mux := mount(New(cfg))
 	member.mux, worker.mux = mux, mux
-	cv := &conversing{member: member, worker: worker, topicID: member.topic(), m: m}
+	cv := &conversing{member: member, worker: worker, topicID: member.topic(), m: m, sessions: sessions}
 	cv.runID = holdRun(t, m, cv.topicID).GetId()
 	return cv
 }
@@ -284,12 +286,23 @@ func TestReplyAnalysisChatMessage(t *testing.T) {
 	}
 }
 
+// withoutRuns serves c's spec routes over the same store and sessions with no
+// run store.
+func withoutRuns(c *client, m *memstore.Store, sessions auth.Sessions) {
+	c.mux = mount(New(Config{Store: m, Analyses: m, Sessions: sessions, Now: func() time.Time { return testNow }}))
+}
+
 // A message about a cell needs the runs store that holds the cell.
 func TestSendAnalysisChatMessageAboutACellWithoutRuns(t *testing.T) {
-	c, topicID, _ := analysesUp(t)
+	m := memstore.New(nil)
+	sessions := auth.NewMemorySessions()
+	c := signedUpWith(t, Config{Store: m, Analyses: m, Runs: m, Sessions: sessions})
+	topicID := c.topic()
 	content := specContent(topicID)
+	content.Selection.RunId = holdRun(t, m, topicID).GetId()
 	content.Sandbox = v1.AnalysisSandbox_StatsPython
 	spec := c.spec(content)
+	withoutRuns(c, m, sessions)
 	rec := c.do("POST", "/topic/"+topicID+"/analysis-spec/"+spec.GetId()+"/message", &v1.AnalysisChatMessageSendRequest{
 		TopicId: topicID, AnalysisSpecId: spec.GetId(), Text: "Why?",
 		About: &v1.AnalysisChatMessage_About{Cell: &v1.AnalysisCell{RowId: "row-1", Field: "n_events"}},

@@ -15,7 +15,7 @@ import (
 // value, paper or row; a counts field its arm rows' entity lacks or that is
 // neither an integer nor a quantity; and an arm row of another paper than its study's.
 // It runs after checkSpec, so the spec's own shape holds. A service with no
-// run store checks nothing here.
+// run store answers 501.
 //
 // It reads the run, one vocabulary for each vocabulary a filtered field
 // names, and the results of the papers whose studies name a row, never the
@@ -24,11 +24,12 @@ import (
 // A row is held when any result of its study's paper holds it; whether the
 // selection keeps it is not checked.
 func (h *Handlers) checkRun(ctx context.Context, topicID string, spec *v1.AnalysisSpec) *server.Error {
-	if h.runs == nil {
-		return nil
+	rs, rerr := h.runStore()
+	if rerr != nil {
+		return rerr
 	}
 	sel := spec.GetSelection()
-	run, err := h.runs.GetRun(ctx, topicID, sel.GetRunId())
+	run, err := rs.GetRun(ctx, topicID, sel.GetRunId())
 	if store.KindOf(err) == store.NotFound {
 		return invalidContent("the topic holds no run of the selection's run_id")
 	}
@@ -40,15 +41,15 @@ func (h *Handlers) checkRun(ctx context.Context, topicID string, spec *v1.Analys
 		return invalidContent("the run holds no schema version of the selection's schema_version")
 	}
 	frame := run.GetFrames()[frameIdx]
-	if rerr := h.checkFilters(ctx, topicID, run.GetId(), frame, sel); rerr != nil {
+	if rerr := checkFilters(ctx, rs, topicID, run.GetId(), frame, sel); rerr != nil {
 		return rerr
 	}
-	return h.checkStudies(ctx, topicID, run, frame, spec)
+	return checkStudies(ctx, rs, topicID, run, frame, spec)
 }
 
 // checkFilters refuses a clause, filter or counts field the frame holds no
 // field of, and a filter value its field's vocabulary holds no entry of.
-func (h *Handlers) checkFilters(ctx context.Context, topicID, runID string, frame *v1.RunFrame, sel *v1.AnalysisSelection) *server.Error {
+func checkFilters(ctx context.Context, rs store.Runs, topicID, runID string, frame *v1.RunFrame, sel *v1.AnalysisSelection) *server.Error {
 	type clause struct {
 		name   string
 		filter *v1.AnalysisFilter
@@ -59,8 +60,12 @@ func (h *Handlers) checkFilters(ctx context.Context, topicID, runID string, fram
 	}
 	if c := sel.GetCounts(); c != nil {
 		for _, field := range []string{c.GetEvents(), c.GetTotal()} {
-			if len(fieldsNamed(frame, field)) == 0 {
+			fields := fieldsNamed(frame, field)
+			switch {
+			case len(fields) == 0:
 				return invalidContent(fmt.Sprintf("the counts field %q is not a field of the schema version", field))
+			case !slices.ContainsFunc(fields, countable):
+				return invalidContent(fmt.Sprintf("the counts field %q is an integer or a quantity in no entity", field))
 			}
 		}
 	}
@@ -84,7 +89,7 @@ func (h *Handlers) checkFilters(ctx context.Context, topicID, runID string, fram
 			if _, ok := entries[v]; ok {
 				continue
 			}
-			held, err := h.runs.ListVocabularies(ctx, topicID, runID, v)
+			held, err := rs.ListVocabularies(ctx, topicID, runID, v)
 			if err != nil {
 				return mapErr(err)
 			}
@@ -108,7 +113,7 @@ func (h *Handlers) checkFilters(ctx context.Context, topicID, runID string, fram
 // paper's results do not hold, and a counts
 // field the arm rows' entity lacks or that is neither an integer nor a
 // quantity.
-func (h *Handlers) checkStudies(ctx context.Context, topicID string, run *v1.Run, frame *v1.RunFrame, spec *v1.AnalysisSpec) *server.Error {
+func checkStudies(ctx context.Context, rs store.Runs, topicID string, run *v1.Run, frame *v1.RunFrame, spec *v1.AnalysisSpec) *server.Error {
 	counts := spec.GetSelection().GetCounts()
 	for _, s := range spec.GetComparability().GetStudies() {
 		paper := s.GetPaperId()
@@ -119,7 +124,7 @@ func (h *Handlers) checkStudies(ctx context.Context, topicID string, run *v1.Run
 		if len(ids) == 0 {
 			continue
 		}
-		results, err := h.runs.ListResults(ctx, topicID, run.GetId(), paper)
+		results, err := rs.ListResults(ctx, topicID, run.GetId(), paper)
 		if err != nil {
 			return mapErr(err)
 		}
@@ -160,7 +165,7 @@ func checkCountsFields(frame *v1.RunFrame, entity string, counts *v1.AnalysisCou
 		switch {
 		case j < 0:
 			return invalidContent(fmt.Sprintf("the counts field %q is not a field of the arm rows' entity %q", name, entity))
-		case fields[j].GetType() != "integer" && fields[j].GetType() != "quantity":
+		case !countable(fields[j]):
 			return invalidContent(fmt.Sprintf("the counts field %q of entity %q is neither an integer nor a quantity", name, entity))
 		}
 	}
@@ -179,4 +184,9 @@ func fieldsNamed(frame *v1.RunFrame, name string) []*v1.RunFrame_Field {
 		}
 	}
 	return out
+}
+
+// countable reports whether a field holds a count: an integer or a quantity.
+func countable(f *v1.RunFrame_Field) bool {
+	return f.GetType() == "integer" || f.GetType() == "quantity"
 }

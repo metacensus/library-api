@@ -20,8 +20,10 @@ import (
 func analysesUp(t *testing.T) (*client, string, *memstore.Store) {
 	t.Helper()
 	m := memstore.New(nil)
-	c := signedUpWith(t, Config{Store: m, Analyses: m})
-	return c, c.topic(), m
+	c := signedUpWith(t, Config{Store: m, Analyses: m, Runs: m})
+	topicID := c.topic()
+	holdRunAs(t, m, topicID, "run-1")
+	return c, topicID, m
 }
 
 func filterOn(field string, values ...string) *v1.AnalysisFilter {
