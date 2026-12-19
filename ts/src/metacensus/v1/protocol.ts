@@ -95,7 +95,11 @@ export interface ProtocolUpdateRequest {
 
 /**
  * A protocol's registration, as a signed record. The author is `author_id`; the
- * claimed time is `user_signature.time`.
+ * claimed time is `user_signature.time`. The server keeps only the live draft,
+ * so after an edit a registration shows that its author registered a draft with
+ * this digest, which a reader checks against a copy they kept. A field added to
+ * `Protocol` changes every draft's `Leaf`, so a draft registered before it must
+ * be registered again.
  */
 export interface ProtocolRegistrationSigned {
   /** Minted by the server, outside every signature. */

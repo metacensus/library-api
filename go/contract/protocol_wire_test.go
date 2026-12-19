@@ -6,6 +6,7 @@ import (
 	"crypto/elliptic"
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -229,22 +230,25 @@ func TestProtocolRegistration_Examples(t *testing.T) {
 	if !proto.Equal(signed.GetContent(), registrationOf(t, draft)) {
 		t.Errorf("the registration's content is %v, want the digest and ids of Protocol.json: %v", signed.GetContent(), registrationOf(t, draft))
 	}
-	if store.FormOf(signed) != v1.Form_Anchored {
-		t.Errorf("a registration is %v, want Anchored", store.FormOf(signed))
-	}
-	if _, err := store.ParseID(store.ProtocolRegistrationID, signed.GetId()); err != nil {
-		t.Errorf("the registration's id: %v", err)
-	}
-
 	member := testMemberKey(t)
 	policy := signing.ParticipantPolicy(testMemberOrigin)
-	if err := signing.VerifyUser(&member.PublicKey, signed.GetContent(), signed.GetInterpretation(), signed.GetUserSignature(), policy); err != nil {
-		t.Errorf("the registration's user signature does not verify: %v", err)
-	}
 	inst := testInstitutionKey(t)
-	if err := signing.VerifyCountersign(&inst.PublicKey, signed.GetUserSignature(), signed.GetInterpretation(), signed.GetInstitutionalSignature(), signing.InstitutionPolicy()); err != nil {
-		t.Errorf("the registration's institutional signature does not verify: %v", err)
+	verify := func(name string, r *v1.ProtocolRegistrationSigned) {
+		t.Helper()
+		if store.FormOf(r) != v1.Form_Anchored {
+			t.Errorf("%s is %v, want Anchored", name, store.FormOf(r))
+		}
+		if _, err := store.ParseID(store.ProtocolRegistrationID, r.GetId()); err != nil {
+			t.Errorf("%s's id: %v", name, err)
+		}
+		if err := signing.VerifyUser(&member.PublicKey, r.GetContent(), r.GetInterpretation(), r.GetUserSignature(), policy); err != nil {
+			t.Errorf("%s's user signature does not verify: %v", name, err)
+		}
+		if err := signing.VerifyCountersign(&inst.PublicKey, r.GetUserSignature(), r.GetInterpretation(), r.GetInstitutionalSignature(), signing.InstitutionPolicy()); err != nil {
+			t.Errorf("%s's institutional signature does not verify: %v", name, err)
+		}
 	}
+	verify("ProtocolRegistrationSigned.json", signed)
 	if err := signing.VerifyUser(&member.PublicKey, request.GetContent(), request.GetInterpretation(), request.GetUserSignature(), policy); err != nil {
 		t.Errorf("the request's user signature does not verify: %v", err)
 	}
@@ -258,6 +262,9 @@ func TestProtocolRegistration_Examples(t *testing.T) {
 	items := list.GetItems()
 	if len(items) != 2 {
 		t.Fatalf("ProtocolRegistrationList holds %d registrations, want the first and a re-registration", len(items))
+	}
+	for i, item := range items {
+		verify(fmt.Sprintf("list item %d", i), item)
 	}
 	if !proto.Equal(items[0], signed) {
 		t.Errorf("the list's first registration is not ProtocolRegistrationSigned.json")

@@ -12,8 +12,9 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-// Leaf is a record's digest as a seal entry carries it: SHA-256 of its
-// canonical JSON (Canonical), "sha256:" and 64 lowercase hex characters. A
+// Leaf is a record's digest as a seal entry or a protocol registration carries
+// it: SHA-256 of its canonical JSON (Canonical), "sha256:" and 64 lowercase
+// hex characters. A
 // record's `seal` is unset first, so a Run's digest is the same before and
 // after the seal it holds is set.
 func Leaf(record proto.Message) (string, error) {
