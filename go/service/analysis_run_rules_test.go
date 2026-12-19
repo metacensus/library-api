@@ -338,6 +338,7 @@ func TestReplyProposalChecksRunLast(t *testing.T) {
 		}}
 	}
 	unknown := &v1.AnalysisSpec{Id: store.NewID(store.AnalysisSpecID)}
+	unopened := cv.specIn(v1.AnalysisSandbox_StatsPython) // nobody has messaged it
 	for _, tt := range []struct {
 		name string
 		spec *v1.AnalysisSpec
@@ -346,6 +347,7 @@ func TestReplyProposalChecksRunLast(t *testing.T) {
 		code string
 	}{
 		{"error - an unknown spec", unknown, proposal(1, v1.AnalysisSandbox_StatsPython), http.StatusNotFound, "not_found"},
+		{"error - a spec with no session", unopened, proposal(1, v1.AnalysisSandbox_StatsPython), http.StatusForbidden, "not_runner"},
 		{"error - a stale revision", held, proposal(2, v1.AnalysisSandbox_StatsPython), http.StatusConflict, "stale_revision"},
 		{"error - another sandbox", held, proposal(1, v1.AnalysisSandbox_StatsR), http.StatusConflict, "sandbox_changed"},
 		{"error - a run the topic does not hold", held, proposal(1, v1.AnalysisSandbox_StatsPython), http.StatusUnprocessableEntity, "invalid_content"},
