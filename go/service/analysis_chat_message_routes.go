@@ -65,6 +65,14 @@ func (h *Handlers) ReplyAnalysisChatMessage(ctx context.Context, req *v1.Analysi
 	if herr := h.heldAbout(ctx, as, req.GetTopicId(), req.GetAnalysisSpecId(), req.GetAbout()); herr != nil {
 		return nil, herr
 	}
+	if p := req.GetProposal(); p != nil {
+		if rerr := h.heldProposal(ctx, as, req); rerr != nil {
+			return nil, rerr
+		}
+		if rerr := h.checkRun(ctx, req.GetTopicId(), &v1.AnalysisSpec{Selection: p.GetSelection(), Comparability: p.GetComparability()}); rerr != nil {
+			return nil, rerr
+		}
+	}
 	record := &v1.AnalysisChatMessage{
 		Recorded:       timestamppb.New(h.now()),
 		TopicId:        req.GetTopicId(),
@@ -154,4 +162,30 @@ func holdsRef(receipt *v1.AnalysisReceipt, ref string) bool {
 		}
 	}
 	return false
+}
+
+// heldProposal refuses a proposal the store would refuse on write, so that a
+// refusal of the spec's session, revision or sandbox answers before one of the
+// proposal's content: 403 for a spec with no session, 409 for a base_revision
+// that is not the spec's latest or a sandbox that is not the session's.
+func (h *Handlers) heldProposal(ctx context.Context, as store.Analyses, req *v1.AnalysisChatMessageReplyRequest) *server.Error {
+	session, err := as.AnalysisSessionSandbox(ctx, req.GetTopicId(), req.GetAnalysisSpecId())
+	if err != nil {
+		return mapErr(err)
+	}
+	if session == v1.AnalysisSandbox_Unspecified {
+		return mapErr(store.NotRunner)
+	}
+	latest, err := as.GetAnalysisSpec(ctx, req.GetTopicId(), req.GetAnalysisSpecId(), 0)
+	if err != nil {
+		return mapErr(err)
+	}
+	p := req.GetProposal()
+	switch {
+	case p.GetBaseRevision() != latest.GetRevision():
+		return mapErr(store.StaleRevision)
+	case p.GetSandbox() != session:
+		return mapErr(store.SandboxChanged)
+	}
+	return nil
 }
