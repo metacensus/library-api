@@ -5,7 +5,7 @@
 // source: metacensus/v1/run.proto
 
 /* eslint-disable */
-import type { Model, Provenance, Value } from "./common.js";
+import type { Model, Provenance, Seal, Value } from "./common.js";
 
 export const protobufPackage = "metacensus.v1";
 
@@ -28,14 +28,15 @@ export const protobufFileName = "metacensus/v1/run.proto";
  * is #84's, with starting a run from the app, which may also give `Run` a
  * `Running` status.
  *
- * Revisit: `Form.Unsigned` says removing a record is free; these are Unsigned
- * until sealing is designed, and the store's tests will hold them write-once.
+ * A finished run is sealed: the run, its results, vocabularies and review
+ * sets are `Form.Sealed`, and `Run.seal` is MetaCensus's one signature over
+ * the digest of each. Judgments stay outside the seal: members keep judging a
+ * finished run, and a judgment is `Form.Unsigned`.
  *
  * Identity is local to a run unless it is a digest: a row key, an evidence
  * key, a review item key, a schema version and a vocabulary version each mean
- * something only inside the run that wrote them. Every `sha256` is the
- * engine's digest of the bytes it names. Revisit: sealing a run later adds the
- * server's own digest of each record, which a member or the institution signs.
+ * something only inside the run that wrote them. Every `sha256` but a seal
+ * entry's is the engine's digest of the bytes it names.
  *
  * Revisit: which of a run's papers a member works on (#204) is not recorded
  * here; `AnalysisComparability.exclusions` holds a spec's today.
@@ -98,6 +99,12 @@ export interface Run {
    * so a later frame still resolves an earlier version's ids.
    */
   frames: RunFrame[];
+  /**
+   * MetaCensus's seal over the run and every record it produced, set by the
+   * server when the run-wide review set lands, and so unset until the run is
+   * complete. Its digest of the run is taken with this field unset.
+   */
+  seal?: Seal | undefined;
 }
 
 /** The engine that ran, as its source stood. */
@@ -274,7 +281,10 @@ export interface Result {
   rows: ResultRow[];
 }
 
-/** A result as `ListResults` reads it, without its evidence and rows. */
+/**
+ * A result as `ListResults` reads it, without its evidence and rows. A seal
+ * commits to the `Result` that `GetResult` returns, not to this summary.
+ */
 export interface ResultSummary {
   /** As `Result.id`, which `GetResult` reads. */
   id: string;

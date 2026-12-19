@@ -1,7 +1,12 @@
 package storetest
 
 import (
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
+	"github.com/metacensus/library-api/go/signing"
 	"github.com/metacensus/library-api/go/store"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -18,6 +23,7 @@ type runScene struct {
 	result, heldResult         *v1.Result
 	vocabulary, heldVocabulary *v1.Vocabulary
 	reviewSet, heldReviewSet   *v1.ReviewSet
+	seal                       *v1.Seal // what CompleteRun is given; sealDrafted sets it
 	judgment, heldJudgment     *v1.Judgment
 
 	cell  *v1.AnalysisCell // the cell HoldsCell is asked of
@@ -256,17 +262,18 @@ var listVocabulariesCases = []storeCase{
 var createReviewSetCases = []storeCase{
 	{
 		name:    "persists one paper's review set",
-		promise: "CreateReviewSet persists one paper's review set of a run, or its run-wide one.",
+		promise: "CreateReviewSet persists one paper's review set of a run.",
 		given:   []step{runHeld, reviewSetDrafted},
 		call:    createReviewSet,
 		then:    []step{reviewSetReadsBack},
 	},
 	{
-		name:    "persists the run-wide review set beside a paper's",
-		promise: "CreateReviewSet persists one paper's review set of a run, or its run-wide one.",
+		name:    "the run-wide review set",
+		promise: "InvalidContent if paper_id is empty, the run-wide set being CompleteRun's.",
 		given:   []step{runHeld, reviewSetHeld, runWide},
 		call:    createReviewSet,
-		then:    []step{listedSets(func(rn *runScene) []proto.Message { return []proto.Message{rn.heldReviewSet, rn.reviewSet} })},
+		want:    store.InvalidContent,
+		then:    []step{listedSets(func(rn *runScene) []proto.Message { return []proto.Message{rn.heldReviewSet} })},
 	},
 	{
 		name:    "no such run",
@@ -298,6 +305,95 @@ var createReviewSetCases = []storeCase{
 		call:    createReviewSet,
 		want:    store.Finished,
 		then:    []step{listedSets(func(rn *runScene) []proto.Message { return rn.others })},
+	},
+}
+
+var completeRunCases = []storeCase{
+	{
+		name:    "completes the run and seals it",
+		promise: "CompleteRun persists the run's run-wide review set and its seal as one step, which completes the run: a later read of the run returns it with seal set to the seal as given.",
+		given:   []step{runHeld, resultHeld, reviewSetHeld, runWide, sealDrafted},
+		call:    completeRun,
+		then:    []step{runIsSealed, listedSets(func(rn *runScene) []proto.Message { return []proto.Message{rn.heldReviewSet, rn.reviewSet} })},
+	},
+	{
+		name:    "no such run",
+		promise: "NotFound if the topic holds no such run.",
+		given:   []step{runDrafted, runWideOfDraftedRun, sealDrafted},
+		call:    completeRun,
+		want:    store.NotFound,
+	},
+	{
+		name:    "the run is complete",
+		promise: "Finished if the run is complete.",
+		given:   []step{runHeld, runCompleted, runWide, sealDrafted},
+		call:    completeRun,
+		want:    store.Finished,
+		then:    []step{listedSets(func(rn *runScene) []proto.Message { return rn.others })},
+	},
+	{
+		name:    "a paper's review set",
+		promise: "InvalidContent if paper_id is not empty",
+		given:   []step{runHeld, reviewSetDrafted, sealDrafted},
+		call:    completeRun,
+		want:    store.InvalidContent,
+		then:    []step{runIsUnsealed},
+	},
+	{
+		name:    "no seal",
+		promise: "or if the seal does not commit to exactly the run's records with this set, as CheckSeal says.",
+		given:   []step{runHeld, runWide, noSeal},
+		call:    completeRun,
+		want:    store.InvalidContent,
+		then:    []step{runIsUnsealed},
+	},
+	{
+		name:    "a seal that leaves a record out",
+		promise: "or if the seal does not commit to exactly the run's records with this set, as CheckSeal says.",
+		given:   []step{runHeld, resultHeld, runWide, sealOmitsResult},
+		call:    completeRun,
+		want:    store.InvalidContent,
+		then:    []step{runIsUnsealed},
+	},
+	{
+		name:    "a seal that names a record the run lacks",
+		promise: "or if the seal does not commit to exactly the run's records with this set, as CheckSeal says.",
+		given:   []step{runHeld, runWide, sealNamesAResultTheRunLacks},
+		call:    completeRun,
+		want:    store.InvalidContent,
+		then:    []step{runIsUnsealed},
+	},
+	{
+		name:    "a seal over a record that changed",
+		promise: "or if the seal does not commit to exactly the run's records with this set, as CheckSeal says.",
+		given:   []step{runHeld, resultHeld, runWide, sealDrafted, sealOfChangedResult},
+		call:    completeRun,
+		want:    store.InvalidContent,
+		then:    []step{runIsUnsealed},
+	},
+	{
+		name:    "a seal under another spec",
+		promise: "or if the seal does not commit to exactly the run's records with this set, as CheckSeal says.",
+		given:   []step{runHeld, runWide, sealDrafted, sealUnderAnotherSpec},
+		call:    completeRun,
+		want:    store.InvalidContent,
+		then:    []step{runIsUnsealed},
+	},
+	{
+		name:    "a seal of another content type",
+		promise: "or if the seal does not commit to exactly the run's records with this set, as CheckSeal says.",
+		given:   []step{runHeld, runWide, sealDrafted, sealOfAnotherContentType},
+		call:    completeRun,
+		want:    store.InvalidContent,
+		then:    []step{runIsUnsealed},
+	},
+	{
+		name:    "id collision",
+		promise: "AlreadyExists on id collision.",
+		given:   []step{runHeld, reviewSetHeld, runWide, sameReviewSetID, sealDrafted},
+		call:    completeRun,
+		want:    store.AlreadyExists,
+		then:    []step{runIsUnsealed},
 	},
 }
 
@@ -705,14 +801,109 @@ func reviewSetHeld(sc *scene) {
 // runWide drafts the run-wide review set.
 func runWide(sc *scene) { sc.rn.reviewSet = newReviewSet(sc.rn.heldRun, "") }
 
-// runCompleted holds the run-wide review set, which completes the run.
+// runCompleted holds the run-wide review set and the run's seal, which
+// complete the run.
 func runCompleted(sc *scene) {
 	set := newReviewSet(sc.rn.heldRun, "")
-	sc.must(sc.runs.CreateReviewSet(sc.ctx, proto.Clone(set).(*v1.ReviewSet)), "complete the run")
+	sc.must(sc.runs.CompleteRun(sc.ctx, proto.Clone(set).(*v1.ReviewSet), sealOf(sc, sc.rn.heldRun, set)), "complete the run")
 	sc.rn.others = append(sc.rn.others, set)
 }
 
+// runWideOfDraftedRun drafts the run-wide review set of the drafted run.
+func runWideOfDraftedRun(sc *scene) { sc.rn.reviewSet = newReviewSet(sc.rn.run, "") }
+
+// sealOf is the institution's seal over the run as the store holds it, and
+// set, signed with a key made for it.
+func sealOf(sc *scene, run *v1.Run, set *v1.ReviewSet) *v1.Seal {
+	sc.t.Helper()
+	topic, id := run.GetTopicId(), run.GetId()
+	// A run the store does not hold lists as empty, whichever list is asked.
+	results, err := sc.runs.ListResults(sc.ctx, topic, id, "")
+	sc.must(err, "list the results to seal")
+	vocabularies, err := sc.runs.ListVocabularies(sc.ctx, topic, id, "")
+	sc.must(err, "list the vocabularies to seal")
+	sets, err := sc.runs.ListReviewSets(sc.ctx, topic, id, "")
+	sc.must(err, "list the review sets to seal")
+	content, err := store.RunSealSet(run, results, vocabularies, append(sets, set))
+	sc.must(err, "name what the seal commits to")
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	sc.must(err, "generate the institution key")
+	seal, err := signing.Seal(key, RPID, content, recordedAt)
+	sc.must(err, "seal the run")
+	return seal
+}
+
+// sealDrafted seals the held, or else the drafted, run as the store holds it
+// now with the review set drafted.
+func sealDrafted(sc *scene) {
+	run := sc.rn.heldRun
+	if run == nil {
+		run = sc.rn.run
+	}
+	sc.rn.seal = sealOf(sc, run, sc.rn.reviewSet)
+}
+
+func noSeal(sc *scene) { sc.rn.seal = &v1.Seal{} }
+
+// sealOmitsResult is a seal over the run without the result it holds.
+func sealOmitsResult(sc *scene) {
+	content, err := store.RunSealSet(sc.rn.heldRun, nil, nil, []*v1.ReviewSet{sc.rn.reviewSet})
+	sc.must(err, "name what the seal commits to")
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	sc.must(err, "generate the institution key")
+	sc.rn.seal, err = signing.Seal(key, RPID, content, recordedAt)
+	sc.must(err, "seal the run")
+}
+
+// sealNamesAResultTheRunLacks is a seal over the run and a result it does not
+// hold.
+func sealNamesAResultTheRunLacks(sc *scene) {
+	result := newResult(sc.rn.heldRun, sc.rn.heldRun.GetPapers()[0].GetPaperId())
+	content, err := store.RunSealSet(sc.rn.heldRun, []*v1.Result{result}, nil, []*v1.ReviewSet{sc.rn.reviewSet})
+	sc.must(err, "name what the seal commits to")
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	sc.must(err, "generate the institution key")
+	sc.rn.seal, err = signing.Seal(key, RPID, content, recordedAt)
+	sc.must(err, "seal the run")
+}
+
+func sealUnderAnotherSpec(sc *scene) { sc.rn.seal.Interpretation.Spec = "metacensus.sig/0" }
+
+func sealOfAnotherContentType(sc *scene) { sc.rn.seal.Interpretation.ContentType = "metacensus.v1.Run" }
+
+// sealOfChangedResult changes the result the held seal was taken over, in the
+// seal's entry for it.
+func sealOfChangedResult(sc *scene) {
+	entries := sc.rn.seal.GetContent().GetEntries()
+	for _, e := range entries {
+		if e.GetId() == sc.rn.heldResult.GetId() {
+			e.Sha256 = digest("0")
+		}
+	}
+}
+
+func runIsSealed(sc *scene) {
+	sc.t.Helper()
+	sc.must(getHeldRun(sc), "read the run back")
+	want := proto.Clone(sc.rn.heldRun).(*v1.Run)
+	want.Seal = sc.rn.seal
+	assertRecord(sc, sc.got, want)
+}
+
+func runIsUnsealed(sc *scene) {
+	sc.t.Helper()
+	sc.must(getHeldRun(sc), "read the run back")
+	gotHeldRun(sc)
+	if sc.got.(*v1.Run).GetSeal() != nil {
+		sc.t.Error("the run is sealed after a refused CompleteRun")
+	}
+}
+
 func sameReviewSetID(sc *scene) { sc.rn.reviewSet.Id = sc.rn.heldReviewSet.GetId() }
+
+func completeRun(sc *scene) error {
+	return sc.runs.CompleteRun(sc.ctx, proto.Clone(sc.rn.reviewSet).(*v1.ReviewSet), sc.rn.seal)
+}
 
 func createReviewSet(sc *scene) error {
 	return sc.runs.CreateReviewSet(sc.ctx, proto.Clone(sc.rn.reviewSet).(*v1.ReviewSet))

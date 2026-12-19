@@ -119,8 +119,9 @@ func TestAGetStatesItsListsForm(t *testing.T) {
 	}
 }
 
-// A record's shape follows its form: nobody signs an unsigned record; a signed
-// or anchored one is {Resource}Signed, carrying the user signature; and only an
+// A record's shape follows its form: nobody signs an unsigned or a sealed
+// record, the institution's seal being a Seal and no Signature; a signed or
+// anchored one is {Resource}Signed, carrying the user signature; and only an
 // anchored one can have its content removed, so only it carries `removal`.
 func TestRecordsKeepTheirForm(t *testing.T) {
 	forEachContractMessage(t, func(md protoreflect.MessageDescriptor) {
@@ -140,11 +141,11 @@ func TestRecordsKeepTheirForm(t *testing.T) {
 				"is removed.", md.FullName(), form)
 		}
 
-		if form == v1.Form_Unsigned {
+		if form == v1.Form_Unsigned || form == v1.Form_Sealed {
 			for i := 0; i < fields.Len(); i++ {
 				if fd := fields.Get(i); fd.Message() != nil && fd.Message().FullName() == signatureType {
-					t.Errorf("%s is unsigned and carries %s, a %s: nobody signs an "+
-						"unsigned record.", md.FullName(), fd.Name(), signatureType)
+					t.Errorf("%s is %s and carries %s, a %s: nobody signs a "+
+						"record of that form.", md.FullName(), form, fd.Name(), signatureType)
 				}
 			}
 			return

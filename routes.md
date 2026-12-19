@@ -26,6 +26,7 @@ Each message links to two examples of it on the wire: a case, and another with o
 | GET | `/device-link` | LookupDeviceLink | · | [DeviceLinkLookupRequest](#devicelinklookuprequest) | [DeviceLink](#devicelink) |
 | POST | `/device-link/{deviceLinkId}/claim` | CreateDeviceLinkClaim | · | [DeviceLinkClaimCreateRequest](#devicelinkclaimcreaterequest) | [DeviceLinkClaim](#devicelinkclaim) |
 | POST | `/device-link/{deviceLinkId}/possession` | CreateDeviceLinkPossession | · | [DeviceLinkPossessionCreateRequest](#devicelinkpossessioncreaterequest) | [DeviceLinkPossession](#devicelinkpossession) |
+| GET | `/institution/key` | ListInstitutionKeys | · | [InstitutionKeyListRequest](#institutionkeylistrequest) | [InstitutionKeyList](#institutionkeylist) |
 | GET | `/methodology` | ListMethodologies | · | [MethodologyListRequest](#methodologylistrequest) | [MethodologyList](#methodologylist) |
 | GET | `/methodology/{methodologyId}` | GetMethodology | · | [MethodologyGetRequest](#methodologygetrequest) | [Methodology](#methodology) |
 | GET | `/topic/{topicId}/protocol` | GetProtocol | · | [ProtocolGetRequest](#protocolgetrequest) | [Protocol](#protocol) |
@@ -43,16 +44,6 @@ Each message links to two examples of it on the wire: a case, and another with o
 | POST | `/topic/{topicId}/question/{questionId}/answer` | SetAnswer | · | [AnswerSetRequest](#answersetrequest) | [Answer](#answer) |
 | GET | `/topic/{topicId}/question/{questionId}/grade` | ListGrades | · | [GradeListRequest](#gradelistrequest) | [GradeList](#gradelist) |
 | POST | `/topic/{topicId}/question/{questionId}/grade` | SetGrade | · | [GradeSetRequest](#gradesetrequest) | [Grade](#grade) |
-| GET | `/topic/{topicId}/run` | ListRuns | · | [RunListRequest](#runlistrequest) | [RunList](#runlist) |
-| GET | `/topic/{topicId}/run/{runId}` | GetRun | · | [RunGetRequest](#rungetrequest) | [Run](#run) |
-| POST | `/topic/{topicId}/run` | CreateRun | · | [RunCreateRequest](#runcreaterequest) | [Run](#run) |
-| GET | `/topic/{topicId}/run/{runId}/result` | ListResults | · | [ResultListRequest](#resultlistrequest) | [ResultList](#resultlist) |
-| GET | `/topic/{topicId}/run/{runId}/result/{resultId}` | GetResult | · | [ResultGetRequest](#resultgetrequest) | [Result](#result) |
-| POST | `/topic/{topicId}/run/{runId}/result` | CreateResult | · | [ResultCreateRequest](#resultcreaterequest) | [Result](#result) |
-| GET | `/topic/{topicId}/run/{runId}/vocabulary` | ListVocabularies | · | [VocabularyListRequest](#vocabularylistrequest) | [VocabularyList](#vocabularylist) |
-| POST | `/topic/{topicId}/run/{runId}/vocabulary` | CreateVocabulary | · | [VocabularyCreateRequest](#vocabularycreaterequest) | [Vocabulary](#vocabulary) |
-| GET | `/topic/{topicId}/run/{runId}/review-set` | ListReviewSets | · | [ReviewSetListRequest](#reviewsetlistrequest) | [ReviewSetList](#reviewsetlist) |
-| POST | `/topic/{topicId}/run/{runId}/review-set` | CreateReviewSet | · | [ReviewSetCreateRequest](#reviewsetcreaterequest) | [ReviewSet](#reviewset) |
 | GET | `/topic/{topicId}/run/{runId}/judgment` | ListJudgments | · | [JudgmentListRequest](#judgmentlistrequest) | [JudgmentList](#judgmentlist) |
 | POST | `/topic/{topicId}/run/{runId}/judgment` | CreateJudgment | · | [JudgmentCreateRequest](#judgmentcreaterequest) | [Judgment](#judgment) |
 
@@ -85,6 +76,21 @@ No route.
 | POST | `/self/key` | CreateKey | ✅ | [KeyCreateRequest](#keycreaterequest) | [KeySigned](#keysigned) |
 | GET | `/self/key` | ListKeys | · | [KeyListRequest](#keylistrequest) | [KeyList](#keylist) |
 
+## Sealed
+
+| Method | Path | RPC | Signed | Request | Response |
+|---|---|---|---|---|---|
+| GET | `/topic/{topicId}/run` | ListRuns | · | [RunListRequest](#runlistrequest) | [RunList](#runlist) |
+| GET | `/topic/{topicId}/run/{runId}` | GetRun | · | [RunGetRequest](#rungetrequest) | [Run](#run) |
+| POST | `/topic/{topicId}/run` | CreateRun | · | [RunCreateRequest](#runcreaterequest) | [Run](#run) |
+| GET | `/topic/{topicId}/run/{runId}/result` | ListResults | · | [ResultListRequest](#resultlistrequest) | [ResultList](#resultlist) |
+| GET | `/topic/{topicId}/run/{runId}/result/{resultId}` | GetResult | · | [ResultGetRequest](#resultgetrequest) | [Result](#result) |
+| POST | `/topic/{topicId}/run/{runId}/result` | CreateResult | · | [ResultCreateRequest](#resultcreaterequest) | [Result](#result) |
+| GET | `/topic/{topicId}/run/{runId}/vocabulary` | ListVocabularies | · | [VocabularyListRequest](#vocabularylistrequest) | [VocabularyList](#vocabularylist) |
+| POST | `/topic/{topicId}/run/{runId}/vocabulary` | CreateVocabulary | · | [VocabularyCreateRequest](#vocabularycreaterequest) | [Vocabulary](#vocabulary) |
+| GET | `/topic/{topicId}/run/{runId}/review-set` | ListReviewSets | · | [ReviewSetListRequest](#reviewsetlistrequest) | [ReviewSetList](#reviewsetlist) |
+| POST | `/topic/{topicId}/run/{runId}/review-set` | CreateReviewSet | · | [ReviewSetCreateRequest](#reviewsetcreaterequest) | [ReviewSet](#reviewset) |
+
 ## None
 
 Session and health routes carry no record, and a route serving bytes answers with the file itself; `Member` is derived from its topic's record and never written ([strategy#1044 § 2](https://github.com/metacensus/strategy/issues/1044#issuecomment-7682154398)).
@@ -108,7 +114,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77"
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9"
 }
 ```
 
@@ -116,7 +122,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab"
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef"
 }
 ```
 
@@ -128,14 +134,14 @@ Session and health routes carry no record, and a route serving bytes answers wit
 {
   "items": [
     {
-      "id": "analysisspec:01a27548-4400-71d1-91f4-862971d2b981",
+      "id": "analysisspec:01a27548-4400-74e1-b8c5-2b93e2209948",
       "recorded": "2026-12-14T16:00:00Z",
-      "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+      "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
       "revision": 1,
-      "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+      "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
       "question": "<question>",
       "selection": {
-        "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+        "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
         "schemaVersion": "<schema_version>",
         "outcome": {
           "field": "<field>",
@@ -146,8 +152,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
           "acts": [
             {
               "producer": {
-                "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-                "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+                "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+                "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
                 "role": "<role>",
                 "model": {
                   "provider": "<provider>",
@@ -176,8 +182,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
           "acts": [
             {
               "producer": {
-                "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-                "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+                "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+                "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
                 "role": "<role>",
                 "model": {
                   "provider": "<provider>",
@@ -206,8 +212,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
           "acts": [
             {
               "producer": {
-                "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-                "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+                "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+                "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
                 "role": "<role>",
                 "model": {
                   "provider": "<provider>",
@@ -239,8 +245,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
             "acts": [
               {
                 "producer": {
-                  "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-                  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+                  "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+                  "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
                   "role": "<role>",
                   "model": {
                     "provider": "<provider>",
@@ -277,8 +283,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
             "acts": [
               {
                 "producer": {
-                  "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-                  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+                  "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+                  "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
                   "role": "<role>",
                   "model": {
                     "provider": "<provider>",
@@ -301,14 +307,14 @@ Session and health routes carry no record, and a route serving bytes answers wit
         ],
         "studies": [
           {
-            "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
-            "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
+            "paperId": "papr:01a27548-4400-7e4c-9e3d-d9b4347ff9f4",
+            "rowId": "synthetic-workshop/arm/2e6daa3af89c",
             "why": "<why>",
             "acts": [
               {
                 "producer": {
-                  "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-                  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+                  "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+                  "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
                   "role": "<role>",
                   "model": {
                     "provider": "<provider>",
@@ -327,20 +333,20 @@ Session and health routes carry no record, and a route serving bytes answers wit
                 "note": "<note>"
               }
             ],
-            "exposedRowId": "exposed_row:01a27548-4400-7d64-ad65-afe08e2c78cf",
-            "comparatorRowId": "comparator_row:01a27548-4400-7a9f-8663-791ff769f79e"
+            "exposedRowId": "synthetic-workshop/arm/a8dfe004b1fe",
+            "comparatorRowId": "synthetic-workshop/arm/ae8bfa60a73f"
           }
         ],
         "overlaps": [
           {
-            "keptPaperId": "kept_paper:01a27548-4400-7cb6-9c0e-ac11163dc13b",
-            "droppedPaperId": "dropped_paper:01a27548-4400-7a8f-9059-552035ae86c4",
+            "keptPaperId": "papr:01a27548-4400-7539-bbfd-33bddb64e248",
+            "droppedPaperId": "papr:01a27548-4400-7b90-9664-fd6459a379d0",
             "why": "<why>",
             "acts": [
               {
                 "producer": {
-                  "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-                  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+                  "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+                  "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
                   "role": "<role>",
                   "model": {
                     "provider": "<provider>",
@@ -363,13 +369,13 @@ Session and health routes carry no record, and a route serving bytes answers wit
         ],
         "exclusions": [
           {
-            "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
+            "paperId": "papr:01a27548-4400-7e4c-9e3d-d9b4347ff9f4",
             "why": "<why>",
             "acts": [
               {
                 "producer": {
-                  "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-                  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+                  "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+                  "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
                   "role": "<role>",
                   "model": {
                     "provider": "<provider>",
@@ -411,8 +417,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
           "studies": 1,
           "dropped": [
             {
-              "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
-              "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
+              "paperId": "papr:01a27548-4400-7e4c-9e3d-d9b4347ff9f4",
+              "rowId": "synthetic-workshop/arm/2e6daa3af89c",
               "reason": "UnmappedVariant"
             }
           ]
@@ -430,10 +436,10 @@ Session and health routes carry no record, and a route serving bytes answers wit
       ],
       "confirmation": {
         "recorded": "2026-12-14T16:00:00Z",
-        "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-        "analysisSpecId": "analysis_spec:01a27548-4400-7782-9843-54511a9a52f8",
+        "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+        "analysisSpecId": "analysisspec:01a27548-4400-7261-868f-5510b60c5d08",
         "revision": 1,
-        "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1"
+        "userId": "user:01a27548-4400-7662-9c25-67d169188e7e"
       },
       "sandbox": "StatsPython"
     }
@@ -447,14 +453,14 @@ Session and health routes carry no record, and a route serving bytes answers wit
 {
   "items": [
     {
-      "id": "analysisspec:01a27548-4400-7f81-80c8-70812eaaa8ec",
+      "id": "analysisspec:01a27548-4400-7887-9d66-ded0cc1bb403",
       "recorded": "2026-12-14T16:00:00Z",
-      "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+      "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
       "revision": 1,
-      "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+      "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
       "question": "<question>",
       "selection": {
-        "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+        "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
         "schemaVersion": "<schema_version>",
         "outcome": {
           "field": "<field>",
@@ -465,8 +471,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
           "acts": [
             {
               "producer": {
-                "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-                "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+                "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+                "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
                 "role": "<role>",
                 "model": {
                   "provider": "<provider>",
@@ -495,8 +501,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
           "acts": [
             {
               "producer": {
-                "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-                "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+                "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+                "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
                 "role": "<role>",
                 "model": {
                   "provider": "<provider>",
@@ -525,8 +531,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
           "acts": [
             {
               "producer": {
-                "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-                "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+                "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+                "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
                 "role": "<role>",
                 "model": {
                   "provider": "<provider>",
@@ -558,8 +564,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
             "acts": [
               {
                 "producer": {
-                  "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-                  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+                  "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+                  "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
                   "role": "<role>",
                   "model": {
                     "provider": "<provider>",
@@ -596,8 +602,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
             "acts": [
               {
                 "producer": {
-                  "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-                  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+                  "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+                  "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
                   "role": "<role>",
                   "model": {
                     "provider": "<provider>",
@@ -620,14 +626,14 @@ Session and health routes carry no record, and a route serving bytes answers wit
         ],
         "studies": [
           {
-            "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
-            "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
+            "paperId": "papr:01a27548-4400-75fd-97de-47c27a3a7287",
+            "rowId": "synthetic-workshop/arm/10ab5214d882",
             "why": "<why>",
             "acts": [
               {
                 "producer": {
-                  "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-                  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+                  "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+                  "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
                   "role": "<role>",
                   "model": {
                     "provider": "<provider>",
@@ -646,20 +652,20 @@ Session and health routes carry no record, and a route serving bytes answers wit
                 "note": "<note>"
               }
             ],
-            "exposedRowId": "exposed_row:01a27548-4400-7784-9e56-d332152a565a",
-            "comparatorRowId": "comparator_row:01a27548-4400-7663-839b-c6d0e9513dcf"
+            "exposedRowId": "synthetic-workshop/arm/0bfb6569b4bd",
+            "comparatorRowId": "synthetic-workshop/arm/8c0309e3c4eb"
           }
         ],
         "overlaps": [
           {
-            "keptPaperId": "kept_paper:01a27548-4400-71e5-b369-ae0ad5341378",
-            "droppedPaperId": "dropped_paper:01a27548-4400-784b-9ad0-8ba12630967d",
+            "keptPaperId": "papr:01a27548-4400-733d-b88e-b801447f00a8",
+            "droppedPaperId": "papr:01a27548-4400-711b-9709-f2288c1a348c",
             "why": "<why>",
             "acts": [
               {
                 "producer": {
-                  "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-                  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+                  "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+                  "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
                   "role": "<role>",
                   "model": {
                     "provider": "<provider>",
@@ -682,13 +688,13 @@ Session and health routes carry no record, and a route serving bytes answers wit
         ],
         "exclusions": [
           {
-            "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+            "paperId": "papr:01a27548-4400-75fd-97de-47c27a3a7287",
             "why": "<why>",
             "acts": [
               {
                 "producer": {
-                  "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-                  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+                  "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+                  "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
                   "role": "<role>",
                   "model": {
                     "provider": "<provider>",
@@ -730,8 +736,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
           "studies": 1,
           "dropped": [
             {
-              "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
-              "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
+              "paperId": "papr:01a27548-4400-75fd-97de-47c27a3a7287",
+              "rowId": "synthetic-workshop/arm/10ab5214d882",
               "reason": "NotPicked"
             }
           ]
@@ -749,10 +755,10 @@ Session and health routes carry no record, and a route serving bytes answers wit
       ],
       "confirmation": {
         "recorded": "2026-12-14T16:00:00Z",
-        "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-        "analysisSpecId": "analysis_spec:01a27548-4400-7f19-be87-39ab2f4854d6",
+        "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+        "analysisSpecId": "analysisspec:01a27548-4400-7797-8626-8a0df5a1ec2c",
         "revision": 1,
-        "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da"
+        "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3"
       },
       "sandbox": "StatsR"
     }
@@ -766,8 +772,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "analysisSpecId": "analysis_spec:01a27548-4400-7782-9843-54511a9a52f8",
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "analysisSpecId": "analysisspec:01a27548-4400-7261-868f-5510b60c5d08",
   "revision": 1
 }
 ```
@@ -776,8 +782,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "analysisSpecId": "analysis_spec:01a27548-4400-7f19-be87-39ab2f4854d6",
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "analysisSpecId": "analysisspec:01a27548-4400-7797-8626-8a0df5a1ec2c",
   "revision": 1
 }
 ```
@@ -788,14 +794,14 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "id": "analysisspec:01a27548-4400-71d1-91f4-862971d2b981",
+  "id": "analysisspec:01a27548-4400-74e1-b8c5-2b93e2209948",
   "recorded": "2026-12-14T16:00:00Z",
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
   "revision": 1,
-  "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+  "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
   "question": "<question>",
   "selection": {
-    "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+    "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
     "schemaVersion": "<schema_version>",
     "outcome": {
       "field": "<field>",
@@ -806,8 +812,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "acts": [
         {
           "producer": {
-            "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-            "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+            "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+            "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
             "role": "<role>",
             "model": {
               "provider": "<provider>",
@@ -836,8 +842,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "acts": [
         {
           "producer": {
-            "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-            "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+            "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+            "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
             "role": "<role>",
             "model": {
               "provider": "<provider>",
@@ -866,8 +872,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "acts": [
         {
           "producer": {
-            "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-            "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+            "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+            "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
             "role": "<role>",
             "model": {
               "provider": "<provider>",
@@ -899,8 +905,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "acts": [
           {
             "producer": {
-              "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-              "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+              "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+              "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
               "role": "<role>",
               "model": {
                 "provider": "<provider>",
@@ -937,8 +943,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "acts": [
           {
             "producer": {
-              "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-              "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+              "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+              "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
               "role": "<role>",
               "model": {
                 "provider": "<provider>",
@@ -961,14 +967,14 @@ Session and health routes carry no record, and a route serving bytes answers wit
     ],
     "studies": [
       {
-        "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
-        "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
+        "paperId": "papr:01a27548-4400-7e4c-9e3d-d9b4347ff9f4",
+        "rowId": "synthetic-workshop/arm/2e6daa3af89c",
         "why": "<why>",
         "acts": [
           {
             "producer": {
-              "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-              "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+              "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+              "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
               "role": "<role>",
               "model": {
                 "provider": "<provider>",
@@ -987,20 +993,20 @@ Session and health routes carry no record, and a route serving bytes answers wit
             "note": "<note>"
           }
         ],
-        "exposedRowId": "exposed_row:01a27548-4400-7d64-ad65-afe08e2c78cf",
-        "comparatorRowId": "comparator_row:01a27548-4400-7a9f-8663-791ff769f79e"
+        "exposedRowId": "synthetic-workshop/arm/a8dfe004b1fe",
+        "comparatorRowId": "synthetic-workshop/arm/ae8bfa60a73f"
       }
     ],
     "overlaps": [
       {
-        "keptPaperId": "kept_paper:01a27548-4400-7cb6-9c0e-ac11163dc13b",
-        "droppedPaperId": "dropped_paper:01a27548-4400-7a8f-9059-552035ae86c4",
+        "keptPaperId": "papr:01a27548-4400-7539-bbfd-33bddb64e248",
+        "droppedPaperId": "papr:01a27548-4400-7b90-9664-fd6459a379d0",
         "why": "<why>",
         "acts": [
           {
             "producer": {
-              "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-              "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+              "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+              "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
               "role": "<role>",
               "model": {
                 "provider": "<provider>",
@@ -1023,13 +1029,13 @@ Session and health routes carry no record, and a route serving bytes answers wit
     ],
     "exclusions": [
       {
-        "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
+        "paperId": "papr:01a27548-4400-7e4c-9e3d-d9b4347ff9f4",
         "why": "<why>",
         "acts": [
           {
             "producer": {
-              "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-              "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+              "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+              "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
               "role": "<role>",
               "model": {
                 "provider": "<provider>",
@@ -1071,8 +1077,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "studies": 1,
       "dropped": [
         {
-          "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
-          "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
+          "paperId": "papr:01a27548-4400-7e4c-9e3d-d9b4347ff9f4",
+          "rowId": "synthetic-workshop/arm/2e6daa3af89c",
           "reason": "UnmappedVariant"
         }
       ]
@@ -1090,10 +1096,10 @@ Session and health routes carry no record, and a route serving bytes answers wit
   ],
   "confirmation": {
     "recorded": "2026-12-14T16:00:00Z",
-    "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-    "analysisSpecId": "analysis_spec:01a27548-4400-7782-9843-54511a9a52f8",
+    "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+    "analysisSpecId": "analysisspec:01a27548-4400-7261-868f-5510b60c5d08",
     "revision": 1,
-    "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1"
+    "userId": "user:01a27548-4400-7662-9c25-67d169188e7e"
   },
   "sandbox": "StatsPython"
 }
@@ -1103,14 +1109,14 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "id": "analysisspec:01a27548-4400-7f81-80c8-70812eaaa8ec",
+  "id": "analysisspec:01a27548-4400-7887-9d66-ded0cc1bb403",
   "recorded": "2026-12-14T16:00:00Z",
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
   "revision": 1,
-  "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+  "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
   "question": "<question>",
   "selection": {
-    "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+    "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
     "schemaVersion": "<schema_version>",
     "outcome": {
       "field": "<field>",
@@ -1121,8 +1127,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "acts": [
         {
           "producer": {
-            "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-            "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+            "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+            "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
             "role": "<role>",
             "model": {
               "provider": "<provider>",
@@ -1151,8 +1157,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "acts": [
         {
           "producer": {
-            "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-            "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+            "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+            "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
             "role": "<role>",
             "model": {
               "provider": "<provider>",
@@ -1181,8 +1187,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "acts": [
         {
           "producer": {
-            "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-            "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+            "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+            "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
             "role": "<role>",
             "model": {
               "provider": "<provider>",
@@ -1214,8 +1220,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "acts": [
           {
             "producer": {
-              "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-              "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+              "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+              "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
               "role": "<role>",
               "model": {
                 "provider": "<provider>",
@@ -1252,8 +1258,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "acts": [
           {
             "producer": {
-              "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-              "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+              "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+              "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
               "role": "<role>",
               "model": {
                 "provider": "<provider>",
@@ -1276,14 +1282,14 @@ Session and health routes carry no record, and a route serving bytes answers wit
     ],
     "studies": [
       {
-        "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
-        "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
+        "paperId": "papr:01a27548-4400-75fd-97de-47c27a3a7287",
+        "rowId": "synthetic-workshop/arm/10ab5214d882",
         "why": "<why>",
         "acts": [
           {
             "producer": {
-              "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-              "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+              "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+              "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
               "role": "<role>",
               "model": {
                 "provider": "<provider>",
@@ -1302,20 +1308,20 @@ Session and health routes carry no record, and a route serving bytes answers wit
             "note": "<note>"
           }
         ],
-        "exposedRowId": "exposed_row:01a27548-4400-7784-9e56-d332152a565a",
-        "comparatorRowId": "comparator_row:01a27548-4400-7663-839b-c6d0e9513dcf"
+        "exposedRowId": "synthetic-workshop/arm/0bfb6569b4bd",
+        "comparatorRowId": "synthetic-workshop/arm/8c0309e3c4eb"
       }
     ],
     "overlaps": [
       {
-        "keptPaperId": "kept_paper:01a27548-4400-71e5-b369-ae0ad5341378",
-        "droppedPaperId": "dropped_paper:01a27548-4400-784b-9ad0-8ba12630967d",
+        "keptPaperId": "papr:01a27548-4400-733d-b88e-b801447f00a8",
+        "droppedPaperId": "papr:01a27548-4400-711b-9709-f2288c1a348c",
         "why": "<why>",
         "acts": [
           {
             "producer": {
-              "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-              "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+              "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+              "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
               "role": "<role>",
               "model": {
                 "provider": "<provider>",
@@ -1338,13 +1344,13 @@ Session and health routes carry no record, and a route serving bytes answers wit
     ],
     "exclusions": [
       {
-        "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+        "paperId": "papr:01a27548-4400-75fd-97de-47c27a3a7287",
         "why": "<why>",
         "acts": [
           {
             "producer": {
-              "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-              "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+              "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+              "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
               "role": "<role>",
               "model": {
                 "provider": "<provider>",
@@ -1386,8 +1392,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "studies": 1,
       "dropped": [
         {
-          "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
-          "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
+          "paperId": "papr:01a27548-4400-75fd-97de-47c27a3a7287",
+          "rowId": "synthetic-workshop/arm/10ab5214d882",
           "reason": "NotPicked"
         }
       ]
@@ -1405,10 +1411,10 @@ Session and health routes carry no record, and a route serving bytes answers wit
   ],
   "confirmation": {
     "recorded": "2026-12-14T16:00:00Z",
-    "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-    "analysisSpecId": "analysis_spec:01a27548-4400-7f19-be87-39ab2f4854d6",
+    "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+    "analysisSpecId": "analysisspec:01a27548-4400-7797-8626-8a0df5a1ec2c",
     "revision": 1,
-    "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da"
+    "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3"
   },
   "sandbox": "StatsR"
 }
@@ -1420,10 +1426,10 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
   "question": "<question>",
   "selection": {
-    "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+    "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
     "schemaVersion": "<schema_version>",
     "outcome": {
       "field": "<field>",
@@ -1434,8 +1440,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "acts": [
         {
           "producer": {
-            "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-            "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+            "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+            "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
             "role": "<role>",
             "model": {
               "provider": "<provider>",
@@ -1464,8 +1470,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "acts": [
         {
           "producer": {
-            "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-            "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+            "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+            "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
             "role": "<role>",
             "model": {
               "provider": "<provider>",
@@ -1494,8 +1500,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "acts": [
         {
           "producer": {
-            "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-            "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+            "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+            "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
             "role": "<role>",
             "model": {
               "provider": "<provider>",
@@ -1527,8 +1533,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "acts": [
           {
             "producer": {
-              "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-              "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+              "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+              "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
               "role": "<role>",
               "model": {
                 "provider": "<provider>",
@@ -1565,8 +1571,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "acts": [
           {
             "producer": {
-              "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-              "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+              "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+              "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
               "role": "<role>",
               "model": {
                 "provider": "<provider>",
@@ -1589,14 +1595,14 @@ Session and health routes carry no record, and a route serving bytes answers wit
     ],
     "studies": [
       {
-        "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
-        "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
+        "paperId": "papr:01a27548-4400-7e4c-9e3d-d9b4347ff9f4",
+        "rowId": "synthetic-workshop/arm/2e6daa3af89c",
         "why": "<why>",
         "acts": [
           {
             "producer": {
-              "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-              "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+              "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+              "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
               "role": "<role>",
               "model": {
                 "provider": "<provider>",
@@ -1615,20 +1621,20 @@ Session and health routes carry no record, and a route serving bytes answers wit
             "note": "<note>"
           }
         ],
-        "exposedRowId": "exposed_row:01a27548-4400-7d64-ad65-afe08e2c78cf",
-        "comparatorRowId": "comparator_row:01a27548-4400-7a9f-8663-791ff769f79e"
+        "exposedRowId": "synthetic-workshop/arm/a8dfe004b1fe",
+        "comparatorRowId": "synthetic-workshop/arm/ae8bfa60a73f"
       }
     ],
     "overlaps": [
       {
-        "keptPaperId": "kept_paper:01a27548-4400-7cb6-9c0e-ac11163dc13b",
-        "droppedPaperId": "dropped_paper:01a27548-4400-7a8f-9059-552035ae86c4",
+        "keptPaperId": "papr:01a27548-4400-7539-bbfd-33bddb64e248",
+        "droppedPaperId": "papr:01a27548-4400-7b90-9664-fd6459a379d0",
         "why": "<why>",
         "acts": [
           {
             "producer": {
-              "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-              "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+              "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+              "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
               "role": "<role>",
               "model": {
                 "provider": "<provider>",
@@ -1651,13 +1657,13 @@ Session and health routes carry no record, and a route serving bytes answers wit
     ],
     "exclusions": [
       {
-        "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
+        "paperId": "papr:01a27548-4400-7e4c-9e3d-d9b4347ff9f4",
         "why": "<why>",
         "acts": [
           {
             "producer": {
-              "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-              "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+              "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+              "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
               "role": "<role>",
               "model": {
                 "provider": "<provider>",
@@ -1700,10 +1706,10 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
   "question": "<question>",
   "selection": {
-    "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+    "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
     "schemaVersion": "<schema_version>",
     "outcome": {
       "field": "<field>",
@@ -1714,8 +1720,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "acts": [
         {
           "producer": {
-            "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-            "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+            "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+            "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
             "role": "<role>",
             "model": {
               "provider": "<provider>",
@@ -1744,8 +1750,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "acts": [
         {
           "producer": {
-            "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-            "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+            "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+            "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
             "role": "<role>",
             "model": {
               "provider": "<provider>",
@@ -1774,8 +1780,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "acts": [
         {
           "producer": {
-            "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-            "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+            "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+            "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
             "role": "<role>",
             "model": {
               "provider": "<provider>",
@@ -1807,8 +1813,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "acts": [
           {
             "producer": {
-              "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-              "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+              "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+              "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
               "role": "<role>",
               "model": {
                 "provider": "<provider>",
@@ -1845,8 +1851,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "acts": [
           {
             "producer": {
-              "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-              "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+              "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+              "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
               "role": "<role>",
               "model": {
                 "provider": "<provider>",
@@ -1869,14 +1875,14 @@ Session and health routes carry no record, and a route serving bytes answers wit
     ],
     "studies": [
       {
-        "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
-        "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
+        "paperId": "papr:01a27548-4400-75fd-97de-47c27a3a7287",
+        "rowId": "synthetic-workshop/arm/10ab5214d882",
         "why": "<why>",
         "acts": [
           {
             "producer": {
-              "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-              "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+              "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+              "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
               "role": "<role>",
               "model": {
                 "provider": "<provider>",
@@ -1895,20 +1901,20 @@ Session and health routes carry no record, and a route serving bytes answers wit
             "note": "<note>"
           }
         ],
-        "exposedRowId": "exposed_row:01a27548-4400-7784-9e56-d332152a565a",
-        "comparatorRowId": "comparator_row:01a27548-4400-7663-839b-c6d0e9513dcf"
+        "exposedRowId": "synthetic-workshop/arm/0bfb6569b4bd",
+        "comparatorRowId": "synthetic-workshop/arm/8c0309e3c4eb"
       }
     ],
     "overlaps": [
       {
-        "keptPaperId": "kept_paper:01a27548-4400-71e5-b369-ae0ad5341378",
-        "droppedPaperId": "dropped_paper:01a27548-4400-784b-9ad0-8ba12630967d",
+        "keptPaperId": "papr:01a27548-4400-733d-b88e-b801447f00a8",
+        "droppedPaperId": "papr:01a27548-4400-711b-9709-f2288c1a348c",
         "why": "<why>",
         "acts": [
           {
             "producer": {
-              "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-              "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+              "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+              "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
               "role": "<role>",
               "model": {
                 "provider": "<provider>",
@@ -1931,13 +1937,13 @@ Session and health routes carry no record, and a route serving bytes answers wit
     ],
     "exclusions": [
       {
-        "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+        "paperId": "papr:01a27548-4400-75fd-97de-47c27a3a7287",
         "why": "<why>",
         "acts": [
           {
             "producer": {
-              "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-              "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+              "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+              "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
               "role": "<role>",
               "model": {
                 "provider": "<provider>",
@@ -1982,12 +1988,12 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "analysisSpecId": "analysis_spec:01a27548-4400-7782-9843-54511a9a52f8",
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "analysisSpecId": "analysisspec:01a27548-4400-7261-868f-5510b60c5d08",
   "expectedRevision": 1,
   "question": "<question>",
   "selection": {
-    "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+    "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
     "schemaVersion": "<schema_version>",
     "outcome": {
       "field": "<field>",
@@ -1998,8 +2004,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "acts": [
         {
           "producer": {
-            "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-            "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+            "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+            "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
             "role": "<role>",
             "model": {
               "provider": "<provider>",
@@ -2028,8 +2034,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "acts": [
         {
           "producer": {
-            "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-            "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+            "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+            "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
             "role": "<role>",
             "model": {
               "provider": "<provider>",
@@ -2058,8 +2064,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "acts": [
         {
           "producer": {
-            "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-            "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+            "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+            "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
             "role": "<role>",
             "model": {
               "provider": "<provider>",
@@ -2091,8 +2097,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "acts": [
           {
             "producer": {
-              "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-              "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+              "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+              "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
               "role": "<role>",
               "model": {
                 "provider": "<provider>",
@@ -2129,8 +2135,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "acts": [
           {
             "producer": {
-              "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-              "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+              "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+              "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
               "role": "<role>",
               "model": {
                 "provider": "<provider>",
@@ -2153,14 +2159,14 @@ Session and health routes carry no record, and a route serving bytes answers wit
     ],
     "studies": [
       {
-        "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
-        "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
+        "paperId": "papr:01a27548-4400-7e4c-9e3d-d9b4347ff9f4",
+        "rowId": "synthetic-workshop/arm/2e6daa3af89c",
         "why": "<why>",
         "acts": [
           {
             "producer": {
-              "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-              "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+              "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+              "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
               "role": "<role>",
               "model": {
                 "provider": "<provider>",
@@ -2179,20 +2185,20 @@ Session and health routes carry no record, and a route serving bytes answers wit
             "note": "<note>"
           }
         ],
-        "exposedRowId": "exposed_row:01a27548-4400-7d64-ad65-afe08e2c78cf",
-        "comparatorRowId": "comparator_row:01a27548-4400-7a9f-8663-791ff769f79e"
+        "exposedRowId": "synthetic-workshop/arm/a8dfe004b1fe",
+        "comparatorRowId": "synthetic-workshop/arm/ae8bfa60a73f"
       }
     ],
     "overlaps": [
       {
-        "keptPaperId": "kept_paper:01a27548-4400-7cb6-9c0e-ac11163dc13b",
-        "droppedPaperId": "dropped_paper:01a27548-4400-7a8f-9059-552035ae86c4",
+        "keptPaperId": "papr:01a27548-4400-7539-bbfd-33bddb64e248",
+        "droppedPaperId": "papr:01a27548-4400-7b90-9664-fd6459a379d0",
         "why": "<why>",
         "acts": [
           {
             "producer": {
-              "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-              "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+              "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+              "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
               "role": "<role>",
               "model": {
                 "provider": "<provider>",
@@ -2215,13 +2221,13 @@ Session and health routes carry no record, and a route serving bytes answers wit
     ],
     "exclusions": [
       {
-        "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
+        "paperId": "papr:01a27548-4400-7e4c-9e3d-d9b4347ff9f4",
         "why": "<why>",
         "acts": [
           {
             "producer": {
-              "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-              "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+              "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+              "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
               "role": "<role>",
               "model": {
                 "provider": "<provider>",
@@ -2264,12 +2270,12 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "analysisSpecId": "analysis_spec:01a27548-4400-7f19-be87-39ab2f4854d6",
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "analysisSpecId": "analysisspec:01a27548-4400-7797-8626-8a0df5a1ec2c",
   "expectedRevision": 1,
   "question": "<question>",
   "selection": {
-    "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+    "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
     "schemaVersion": "<schema_version>",
     "outcome": {
       "field": "<field>",
@@ -2280,8 +2286,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "acts": [
         {
           "producer": {
-            "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-            "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+            "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+            "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
             "role": "<role>",
             "model": {
               "provider": "<provider>",
@@ -2310,8 +2316,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "acts": [
         {
           "producer": {
-            "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-            "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+            "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+            "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
             "role": "<role>",
             "model": {
               "provider": "<provider>",
@@ -2340,8 +2346,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "acts": [
         {
           "producer": {
-            "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-            "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+            "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+            "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
             "role": "<role>",
             "model": {
               "provider": "<provider>",
@@ -2373,8 +2379,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "acts": [
           {
             "producer": {
-              "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-              "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+              "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+              "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
               "role": "<role>",
               "model": {
                 "provider": "<provider>",
@@ -2411,8 +2417,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "acts": [
           {
             "producer": {
-              "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-              "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+              "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+              "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
               "role": "<role>",
               "model": {
                 "provider": "<provider>",
@@ -2435,14 +2441,14 @@ Session and health routes carry no record, and a route serving bytes answers wit
     ],
     "studies": [
       {
-        "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
-        "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
+        "paperId": "papr:01a27548-4400-75fd-97de-47c27a3a7287",
+        "rowId": "synthetic-workshop/arm/10ab5214d882",
         "why": "<why>",
         "acts": [
           {
             "producer": {
-              "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-              "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+              "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+              "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
               "role": "<role>",
               "model": {
                 "provider": "<provider>",
@@ -2461,20 +2467,20 @@ Session and health routes carry no record, and a route serving bytes answers wit
             "note": "<note>"
           }
         ],
-        "exposedRowId": "exposed_row:01a27548-4400-7784-9e56-d332152a565a",
-        "comparatorRowId": "comparator_row:01a27548-4400-7663-839b-c6d0e9513dcf"
+        "exposedRowId": "synthetic-workshop/arm/0bfb6569b4bd",
+        "comparatorRowId": "synthetic-workshop/arm/8c0309e3c4eb"
       }
     ],
     "overlaps": [
       {
-        "keptPaperId": "kept_paper:01a27548-4400-71e5-b369-ae0ad5341378",
-        "droppedPaperId": "dropped_paper:01a27548-4400-784b-9ad0-8ba12630967d",
+        "keptPaperId": "papr:01a27548-4400-733d-b88e-b801447f00a8",
+        "droppedPaperId": "papr:01a27548-4400-711b-9709-f2288c1a348c",
         "why": "<why>",
         "acts": [
           {
             "producer": {
-              "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-              "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+              "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+              "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
               "role": "<role>",
               "model": {
                 "provider": "<provider>",
@@ -2497,13 +2503,13 @@ Session and health routes carry no record, and a route serving bytes answers wit
     ],
     "exclusions": [
       {
-        "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+        "paperId": "papr:01a27548-4400-75fd-97de-47c27a3a7287",
         "why": "<why>",
         "acts": [
           {
             "producer": {
-              "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-              "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+              "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+              "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
               "role": "<role>",
               "model": {
                 "provider": "<provider>",
@@ -2548,8 +2554,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "analysisSpecId": "analysis_spec:01a27548-4400-7782-9843-54511a9a52f8",
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "analysisSpecId": "analysisspec:01a27548-4400-7261-868f-5510b60c5d08",
   "revision": 1
 }
 ```
@@ -2558,8 +2564,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "analysisSpecId": "analysis_spec:01a27548-4400-7f19-be87-39ab2f4854d6",
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "analysisSpecId": "analysisspec:01a27548-4400-7797-8626-8a0df5a1ec2c",
   "revision": 1
 }
 ```
@@ -2571,10 +2577,10 @@ Session and health routes carry no record, and a route serving bytes answers wit
 ```json
 {
   "recorded": "2026-12-14T16:00:00Z",
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "analysisSpecId": "analysis_spec:01a27548-4400-7782-9843-54511a9a52f8",
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "analysisSpecId": "analysisspec:01a27548-4400-7261-868f-5510b60c5d08",
   "revision": 1,
-  "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1"
+  "userId": "user:01a27548-4400-7662-9c25-67d169188e7e"
 }
 ```
 
@@ -2583,10 +2589,10 @@ Session and health routes carry no record, and a route serving bytes answers wit
 ```json
 {
   "recorded": "2026-12-14T16:00:00Z",
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "analysisSpecId": "analysis_spec:01a27548-4400-7f19-be87-39ab2f4854d6",
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "analysisSpecId": "analysisspec:01a27548-4400-7797-8626-8a0df5a1ec2c",
   "revision": 1,
-  "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da"
+  "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3"
 }
 ```
 
@@ -2596,7 +2602,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77"
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9"
 }
 ```
 
@@ -2604,7 +2610,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab"
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef"
 }
 ```
 
@@ -2616,12 +2622,12 @@ Session and health routes carry no record, and a route serving bytes answers wit
 {
   "items": [
     {
-      "id": "analysis:01a27548-4400-744e-85c4-b8ea2addc796",
+      "id": "analysis:01a27548-4400-77d3-8371-7ddce58d307e",
       "recorded": "2026-12-14T16:00:00Z",
-      "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-      "analysisSpecId": "analysis_spec:01a27548-4400-7782-9843-54511a9a52f8",
+      "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+      "analysisSpecId": "analysisspec:01a27548-4400-7261-868f-5510b60c5d08",
       "specRevision": 1,
-      "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+      "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
       "sandbox": "StatsPython",
       "status": "Running",
       "error": "<error>",
@@ -2656,20 +2662,20 @@ Session and health routes carry no record, and a route serving bytes answers wit
             "ci95Upper": "<ci95_upper>",
             "rows": [
               {
-                "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
-                "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
+                "paperId": "papr:01a27548-4400-7e4c-9e3d-d9b4347ff9f4",
+                "rowId": "synthetic-workshop/arm/2e6daa3af89c",
                 "estimate": "<estimate>",
                 "ci95Lower": "<ci95_lower>",
                 "ci95Upper": "<ci95_upper>",
                 "weight": "<weight>",
                 "from": [
                   {
-                    "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
+                    "rowId": "synthetic-workshop/arm/2e6daa3af89c",
                     "field": "<field>"
                   }
                 ],
-                "exposedRowId": "exposed_row:01a27548-4400-7d64-ad65-afe08e2c78cf",
-                "comparatorRowId": "comparator_row:01a27548-4400-7a9f-8663-791ff769f79e"
+                "exposedRowId": "synthetic-workshop/arm/a8dfe004b1fe",
+                "comparatorRowId": "synthetic-workshop/arm/ae8bfa60a73f"
               }
             ]
           },
@@ -2709,8 +2715,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
             "studies": 1,
             "dropped": [
               {
-                "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
-                "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
+                "paperId": "papr:01a27548-4400-7e4c-9e3d-d9b4347ff9f4",
+                "rowId": "synthetic-workshop/arm/2e6daa3af89c",
                 "reason": "UnmappedVariant"
               }
             ]
@@ -2721,26 +2727,27 @@ Session and health routes carry no record, and a route serving bytes answers wit
             ],
             "studies": [
               {
-                "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
-                "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
+                "paperId": "papr:01a27548-4400-7e4c-9e3d-d9b4347ff9f4",
+                "rowId": "synthetic-workshop/arm/2e6daa3af89c",
                 "estimate": "<estimate>",
                 "ci95Lower": "<ci95_lower>",
                 "ci95Upper": "<ci95_upper>",
                 "weight": "<weight>",
                 "from": [
                   {
-                    "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
+                    "rowId": "synthetic-workshop/arm/2e6daa3af89c",
                     "field": "<field>"
                   }
                 ],
-                "exposedRowId": "exposed_row:01a27548-4400-7d64-ad65-afe08e2c78cf",
-                "comparatorRowId": "comparator_row:01a27548-4400-7a9f-8663-791ff769f79e"
+                "exposedRowId": "synthetic-workshop/arm/a8dfe004b1fe",
+                "comparatorRowId": "synthetic-workshop/arm/ae8bfa60a73f"
               }
             ],
             "unblock": "<unblock>"
           }
         }
-      ]
+      ],
+      "started": "2026-12-14T16:00:00Z"
     }
   ]
 }
@@ -2752,12 +2759,12 @@ Session and health routes carry no record, and a route serving bytes answers wit
 {
   "items": [
     {
-      "id": "analysis:01a27548-4400-79f4-a767-3f367f643387",
+      "id": "analysis:01a27548-4400-7cb6-8225-a3dc2775a01b",
       "recorded": "2026-12-14T16:00:00Z",
-      "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-      "analysisSpecId": "analysis_spec:01a27548-4400-7f19-be87-39ab2f4854d6",
+      "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+      "analysisSpecId": "analysisspec:01a27548-4400-7797-8626-8a0df5a1ec2c",
       "specRevision": 1,
-      "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+      "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
       "sandbox": "StatsR",
       "status": "Complete",
       "error": "<error>",
@@ -2792,20 +2799,20 @@ Session and health routes carry no record, and a route serving bytes answers wit
             "ci95Upper": "<ci95_upper>",
             "rows": [
               {
-                "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
-                "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
+                "paperId": "papr:01a27548-4400-75fd-97de-47c27a3a7287",
+                "rowId": "synthetic-workshop/arm/10ab5214d882",
                 "estimate": "<estimate>",
                 "ci95Lower": "<ci95_lower>",
                 "ci95Upper": "<ci95_upper>",
                 "weight": "<weight>",
                 "from": [
                   {
-                    "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
+                    "rowId": "synthetic-workshop/arm/10ab5214d882",
                     "field": "<field>"
                   }
                 ],
-                "exposedRowId": "exposed_row:01a27548-4400-7784-9e56-d332152a565a",
-                "comparatorRowId": "comparator_row:01a27548-4400-7663-839b-c6d0e9513dcf"
+                "exposedRowId": "synthetic-workshop/arm/0bfb6569b4bd",
+                "comparatorRowId": "synthetic-workshop/arm/8c0309e3c4eb"
               }
             ]
           },
@@ -2845,8 +2852,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
             "studies": 1,
             "dropped": [
               {
-                "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
-                "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
+                "paperId": "papr:01a27548-4400-75fd-97de-47c27a3a7287",
+                "rowId": "synthetic-workshop/arm/10ab5214d882",
                 "reason": "NotPicked"
               }
             ]
@@ -2857,26 +2864,27 @@ Session and health routes carry no record, and a route serving bytes answers wit
             ],
             "studies": [
               {
-                "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
-                "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
+                "paperId": "papr:01a27548-4400-75fd-97de-47c27a3a7287",
+                "rowId": "synthetic-workshop/arm/10ab5214d882",
                 "estimate": "<estimate>",
                 "ci95Lower": "<ci95_lower>",
                 "ci95Upper": "<ci95_upper>",
                 "weight": "<weight>",
                 "from": [
                   {
-                    "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
+                    "rowId": "synthetic-workshop/arm/10ab5214d882",
                     "field": "<field>"
                   }
                 ],
-                "exposedRowId": "exposed_row:01a27548-4400-7784-9e56-d332152a565a",
-                "comparatorRowId": "comparator_row:01a27548-4400-7663-839b-c6d0e9513dcf"
+                "exposedRowId": "synthetic-workshop/arm/0bfb6569b4bd",
+                "comparatorRowId": "synthetic-workshop/arm/8c0309e3c4eb"
               }
             ],
             "unblock": "<unblock>"
           }
         }
-      ]
+      ],
+      "started": "2026-12-14T16:00:00Z"
     }
   ]
 }
@@ -2888,8 +2896,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "analysisId": "analysis:01a27548-4400-744e-85c4-b8ea2addc796"
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "analysisId": "analysis:01a27548-4400-7358-8e10-220415623ddd"
 }
 ```
 
@@ -2897,8 +2905,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "analysisId": "analysis:01a27548-4400-79f4-a767-3f367f643387"
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "analysisId": "analysis:01a27548-4400-7e76-8bf7-7709b2a4bc68"
 }
 ```
 
@@ -2908,12 +2916,12 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "id": "analysis:01a27548-4400-744e-85c4-b8ea2addc796",
+  "id": "analysis:01a27548-4400-77d3-8371-7ddce58d307e",
   "recorded": "2026-12-14T16:00:00Z",
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "analysisSpecId": "analysis_spec:01a27548-4400-7782-9843-54511a9a52f8",
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "analysisSpecId": "analysisspec:01a27548-4400-7261-868f-5510b60c5d08",
   "specRevision": 1,
-  "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+  "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
   "sandbox": "StatsPython",
   "status": "Running",
   "error": "<error>",
@@ -2948,20 +2956,20 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "ci95Upper": "<ci95_upper>",
         "rows": [
           {
-            "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
-            "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
+            "paperId": "papr:01a27548-4400-7e4c-9e3d-d9b4347ff9f4",
+            "rowId": "synthetic-workshop/arm/2e6daa3af89c",
             "estimate": "<estimate>",
             "ci95Lower": "<ci95_lower>",
             "ci95Upper": "<ci95_upper>",
             "weight": "<weight>",
             "from": [
               {
-                "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
+                "rowId": "synthetic-workshop/arm/2e6daa3af89c",
                 "field": "<field>"
               }
             ],
-            "exposedRowId": "exposed_row:01a27548-4400-7d64-ad65-afe08e2c78cf",
-            "comparatorRowId": "comparator_row:01a27548-4400-7a9f-8663-791ff769f79e"
+            "exposedRowId": "synthetic-workshop/arm/a8dfe004b1fe",
+            "comparatorRowId": "synthetic-workshop/arm/ae8bfa60a73f"
           }
         ]
       },
@@ -3001,8 +3009,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "studies": 1,
         "dropped": [
           {
-            "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
-            "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
+            "paperId": "papr:01a27548-4400-7e4c-9e3d-d9b4347ff9f4",
+            "rowId": "synthetic-workshop/arm/2e6daa3af89c",
             "reason": "UnmappedVariant"
           }
         ]
@@ -3013,26 +3021,27 @@ Session and health routes carry no record, and a route serving bytes answers wit
         ],
         "studies": [
           {
-            "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
-            "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
+            "paperId": "papr:01a27548-4400-7e4c-9e3d-d9b4347ff9f4",
+            "rowId": "synthetic-workshop/arm/2e6daa3af89c",
             "estimate": "<estimate>",
             "ci95Lower": "<ci95_lower>",
             "ci95Upper": "<ci95_upper>",
             "weight": "<weight>",
             "from": [
               {
-                "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
+                "rowId": "synthetic-workshop/arm/2e6daa3af89c",
                 "field": "<field>"
               }
             ],
-            "exposedRowId": "exposed_row:01a27548-4400-7d64-ad65-afe08e2c78cf",
-            "comparatorRowId": "comparator_row:01a27548-4400-7a9f-8663-791ff769f79e"
+            "exposedRowId": "synthetic-workshop/arm/a8dfe004b1fe",
+            "comparatorRowId": "synthetic-workshop/arm/ae8bfa60a73f"
           }
         ],
         "unblock": "<unblock>"
       }
     }
-  ]
+  ],
+  "started": "2026-12-14T16:00:00Z"
 }
 ```
 
@@ -3040,12 +3049,12 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "id": "analysis:01a27548-4400-79f4-a767-3f367f643387",
+  "id": "analysis:01a27548-4400-7cb6-8225-a3dc2775a01b",
   "recorded": "2026-12-14T16:00:00Z",
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "analysisSpecId": "analysis_spec:01a27548-4400-7f19-be87-39ab2f4854d6",
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "analysisSpecId": "analysisspec:01a27548-4400-7797-8626-8a0df5a1ec2c",
   "specRevision": 1,
-  "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+  "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
   "sandbox": "StatsR",
   "status": "Complete",
   "error": "<error>",
@@ -3080,20 +3089,20 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "ci95Upper": "<ci95_upper>",
         "rows": [
           {
-            "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
-            "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
+            "paperId": "papr:01a27548-4400-75fd-97de-47c27a3a7287",
+            "rowId": "synthetic-workshop/arm/10ab5214d882",
             "estimate": "<estimate>",
             "ci95Lower": "<ci95_lower>",
             "ci95Upper": "<ci95_upper>",
             "weight": "<weight>",
             "from": [
               {
-                "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
+                "rowId": "synthetic-workshop/arm/10ab5214d882",
                 "field": "<field>"
               }
             ],
-            "exposedRowId": "exposed_row:01a27548-4400-7784-9e56-d332152a565a",
-            "comparatorRowId": "comparator_row:01a27548-4400-7663-839b-c6d0e9513dcf"
+            "exposedRowId": "synthetic-workshop/arm/0bfb6569b4bd",
+            "comparatorRowId": "synthetic-workshop/arm/8c0309e3c4eb"
           }
         ]
       },
@@ -3133,8 +3142,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "studies": 1,
         "dropped": [
           {
-            "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
-            "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
+            "paperId": "papr:01a27548-4400-75fd-97de-47c27a3a7287",
+            "rowId": "synthetic-workshop/arm/10ab5214d882",
             "reason": "NotPicked"
           }
         ]
@@ -3145,26 +3154,27 @@ Session and health routes carry no record, and a route serving bytes answers wit
         ],
         "studies": [
           {
-            "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
-            "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
+            "paperId": "papr:01a27548-4400-75fd-97de-47c27a3a7287",
+            "rowId": "synthetic-workshop/arm/10ab5214d882",
             "estimate": "<estimate>",
             "ci95Lower": "<ci95_lower>",
             "ci95Upper": "<ci95_upper>",
             "weight": "<weight>",
             "from": [
               {
-                "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
+                "rowId": "synthetic-workshop/arm/10ab5214d882",
                 "field": "<field>"
               }
             ],
-            "exposedRowId": "exposed_row:01a27548-4400-7784-9e56-d332152a565a",
-            "comparatorRowId": "comparator_row:01a27548-4400-7663-839b-c6d0e9513dcf"
+            "exposedRowId": "synthetic-workshop/arm/0bfb6569b4bd",
+            "comparatorRowId": "synthetic-workshop/arm/8c0309e3c4eb"
           }
         ],
         "unblock": "<unblock>"
       }
     }
-  ]
+  ],
+  "started": "2026-12-14T16:00:00Z"
 }
 ```
 
@@ -3174,8 +3184,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "analysisSpecId": "analysis_spec:01a27548-4400-7782-9843-54511a9a52f8",
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "analysisSpecId": "analysisspec:01a27548-4400-7261-868f-5510b60c5d08",
   "specRevision": 1,
   "sandbox": "StatsPython"
 }
@@ -3185,8 +3195,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "analysisSpecId": "analysis_spec:01a27548-4400-7f19-be87-39ab2f4854d6",
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "analysisSpecId": "analysisspec:01a27548-4400-7797-8626-8a0df5a1ec2c",
   "specRevision": 1,
   "sandbox": "StatsR"
 }
@@ -3198,8 +3208,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "analysisId": "analysis:01a27548-4400-744e-85c4-b8ea2addc796",
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "analysisId": "analysis:01a27548-4400-7358-8e10-220415623ddd",
   "status": "Running",
   "error": "<error>",
   "receipt": {
@@ -3233,20 +3243,20 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "ci95Upper": "<ci95_upper>",
         "rows": [
           {
-            "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
-            "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
+            "paperId": "papr:01a27548-4400-7e4c-9e3d-d9b4347ff9f4",
+            "rowId": "synthetic-workshop/arm/2e6daa3af89c",
             "estimate": "<estimate>",
             "ci95Lower": "<ci95_lower>",
             "ci95Upper": "<ci95_upper>",
             "weight": "<weight>",
             "from": [
               {
-                "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
+                "rowId": "synthetic-workshop/arm/2e6daa3af89c",
                 "field": "<field>"
               }
             ],
-            "exposedRowId": "exposed_row:01a27548-4400-7d64-ad65-afe08e2c78cf",
-            "comparatorRowId": "comparator_row:01a27548-4400-7a9f-8663-791ff769f79e"
+            "exposedRowId": "synthetic-workshop/arm/a8dfe004b1fe",
+            "comparatorRowId": "synthetic-workshop/arm/ae8bfa60a73f"
           }
         ]
       },
@@ -3286,8 +3296,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "studies": 1,
         "dropped": [
           {
-            "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
-            "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
+            "paperId": "papr:01a27548-4400-7e4c-9e3d-d9b4347ff9f4",
+            "rowId": "synthetic-workshop/arm/2e6daa3af89c",
             "reason": "UnmappedVariant"
           }
         ]
@@ -3298,20 +3308,20 @@ Session and health routes carry no record, and a route serving bytes answers wit
         ],
         "studies": [
           {
-            "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
-            "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
+            "paperId": "papr:01a27548-4400-7e4c-9e3d-d9b4347ff9f4",
+            "rowId": "synthetic-workshop/arm/2e6daa3af89c",
             "estimate": "<estimate>",
             "ci95Lower": "<ci95_lower>",
             "ci95Upper": "<ci95_upper>",
             "weight": "<weight>",
             "from": [
               {
-                "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
+                "rowId": "synthetic-workshop/arm/2e6daa3af89c",
                 "field": "<field>"
               }
             ],
-            "exposedRowId": "exposed_row:01a27548-4400-7d64-ad65-afe08e2c78cf",
-            "comparatorRowId": "comparator_row:01a27548-4400-7a9f-8663-791ff769f79e"
+            "exposedRowId": "synthetic-workshop/arm/a8dfe004b1fe",
+            "comparatorRowId": "synthetic-workshop/arm/ae8bfa60a73f"
           }
         ],
         "unblock": "<unblock>"
@@ -3325,8 +3335,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "analysisId": "analysis:01a27548-4400-79f4-a767-3f367f643387",
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "analysisId": "analysis:01a27548-4400-7e76-8bf7-7709b2a4bc68",
   "status": "Complete",
   "error": "<error>",
   "receipt": {
@@ -3360,20 +3370,20 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "ci95Upper": "<ci95_upper>",
         "rows": [
           {
-            "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
-            "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
+            "paperId": "papr:01a27548-4400-75fd-97de-47c27a3a7287",
+            "rowId": "synthetic-workshop/arm/10ab5214d882",
             "estimate": "<estimate>",
             "ci95Lower": "<ci95_lower>",
             "ci95Upper": "<ci95_upper>",
             "weight": "<weight>",
             "from": [
               {
-                "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
+                "rowId": "synthetic-workshop/arm/10ab5214d882",
                 "field": "<field>"
               }
             ],
-            "exposedRowId": "exposed_row:01a27548-4400-7784-9e56-d332152a565a",
-            "comparatorRowId": "comparator_row:01a27548-4400-7663-839b-c6d0e9513dcf"
+            "exposedRowId": "synthetic-workshop/arm/0bfb6569b4bd",
+            "comparatorRowId": "synthetic-workshop/arm/8c0309e3c4eb"
           }
         ]
       },
@@ -3413,8 +3423,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "studies": 1,
         "dropped": [
           {
-            "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
-            "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
+            "paperId": "papr:01a27548-4400-75fd-97de-47c27a3a7287",
+            "rowId": "synthetic-workshop/arm/10ab5214d882",
             "reason": "NotPicked"
           }
         ]
@@ -3425,20 +3435,20 @@ Session and health routes carry no record, and a route serving bytes answers wit
         ],
         "studies": [
           {
-            "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
-            "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
+            "paperId": "papr:01a27548-4400-75fd-97de-47c27a3a7287",
+            "rowId": "synthetic-workshop/arm/10ab5214d882",
             "estimate": "<estimate>",
             "ci95Lower": "<ci95_lower>",
             "ci95Upper": "<ci95_upper>",
             "weight": "<weight>",
             "from": [
               {
-                "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
+                "rowId": "synthetic-workshop/arm/10ab5214d882",
                 "field": "<field>"
               }
             ],
-            "exposedRowId": "exposed_row:01a27548-4400-7784-9e56-d332152a565a",
-            "comparatorRowId": "comparator_row:01a27548-4400-7663-839b-c6d0e9513dcf"
+            "exposedRowId": "synthetic-workshop/arm/0bfb6569b4bd",
+            "comparatorRowId": "synthetic-workshop/arm/8c0309e3c4eb"
           }
         ],
         "unblock": "<unblock>"
@@ -3454,15 +3464,15 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "analysisSpecId": "analysis_spec:01a27548-4400-7782-9843-54511a9a52f8",
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "analysisSpecId": "analysisspec:01a27548-4400-7261-868f-5510b60c5d08",
   "text": "<text>",
   "about": {
     "cell": {
-      "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
+      "rowId": "synthetic-workshop/arm/2e6daa3af89c",
       "field": "<field>"
     },
-    "analysisId": "analysis:01a27548-4400-744e-85c4-b8ea2addc796",
+    "analysisId": "analysis:01a27548-4400-7358-8e10-220415623ddd",
     "step": "<step>",
     "ref": "<ref>",
     "quote": "<quote>"
@@ -3474,15 +3484,15 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "analysisSpecId": "analysis_spec:01a27548-4400-7f19-be87-39ab2f4854d6",
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "analysisSpecId": "analysisspec:01a27548-4400-7797-8626-8a0df5a1ec2c",
   "text": "<text>",
   "about": {
     "cell": {
-      "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
+      "rowId": "synthetic-workshop/arm/10ab5214d882",
       "field": "<field>"
     },
-    "analysisId": "analysis:01a27548-4400-79f4-a767-3f367f643387",
+    "analysisId": "analysis:01a27548-4400-7e76-8bf7-7709b2a4bc68",
     "step": "<step>",
     "ref": "<ref>",
     "quote": "<quote>"
@@ -3497,18 +3507,18 @@ Session and health routes carry no record, and a route serving bytes answers wit
 ```json
 {
   "recorded": "2026-12-14T16:00:00Z",
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "analysisSpecId": "analysis_spec:01a27548-4400-7782-9843-54511a9a52f8",
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "analysisSpecId": "analysisspec:01a27548-4400-7261-868f-5510b60c5d08",
   "seq": 1,
   "role": "Member",
-  "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+  "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
   "text": "<text>",
   "about": {
     "cell": {
-      "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
+      "rowId": "synthetic-workshop/arm/2e6daa3af89c",
       "field": "<field>"
     },
-    "analysisId": "analysis:01a27548-4400-744e-85c4-b8ea2addc796",
+    "analysisId": "analysis:01a27548-4400-7358-8e10-220415623ddd",
     "step": "<step>",
     "ref": "<ref>",
     "quote": "<quote>"
@@ -3517,7 +3527,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
     "baseRevision": 1,
     "question": "<question>",
     "selection": {
-      "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+      "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
       "schemaVersion": "<schema_version>",
       "outcome": {
         "field": "<field>",
@@ -3528,8 +3538,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "acts": [
           {
             "producer": {
-              "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-              "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+              "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+              "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
               "role": "<role>",
               "model": {
                 "provider": "<provider>",
@@ -3558,8 +3568,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "acts": [
           {
             "producer": {
-              "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-              "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+              "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+              "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
               "role": "<role>",
               "model": {
                 "provider": "<provider>",
@@ -3588,8 +3598,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "acts": [
           {
             "producer": {
-              "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-              "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+              "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+              "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
               "role": "<role>",
               "model": {
                 "provider": "<provider>",
@@ -3621,8 +3631,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
           "acts": [
             {
               "producer": {
-                "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-                "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+                "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+                "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
                 "role": "<role>",
                 "model": {
                   "provider": "<provider>",
@@ -3659,8 +3669,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
           "acts": [
             {
               "producer": {
-                "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-                "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+                "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+                "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
                 "role": "<role>",
                 "model": {
                   "provider": "<provider>",
@@ -3683,14 +3693,14 @@ Session and health routes carry no record, and a route serving bytes answers wit
       ],
       "studies": [
         {
-          "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
-          "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
+          "paperId": "papr:01a27548-4400-7e4c-9e3d-d9b4347ff9f4",
+          "rowId": "synthetic-workshop/arm/2e6daa3af89c",
           "why": "<why>",
           "acts": [
             {
               "producer": {
-                "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-                "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+                "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+                "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
                 "role": "<role>",
                 "model": {
                   "provider": "<provider>",
@@ -3709,20 +3719,20 @@ Session and health routes carry no record, and a route serving bytes answers wit
               "note": "<note>"
             }
           ],
-          "exposedRowId": "exposed_row:01a27548-4400-7d64-ad65-afe08e2c78cf",
-          "comparatorRowId": "comparator_row:01a27548-4400-7a9f-8663-791ff769f79e"
+          "exposedRowId": "synthetic-workshop/arm/a8dfe004b1fe",
+          "comparatorRowId": "synthetic-workshop/arm/ae8bfa60a73f"
         }
       ],
       "overlaps": [
         {
-          "keptPaperId": "kept_paper:01a27548-4400-7cb6-9c0e-ac11163dc13b",
-          "droppedPaperId": "dropped_paper:01a27548-4400-7a8f-9059-552035ae86c4",
+          "keptPaperId": "papr:01a27548-4400-7539-bbfd-33bddb64e248",
+          "droppedPaperId": "papr:01a27548-4400-7b90-9664-fd6459a379d0",
           "why": "<why>",
           "acts": [
             {
               "producer": {
-                "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-                "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+                "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+                "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
                 "role": "<role>",
                 "model": {
                   "provider": "<provider>",
@@ -3745,13 +3755,13 @@ Session and health routes carry no record, and a route serving bytes answers wit
       ],
       "exclusions": [
         {
-          "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
+          "paperId": "papr:01a27548-4400-7e4c-9e3d-d9b4347ff9f4",
           "why": "<why>",
           "acts": [
             {
               "producer": {
-                "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-                "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+                "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+                "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
                 "role": "<role>",
                 "model": {
                   "provider": "<provider>",
@@ -3796,18 +3806,18 @@ Session and health routes carry no record, and a route serving bytes answers wit
 ```json
 {
   "recorded": "2026-12-14T16:00:00Z",
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "analysisSpecId": "analysis_spec:01a27548-4400-7f19-be87-39ab2f4854d6",
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "analysisSpecId": "analysisspec:01a27548-4400-7797-8626-8a0df5a1ec2c",
   "seq": 1,
   "role": "Agent",
-  "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+  "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
   "text": "<text>",
   "about": {
     "cell": {
-      "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
+      "rowId": "synthetic-workshop/arm/10ab5214d882",
       "field": "<field>"
     },
-    "analysisId": "analysis:01a27548-4400-79f4-a767-3f367f643387",
+    "analysisId": "analysis:01a27548-4400-7e76-8bf7-7709b2a4bc68",
     "step": "<step>",
     "ref": "<ref>",
     "quote": "<quote>"
@@ -3816,7 +3826,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
     "baseRevision": 1,
     "question": "<question>",
     "selection": {
-      "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+      "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
       "schemaVersion": "<schema_version>",
       "outcome": {
         "field": "<field>",
@@ -3827,8 +3837,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "acts": [
           {
             "producer": {
-              "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-              "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+              "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+              "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
               "role": "<role>",
               "model": {
                 "provider": "<provider>",
@@ -3857,8 +3867,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "acts": [
           {
             "producer": {
-              "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-              "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+              "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+              "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
               "role": "<role>",
               "model": {
                 "provider": "<provider>",
@@ -3887,8 +3897,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "acts": [
           {
             "producer": {
-              "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-              "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+              "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+              "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
               "role": "<role>",
               "model": {
                 "provider": "<provider>",
@@ -3920,8 +3930,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
           "acts": [
             {
               "producer": {
-                "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-                "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+                "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+                "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
                 "role": "<role>",
                 "model": {
                   "provider": "<provider>",
@@ -3958,8 +3968,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
           "acts": [
             {
               "producer": {
-                "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-                "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+                "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+                "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
                 "role": "<role>",
                 "model": {
                   "provider": "<provider>",
@@ -3982,14 +3992,14 @@ Session and health routes carry no record, and a route serving bytes answers wit
       ],
       "studies": [
         {
-          "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
-          "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
+          "paperId": "papr:01a27548-4400-75fd-97de-47c27a3a7287",
+          "rowId": "synthetic-workshop/arm/10ab5214d882",
           "why": "<why>",
           "acts": [
             {
               "producer": {
-                "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-                "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+                "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+                "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
                 "role": "<role>",
                 "model": {
                   "provider": "<provider>",
@@ -4008,20 +4018,20 @@ Session and health routes carry no record, and a route serving bytes answers wit
               "note": "<note>"
             }
           ],
-          "exposedRowId": "exposed_row:01a27548-4400-7784-9e56-d332152a565a",
-          "comparatorRowId": "comparator_row:01a27548-4400-7663-839b-c6d0e9513dcf"
+          "exposedRowId": "synthetic-workshop/arm/0bfb6569b4bd",
+          "comparatorRowId": "synthetic-workshop/arm/8c0309e3c4eb"
         }
       ],
       "overlaps": [
         {
-          "keptPaperId": "kept_paper:01a27548-4400-71e5-b369-ae0ad5341378",
-          "droppedPaperId": "dropped_paper:01a27548-4400-784b-9ad0-8ba12630967d",
+          "keptPaperId": "papr:01a27548-4400-733d-b88e-b801447f00a8",
+          "droppedPaperId": "papr:01a27548-4400-711b-9709-f2288c1a348c",
           "why": "<why>",
           "acts": [
             {
               "producer": {
-                "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-                "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+                "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+                "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
                 "role": "<role>",
                 "model": {
                   "provider": "<provider>",
@@ -4044,13 +4054,13 @@ Session and health routes carry no record, and a route serving bytes answers wit
       ],
       "exclusions": [
         {
-          "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+          "paperId": "papr:01a27548-4400-75fd-97de-47c27a3a7287",
           "why": "<why>",
           "acts": [
             {
               "producer": {
-                "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-                "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+                "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+                "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
                 "role": "<role>",
                 "model": {
                   "provider": "<provider>",
@@ -4096,15 +4106,15 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "analysisSpecId": "analysis_spec:01a27548-4400-7782-9843-54511a9a52f8",
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "analysisSpecId": "analysisspec:01a27548-4400-7261-868f-5510b60c5d08",
   "text": "<text>",
   "about": {
     "cell": {
-      "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
+      "rowId": "synthetic-workshop/arm/2e6daa3af89c",
       "field": "<field>"
     },
-    "analysisId": "analysis:01a27548-4400-744e-85c4-b8ea2addc796",
+    "analysisId": "analysis:01a27548-4400-7358-8e10-220415623ddd",
     "step": "<step>",
     "ref": "<ref>",
     "quote": "<quote>"
@@ -4113,7 +4123,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
     "baseRevision": 1,
     "question": "<question>",
     "selection": {
-      "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+      "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
       "schemaVersion": "<schema_version>",
       "outcome": {
         "field": "<field>",
@@ -4124,8 +4134,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "acts": [
           {
             "producer": {
-              "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-              "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+              "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+              "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
               "role": "<role>",
               "model": {
                 "provider": "<provider>",
@@ -4154,8 +4164,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "acts": [
           {
             "producer": {
-              "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-              "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+              "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+              "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
               "role": "<role>",
               "model": {
                 "provider": "<provider>",
@@ -4184,8 +4194,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "acts": [
           {
             "producer": {
-              "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-              "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+              "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+              "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
               "role": "<role>",
               "model": {
                 "provider": "<provider>",
@@ -4217,8 +4227,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
           "acts": [
             {
               "producer": {
-                "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-                "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+                "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+                "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
                 "role": "<role>",
                 "model": {
                   "provider": "<provider>",
@@ -4255,8 +4265,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
           "acts": [
             {
               "producer": {
-                "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-                "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+                "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+                "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
                 "role": "<role>",
                 "model": {
                   "provider": "<provider>",
@@ -4279,14 +4289,14 @@ Session and health routes carry no record, and a route serving bytes answers wit
       ],
       "studies": [
         {
-          "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
-          "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
+          "paperId": "papr:01a27548-4400-7e4c-9e3d-d9b4347ff9f4",
+          "rowId": "synthetic-workshop/arm/2e6daa3af89c",
           "why": "<why>",
           "acts": [
             {
               "producer": {
-                "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-                "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+                "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+                "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
                 "role": "<role>",
                 "model": {
                   "provider": "<provider>",
@@ -4305,20 +4315,20 @@ Session and health routes carry no record, and a route serving bytes answers wit
               "note": "<note>"
             }
           ],
-          "exposedRowId": "exposed_row:01a27548-4400-7d64-ad65-afe08e2c78cf",
-          "comparatorRowId": "comparator_row:01a27548-4400-7a9f-8663-791ff769f79e"
+          "exposedRowId": "synthetic-workshop/arm/a8dfe004b1fe",
+          "comparatorRowId": "synthetic-workshop/arm/ae8bfa60a73f"
         }
       ],
       "overlaps": [
         {
-          "keptPaperId": "kept_paper:01a27548-4400-7cb6-9c0e-ac11163dc13b",
-          "droppedPaperId": "dropped_paper:01a27548-4400-7a8f-9059-552035ae86c4",
+          "keptPaperId": "papr:01a27548-4400-7539-bbfd-33bddb64e248",
+          "droppedPaperId": "papr:01a27548-4400-7b90-9664-fd6459a379d0",
           "why": "<why>",
           "acts": [
             {
               "producer": {
-                "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-                "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+                "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+                "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
                 "role": "<role>",
                 "model": {
                   "provider": "<provider>",
@@ -4341,13 +4351,13 @@ Session and health routes carry no record, and a route serving bytes answers wit
       ],
       "exclusions": [
         {
-          "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
+          "paperId": "papr:01a27548-4400-7e4c-9e3d-d9b4347ff9f4",
           "why": "<why>",
           "acts": [
             {
               "producer": {
-                "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-                "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+                "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+                "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
                 "role": "<role>",
                 "model": {
                   "provider": "<provider>",
@@ -4391,15 +4401,15 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "analysisSpecId": "analysis_spec:01a27548-4400-7f19-be87-39ab2f4854d6",
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "analysisSpecId": "analysisspec:01a27548-4400-7797-8626-8a0df5a1ec2c",
   "text": "<text>",
   "about": {
     "cell": {
-      "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
+      "rowId": "synthetic-workshop/arm/10ab5214d882",
       "field": "<field>"
     },
-    "analysisId": "analysis:01a27548-4400-79f4-a767-3f367f643387",
+    "analysisId": "analysis:01a27548-4400-7e76-8bf7-7709b2a4bc68",
     "step": "<step>",
     "ref": "<ref>",
     "quote": "<quote>"
@@ -4408,7 +4418,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
     "baseRevision": 1,
     "question": "<question>",
     "selection": {
-      "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+      "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
       "schemaVersion": "<schema_version>",
       "outcome": {
         "field": "<field>",
@@ -4419,8 +4429,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "acts": [
           {
             "producer": {
-              "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-              "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+              "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+              "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
               "role": "<role>",
               "model": {
                 "provider": "<provider>",
@@ -4449,8 +4459,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "acts": [
           {
             "producer": {
-              "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-              "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+              "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+              "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
               "role": "<role>",
               "model": {
                 "provider": "<provider>",
@@ -4479,8 +4489,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "acts": [
           {
             "producer": {
-              "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-              "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+              "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+              "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
               "role": "<role>",
               "model": {
                 "provider": "<provider>",
@@ -4512,8 +4522,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
           "acts": [
             {
               "producer": {
-                "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-                "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+                "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+                "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
                 "role": "<role>",
                 "model": {
                   "provider": "<provider>",
@@ -4550,8 +4560,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
           "acts": [
             {
               "producer": {
-                "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-                "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+                "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+                "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
                 "role": "<role>",
                 "model": {
                   "provider": "<provider>",
@@ -4574,14 +4584,14 @@ Session and health routes carry no record, and a route serving bytes answers wit
       ],
       "studies": [
         {
-          "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
-          "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
+          "paperId": "papr:01a27548-4400-75fd-97de-47c27a3a7287",
+          "rowId": "synthetic-workshop/arm/10ab5214d882",
           "why": "<why>",
           "acts": [
             {
               "producer": {
-                "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-                "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+                "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+                "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
                 "role": "<role>",
                 "model": {
                   "provider": "<provider>",
@@ -4600,20 +4610,20 @@ Session and health routes carry no record, and a route serving bytes answers wit
               "note": "<note>"
             }
           ],
-          "exposedRowId": "exposed_row:01a27548-4400-7784-9e56-d332152a565a",
-          "comparatorRowId": "comparator_row:01a27548-4400-7663-839b-c6d0e9513dcf"
+          "exposedRowId": "synthetic-workshop/arm/0bfb6569b4bd",
+          "comparatorRowId": "synthetic-workshop/arm/8c0309e3c4eb"
         }
       ],
       "overlaps": [
         {
-          "keptPaperId": "kept_paper:01a27548-4400-71e5-b369-ae0ad5341378",
-          "droppedPaperId": "dropped_paper:01a27548-4400-784b-9ad0-8ba12630967d",
+          "keptPaperId": "papr:01a27548-4400-733d-b88e-b801447f00a8",
+          "droppedPaperId": "papr:01a27548-4400-711b-9709-f2288c1a348c",
           "why": "<why>",
           "acts": [
             {
               "producer": {
-                "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-                "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+                "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+                "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
                 "role": "<role>",
                 "model": {
                   "provider": "<provider>",
@@ -4636,13 +4646,13 @@ Session and health routes carry no record, and a route serving bytes answers wit
       ],
       "exclusions": [
         {
-          "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+          "paperId": "papr:01a27548-4400-75fd-97de-47c27a3a7287",
           "why": "<why>",
           "acts": [
             {
               "producer": {
-                "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-                "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+                "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+                "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
                 "role": "<role>",
                 "model": {
                   "provider": "<provider>",
@@ -4688,8 +4698,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "analysisSpecId": "analysis_spec:01a27548-4400-7782-9843-54511a9a52f8",
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "analysisSpecId": "analysisspec:01a27548-4400-7261-868f-5510b60c5d08",
   "after": 1
 }
 ```
@@ -4698,8 +4708,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "analysisSpecId": "analysis_spec:01a27548-4400-7f19-be87-39ab2f4854d6",
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "analysisSpecId": "analysisspec:01a27548-4400-7797-8626-8a0df5a1ec2c",
   "after": 1
 }
 ```
@@ -4713,18 +4723,18 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "items": [
     {
       "recorded": "2026-12-14T16:00:00Z",
-      "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-      "analysisSpecId": "analysis_spec:01a27548-4400-7782-9843-54511a9a52f8",
+      "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+      "analysisSpecId": "analysisspec:01a27548-4400-7261-868f-5510b60c5d08",
       "seq": 1,
       "role": "Member",
-      "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+      "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
       "text": "<text>",
       "about": {
         "cell": {
-          "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
+          "rowId": "synthetic-workshop/arm/2e6daa3af89c",
           "field": "<field>"
         },
-        "analysisId": "analysis:01a27548-4400-744e-85c4-b8ea2addc796",
+        "analysisId": "analysis:01a27548-4400-7358-8e10-220415623ddd",
         "step": "<step>",
         "ref": "<ref>",
         "quote": "<quote>"
@@ -4733,7 +4743,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "baseRevision": 1,
         "question": "<question>",
         "selection": {
-          "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+          "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
           "schemaVersion": "<schema_version>",
           "outcome": {
             "field": "<field>",
@@ -4744,8 +4754,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
             "acts": [
               {
                 "producer": {
-                  "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-                  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+                  "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+                  "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
                   "role": "<role>",
                   "model": {
                     "provider": "<provider>",
@@ -4774,8 +4784,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
             "acts": [
               {
                 "producer": {
-                  "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-                  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+                  "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+                  "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
                   "role": "<role>",
                   "model": {
                     "provider": "<provider>",
@@ -4804,8 +4814,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
             "acts": [
               {
                 "producer": {
-                  "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-                  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+                  "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+                  "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
                   "role": "<role>",
                   "model": {
                     "provider": "<provider>",
@@ -4837,8 +4847,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
               "acts": [
                 {
                   "producer": {
-                    "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-                    "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+                    "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+                    "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
                     "role": "<role>",
                     "model": {
                       "provider": "<provider>",
@@ -4875,8 +4885,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
               "acts": [
                 {
                   "producer": {
-                    "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-                    "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+                    "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+                    "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
                     "role": "<role>",
                     "model": {
                       "provider": "<provider>",
@@ -4899,14 +4909,14 @@ Session and health routes carry no record, and a route serving bytes answers wit
           ],
           "studies": [
             {
-              "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
-              "rowId": "row:01a27548-4400-7347-a8da-e1474506e4bf",
+              "paperId": "papr:01a27548-4400-7e4c-9e3d-d9b4347ff9f4",
+              "rowId": "synthetic-workshop/arm/2e6daa3af89c",
               "why": "<why>",
               "acts": [
                 {
                   "producer": {
-                    "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-                    "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+                    "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+                    "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
                     "role": "<role>",
                     "model": {
                       "provider": "<provider>",
@@ -4925,20 +4935,20 @@ Session and health routes carry no record, and a route serving bytes answers wit
                   "note": "<note>"
                 }
               ],
-              "exposedRowId": "exposed_row:01a27548-4400-7d64-ad65-afe08e2c78cf",
-              "comparatorRowId": "comparator_row:01a27548-4400-7a9f-8663-791ff769f79e"
+              "exposedRowId": "synthetic-workshop/arm/a8dfe004b1fe",
+              "comparatorRowId": "synthetic-workshop/arm/ae8bfa60a73f"
             }
           ],
           "overlaps": [
             {
-              "keptPaperId": "kept_paper:01a27548-4400-7cb6-9c0e-ac11163dc13b",
-              "droppedPaperId": "dropped_paper:01a27548-4400-7a8f-9059-552035ae86c4",
+              "keptPaperId": "papr:01a27548-4400-7539-bbfd-33bddb64e248",
+              "droppedPaperId": "papr:01a27548-4400-7b90-9664-fd6459a379d0",
               "why": "<why>",
               "acts": [
                 {
                   "producer": {
-                    "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-                    "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+                    "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+                    "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
                     "role": "<role>",
                     "model": {
                       "provider": "<provider>",
@@ -4961,13 +4971,13 @@ Session and health routes carry no record, and a route serving bytes answers wit
           ],
           "exclusions": [
             {
-              "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
+              "paperId": "papr:01a27548-4400-7e4c-9e3d-d9b4347ff9f4",
               "why": "<why>",
               "acts": [
                 {
                   "producer": {
-                    "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-                    "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+                    "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+                    "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
                     "role": "<role>",
                     "model": {
                       "provider": "<provider>",
@@ -5016,18 +5026,18 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "items": [
     {
       "recorded": "2026-12-14T16:00:00Z",
-      "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-      "analysisSpecId": "analysis_spec:01a27548-4400-7f19-be87-39ab2f4854d6",
+      "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+      "analysisSpecId": "analysisspec:01a27548-4400-7797-8626-8a0df5a1ec2c",
       "seq": 1,
       "role": "Agent",
-      "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+      "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
       "text": "<text>",
       "about": {
         "cell": {
-          "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
+          "rowId": "synthetic-workshop/arm/10ab5214d882",
           "field": "<field>"
         },
-        "analysisId": "analysis:01a27548-4400-79f4-a767-3f367f643387",
+        "analysisId": "analysis:01a27548-4400-7e76-8bf7-7709b2a4bc68",
         "step": "<step>",
         "ref": "<ref>",
         "quote": "<quote>"
@@ -5036,7 +5046,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "baseRevision": 1,
         "question": "<question>",
         "selection": {
-          "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+          "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
           "schemaVersion": "<schema_version>",
           "outcome": {
             "field": "<field>",
@@ -5047,8 +5057,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
             "acts": [
               {
                 "producer": {
-                  "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-                  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+                  "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+                  "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
                   "role": "<role>",
                   "model": {
                     "provider": "<provider>",
@@ -5077,8 +5087,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
             "acts": [
               {
                 "producer": {
-                  "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-                  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+                  "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+                  "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
                   "role": "<role>",
                   "model": {
                     "provider": "<provider>",
@@ -5107,8 +5117,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
             "acts": [
               {
                 "producer": {
-                  "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-                  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+                  "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+                  "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
                   "role": "<role>",
                   "model": {
                     "provider": "<provider>",
@@ -5140,8 +5150,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
               "acts": [
                 {
                   "producer": {
-                    "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-                    "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+                    "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+                    "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
                     "role": "<role>",
                     "model": {
                       "provider": "<provider>",
@@ -5178,8 +5188,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
               "acts": [
                 {
                   "producer": {
-                    "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-                    "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+                    "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+                    "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
                     "role": "<role>",
                     "model": {
                       "provider": "<provider>",
@@ -5202,14 +5212,14 @@ Session and health routes carry no record, and a route serving bytes answers wit
           ],
           "studies": [
             {
-              "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
-              "rowId": "row:01a27548-4400-7b87-8878-b9975e547930",
+              "paperId": "papr:01a27548-4400-75fd-97de-47c27a3a7287",
+              "rowId": "synthetic-workshop/arm/10ab5214d882",
               "why": "<why>",
               "acts": [
                 {
                   "producer": {
-                    "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-                    "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+                    "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+                    "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
                     "role": "<role>",
                     "model": {
                       "provider": "<provider>",
@@ -5228,20 +5238,20 @@ Session and health routes carry no record, and a route serving bytes answers wit
                   "note": "<note>"
                 }
               ],
-              "exposedRowId": "exposed_row:01a27548-4400-7784-9e56-d332152a565a",
-              "comparatorRowId": "comparator_row:01a27548-4400-7663-839b-c6d0e9513dcf"
+              "exposedRowId": "synthetic-workshop/arm/0bfb6569b4bd",
+              "comparatorRowId": "synthetic-workshop/arm/8c0309e3c4eb"
             }
           ],
           "overlaps": [
             {
-              "keptPaperId": "kept_paper:01a27548-4400-71e5-b369-ae0ad5341378",
-              "droppedPaperId": "dropped_paper:01a27548-4400-784b-9ad0-8ba12630967d",
+              "keptPaperId": "papr:01a27548-4400-733d-b88e-b801447f00a8",
+              "droppedPaperId": "papr:01a27548-4400-711b-9709-f2288c1a348c",
               "why": "<why>",
               "acts": [
                 {
                   "producer": {
-                    "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-                    "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+                    "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+                    "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
                     "role": "<role>",
                     "model": {
                       "provider": "<provider>",
@@ -5264,13 +5274,13 @@ Session and health routes carry no record, and a route serving bytes answers wit
           ],
           "exclusions": [
             {
-              "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+              "paperId": "papr:01a27548-4400-75fd-97de-47c27a3a7287",
               "why": "<why>",
               "acts": [
                 {
                   "producer": {
-                    "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-                    "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+                    "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+                    "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
                     "role": "<role>",
                     "model": {
                       "provider": "<provider>",
@@ -5319,7 +5329,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 ```json
 {
   "publicKey": "bRscJsa3e9qoQF2qgWNKJWtGUsNWgrNMmzg4wGp7wcux0A3CsOK9DAUk3aVAqTHfJyLKKL3PS1iicFQAMfhTCseVZz2LCy8M_xuUnbV1OQqtUOFLlG67stBwwQ",
-  "credentialId": "credential:01a27548-4400-7265-b6f5-64601a1fe8dc",
+  "credentialId": "06vo7jkogyucAoXTi18LHcpvzCPhWCwwO4TINYPzA5U",
   "deviceLabel": "<device_label>"
 }
 ```
@@ -5329,7 +5339,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 ```json
 {
   "publicKey": "QeWvSg9o25Uf0VpzqlJMD-aYtcCBNsTUJGmng9xgYneCD2oSIA3SIHdrgFHQ6IX19TW-RTN-yUoI2BX4N8wCi71CwqlKNHfts-oTSofgTzmLpiymeraub4yprQ",
-  "credentialId": "credential:01a27548-4400-7648-8dd1-f23f3c181b84",
+  "credentialId": "WsF5GIS9lYgeniRy-oDqAvDS8jlaLJ0PXOCPj4PzD_s",
   "deviceLabel": "<device_label>"
 }
 ```
@@ -5340,17 +5350,17 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "id": "devicelink:01a27548-4400-73bb-91a1-0553dda65517",
+  "id": "link:01a27548-4400-72f8-8bab-981c8b754121",
   "recorded": "2026-12-14T16:00:00Z",
   "publicKey": "bRscJsa3e9qoQF2qgWNKJWtGUsNWgrNMmzg4wGp7wcux0A3CsOK9DAUk3aVAqTHfJyLKKL3PS1iicFQAMfhTCseVZz2LCy8M_xuUnbV1OQqtUOFLlG67stBwwQ",
-  "credentialId": "credential:01a27548-4400-7265-b6f5-64601a1fe8dc",
+  "credentialId": "06vo7jkogyucAoXTi18LHcpvzCPhWCwwO4TINYPzA5U",
   "deviceLabel": "<device_label>",
   "code": "<code>",
   "expires": "2026-12-14T16:00:00Z",
   "state": "Pending",
   "claim": {
     "recorded": "2026-12-14T16:00:00Z",
-    "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+    "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
     "userName": "<user_name>"
   },
   "possession": {
@@ -5369,17 +5379,17 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "id": "devicelink:01a27548-4400-76b3-b020-355a73ec2b06",
+  "id": "link:01a27548-4400-7325-b0ad-94ca4839a3eb",
   "recorded": "2026-12-14T16:00:00Z",
   "publicKey": "QeWvSg9o25Uf0VpzqlJMD-aYtcCBNsTUJGmng9xgYneCD2oSIA3SIHdrgFHQ6IX19TW-RTN-yUoI2BX4N8wCi71CwqlKNHfts-oTSofgTzmLpiymeraub4yprQ",
-  "credentialId": "credential:01a27548-4400-7648-8dd1-f23f3c181b84",
+  "credentialId": "WsF5GIS9lYgeniRy-oDqAvDS8jlaLJ0PXOCPj4PzD_s",
   "deviceLabel": "<device_label>",
   "code": "<code>",
   "expires": "2026-12-14T16:00:00Z",
   "state": "Claimed",
   "claim": {
     "recorded": "2026-12-14T16:00:00Z",
-    "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+    "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
     "userName": "<user_name>"
   },
   "possession": {
@@ -5400,7 +5410,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "deviceLinkId": "device_link:01a27548-4400-77a1-8c77-ce2d969f3c1c"
+  "deviceLinkId": "link:01a27548-4400-7a30-a351-399b6b757e93"
 }
 ```
 
@@ -5408,7 +5418,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "deviceLinkId": "device_link:01a27548-4400-7971-9e8b-f563d36297c3"
+  "deviceLinkId": "link:01a27548-4400-71e1-a9eb-aa865b4e34e6"
 }
 ```
 
@@ -5430,7 +5440,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "deviceLinkId": "device_link:01a27548-4400-77a1-8c77-ce2d969f3c1c"
+  "deviceLinkId": "link:01a27548-4400-7a30-a351-399b6b757e93"
 }
 ```
 
@@ -5438,7 +5448,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "deviceLinkId": "device_link:01a27548-4400-7971-9e8b-f563d36297c3"
+  "deviceLinkId": "link:01a27548-4400-71e1-a9eb-aa865b4e34e6"
 }
 ```
 
@@ -5449,7 +5459,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 ```json
 {
   "recorded": "2026-12-14T16:00:00Z",
-  "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+  "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
   "userName": "<user_name>"
 }
 ```
@@ -5459,7 +5469,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 ```json
 {
   "recorded": "2026-12-14T16:00:00Z",
-  "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+  "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
   "userName": "<user_name>"
 }
 ```
@@ -5470,7 +5480,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "deviceLinkId": "device_link:01a27548-4400-77a1-8c77-ce2d969f3c1c",
+  "deviceLinkId": "link:01a27548-4400-7a30-a351-399b6b757e93",
   "assertion": {
     "authenticatorData": "PhNOz57nDb97y4gb7tn9KZtt9gMKgfbt8Ks-tB_giy6FQpatlw",
     "clientDataJson": "Q9Z_K27Odmx2yUI2UH9FjpUSERALY-kDacR0rv5IS7bsTox-LAsZGxEZee-12kdL0MH0dnDAkh98Qftivg9RTw96eUXIb595GDvVQeHYKW584Di1hlbeVEGvitXOk_tbPMWM6gHJup-oo7mrAZTvitcyF4lYTAyV",
@@ -5484,7 +5494,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "deviceLinkId": "device_link:01a27548-4400-7971-9e8b-f563d36297c3",
+  "deviceLinkId": "link:01a27548-4400-71e1-a9eb-aa865b4e34e6",
   "assertion": {
     "authenticatorData": "Vx_XbhzbLUmUwnCXbo2GsE2Z3nrUShzJYrE52C6-4BqWLBsgbw",
     "clientDataJson": "XmiA6yg1J-jRL_80xdYzSxk3MSKR2O6GhxqMF1PTQqanuwrrmP-pKhnxP2GJDCWzas3iSNCBd3XKLq-KkCOcybbu1hzXeGLFbHURkHrx-NVFvJFkbcmBIB5Z74JZw22MjaTc72SFilEC-hH1mwhTxc_CLMUAz5U0",
@@ -5524,6 +5534,44 @@ Session and health routes carry no record, and a route serving bytes answers wit
 }
 ```
 
+### InstitutionKeyListRequest
+
+**1 · a case**
+
+```json
+{}
+```
+
+**2 ·** as 1: nothing in it varies.
+
+### InstitutionKeyList
+
+**1 · a case**
+
+```json
+{
+  "items": [
+    {
+      "keyId": "ZL68scnzOX3GztCTJuzlj8MG0Nh7lG7G4duACA6C06Y",
+      "publicKey": "bRscJsa3e9qoQF2qgWNKJWtGUsNWgrNMmzg4wGp7wcux0A3CsOK9DAUk3aVAqTHfJyLKKL3PS1iicFQAMfhTCseVZz2LCy8M_xuUnbV1OQqtUOFLlG67stBwwQ"
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "items": [
+    {
+      "keyId": "ew_zOkgVhcKYUqCGKA8cq2gRmH--M7KA1Wp8JJ9g0LY",
+      "publicKey": "QeWvSg9o25Uf0VpzqlJMD-aYtcCBNsTUJGmng9xgYneCD2oSIA3SIHdrgFHQ6IX19TW-RTN-yUoI2BX4N8wCi71CwqlKNHfts-oTSofgTzmLpiymeraub4yprQ"
+    }
+  ]
+}
+```
+
 ### MethodologyListRequest
 
 **1 · a case**
@@ -5542,7 +5590,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 {
   "items": [
     {
-      "id": "methodology:01a27548-4400-79e5-bef6-95f2e045d0a6",
+      "id": "methodology:01a27548-4400-797d-9075-3c6ad0b78648",
       "recorded": "2026-12-14T16:00:00Z",
       "name": "<name>",
       "version": "<version>",
@@ -5550,7 +5598,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "unit": "<unit>",
       "scales": [
         {
-          "scaleId": "scal:01a27548-4400-7246-8011-acd7f558b14e",
+          "scaleId": "scal:01a27548-4400-725f-b95c-3437f8a7cfc2",
           "name": "<name>",
           "options": [
             {
@@ -5564,19 +5612,19 @@ Session and health routes carry no record, and a route serving bytes answers wit
       ],
       "groups": [
         {
-          "groupId": "mgrp:01a27548-4400-7959-9dec-ddd0b2e3c2a0",
+          "groupId": "mgrp:01a27548-4400-78e1-8ca3-e0c1d5343e6c",
           "title": "<title>",
           "scope": "Paper",
           "source": "<source>",
           "criteria": [
             {
-              "criterionId": "crit:01a27548-4400-7596-bd22-f572ba25cba0",
+              "criterionId": "crit:01a27548-4400-716d-a39c-77310a6e6e9e",
               "name": "<name>",
               "label": "<label>",
               "prompt": "<prompt>",
               "source": "<source>",
               "subgroup": "<subgroup>",
-              "scaleId": "scal:01a27548-4400-7246-8011-acd7f558b14e",
+              "scaleId": "scal:01a27548-4400-725f-b95c-3437f8a7cfc2",
               "required": true,
               "reason": "Omitted",
               "guidance": "<guidance>"
@@ -5585,18 +5633,18 @@ Session and health routes carry no record, and a route serving bytes answers wit
         }
       ],
       "grade": {
-        "criterionId": "crit:01a27548-4400-7596-bd22-f572ba25cba0",
+        "criterionId": "crit:01a27548-4400-716d-a39c-77310a6e6e9e",
         "name": "<name>",
         "label": "<label>",
         "prompt": "<prompt>",
         "source": "<source>",
         "subgroup": "<subgroup>",
-        "scaleId": "scal:01a27548-4400-7246-8011-acd7f558b14e",
+        "scaleId": "scal:01a27548-4400-725f-b95c-3437f8a7cfc2",
         "required": true,
         "reason": "Omitted",
         "guidance": "<guidance>"
       },
-      "strengthScaleId": "scal:01a27548-4400-7246-8011-acd7f558b14e"
+      "strengthScaleId": "scal:01a27548-4400-707a-a6c6-03c0bb6e7900"
     }
   ]
 }
@@ -5608,7 +5656,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 {
   "items": [
     {
-      "id": "methodology:01a27548-4400-79d2-baf6-75f53fab21e3",
+      "id": "methodology:01a27548-4400-70ae-aec8-f0ecdd03cb9e",
       "recorded": "2026-12-14T16:00:00Z",
       "name": "<name>",
       "version": "<version>",
@@ -5616,7 +5664,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "unit": "<unit>",
       "scales": [
         {
-          "scaleId": "scal:01a27548-4400-785f-835d-13014529e065",
+          "scaleId": "scal:01a27548-4400-7971-b2dc-bf4973b7161c",
           "name": "<name>",
           "options": [
             {
@@ -5630,19 +5678,19 @@ Session and health routes carry no record, and a route serving bytes answers wit
       ],
       "groups": [
         {
-          "groupId": "mgrp:01a27548-4400-7974-83a9-76b2fa45b59d",
+          "groupId": "mgrp:01a27548-4400-798d-8864-e74fff2927cb",
           "title": "<title>",
           "scope": "Question",
           "source": "<source>",
           "criteria": [
             {
-              "criterionId": "crit:01a27548-4400-70b1-8ddc-5e668176fd48",
+              "criterionId": "crit:01a27548-4400-7ea4-ae35-d16a1d3f0daf",
               "name": "<name>",
               "label": "<label>",
               "prompt": "<prompt>",
               "source": "<source>",
               "subgroup": "<subgroup>",
-              "scaleId": "scal:01a27548-4400-785f-835d-13014529e065",
+              "scaleId": "scal:01a27548-4400-7971-b2dc-bf4973b7161c",
               "required": true,
               "reason": "Optional",
               "guidance": "<guidance>"
@@ -5651,18 +5699,18 @@ Session and health routes carry no record, and a route serving bytes answers wit
         }
       ],
       "grade": {
-        "criterionId": "crit:01a27548-4400-70b1-8ddc-5e668176fd48",
+        "criterionId": "crit:01a27548-4400-7ea4-ae35-d16a1d3f0daf",
         "name": "<name>",
         "label": "<label>",
         "prompt": "<prompt>",
         "source": "<source>",
         "subgroup": "<subgroup>",
-        "scaleId": "scal:01a27548-4400-785f-835d-13014529e065",
+        "scaleId": "scal:01a27548-4400-7971-b2dc-bf4973b7161c",
         "required": true,
         "reason": "Optional",
         "guidance": "<guidance>"
       },
-      "strengthScaleId": "scal:01a27548-4400-785f-835d-13014529e065"
+      "strengthScaleId": "scal:01a27548-4400-7322-bd87-9367aafa2985"
     }
   ]
 }
@@ -5674,7 +5722,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "methodologyId": "methodology:01a27548-4400-79e5-bef6-95f2e045d0a6"
+  "methodologyId": "methodology:01a27548-4400-7370-a2dc-a93cf16e34a8"
 }
 ```
 
@@ -5682,7 +5730,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "methodologyId": "methodology:01a27548-4400-79d2-baf6-75f53fab21e3"
+  "methodologyId": "methodology:01a27548-4400-79cc-9c27-bf2a430a4b59"
 }
 ```
 
@@ -5692,7 +5740,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "id": "methodology:01a27548-4400-79e5-bef6-95f2e045d0a6",
+  "id": "methodology:01a27548-4400-797d-9075-3c6ad0b78648",
   "recorded": "2026-12-14T16:00:00Z",
   "name": "<name>",
   "version": "<version>",
@@ -5700,7 +5748,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "unit": "<unit>",
   "scales": [
     {
-      "scaleId": "scal:01a27548-4400-7246-8011-acd7f558b14e",
+      "scaleId": "scal:01a27548-4400-725f-b95c-3437f8a7cfc2",
       "name": "<name>",
       "options": [
         {
@@ -5714,19 +5762,19 @@ Session and health routes carry no record, and a route serving bytes answers wit
   ],
   "groups": [
     {
-      "groupId": "mgrp:01a27548-4400-7959-9dec-ddd0b2e3c2a0",
+      "groupId": "mgrp:01a27548-4400-78e1-8ca3-e0c1d5343e6c",
       "title": "<title>",
       "scope": "Paper",
       "source": "<source>",
       "criteria": [
         {
-          "criterionId": "crit:01a27548-4400-7596-bd22-f572ba25cba0",
+          "criterionId": "crit:01a27548-4400-716d-a39c-77310a6e6e9e",
           "name": "<name>",
           "label": "<label>",
           "prompt": "<prompt>",
           "source": "<source>",
           "subgroup": "<subgroup>",
-          "scaleId": "scal:01a27548-4400-7246-8011-acd7f558b14e",
+          "scaleId": "scal:01a27548-4400-725f-b95c-3437f8a7cfc2",
           "required": true,
           "reason": "Omitted",
           "guidance": "<guidance>"
@@ -5735,18 +5783,18 @@ Session and health routes carry no record, and a route serving bytes answers wit
     }
   ],
   "grade": {
-    "criterionId": "crit:01a27548-4400-7596-bd22-f572ba25cba0",
+    "criterionId": "crit:01a27548-4400-716d-a39c-77310a6e6e9e",
     "name": "<name>",
     "label": "<label>",
     "prompt": "<prompt>",
     "source": "<source>",
     "subgroup": "<subgroup>",
-    "scaleId": "scal:01a27548-4400-7246-8011-acd7f558b14e",
+    "scaleId": "scal:01a27548-4400-725f-b95c-3437f8a7cfc2",
     "required": true,
     "reason": "Omitted",
     "guidance": "<guidance>"
   },
-  "strengthScaleId": "scal:01a27548-4400-7246-8011-acd7f558b14e"
+  "strengthScaleId": "scal:01a27548-4400-707a-a6c6-03c0bb6e7900"
 }
 ```
 
@@ -5754,7 +5802,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "id": "methodology:01a27548-4400-79d2-baf6-75f53fab21e3",
+  "id": "methodology:01a27548-4400-70ae-aec8-f0ecdd03cb9e",
   "recorded": "2026-12-14T16:00:00Z",
   "name": "<name>",
   "version": "<version>",
@@ -5762,7 +5810,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "unit": "<unit>",
   "scales": [
     {
-      "scaleId": "scal:01a27548-4400-785f-835d-13014529e065",
+      "scaleId": "scal:01a27548-4400-7971-b2dc-bf4973b7161c",
       "name": "<name>",
       "options": [
         {
@@ -5776,19 +5824,19 @@ Session and health routes carry no record, and a route serving bytes answers wit
   ],
   "groups": [
     {
-      "groupId": "mgrp:01a27548-4400-7974-83a9-76b2fa45b59d",
+      "groupId": "mgrp:01a27548-4400-798d-8864-e74fff2927cb",
       "title": "<title>",
       "scope": "Question",
       "source": "<source>",
       "criteria": [
         {
-          "criterionId": "crit:01a27548-4400-70b1-8ddc-5e668176fd48",
+          "criterionId": "crit:01a27548-4400-7ea4-ae35-d16a1d3f0daf",
           "name": "<name>",
           "label": "<label>",
           "prompt": "<prompt>",
           "source": "<source>",
           "subgroup": "<subgroup>",
-          "scaleId": "scal:01a27548-4400-785f-835d-13014529e065",
+          "scaleId": "scal:01a27548-4400-7971-b2dc-bf4973b7161c",
           "required": true,
           "reason": "Optional",
           "guidance": "<guidance>"
@@ -5797,18 +5845,18 @@ Session and health routes carry no record, and a route serving bytes answers wit
     }
   ],
   "grade": {
-    "criterionId": "crit:01a27548-4400-70b1-8ddc-5e668176fd48",
+    "criterionId": "crit:01a27548-4400-7ea4-ae35-d16a1d3f0daf",
     "name": "<name>",
     "label": "<label>",
     "prompt": "<prompt>",
     "source": "<source>",
     "subgroup": "<subgroup>",
-    "scaleId": "scal:01a27548-4400-785f-835d-13014529e065",
+    "scaleId": "scal:01a27548-4400-7971-b2dc-bf4973b7161c",
     "required": true,
     "reason": "Optional",
     "guidance": "<guidance>"
   },
-  "strengthScaleId": "scal:01a27548-4400-785f-835d-13014529e065"
+  "strengthScaleId": "scal:01a27548-4400-7322-bd87-9367aafa2985"
 }
 ```
 
@@ -5818,7 +5866,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77"
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9"
 }
 ```
 
@@ -5826,7 +5874,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab"
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef"
 }
 ```
 
@@ -5836,16 +5884,16 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "id": "protocol:01a27548-4400-7ea8-8c7a-30351b12a4dc",
+  "id": "prtc:01a27548-4400-7ea1-b960-e7f38aa1c712",
   "recorded": "2026-12-14T16:00:00Z",
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
   "sections": [
     {
-      "sectionId": "section:01a27548-4400-7fb4-9623-cb3075a8af9a",
+      "sectionId": "psec:01a27548-4400-7339-a510-b52e603bf574",
       "title": "<title>",
       "elements": [
         {
-          "elementId": "element:01a27548-4400-7459-a926-7209c034d1e3",
+          "elementId": "pelm:01a27548-4400-782f-a312-f1de4979bc16",
           "type": "Text",
           "name": "<name>",
           "label": "<label>",
@@ -5868,16 +5916,16 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "id": "protocol:01a27548-4400-7994-b182-eae0dff73b3c",
+  "id": "prtc:01a27548-4400-76ed-9052-758de4313210",
   "recorded": "2026-12-14T16:00:00Z",
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
   "sections": [
     {
-      "sectionId": "section:01a27548-4400-7adb-9090-69651fd7d4af",
+      "sectionId": "psec:01a27548-4400-767b-9b4d-1259a72ef232",
       "title": "<title>",
       "elements": [
         {
-          "elementId": "element:01a27548-4400-74e7-9317-a2926a3cf889",
+          "elementId": "pelm:01a27548-4400-7ed5-9cde-56623d26cb9a",
           "type": "Textarea",
           "name": "<name>",
           "label": "<label>",
@@ -5902,14 +5950,14 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
   "sections": [
     {
-      "sectionId": "section:01a27548-4400-7fb4-9623-cb3075a8af9a",
+      "sectionId": "psec:01a27548-4400-7339-a510-b52e603bf574",
       "title": "<title>",
       "elements": [
         {
-          "elementId": "element:01a27548-4400-7459-a926-7209c034d1e3",
+          "elementId": "pelm:01a27548-4400-782f-a312-f1de4979bc16",
           "type": "Text",
           "name": "<name>",
           "label": "<label>",
@@ -5932,14 +5980,14 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
   "sections": [
     {
-      "sectionId": "section:01a27548-4400-7adb-9090-69651fd7d4af",
+      "sectionId": "psec:01a27548-4400-767b-9b4d-1259a72ef232",
       "title": "<title>",
       "elements": [
         {
-          "elementId": "element:01a27548-4400-74e7-9317-a2926a3cf889",
+          "elementId": "pelm:01a27548-4400-7ed5-9cde-56623d26cb9a",
           "type": "Textarea",
           "name": "<name>",
           "label": "<label>",
@@ -5964,15 +6012,15 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "protocolId": "protocol:01a27548-4400-7ea8-8c7a-30351b12a4dc",
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "protocolId": "prtc:01a27548-4400-7db4-a6d0-c298dfc68a8e",
   "sections": [
     {
-      "sectionId": "section:01a27548-4400-7fb4-9623-cb3075a8af9a",
+      "sectionId": "psec:01a27548-4400-7339-a510-b52e603bf574",
       "title": "<title>",
       "elements": [
         {
-          "elementId": "element:01a27548-4400-7459-a926-7209c034d1e3",
+          "elementId": "pelm:01a27548-4400-782f-a312-f1de4979bc16",
           "type": "Text",
           "name": "<name>",
           "label": "<label>",
@@ -5995,15 +6043,15 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "protocolId": "protocol:01a27548-4400-7994-b182-eae0dff73b3c",
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "protocolId": "prtc:01a27548-4400-74e5-81b8-b70dcbb51c6d",
   "sections": [
     {
-      "sectionId": "section:01a27548-4400-7adb-9090-69651fd7d4af",
+      "sectionId": "psec:01a27548-4400-767b-9b4d-1259a72ef232",
       "title": "<title>",
       "elements": [
         {
-          "elementId": "element:01a27548-4400-74e7-9317-a2926a3cf889",
+          "elementId": "pelm:01a27548-4400-7ed5-9cde-56623d26cb9a",
           "type": "Textarea",
           "name": "<name>",
           "label": "<label>",
@@ -6028,7 +6076,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "publicationId": "publ:01a27548-4400-72f3-9ae6-447166567669"
+  "publicationId": "publ:01a27548-4400-7c73-9501-2015560bbfe3"
 }
 ```
 
@@ -6036,7 +6084,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "publicationId": "publ:01a27548-4400-7d24-9ba7-ebe7cbfcb59a"
+  "publicationId": "publ:01a27548-4400-75c5-ac5b-fedf55d606d6"
 }
 ```
 
@@ -6046,7 +6094,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "id": "publ:01a27548-4400-72f3-9ae6-447166567669",
+  "id": "publ:01a27548-4400-7ac6-a96c-f2584fea69dd",
   "recorded": "2026-12-14T16:00:00Z",
   "title": "DPYD genotype-guided dosing of fluoropyrimidines",
   "journal": "Journal of Clinical Oncology",
@@ -6073,7 +6121,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "id": "publ:01a27548-4400-7d24-9ba7-ebe7cbfcb59a",
+  "id": "publ:01a27548-4400-7d15-8d9e-0aebb0bef0b8",
   "recorded": "2026-12-14T16:00:00Z",
   "title": "DPYD genotype-guided dosing of fluoropyrimidines",
   "journal": "Journal of Clinical Oncology",
@@ -6126,7 +6174,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
   "term": "DPYD fluoropyrimidine toxicity"
 }
 ```
@@ -6135,7 +6183,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
   "term": "DPYD fluoropyrimidine toxicity"
 }
 ```
@@ -6149,7 +6197,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "items": [
     {
       "publication": {
-        "id": "publ:01a27548-4400-72f3-9ae6-447166567669",
+        "id": "publ:01a27548-4400-7ac6-a96c-f2584fea69dd",
         "recorded": "2026-12-14T16:00:00Z",
         "title": "DPYD genotype-guided dosing of fluoropyrimidines",
         "journal": "Journal of Clinical Oncology",
@@ -6170,7 +6218,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
           }
         ]
       },
-      "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc"
+      "paperId": "papr:01a27548-4400-7e4c-9e3d-d9b4347ff9f4"
     }
   ],
   "searched": "2026-12-14T16:00:00Z"
@@ -6184,7 +6232,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "items": [
     {
       "publication": {
-        "id": "publ:01a27548-4400-7d24-9ba7-ebe7cbfcb59a",
+        "id": "publ:01a27548-4400-7d15-8d9e-0aebb0bef0b8",
         "recorded": "2026-12-14T16:00:00Z",
         "title": "DPYD genotype-guided dosing of fluoropyrimidines",
         "journal": "Journal of Clinical Oncology",
@@ -6205,7 +6253,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
           }
         ]
       },
-      "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed"
+      "paperId": "papr:01a27548-4400-75fd-97de-47c27a3a7287"
     }
   ],
   "searched": "2026-12-14T16:00:00Z"
@@ -6218,7 +6266,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "publicationId": "publ:01a27548-4400-72f3-9ae6-447166567669"
+  "publicationId": "publ:01a27548-4400-7c73-9501-2015560bbfe3"
 }
 ```
 
@@ -6226,7 +6274,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "publicationId": "publ:01a27548-4400-7d24-9ba7-ebe7cbfcb59a"
+  "publicationId": "publ:01a27548-4400-75c5-ac5b-fedf55d606d6"
 }
 ```
 
@@ -6238,9 +6286,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
 {
   "items": [
     {
-      "id": "publicationversion:01a27548-4400-7a77-a39b-62a98e29e35d",
+      "id": "version:01a27548-4400-7333-bbd0-af6b899dcf4b",
       "recorded": "2026-12-14T16:00:00Z",
-      "publicationId": "publ:01a27548-4400-72f3-9ae6-447166567669",
+      "publicationId": "publ:01a27548-4400-7c73-9501-2015560bbfe3",
       "stage": "AuthorsOriginal",
       "identifiers": [
         {
@@ -6260,9 +6308,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
 {
   "items": [
     {
-      "id": "publicationversion:01a27548-4400-72ba-bff7-b98db44006cc",
+      "id": "version:01a27548-4400-7da2-b7bd-9cfe334e9343",
       "recorded": "2026-12-14T16:00:00Z",
-      "publicationId": "publ:01a27548-4400-7d24-9ba7-ebe7cbfcb59a",
+      "publicationId": "publ:01a27548-4400-75c5-ac5b-fedf55d606d6",
       "stage": "SubmittedManuscriptUnderReview",
       "identifiers": [
         {
@@ -6282,7 +6330,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "publicationId": "publ:01a27548-4400-72f3-9ae6-447166567669",
+  "publicationId": "publ:01a27548-4400-7c73-9501-2015560bbfe3",
   "stage": "AuthorsOriginal",
   "identifiers": [
     {
@@ -6298,7 +6346,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "publicationId": "publ:01a27548-4400-7d24-9ba7-ebe7cbfcb59a",
+  "publicationId": "publ:01a27548-4400-75c5-ac5b-fedf55d606d6",
   "stage": "SubmittedManuscriptUnderReview",
   "identifiers": [
     {
@@ -6316,9 +6364,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "id": "publicationversion:01a27548-4400-7a77-a39b-62a98e29e35d",
+  "id": "version:01a27548-4400-7333-bbd0-af6b899dcf4b",
   "recorded": "2026-12-14T16:00:00Z",
-  "publicationId": "publ:01a27548-4400-72f3-9ae6-447166567669",
+  "publicationId": "publ:01a27548-4400-7c73-9501-2015560bbfe3",
   "stage": "AuthorsOriginal",
   "identifiers": [
     {
@@ -6334,9 +6382,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "id": "publicationversion:01a27548-4400-72ba-bff7-b98db44006cc",
+  "id": "version:01a27548-4400-7da2-b7bd-9cfe334e9343",
   "recorded": "2026-12-14T16:00:00Z",
-  "publicationId": "publ:01a27548-4400-7d24-9ba7-ebe7cbfcb59a",
+  "publicationId": "publ:01a27548-4400-75c5-ac5b-fedf55d606d6",
   "stage": "SubmittedManuscriptUnderReview",
   "identifiers": [
     {
@@ -6354,7 +6402,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77"
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9"
 }
 ```
 
@@ -6362,7 +6410,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab"
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef"
 }
 ```
 
@@ -6374,10 +6422,10 @@ Session and health routes carry no record, and a route serving bytes answers wit
 {
   "items": [
     {
-      "id": "question:01a27548-4400-7f50-87db-919ced5c123c",
+      "id": "question:01a27548-4400-7d9d-8c83-fe52db7e0ca0",
       "recorded": "2026-12-14T16:00:00Z",
-      "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-      "methodologyId": "methodology:01a27548-4400-79e5-bef6-95f2e045d0a6",
+      "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+      "methodologyId": "methodology:01a27548-4400-7370-a2dc-a93cf16e34a8",
       "text": "<text>",
       "category": "<category>",
       "paperIds": [
@@ -6386,9 +6434,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "holders": [
         {
           "recorded": "2026-12-14T16:00:00Z",
-          "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-          "questionId": "question:01a27548-4400-7f50-87db-919ced5c123c",
-          "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+          "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+          "questionId": "question:01a27548-4400-7031-a430-fff8655a6e78",
+          "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
           "held": true,
           "submitted": "2026-12-14T16:00:00Z"
         }
@@ -6404,10 +6452,10 @@ Session and health routes carry no record, and a route serving bytes answers wit
 {
   "items": [
     {
-      "id": "question:01a27548-4400-72bb-8a9a-ad6446183a74",
+      "id": "question:01a27548-4400-76a7-899f-a697d4416687",
       "recorded": "2026-12-14T16:00:00Z",
-      "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-      "methodologyId": "methodology:01a27548-4400-79d2-baf6-75f53fab21e3",
+      "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+      "methodologyId": "methodology:01a27548-4400-79cc-9c27-bf2a430a4b59",
       "text": "<text>",
       "category": "<category>",
       "paperIds": [
@@ -6416,9 +6464,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "holders": [
         {
           "recorded": "2026-12-14T16:00:00Z",
-          "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-          "questionId": "question:01a27548-4400-72bb-8a9a-ad6446183a74",
-          "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+          "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+          "questionId": "question:01a27548-4400-735d-a28f-1232aaf76aa9",
+          "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
           "held": true,
           "submitted": "2026-12-14T16:00:00Z"
         }
@@ -6434,8 +6482,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "questionId": "question:01a27548-4400-7f50-87db-919ced5c123c"
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "questionId": "question:01a27548-4400-7031-a430-fff8655a6e78"
 }
 ```
 
@@ -6443,8 +6491,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "questionId": "question:01a27548-4400-72bb-8a9a-ad6446183a74"
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "questionId": "question:01a27548-4400-735d-a28f-1232aaf76aa9"
 }
 ```
 
@@ -6454,10 +6502,10 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "id": "question:01a27548-4400-7f50-87db-919ced5c123c",
+  "id": "question:01a27548-4400-7d9d-8c83-fe52db7e0ca0",
   "recorded": "2026-12-14T16:00:00Z",
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "methodologyId": "methodology:01a27548-4400-79e5-bef6-95f2e045d0a6",
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "methodologyId": "methodology:01a27548-4400-7370-a2dc-a93cf16e34a8",
   "text": "<text>",
   "category": "<category>",
   "paperIds": [
@@ -6466,9 +6514,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "holders": [
     {
       "recorded": "2026-12-14T16:00:00Z",
-      "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-      "questionId": "question:01a27548-4400-7f50-87db-919ced5c123c",
-      "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+      "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+      "questionId": "question:01a27548-4400-7031-a430-fff8655a6e78",
+      "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
       "held": true,
       "submitted": "2026-12-14T16:00:00Z"
     }
@@ -6480,10 +6528,10 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "id": "question:01a27548-4400-72bb-8a9a-ad6446183a74",
+  "id": "question:01a27548-4400-76a7-899f-a697d4416687",
   "recorded": "2026-12-14T16:00:00Z",
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "methodologyId": "methodology:01a27548-4400-79d2-baf6-75f53fab21e3",
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "methodologyId": "methodology:01a27548-4400-79cc-9c27-bf2a430a4b59",
   "text": "<text>",
   "category": "<category>",
   "paperIds": [
@@ -6492,9 +6540,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "holders": [
     {
       "recorded": "2026-12-14T16:00:00Z",
-      "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-      "questionId": "question:01a27548-4400-72bb-8a9a-ad6446183a74",
-      "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+      "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+      "questionId": "question:01a27548-4400-735d-a28f-1232aaf76aa9",
+      "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
       "held": true,
       "submitted": "2026-12-14T16:00:00Z"
     }
@@ -6508,8 +6556,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "questionId": "question:01a27548-4400-7f50-87db-919ced5c123c",
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "questionId": "question:01a27548-4400-7031-a430-fff8655a6e78",
   "held": true
 }
 ```
@@ -6518,8 +6566,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "questionId": "question:01a27548-4400-72bb-8a9a-ad6446183a74",
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "questionId": "question:01a27548-4400-735d-a28f-1232aaf76aa9",
   "held": true
 }
 ```
@@ -6531,9 +6579,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
 ```json
 {
   "recorded": "2026-12-14T16:00:00Z",
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "questionId": "question:01a27548-4400-7f50-87db-919ced5c123c",
-  "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "questionId": "question:01a27548-4400-7031-a430-fff8655a6e78",
+  "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
   "held": true,
   "submitted": "2026-12-14T16:00:00Z"
 }
@@ -6544,9 +6592,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
 ```json
 {
   "recorded": "2026-12-14T16:00:00Z",
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "questionId": "question:01a27548-4400-72bb-8a9a-ad6446183a74",
-  "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "questionId": "question:01a27548-4400-735d-a28f-1232aaf76aa9",
+  "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
   "held": true,
   "submitted": "2026-12-14T16:00:00Z"
 }
@@ -6558,10 +6606,10 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "questionId": "question:01a27548-4400-7f50-87db-919ced5c123c",
-  "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
-  "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1"
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "questionId": "question:01a27548-4400-7031-a430-fff8655a6e78",
+  "paperId": "papr:01a27548-4400-7e4c-9e3d-d9b4347ff9f4",
+  "userId": "user:01a27548-4400-7662-9c25-67d169188e7e"
 }
 ```
 
@@ -6569,10 +6617,10 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "questionId": "question:01a27548-4400-72bb-8a9a-ad6446183a74",
-  "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
-  "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da"
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "questionId": "question:01a27548-4400-735d-a28f-1232aaf76aa9",
+  "paperId": "papr:01a27548-4400-75fd-97de-47c27a3a7287",
+  "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3"
 }
 ```
 
@@ -6585,17 +6633,17 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "items": [
     {
       "recorded": "2026-12-14T16:00:00Z",
-      "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-      "questionId": "question:01a27548-4400-7f50-87db-919ced5c123c",
-      "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
-      "criterionId": "crit:01a27548-4400-7596-bd22-f572ba25cba0",
-      "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+      "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+      "questionId": "question:01a27548-4400-7031-a430-fff8655a6e78",
+      "paperId": "papr:01a27548-4400-7e4c-9e3d-d9b4347ff9f4",
+      "criterionId": "crit:01a27548-4400-716d-a39c-77310a6e6e9e",
+      "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
       "value": "<value>",
       "reason": "<reason>",
       "anchors": [
         {
-          "publicationVersionId": "publication_version:01a27548-4400-7e03-9ac2-d79eb5dfc355",
-          "publicationFileId": "publication_file:01a27548-4400-7866-804b-caca6f379757",
+          "publicationVersionId": "version:01a27548-4400-7cd8-812d-9f9f6d11f0d7",
+          "publicationFileId": "file:01a27548-4400-79b0-82a3-d6ac7099635a",
           "page": 1,
           "quads": [
             {
@@ -6612,8 +6660,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
           "acts": [
             {
               "producer": {
-                "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-                "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+                "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+                "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
                 "role": "<role>",
                 "model": {
                   "provider": "<provider>",
@@ -6646,17 +6694,17 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "items": [
     {
       "recorded": "2026-12-14T16:00:00Z",
-      "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-      "questionId": "question:01a27548-4400-72bb-8a9a-ad6446183a74",
-      "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
-      "criterionId": "crit:01a27548-4400-70b1-8ddc-5e668176fd48",
-      "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+      "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+      "questionId": "question:01a27548-4400-735d-a28f-1232aaf76aa9",
+      "paperId": "papr:01a27548-4400-75fd-97de-47c27a3a7287",
+      "criterionId": "crit:01a27548-4400-7ea4-ae35-d16a1d3f0daf",
+      "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
       "value": "<value>",
       "reason": "<reason>",
       "anchors": [
         {
-          "publicationVersionId": "publication_version:01a27548-4400-7fb0-a2ee-46b6026c8977",
-          "publicationFileId": "publication_file:01a27548-4400-7d9a-8933-104f015eb59c",
+          "publicationVersionId": "version:01a27548-4400-7baf-b6ae-131286373d76",
+          "publicationFileId": "file:01a27548-4400-7a17-bf25-8efee5cee97f",
           "page": 1,
           "quads": [
             {
@@ -6673,8 +6721,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
           "acts": [
             {
               "producer": {
-                "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-                "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+                "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+                "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
                 "role": "<role>",
                 "model": {
                   "provider": "<provider>",
@@ -6706,16 +6754,16 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "questionId": "question:01a27548-4400-7f50-87db-919ced5c123c",
-  "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
-  "criterionId": "crit:01a27548-4400-7596-bd22-f572ba25cba0",
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "questionId": "question:01a27548-4400-7031-a430-fff8655a6e78",
+  "paperId": "papr:01a27548-4400-7e4c-9e3d-d9b4347ff9f4",
+  "criterionId": "crit:01a27548-4400-716d-a39c-77310a6e6e9e",
   "value": "<value>",
   "reason": "<reason>",
   "anchors": [
     {
-      "publicationVersionId": "publication_version:01a27548-4400-7e03-9ac2-d79eb5dfc355",
-      "publicationFileId": "publication_file:01a27548-4400-7866-804b-caca6f379757",
+      "publicationVersionId": "version:01a27548-4400-7cd8-812d-9f9f6d11f0d7",
+      "publicationFileId": "file:01a27548-4400-79b0-82a3-d6ac7099635a",
       "page": 1,
       "quads": [
         {
@@ -6732,8 +6780,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "acts": [
         {
           "producer": {
-            "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-            "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+            "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+            "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
             "role": "<role>",
             "model": {
               "provider": "<provider>",
@@ -6761,16 +6809,16 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "questionId": "question:01a27548-4400-72bb-8a9a-ad6446183a74",
-  "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
-  "criterionId": "crit:01a27548-4400-70b1-8ddc-5e668176fd48",
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "questionId": "question:01a27548-4400-735d-a28f-1232aaf76aa9",
+  "paperId": "papr:01a27548-4400-75fd-97de-47c27a3a7287",
+  "criterionId": "crit:01a27548-4400-7ea4-ae35-d16a1d3f0daf",
   "value": "<value>",
   "reason": "<reason>",
   "anchors": [
     {
-      "publicationVersionId": "publication_version:01a27548-4400-7fb0-a2ee-46b6026c8977",
-      "publicationFileId": "publication_file:01a27548-4400-7d9a-8933-104f015eb59c",
+      "publicationVersionId": "version:01a27548-4400-7baf-b6ae-131286373d76",
+      "publicationFileId": "file:01a27548-4400-7a17-bf25-8efee5cee97f",
       "page": 1,
       "quads": [
         {
@@ -6787,8 +6835,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "acts": [
         {
           "producer": {
-            "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-            "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+            "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+            "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
             "role": "<role>",
             "model": {
               "provider": "<provider>",
@@ -6819,17 +6867,17 @@ Session and health routes carry no record, and a route serving bytes answers wit
 ```json
 {
   "recorded": "2026-12-14T16:00:00Z",
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "questionId": "question:01a27548-4400-7f50-87db-919ced5c123c",
-  "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
-  "criterionId": "crit:01a27548-4400-7596-bd22-f572ba25cba0",
-  "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "questionId": "question:01a27548-4400-7031-a430-fff8655a6e78",
+  "paperId": "papr:01a27548-4400-7e4c-9e3d-d9b4347ff9f4",
+  "criterionId": "crit:01a27548-4400-716d-a39c-77310a6e6e9e",
+  "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
   "value": "<value>",
   "reason": "<reason>",
   "anchors": [
     {
-      "publicationVersionId": "publication_version:01a27548-4400-7e03-9ac2-d79eb5dfc355",
-      "publicationFileId": "publication_file:01a27548-4400-7866-804b-caca6f379757",
+      "publicationVersionId": "version:01a27548-4400-7cd8-812d-9f9f6d11f0d7",
+      "publicationFileId": "file:01a27548-4400-79b0-82a3-d6ac7099635a",
       "page": 1,
       "quads": [
         {
@@ -6846,8 +6894,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "acts": [
         {
           "producer": {
-            "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-            "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+            "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+            "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
             "role": "<role>",
             "model": {
               "provider": "<provider>",
@@ -6876,17 +6924,17 @@ Session and health routes carry no record, and a route serving bytes answers wit
 ```json
 {
   "recorded": "2026-12-14T16:00:00Z",
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "questionId": "question:01a27548-4400-72bb-8a9a-ad6446183a74",
-  "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
-  "criterionId": "crit:01a27548-4400-70b1-8ddc-5e668176fd48",
-  "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "questionId": "question:01a27548-4400-735d-a28f-1232aaf76aa9",
+  "paperId": "papr:01a27548-4400-75fd-97de-47c27a3a7287",
+  "criterionId": "crit:01a27548-4400-7ea4-ae35-d16a1d3f0daf",
+  "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
   "value": "<value>",
   "reason": "<reason>",
   "anchors": [
     {
-      "publicationVersionId": "publication_version:01a27548-4400-7fb0-a2ee-46b6026c8977",
-      "publicationFileId": "publication_file:01a27548-4400-7d9a-8933-104f015eb59c",
+      "publicationVersionId": "version:01a27548-4400-7baf-b6ae-131286373d76",
+      "publicationFileId": "file:01a27548-4400-7a17-bf25-8efee5cee97f",
       "page": 1,
       "quads": [
         {
@@ -6903,8 +6951,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "acts": [
         {
           "producer": {
-            "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-            "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+            "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+            "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
             "role": "<role>",
             "model": {
               "provider": "<provider>",
@@ -6934,9 +6982,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "questionId": "question:01a27548-4400-7f50-87db-919ced5c123c",
-  "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1"
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "questionId": "question:01a27548-4400-7031-a430-fff8655a6e78",
+  "userId": "user:01a27548-4400-7662-9c25-67d169188e7e"
 }
 ```
 
@@ -6944,9 +6992,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "questionId": "question:01a27548-4400-72bb-8a9a-ad6446183a74",
-  "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da"
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "questionId": "question:01a27548-4400-735d-a28f-1232aaf76aa9",
+  "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3"
 }
 ```
 
@@ -6959,9 +7007,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "items": [
     {
       "recorded": "2026-12-14T16:00:00Z",
-      "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-      "questionId": "question:01a27548-4400-7f50-87db-919ced5c123c",
-      "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+      "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+      "questionId": "question:01a27548-4400-7031-a430-fff8655a6e78",
+      "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
       "grade": "<grade>",
       "reason": "<reason>",
       "submitted": "2026-12-14T16:00:00Z"
@@ -6977,9 +7025,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "items": [
     {
       "recorded": "2026-12-14T16:00:00Z",
-      "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-      "questionId": "question:01a27548-4400-72bb-8a9a-ad6446183a74",
-      "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+      "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+      "questionId": "question:01a27548-4400-735d-a28f-1232aaf76aa9",
+      "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
       "grade": "<grade>",
       "reason": "<reason>",
       "submitted": "2026-12-14T16:00:00Z"
@@ -6994,8 +7042,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "questionId": "question:01a27548-4400-7f50-87db-919ced5c123c",
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "questionId": "question:01a27548-4400-7031-a430-fff8655a6e78",
   "grade": "<grade>",
   "reason": "<reason>",
   "submit": true
@@ -7006,8 +7054,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "questionId": "question:01a27548-4400-72bb-8a9a-ad6446183a74",
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "questionId": "question:01a27548-4400-735d-a28f-1232aaf76aa9",
   "grade": "<grade>",
   "reason": "<reason>",
   "submit": true
@@ -7021,9 +7069,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
 ```json
 {
   "recorded": "2026-12-14T16:00:00Z",
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "questionId": "question:01a27548-4400-7f50-87db-919ced5c123c",
-  "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "questionId": "question:01a27548-4400-7031-a430-fff8655a6e78",
+  "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
   "grade": "<grade>",
   "reason": "<reason>",
   "submitted": "2026-12-14T16:00:00Z"
@@ -7035,1524 +7083,12 @@ Session and health routes carry no record, and a route serving bytes answers wit
 ```json
 {
   "recorded": "2026-12-14T16:00:00Z",
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "questionId": "question:01a27548-4400-72bb-8a9a-ad6446183a74",
-  "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "questionId": "question:01a27548-4400-735d-a28f-1232aaf76aa9",
+  "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
   "grade": "<grade>",
   "reason": "<reason>",
   "submitted": "2026-12-14T16:00:00Z"
-}
-```
-
-### RunListRequest
-
-**1 · a case**
-
-```json
-{
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77"
-}
-```
-
-**2 · another case**
-
-```json
-{
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab"
-}
-```
-
-### RunList
-
-**1 · a case**
-
-```json
-{
-  "items": [
-    {
-      "id": "run:01a27548-4400-7cba-a551-2100f80b56fc",
-      "recorded": "2026-12-14T16:00:00Z",
-      "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-      "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-      "name": "<name>",
-      "engine": {
-        "name": "<name>",
-        "version": "<version>",
-        "sourceSha256": "<source_sha256>",
-        "modified": true
-      },
-      "roles": [
-        {
-          "name": "<name>",
-          "model": {
-            "provider": "<provider>",
-            "name": "<name>",
-            "effort": "<effort>"
-          },
-          "promptSha256": "<prompt_sha256>"
-        }
-      ],
-      "papers": [
-        {
-          "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
-          "publicationFileId": "publication_file:01a27548-4400-7866-804b-caca6f379757",
-          "inputSha256": "<input_sha256>",
-          "outcome": "Extracted",
-          "reason": "<reason>",
-          "pins": [
-            {
-              "role": "<role>",
-              "name": "<name>",
-              "sha256": "<sha256>"
-            }
-          ]
-        }
-      ],
-      "pins": [
-        {
-          "role": "<role>",
-          "name": "<name>",
-          "sha256": "<sha256>"
-        }
-      ],
-      "frames": [
-        {
-          "version": "<version>",
-          "sha256": "<sha256>",
-          "entities": [
-            {
-              "name": "<name>",
-              "parent": "<parent>",
-              "key": [
-                "<key>"
-              ],
-              "fields": [
-                {
-                  "name": "<name>",
-                  "type": "<type>",
-                  "description": "<description>",
-                  "mode": "<mode>",
-                  "required": true,
-                  "vocabulary": "<vocabulary>",
-                  "printedField": "<printed_field>",
-                  "missingReasons": [
-                    "<missing_reasons>"
-                  ],
-                  "computed": {
-                    "fromField": "<from_field>",
-                    "via": "<via>"
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    }
-  ]
-}
-```
-
-**2 · another case**
-
-```json
-{
-  "items": [
-    {
-      "id": "run:01a27548-4400-7222-a90f-bff78f96c679",
-      "recorded": "2026-12-14T16:00:00Z",
-      "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-      "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-      "name": "<name>",
-      "engine": {
-        "name": "<name>",
-        "version": "<version>",
-        "sourceSha256": "<source_sha256>",
-        "modified": true
-      },
-      "roles": [
-        {
-          "name": "<name>",
-          "model": {
-            "provider": "<provider>",
-            "name": "<name>",
-            "effort": "<effort>"
-          },
-          "promptSha256": "<prompt_sha256>"
-        }
-      ],
-      "papers": [
-        {
-          "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
-          "publicationFileId": "publication_file:01a27548-4400-7d9a-8933-104f015eb59c",
-          "inputSha256": "<input_sha256>",
-          "outcome": "Failed",
-          "reason": "<reason>",
-          "pins": [
-            {
-              "role": "<role>",
-              "name": "<name>",
-              "sha256": "<sha256>"
-            }
-          ]
-        }
-      ],
-      "pins": [
-        {
-          "role": "<role>",
-          "name": "<name>",
-          "sha256": "<sha256>"
-        }
-      ],
-      "frames": [
-        {
-          "version": "<version>",
-          "sha256": "<sha256>",
-          "entities": [
-            {
-              "name": "<name>",
-              "parent": "<parent>",
-              "key": [
-                "<key>"
-              ],
-              "fields": [
-                {
-                  "name": "<name>",
-                  "type": "<type>",
-                  "description": "<description>",
-                  "mode": "<mode>",
-                  "required": true,
-                  "vocabulary": "<vocabulary>",
-                  "printedField": "<printed_field>",
-                  "missingReasons": [
-                    "<missing_reasons>"
-                  ],
-                  "computed": {
-                    "fromField": "<from_field>",
-                    "via": "<via>"
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    }
-  ]
-}
-```
-
-### RunGetRequest
-
-**1 · a case**
-
-```json
-{
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc"
-}
-```
-
-**2 · another case**
-
-```json
-{
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679"
-}
-```
-
-### Run
-
-**1 · a case**
-
-```json
-{
-  "id": "run:01a27548-4400-7cba-a551-2100f80b56fc",
-  "recorded": "2026-12-14T16:00:00Z",
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-  "name": "<name>",
-  "engine": {
-    "name": "<name>",
-    "version": "<version>",
-    "sourceSha256": "<source_sha256>",
-    "modified": true
-  },
-  "roles": [
-    {
-      "name": "<name>",
-      "model": {
-        "provider": "<provider>",
-        "name": "<name>",
-        "effort": "<effort>"
-      },
-      "promptSha256": "<prompt_sha256>"
-    }
-  ],
-  "papers": [
-    {
-      "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
-      "publicationFileId": "publication_file:01a27548-4400-7866-804b-caca6f379757",
-      "inputSha256": "<input_sha256>",
-      "outcome": "Extracted",
-      "reason": "<reason>",
-      "pins": [
-        {
-          "role": "<role>",
-          "name": "<name>",
-          "sha256": "<sha256>"
-        }
-      ]
-    }
-  ],
-  "pins": [
-    {
-      "role": "<role>",
-      "name": "<name>",
-      "sha256": "<sha256>"
-    }
-  ],
-  "frames": [
-    {
-      "version": "<version>",
-      "sha256": "<sha256>",
-      "entities": [
-        {
-          "name": "<name>",
-          "parent": "<parent>",
-          "key": [
-            "<key>"
-          ],
-          "fields": [
-            {
-              "name": "<name>",
-              "type": "<type>",
-              "description": "<description>",
-              "mode": "<mode>",
-              "required": true,
-              "vocabulary": "<vocabulary>",
-              "printedField": "<printed_field>",
-              "missingReasons": [
-                "<missing_reasons>"
-              ],
-              "computed": {
-                "fromField": "<from_field>",
-                "via": "<via>"
-              }
-            }
-          ]
-        }
-      ]
-    }
-  ]
-}
-```
-
-**2 · another case**
-
-```json
-{
-  "id": "run:01a27548-4400-7222-a90f-bff78f96c679",
-  "recorded": "2026-12-14T16:00:00Z",
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-  "name": "<name>",
-  "engine": {
-    "name": "<name>",
-    "version": "<version>",
-    "sourceSha256": "<source_sha256>",
-    "modified": true
-  },
-  "roles": [
-    {
-      "name": "<name>",
-      "model": {
-        "provider": "<provider>",
-        "name": "<name>",
-        "effort": "<effort>"
-      },
-      "promptSha256": "<prompt_sha256>"
-    }
-  ],
-  "papers": [
-    {
-      "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
-      "publicationFileId": "publication_file:01a27548-4400-7d9a-8933-104f015eb59c",
-      "inputSha256": "<input_sha256>",
-      "outcome": "Failed",
-      "reason": "<reason>",
-      "pins": [
-        {
-          "role": "<role>",
-          "name": "<name>",
-          "sha256": "<sha256>"
-        }
-      ]
-    }
-  ],
-  "pins": [
-    {
-      "role": "<role>",
-      "name": "<name>",
-      "sha256": "<sha256>"
-    }
-  ],
-  "frames": [
-    {
-      "version": "<version>",
-      "sha256": "<sha256>",
-      "entities": [
-        {
-          "name": "<name>",
-          "parent": "<parent>",
-          "key": [
-            "<key>"
-          ],
-          "fields": [
-            {
-              "name": "<name>",
-              "type": "<type>",
-              "description": "<description>",
-              "mode": "<mode>",
-              "required": true,
-              "vocabulary": "<vocabulary>",
-              "printedField": "<printed_field>",
-              "missingReasons": [
-                "<missing_reasons>"
-              ],
-              "computed": {
-                "fromField": "<from_field>",
-                "via": "<via>"
-              }
-            }
-          ]
-        }
-      ]
-    }
-  ]
-}
-```
-
-### RunCreateRequest
-
-**1 · a case**
-
-```json
-{
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "name": "<name>",
-  "engine": {
-    "name": "<name>",
-    "version": "<version>",
-    "sourceSha256": "<source_sha256>",
-    "modified": true
-  },
-  "roles": [
-    {
-      "name": "<name>",
-      "model": {
-        "provider": "<provider>",
-        "name": "<name>",
-        "effort": "<effort>"
-      },
-      "promptSha256": "<prompt_sha256>"
-    }
-  ],
-  "papers": [
-    {
-      "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
-      "publicationFileId": "publication_file:01a27548-4400-7866-804b-caca6f379757",
-      "inputSha256": "<input_sha256>",
-      "outcome": "Extracted",
-      "reason": "<reason>",
-      "pins": [
-        {
-          "role": "<role>",
-          "name": "<name>",
-          "sha256": "<sha256>"
-        }
-      ]
-    }
-  ],
-  "pins": [
-    {
-      "role": "<role>",
-      "name": "<name>",
-      "sha256": "<sha256>"
-    }
-  ],
-  "frames": [
-    {
-      "version": "<version>",
-      "sha256": "<sha256>",
-      "entities": [
-        {
-          "name": "<name>",
-          "parent": "<parent>",
-          "key": [
-            "<key>"
-          ],
-          "fields": [
-            {
-              "name": "<name>",
-              "type": "<type>",
-              "description": "<description>",
-              "mode": "<mode>",
-              "required": true,
-              "vocabulary": "<vocabulary>",
-              "printedField": "<printed_field>",
-              "missingReasons": [
-                "<missing_reasons>"
-              ],
-              "computed": {
-                "fromField": "<from_field>",
-                "via": "<via>"
-              }
-            }
-          ]
-        }
-      ]
-    }
-  ]
-}
-```
-
-**2 · another case**
-
-```json
-{
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "name": "<name>",
-  "engine": {
-    "name": "<name>",
-    "version": "<version>",
-    "sourceSha256": "<source_sha256>",
-    "modified": true
-  },
-  "roles": [
-    {
-      "name": "<name>",
-      "model": {
-        "provider": "<provider>",
-        "name": "<name>",
-        "effort": "<effort>"
-      },
-      "promptSha256": "<prompt_sha256>"
-    }
-  ],
-  "papers": [
-    {
-      "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
-      "publicationFileId": "publication_file:01a27548-4400-7d9a-8933-104f015eb59c",
-      "inputSha256": "<input_sha256>",
-      "outcome": "Failed",
-      "reason": "<reason>",
-      "pins": [
-        {
-          "role": "<role>",
-          "name": "<name>",
-          "sha256": "<sha256>"
-        }
-      ]
-    }
-  ],
-  "pins": [
-    {
-      "role": "<role>",
-      "name": "<name>",
-      "sha256": "<sha256>"
-    }
-  ],
-  "frames": [
-    {
-      "version": "<version>",
-      "sha256": "<sha256>",
-      "entities": [
-        {
-          "name": "<name>",
-          "parent": "<parent>",
-          "key": [
-            "<key>"
-          ],
-          "fields": [
-            {
-              "name": "<name>",
-              "type": "<type>",
-              "description": "<description>",
-              "mode": "<mode>",
-              "required": true,
-              "vocabulary": "<vocabulary>",
-              "printedField": "<printed_field>",
-              "missingReasons": [
-                "<missing_reasons>"
-              ],
-              "computed": {
-                "fromField": "<from_field>",
-                "via": "<via>"
-              }
-            }
-          ]
-        }
-      ]
-    }
-  ]
-}
-```
-
-### ResultListRequest
-
-**1 · a case**
-
-```json
-{
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
-  "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc"
-}
-```
-
-**2 · another case**
-
-```json
-{
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
-  "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed"
-}
-```
-
-### ResultList
-
-**1 · a case**
-
-```json
-{
-  "items": [
-    {
-      "id": "resultsummary:01a27548-4400-7744-b7f4-50084fa20500",
-      "recorded": "2026-12-14T16:00:00Z",
-      "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
-      "schemaVersion": "<schema_version>",
-      "rows": 1
-    }
-  ]
-}
-```
-
-**2 · another case**
-
-```json
-{
-  "items": [
-    {
-      "id": "resultsummary:01a27548-4400-7c4b-84e1-13cb3790e4eb",
-      "recorded": "2026-12-14T16:00:00Z",
-      "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
-      "schemaVersion": "<schema_version>",
-      "rows": 1
-    }
-  ]
-}
-```
-
-### ResultGetRequest
-
-**1 · a case**
-
-```json
-{
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
-  "resultId": "result:01a27548-4400-76a2-94f7-a5fcda0c2cee"
-}
-```
-
-**2 · another case**
-
-```json
-{
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
-  "resultId": "result:01a27548-4400-7d90-9c97-ace45b4d649e"
-}
-```
-
-### Result
-
-**1 · a case**
-
-```json
-{
-  "id": "result:01a27548-4400-76a2-94f7-a5fcda0c2cee",
-  "recorded": "2026-12-14T16:00:00Z",
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
-  "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
-  "schemaVersion": "<schema_version>",
-  "evidence": [
-    {
-      "key": "<key>",
-      "kind": "Quote",
-      "ref": "<ref>",
-      "at": "<at>",
-      "text": "<text>"
-    }
-  ],
-  "rows": [
-    {
-      "entity": "<entity>",
-      "key": "<key>",
-      "parentKey": "<parent_key>",
-      "cells": [
-        {
-          "field": "<field>",
-          "values": [
-            {
-              "kind": "Text",
-              "text": "<text>",
-              "number": "<number>",
-              "flag": true,
-              "term": {
-                "vocabulary": "<vocabulary>",
-                "id": "valueterm:01a27548-4400-7392-a1f7-0b34c5533caf",
-                "printed": "<printed>"
-              },
-              "quantity": {
-                "asPrinted": "<as_printed>",
-                "scale": "<scale>",
-                "value": "<value>",
-                "lower": {
-                  "asPrinted": "<as_printed>",
-                  "value": "<value>"
-                },
-                "upper": {
-                  "asPrinted": "<as_printed>",
-                  "value": "<value>"
-                }
-              },
-              "missing": "<missing>"
-            }
-          ],
-          "evidenceKeys": [
-            "<evidence_keys>"
-          ]
-        }
-      ]
-    }
-  ]
-}
-```
-
-**2 · another case**
-
-```json
-{
-  "id": "result:01a27548-4400-7d90-9c97-ace45b4d649e",
-  "recorded": "2026-12-14T16:00:00Z",
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
-  "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
-  "schemaVersion": "<schema_version>",
-  "evidence": [
-    {
-      "key": "<key>",
-      "kind": "Table",
-      "ref": "<ref>",
-      "at": "<at>",
-      "text": "<text>"
-    }
-  ],
-  "rows": [
-    {
-      "entity": "<entity>",
-      "key": "<key>",
-      "parentKey": "<parent_key>",
-      "cells": [
-        {
-          "field": "<field>",
-          "values": [
-            {
-              "kind": "Number",
-              "text": "<text>",
-              "number": "<number>",
-              "flag": true,
-              "term": {
-                "vocabulary": "<vocabulary>",
-                "id": "valueterm:01a27548-4400-77b5-97c7-b1c475c0c82f",
-                "printed": "<printed>"
-              },
-              "quantity": {
-                "asPrinted": "<as_printed>",
-                "scale": "<scale>",
-                "value": "<value>",
-                "lower": {
-                  "asPrinted": "<as_printed>",
-                  "value": "<value>"
-                },
-                "upper": {
-                  "asPrinted": "<as_printed>",
-                  "value": "<value>"
-                }
-              },
-              "missing": "<missing>"
-            }
-          ],
-          "evidenceKeys": [
-            "<evidence_keys>"
-          ]
-        }
-      ]
-    }
-  ]
-}
-```
-
-### ResultCreateRequest
-
-**1 · a case**
-
-```json
-{
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
-  "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
-  "schemaVersion": "<schema_version>",
-  "evidence": [
-    {
-      "key": "<key>",
-      "kind": "Quote",
-      "ref": "<ref>",
-      "at": "<at>",
-      "text": "<text>"
-    }
-  ],
-  "rows": [
-    {
-      "entity": "<entity>",
-      "key": "<key>",
-      "parentKey": "<parent_key>",
-      "cells": [
-        {
-          "field": "<field>",
-          "values": [
-            {
-              "kind": "Text",
-              "text": "<text>",
-              "number": "<number>",
-              "flag": true,
-              "term": {
-                "vocabulary": "<vocabulary>",
-                "id": "valueterm:01a27548-4400-7392-a1f7-0b34c5533caf",
-                "printed": "<printed>"
-              },
-              "quantity": {
-                "asPrinted": "<as_printed>",
-                "scale": "<scale>",
-                "value": "<value>",
-                "lower": {
-                  "asPrinted": "<as_printed>",
-                  "value": "<value>"
-                },
-                "upper": {
-                  "asPrinted": "<as_printed>",
-                  "value": "<value>"
-                }
-              },
-              "missing": "<missing>"
-            }
-          ],
-          "evidenceKeys": [
-            "<evidence_keys>"
-          ]
-        }
-      ]
-    }
-  ]
-}
-```
-
-**2 · another case**
-
-```json
-{
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
-  "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
-  "schemaVersion": "<schema_version>",
-  "evidence": [
-    {
-      "key": "<key>",
-      "kind": "Table",
-      "ref": "<ref>",
-      "at": "<at>",
-      "text": "<text>"
-    }
-  ],
-  "rows": [
-    {
-      "entity": "<entity>",
-      "key": "<key>",
-      "parentKey": "<parent_key>",
-      "cells": [
-        {
-          "field": "<field>",
-          "values": [
-            {
-              "kind": "Number",
-              "text": "<text>",
-              "number": "<number>",
-              "flag": true,
-              "term": {
-                "vocabulary": "<vocabulary>",
-                "id": "valueterm:01a27548-4400-77b5-97c7-b1c475c0c82f",
-                "printed": "<printed>"
-              },
-              "quantity": {
-                "asPrinted": "<as_printed>",
-                "scale": "<scale>",
-                "value": "<value>",
-                "lower": {
-                  "asPrinted": "<as_printed>",
-                  "value": "<value>"
-                },
-                "upper": {
-                  "asPrinted": "<as_printed>",
-                  "value": "<value>"
-                }
-              },
-              "missing": "<missing>"
-            }
-          ],
-          "evidenceKeys": [
-            "<evidence_keys>"
-          ]
-        }
-      ]
-    }
-  ]
-}
-```
-
-### VocabularyListRequest
-
-**1 · a case**
-
-```json
-{
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
-  "name": "<name>"
-}
-```
-
-**2 · another case**
-
-```json
-{
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
-  "name": "<name>"
-}
-```
-
-### VocabularyList
-
-**1 · a case**
-
-```json
-{
-  "items": [
-    {
-      "id": "vocabulary:01a27548-4400-7c7e-8de2-8a70f3c4f8d9",
-      "recorded": "2026-12-14T16:00:00Z",
-      "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-      "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
-      "name": "<name>",
-      "version": "<version>",
-      "sha256": "<sha256>",
-      "closed": true,
-      "authority": "<authority>",
-      "entries": [
-        {
-          "id": "vocabularyentry:01a27548-4400-7534-b7a7-85a70460734e",
-          "label": "<label>",
-          "status": "Active",
-          "scope": "<scope>",
-          "excludes": "<excludes>",
-          "authority": {
-            "source": "<source>",
-            "attributes": [
-              {
-                "name": "<name>",
-                "value": "<value>"
-              }
-            ]
-          },
-          "aliases": [
-            "<aliases>"
-          ],
-          "broader": "<broader>",
-          "components": [
-            "<components>"
-          ],
-          "attributes": [
-            {
-              "name": "<name>",
-              "value": "<value>"
-            }
-          ]
-        }
-      ],
-      "retired": [
-        {
-          "oldId": "old:01a27548-4400-7ba0-ab57-36faf67e54b0",
-          "reason": "<reason>",
-          "version": "<version>",
-          "replacedBy": "<replaced_by>",
-          "consider": [
-            "<consider>"
-          ],
-          "targetField": "<target_field>",
-          "migrationRule": "<migration_rule>"
-        }
-      ]
-    }
-  ]
-}
-```
-
-**2 · another case**
-
-```json
-{
-  "items": [
-    {
-      "id": "vocabulary:01a27548-4400-729f-a44a-b2f7424d65ff",
-      "recorded": "2026-12-14T16:00:00Z",
-      "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-      "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
-      "name": "<name>",
-      "version": "<version>",
-      "sha256": "<sha256>",
-      "closed": true,
-      "authority": "<authority>",
-      "entries": [
-        {
-          "id": "vocabularyentry:01a27548-4400-7b23-8b8d-d68bfc4cb13d",
-          "label": "<label>",
-          "status": "Provisional",
-          "scope": "<scope>",
-          "excludes": "<excludes>",
-          "authority": {
-            "source": "<source>",
-            "attributes": [
-              {
-                "name": "<name>",
-                "value": "<value>"
-              }
-            ]
-          },
-          "aliases": [
-            "<aliases>"
-          ],
-          "broader": "<broader>",
-          "components": [
-            "<components>"
-          ],
-          "attributes": [
-            {
-              "name": "<name>",
-              "value": "<value>"
-            }
-          ]
-        }
-      ],
-      "retired": [
-        {
-          "oldId": "old:01a27548-4400-7baf-96e4-7df91409b7ce",
-          "reason": "<reason>",
-          "version": "<version>",
-          "replacedBy": "<replaced_by>",
-          "consider": [
-            "<consider>"
-          ],
-          "targetField": "<target_field>",
-          "migrationRule": "<migration_rule>"
-        }
-      ]
-    }
-  ]
-}
-```
-
-### VocabularyCreateRequest
-
-**1 · a case**
-
-```json
-{
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
-  "name": "<name>",
-  "version": "<version>",
-  "sha256": "<sha256>",
-  "closed": true,
-  "authority": "<authority>",
-  "entries": [
-    {
-      "id": "vocabularyentry:01a27548-4400-7534-b7a7-85a70460734e",
-      "label": "<label>",
-      "status": "Active",
-      "scope": "<scope>",
-      "excludes": "<excludes>",
-      "authority": {
-        "source": "<source>",
-        "attributes": [
-          {
-            "name": "<name>",
-            "value": "<value>"
-          }
-        ]
-      },
-      "aliases": [
-        "<aliases>"
-      ],
-      "broader": "<broader>",
-      "components": [
-        "<components>"
-      ],
-      "attributes": [
-        {
-          "name": "<name>",
-          "value": "<value>"
-        }
-      ]
-    }
-  ],
-  "retired": [
-    {
-      "oldId": "old:01a27548-4400-7ba0-ab57-36faf67e54b0",
-      "reason": "<reason>",
-      "version": "<version>",
-      "replacedBy": "<replaced_by>",
-      "consider": [
-        "<consider>"
-      ],
-      "targetField": "<target_field>",
-      "migrationRule": "<migration_rule>"
-    }
-  ]
-}
-```
-
-**2 · another case**
-
-```json
-{
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
-  "name": "<name>",
-  "version": "<version>",
-  "sha256": "<sha256>",
-  "closed": true,
-  "authority": "<authority>",
-  "entries": [
-    {
-      "id": "vocabularyentry:01a27548-4400-7b23-8b8d-d68bfc4cb13d",
-      "label": "<label>",
-      "status": "Provisional",
-      "scope": "<scope>",
-      "excludes": "<excludes>",
-      "authority": {
-        "source": "<source>",
-        "attributes": [
-          {
-            "name": "<name>",
-            "value": "<value>"
-          }
-        ]
-      },
-      "aliases": [
-        "<aliases>"
-      ],
-      "broader": "<broader>",
-      "components": [
-        "<components>"
-      ],
-      "attributes": [
-        {
-          "name": "<name>",
-          "value": "<value>"
-        }
-      ]
-    }
-  ],
-  "retired": [
-    {
-      "oldId": "old:01a27548-4400-7baf-96e4-7df91409b7ce",
-      "reason": "<reason>",
-      "version": "<version>",
-      "replacedBy": "<replaced_by>",
-      "consider": [
-        "<consider>"
-      ],
-      "targetField": "<target_field>",
-      "migrationRule": "<migration_rule>"
-    }
-  ]
-}
-```
-
-### Vocabulary
-
-**1 · a case**
-
-```json
-{
-  "id": "vocabulary:01a27548-4400-7c7e-8de2-8a70f3c4f8d9",
-  "recorded": "2026-12-14T16:00:00Z",
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
-  "name": "<name>",
-  "version": "<version>",
-  "sha256": "<sha256>",
-  "closed": true,
-  "authority": "<authority>",
-  "entries": [
-    {
-      "id": "vocabularyentry:01a27548-4400-7534-b7a7-85a70460734e",
-      "label": "<label>",
-      "status": "Active",
-      "scope": "<scope>",
-      "excludes": "<excludes>",
-      "authority": {
-        "source": "<source>",
-        "attributes": [
-          {
-            "name": "<name>",
-            "value": "<value>"
-          }
-        ]
-      },
-      "aliases": [
-        "<aliases>"
-      ],
-      "broader": "<broader>",
-      "components": [
-        "<components>"
-      ],
-      "attributes": [
-        {
-          "name": "<name>",
-          "value": "<value>"
-        }
-      ]
-    }
-  ],
-  "retired": [
-    {
-      "oldId": "old:01a27548-4400-7ba0-ab57-36faf67e54b0",
-      "reason": "<reason>",
-      "version": "<version>",
-      "replacedBy": "<replaced_by>",
-      "consider": [
-        "<consider>"
-      ],
-      "targetField": "<target_field>",
-      "migrationRule": "<migration_rule>"
-    }
-  ]
-}
-```
-
-**2 · another case**
-
-```json
-{
-  "id": "vocabulary:01a27548-4400-729f-a44a-b2f7424d65ff",
-  "recorded": "2026-12-14T16:00:00Z",
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
-  "name": "<name>",
-  "version": "<version>",
-  "sha256": "<sha256>",
-  "closed": true,
-  "authority": "<authority>",
-  "entries": [
-    {
-      "id": "vocabularyentry:01a27548-4400-7b23-8b8d-d68bfc4cb13d",
-      "label": "<label>",
-      "status": "Provisional",
-      "scope": "<scope>",
-      "excludes": "<excludes>",
-      "authority": {
-        "source": "<source>",
-        "attributes": [
-          {
-            "name": "<name>",
-            "value": "<value>"
-          }
-        ]
-      },
-      "aliases": [
-        "<aliases>"
-      ],
-      "broader": "<broader>",
-      "components": [
-        "<components>"
-      ],
-      "attributes": [
-        {
-          "name": "<name>",
-          "value": "<value>"
-        }
-      ]
-    }
-  ],
-  "retired": [
-    {
-      "oldId": "old:01a27548-4400-7baf-96e4-7df91409b7ce",
-      "reason": "<reason>",
-      "version": "<version>",
-      "replacedBy": "<replaced_by>",
-      "consider": [
-        "<consider>"
-      ],
-      "targetField": "<target_field>",
-      "migrationRule": "<migration_rule>"
-    }
-  ]
-}
-```
-
-### ReviewSetListRequest
-
-**1 · a case**
-
-```json
-{
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
-  "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc"
-}
-```
-
-**2 · another case**
-
-```json
-{
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
-  "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed"
-}
-```
-
-### ReviewSetList
-
-**1 · a case**
-
-```json
-{
-  "items": [
-    {
-      "id": "reviewset:01a27548-4400-718f-b916-d000a77368b5",
-      "recorded": "2026-12-14T16:00:00Z",
-      "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-      "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
-      "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
-      "reviewItems": [
-        {
-          "key": "<key>",
-          "kind": "<kind>",
-          "selected": true,
-          "contentSha256": "<content_sha256>",
-          "mandatory": true,
-          "tier": "<tier>",
-          "seconds": 1,
-          "summary": "<summary>",
-          "evidenceKeys": [
-            "<evidence_keys>"
-          ],
-          "covers": [
-            {
-              "rowKey": "<row_key>",
-              "field": "<field>"
-            }
-          ]
-        }
-      ]
-    }
-  ]
-}
-```
-
-**2 · another case**
-
-```json
-{
-  "items": [
-    {
-      "id": "reviewset:01a27548-4400-7291-a412-58b5ec73d907",
-      "recorded": "2026-12-14T16:00:00Z",
-      "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-      "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
-      "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
-      "reviewItems": [
-        {
-          "key": "<key>",
-          "kind": "<kind>",
-          "selected": true,
-          "contentSha256": "<content_sha256>",
-          "mandatory": true,
-          "tier": "<tier>",
-          "seconds": 1,
-          "summary": "<summary>",
-          "evidenceKeys": [
-            "<evidence_keys>"
-          ],
-          "covers": [
-            {
-              "rowKey": "<row_key>",
-              "field": "<field>"
-            }
-          ]
-        }
-      ]
-    }
-  ]
-}
-```
-
-### ReviewSetCreateRequest
-
-**1 · a case**
-
-```json
-{
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
-  "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
-  "reviewItems": [
-    {
-      "key": "<key>",
-      "kind": "<kind>",
-      "selected": true,
-      "contentSha256": "<content_sha256>",
-      "mandatory": true,
-      "tier": "<tier>",
-      "seconds": 1,
-      "summary": "<summary>",
-      "evidenceKeys": [
-        "<evidence_keys>"
-      ],
-      "covers": [
-        {
-          "rowKey": "<row_key>",
-          "field": "<field>"
-        }
-      ]
-    }
-  ]
-}
-```
-
-**2 · another case**
-
-```json
-{
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
-  "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
-  "reviewItems": [
-    {
-      "key": "<key>",
-      "kind": "<kind>",
-      "selected": true,
-      "contentSha256": "<content_sha256>",
-      "mandatory": true,
-      "tier": "<tier>",
-      "seconds": 1,
-      "summary": "<summary>",
-      "evidenceKeys": [
-        "<evidence_keys>"
-      ],
-      "covers": [
-        {
-          "rowKey": "<row_key>",
-          "field": "<field>"
-        }
-      ]
-    }
-  ]
-}
-```
-
-### ReviewSet
-
-**1 · a case**
-
-```json
-{
-  "id": "reviewset:01a27548-4400-718f-b916-d000a77368b5",
-  "recorded": "2026-12-14T16:00:00Z",
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
-  "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
-  "reviewItems": [
-    {
-      "key": "<key>",
-      "kind": "<kind>",
-      "selected": true,
-      "contentSha256": "<content_sha256>",
-      "mandatory": true,
-      "tier": "<tier>",
-      "seconds": 1,
-      "summary": "<summary>",
-      "evidenceKeys": [
-        "<evidence_keys>"
-      ],
-      "covers": [
-        {
-          "rowKey": "<row_key>",
-          "field": "<field>"
-        }
-      ]
-    }
-  ]
-}
-```
-
-**2 · another case**
-
-```json
-{
-  "id": "reviewset:01a27548-4400-7291-a412-58b5ec73d907",
-  "recorded": "2026-12-14T16:00:00Z",
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
-  "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
-  "reviewItems": [
-    {
-      "key": "<key>",
-      "kind": "<kind>",
-      "selected": true,
-      "contentSha256": "<content_sha256>",
-      "mandatory": true,
-      "tier": "<tier>",
-      "seconds": 1,
-      "summary": "<summary>",
-      "evidenceKeys": [
-        "<evidence_keys>"
-      ],
-      "covers": [
-        {
-          "rowKey": "<row_key>",
-          "field": "<field>"
-        }
-      ]
-    }
-  ]
 }
 ```
 
@@ -8562,9 +7098,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
-  "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
+  "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
   "itemKey": "<item_key>"
 }
 ```
@@ -8573,9 +7109,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
-  "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
+  "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
   "itemKey": "<item_key>"
 }
 ```
@@ -8588,18 +7124,18 @@ Session and health routes carry no record, and a route serving bytes answers wit
 {
   "items": [
     {
-      "id": "judgment:01a27548-4400-7513-9325-b8a1c15ab6d1",
+      "id": "judgment:01a27548-4400-7474-8fe3-aea4ca8f0335",
       "recorded": "2026-12-14T16:00:00Z",
-      "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-      "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
-      "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+      "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+      "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
+      "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
       "itemKey": "<item_key>",
       "contentSha256": "<content_sha256>",
       "acts": [
         {
           "producer": {
-            "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-            "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+            "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+            "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
             "role": "<role>",
             "model": {
               "provider": "<provider>",
@@ -8626,7 +7162,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
           "flag": true,
           "term": {
             "vocabulary": "<vocabulary>",
-            "id": "valueterm:01a27548-4400-7392-a1f7-0b34c5533caf",
+            "id": "foil",
             "printed": "<printed>"
           },
           "quantity": {
@@ -8656,18 +7192,18 @@ Session and health routes carry no record, and a route serving bytes answers wit
 {
   "items": [
     {
-      "id": "judgment:01a27548-4400-753e-842a-a982c2bca946",
+      "id": "judgment:01a27548-4400-7ef9-be62-b2873d4bd2bd",
       "recorded": "2026-12-14T16:00:00Z",
-      "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-      "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
-      "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+      "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+      "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
+      "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
       "itemKey": "<item_key>",
       "contentSha256": "<content_sha256>",
       "acts": [
         {
           "producer": {
-            "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-            "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+            "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+            "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
             "role": "<role>",
             "model": {
               "provider": "<provider>",
@@ -8694,7 +7230,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
           "flag": true,
           "term": {
             "vocabulary": "<vocabulary>",
-            "id": "valueterm:01a27548-4400-77b5-97c7-b1c475c0c82f",
+            "id": "film",
             "printed": "<printed>"
           },
           "quantity": {
@@ -8724,14 +7260,14 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
   "itemKey": "<item_key>",
   "acts": [
     {
       "producer": {
-        "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-        "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+        "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+        "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
         "role": "<role>",
         "model": {
           "provider": "<provider>",
@@ -8758,7 +7294,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "flag": true,
       "term": {
         "vocabulary": "<vocabulary>",
-        "id": "valueterm:01a27548-4400-7392-a1f7-0b34c5533caf",
+        "id": "foil",
         "printed": "<printed>"
       },
       "quantity": {
@@ -8784,14 +7320,14 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
   "itemKey": "<item_key>",
   "acts": [
     {
       "producer": {
-        "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-        "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+        "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+        "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
         "role": "<role>",
         "model": {
           "provider": "<provider>",
@@ -8818,7 +7354,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "flag": true,
       "term": {
         "vocabulary": "<vocabulary>",
-        "id": "valueterm:01a27548-4400-77b5-97c7-b1c475c0c82f",
+        "id": "film",
         "printed": "<printed>"
       },
       "quantity": {
@@ -8846,18 +7382,18 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "id": "judgment:01a27548-4400-7513-9325-b8a1c15ab6d1",
+  "id": "judgment:01a27548-4400-7474-8fe3-aea4ca8f0335",
   "recorded": "2026-12-14T16:00:00Z",
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
-  "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
+  "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
   "itemKey": "<item_key>",
   "contentSha256": "<content_sha256>",
   "acts": [
     {
       "producer": {
-        "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
-        "runId": "run:01a27548-4400-7cba-a551-2100f80b56fc",
+        "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+        "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
         "role": "<role>",
         "model": {
           "provider": "<provider>",
@@ -8884,7 +7420,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "flag": true,
       "term": {
         "vocabulary": "<vocabulary>",
-        "id": "valueterm:01a27548-4400-7392-a1f7-0b34c5533caf",
+        "id": "foil",
         "printed": "<printed>"
       },
       "quantity": {
@@ -8910,18 +7446,18 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "id": "judgment:01a27548-4400-753e-842a-a982c2bca946",
+  "id": "judgment:01a27548-4400-7ef9-be62-b2873d4bd2bd",
   "recorded": "2026-12-14T16:00:00Z",
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
-  "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
+  "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
   "itemKey": "<item_key>",
   "contentSha256": "<content_sha256>",
   "acts": [
     {
       "producer": {
-        "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
-        "runId": "run:01a27548-4400-7222-a90f-bff78f96c679",
+        "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+        "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
         "role": "<role>",
         "model": {
           "provider": "<provider>",
@@ -8948,7 +7484,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "flag": true,
       "term": {
         "vocabulary": "<vocabulary>",
-        "id": "valueterm:01a27548-4400-77b5-97c7-b1c475c0c82f",
+        "id": "film",
         "printed": "<printed>"
       },
       "quantity": {
@@ -9054,7 +7590,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77"
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9"
 }
 ```
 
@@ -9062,7 +7598,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab"
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef"
 }
 ```
 
@@ -9074,11 +7610,11 @@ Session and health routes carry no record, and a route serving bytes answers wit
 {
   "items": [
     {
-      "id": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
+      "id": "papr:01a27548-4400-7884-9f0a-5b4d89825111",
       "recorded": "2026-12-14T16:00:00Z",
       "content": {
-        "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-        "publicationId": "publ:01a27548-4400-72f3-9ae6-447166567669"
+        "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+        "publicationId": "publ:01a27548-4400-7c73-9501-2015560bbfe3"
       },
       "interpretation": {
         "spec": "metacensus.sig/2",
@@ -9103,7 +7639,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
         }
       },
       "publication": {
-        "id": "publ:01a27548-4400-72f3-9ae6-447166567669",
+        "id": "publ:01a27548-4400-7ac6-a96c-f2584fea69dd",
         "recorded": "2026-12-14T16:00:00Z",
         "title": "DPYD genotype-guided dosing of fluoropyrimidines",
         "journal": "Journal of Clinical Oncology",
@@ -9135,7 +7671,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 {
   "items": [
     {
-      "id": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+      "id": "papr:01a27548-4400-75c4-ae93-4c5fcfd04d6b",
       "recorded": "2026-12-14T16:00:00Z",
       "interpretation": {
         "spec": "metacensus.sig/2",
@@ -9160,7 +7696,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
         }
       },
       "removal": {
-        "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+        "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
         "recorded": "2026-12-14T16:00:00Z"
       }
     }
@@ -9174,8 +7710,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc"
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "paperId": "papr:01a27548-4400-7e4c-9e3d-d9b4347ff9f4"
 }
 ```
 
@@ -9183,8 +7719,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed"
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "paperId": "papr:01a27548-4400-75fd-97de-47c27a3a7287"
 }
 ```
 
@@ -9194,11 +7730,11 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "id": "papr:01a27548-4400-742e-927a-2d8445ab41dc",
+  "id": "papr:01a27548-4400-7884-9f0a-5b4d89825111",
   "recorded": "2026-12-14T16:00:00Z",
   "content": {
-    "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-    "publicationId": "publ:01a27548-4400-72f3-9ae6-447166567669"
+    "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+    "publicationId": "publ:01a27548-4400-7c73-9501-2015560bbfe3"
   },
   "interpretation": {
     "spec": "metacensus.sig/2",
@@ -9223,7 +7759,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
     }
   },
   "publication": {
-    "id": "publ:01a27548-4400-72f3-9ae6-447166567669",
+    "id": "publ:01a27548-4400-7ac6-a96c-f2584fea69dd",
     "recorded": "2026-12-14T16:00:00Z",
     "title": "DPYD genotype-guided dosing of fluoropyrimidines",
     "journal": "Journal of Clinical Oncology",
@@ -9251,7 +7787,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "id": "papr:01a27548-4400-7f01-b6a8-c42022587bed",
+  "id": "papr:01a27548-4400-75c4-ae93-4c5fcfd04d6b",
   "recorded": "2026-12-14T16:00:00Z",
   "interpretation": {
     "spec": "metacensus.sig/2",
@@ -9276,7 +7812,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
     }
   },
   "removal": {
-    "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+    "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
     "recorded": "2026-12-14T16:00:00Z"
   }
 }
@@ -9288,10 +7824,10 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
   "content": {
-    "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-    "publicationId": "publ:01a27548-4400-72f3-9ae6-447166567669"
+    "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+    "publicationId": "publ:01a27548-4400-7c73-9501-2015560bbfe3"
   },
   "interpretation": {
     "spec": "metacensus.sig/2",
@@ -9313,10 +7849,10 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
   "content": {
-    "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-    "publicationId": "publ:01a27548-4400-7d24-9ba7-ebe7cbfcb59a"
+    "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+    "publicationId": "publ:01a27548-4400-75c5-ac5b-fedf55d606d6"
   },
   "interpretation": {
     "spec": "metacensus.sig/2",
@@ -9340,9 +7876,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
   "type": "PaperScreen",
-  "paperId": "papr:01a27548-4400-742e-927a-2d8445ab41dc"
+  "paperId": "papr:01a27548-4400-7e4c-9e3d-d9b4347ff9f4"
 }
 ```
 
@@ -9350,9 +7886,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
   "type": "PaperEligible",
-  "paperId": "papr:01a27548-4400-7f01-b6a8-c42022587bed"
+  "paperId": "papr:01a27548-4400-75fd-97de-47c27a3a7287"
 }
 ```
 
@@ -9364,14 +7900,14 @@ Session and health routes carry no record, and a route serving bytes answers wit
 {
   "items": [
     {
-      "id": "prop:01a27548-4400-7835-90bf-51a4ea9360cc",
+      "id": "prop:01a27548-4400-7f0e-bc50-35722280f116",
       "recorded": "2026-12-14T16:00:00Z",
       "content": {
-        "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+        "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
         "type": "UserAdmit",
         "description": "Include the 2021 cohort: it reports DPYD*2A carriers separately.",
         "target": {
-          "userId": "user:01a27548-4400-7cd4-a8c5-feb8fc7391de"
+          "userId": "user:01a27548-4400-7acc-a95c-0ce6b5d0acc4"
         }
       },
       "interpretation": {
@@ -9396,7 +7932,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
           "signature": "d-BVp1re9iAK0x3hsif8ftIDuB12oTgha8ORu0j3vKCKuaPO57T8pVKIu-6N1Kds3lAuQHZ_xzGbtgC8LA7I04FV99Bl4-4"
         }
       },
-      "authorId": "user:01a27548-4400-74f8-996d-a763b7a969b1"
+      "authorId": "user:01a27548-4400-7484-82d6-785acaff0f59"
     }
   ]
 }
@@ -9408,7 +7944,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 {
   "items": [
     {
-      "id": "prop:01a27548-4400-7e1b-82eb-f1c0c01e0bef",
+      "id": "prop:01a27548-4400-7b07-945d-48c9465510e2",
       "recorded": "2026-12-14T16:00:00Z",
       "interpretation": {
         "spec": "metacensus.sig/2",
@@ -9433,10 +7969,10 @@ Session and health routes carry no record, and a route serving bytes answers wit
         }
       },
       "removal": {
-        "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+        "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
         "recorded": "2026-12-14T16:00:00Z"
       },
-      "authorId": "user:01a27548-4400-7bec-9d99-53a597f0b0da"
+      "authorId": "user:01a27548-4400-79d5-a530-60328344e0d2"
     }
   ]
 }
@@ -9448,8 +7984,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "propId": "prop:01a27548-4400-7835-90bf-51a4ea9360cc"
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "propId": "prop:01a27548-4400-7df2-90a2-43f16d8202f5"
 }
 ```
 
@@ -9457,8 +7993,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "propId": "prop:01a27548-4400-7e1b-82eb-f1c0c01e0bef"
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "propId": "prop:01a27548-4400-7b57-ba58-b2823b7f0c12"
 }
 ```
 
@@ -9468,14 +8004,14 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "id": "prop:01a27548-4400-7835-90bf-51a4ea9360cc",
+  "id": "prop:01a27548-4400-7f0e-bc50-35722280f116",
   "recorded": "2026-12-14T16:00:00Z",
   "content": {
-    "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+    "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
     "type": "UserAdmit",
     "description": "Include the 2021 cohort: it reports DPYD*2A carriers separately.",
     "target": {
-      "userId": "user:01a27548-4400-7cd4-a8c5-feb8fc7391de"
+      "userId": "user:01a27548-4400-7acc-a95c-0ce6b5d0acc4"
     }
   },
   "interpretation": {
@@ -9500,7 +8036,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "signature": "d-BVp1re9iAK0x3hsif8ftIDuB12oTgha8ORu0j3vKCKuaPO57T8pVKIu-6N1Kds3lAuQHZ_xzGbtgC8LA7I04FV99Bl4-4"
     }
   },
-  "authorId": "user:01a27548-4400-74f8-996d-a763b7a969b1"
+  "authorId": "user:01a27548-4400-7484-82d6-785acaff0f59"
 }
 ```
 
@@ -9508,7 +8044,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "id": "prop:01a27548-4400-7e1b-82eb-f1c0c01e0bef",
+  "id": "prop:01a27548-4400-7b07-945d-48c9465510e2",
   "recorded": "2026-12-14T16:00:00Z",
   "interpretation": {
     "spec": "metacensus.sig/2",
@@ -9533,10 +8069,10 @@ Session and health routes carry no record, and a route serving bytes answers wit
     }
   },
   "removal": {
-    "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+    "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
     "recorded": "2026-12-14T16:00:00Z"
   },
-  "authorId": "user:01a27548-4400-7bec-9d99-53a597f0b0da"
+  "authorId": "user:01a27548-4400-79d5-a530-60328344e0d2"
 }
 ```
 
@@ -9546,13 +8082,13 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
   "content": {
-    "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+    "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
     "type": "UserAdmit",
     "description": "Include the 2021 cohort: it reports DPYD*2A carriers separately.",
     "target": {
-      "userId": "user:01a27548-4400-7cd4-a8c5-feb8fc7391de"
+      "userId": "user:01a27548-4400-7acc-a95c-0ce6b5d0acc4"
     }
   },
   "interpretation": {
@@ -9575,13 +8111,13 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
   "content": {
-    "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+    "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
     "type": "UserExpulse",
     "description": "Include the 2021 cohort: it reports DPYD*2A carriers separately.",
     "target": {
-      "userId": "user:01a27548-4400-75cd-813a-9ba3b00c75de"
+      "userId": "user:01a27548-4400-705e-9375-d0ceeb39bb8f"
     }
   },
   "interpretation": {
@@ -9606,8 +8142,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "propId": "prop:01a27548-4400-7835-90bf-51a4ea9360cc"
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "propId": "prop:01a27548-4400-7df2-90a2-43f16d8202f5"
 }
 ```
 
@@ -9615,8 +8151,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "propId": "prop:01a27548-4400-7e1b-82eb-f1c0c01e0bef"
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "propId": "prop:01a27548-4400-7b57-ba58-b2823b7f0c12"
 }
 ```
 
@@ -9630,9 +8166,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
     {
       "recorded": "2026-12-14T16:00:00Z",
       "content": {
-        "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-        "propId": "prop:01a27548-4400-7835-90bf-51a4ea9360cc",
-        "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+        "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+        "propId": "prop:01a27548-4400-7df2-90a2-43f16d8202f5",
+        "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
         "position": "For",
         "explanation": "Its effect sizes are reported per variant.",
         "citations": [
@@ -9699,7 +8235,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
         }
       },
       "removal": {
-        "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+        "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
         "recorded": "2026-12-14T16:00:00Z"
       }
     }
@@ -9713,8 +8249,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1"
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "userId": "user:01a27548-4400-7662-9c25-67d169188e7e"
 }
 ```
 
@@ -9722,8 +8258,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da"
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3"
 }
 ```
 
@@ -9733,12 +8269,12 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "propId": "prop:01a27548-4400-7835-90bf-51a4ea9360cc",
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "propId": "prop:01a27548-4400-7df2-90a2-43f16d8202f5",
   "content": {
-    "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-    "propId": "prop:01a27548-4400-7835-90bf-51a4ea9360cc",
-    "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+    "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+    "propId": "prop:01a27548-4400-7df2-90a2-43f16d8202f5",
+    "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
     "position": "For",
     "explanation": "Its effect sizes are reported per variant.",
     "citations": [
@@ -9768,12 +8304,12 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "propId": "prop:01a27548-4400-7e1b-82eb-f1c0c01e0bef",
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "propId": "prop:01a27548-4400-7b57-ba58-b2823b7f0c12",
   "content": {
-    "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-    "propId": "prop:01a27548-4400-7e1b-82eb-f1c0c01e0bef",
-    "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+    "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+    "propId": "prop:01a27548-4400-7b57-ba58-b2823b7f0c12",
+    "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
     "position": "Abstain",
     "explanation": "Its effect sizes are reported per variant.",
     "citations": [
@@ -9807,9 +8343,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
 {
   "recorded": "2026-12-14T16:00:00Z",
   "content": {
-    "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-    "propId": "prop:01a27548-4400-7835-90bf-51a4ea9360cc",
-    "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+    "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+    "propId": "prop:01a27548-4400-7df2-90a2-43f16d8202f5",
+    "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
     "position": "For",
     "explanation": "Its effect sizes are reported per variant.",
     "citations": [
@@ -9872,7 +8408,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
     }
   },
   "removal": {
-    "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+    "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
     "recorded": "2026-12-14T16:00:00Z"
   }
 }
@@ -9884,7 +8420,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "publicationId": "publ:01a27548-4400-72f3-9ae6-447166567669"
+  "publicationId": "publ:01a27548-4400-7c73-9501-2015560bbfe3"
 }
 ```
 
@@ -9892,7 +8428,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "publicationId": "publ:01a27548-4400-7d24-9ba7-ebe7cbfcb59a"
+  "publicationId": "publ:01a27548-4400-75c5-ac5b-fedf55d606d6"
 }
 ```
 
@@ -9904,10 +8440,10 @@ Session and health routes carry no record, and a route serving bytes answers wit
 {
   "items": [
     {
-      "id": "publicationfile:01a27548-4400-7288-9b96-c51748baf40b",
+      "id": "file:01a27548-4400-7250-8473-2d497f4cd979",
       "recorded": "2026-12-14T16:00:00Z",
       "content": {
-        "publicationVersionId": "publication_version:01a27548-4400-7e03-9ac2-d79eb5dfc355",
+        "publicationVersionId": "version:01a27548-4400-7cd8-812d-9f9f6d11f0d7",
         "sha256": "<sha256>",
         "name": "<value>"
       },
@@ -9933,7 +8469,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
           "signature": "d-BVp1re9iAK0x3hsif8ftIDuB12oTgha8ORu0j3vKCKuaPO57T8pVKIu-6N1Kds3lAuQHZ_xzGbtgC8LA7I04FV99Bl4-4"
         }
       },
-      "authorId": "user:01a27548-4400-74f8-996d-a763b7a969b1"
+      "authorId": "user:01a27548-4400-7484-82d6-785acaff0f59"
     }
   ]
 }
@@ -9945,7 +8481,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 {
   "items": [
     {
-      "id": "publicationfile:01a27548-4400-7b8c-8cbd-768aa3e690eb",
+      "id": "file:01a27548-4400-71a6-bdeb-b00fc5bbdd51",
       "recorded": "2026-12-14T16:00:00Z",
       "interpretation": {
         "spec": "metacensus.sig/2",
@@ -9970,10 +8506,10 @@ Session and health routes carry no record, and a route serving bytes answers wit
         }
       },
       "removal": {
-        "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+        "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
         "recorded": "2026-12-14T16:00:00Z"
       },
-      "authorId": "user:01a27548-4400-7bec-9d99-53a597f0b0da"
+      "authorId": "user:01a27548-4400-79d5-a530-60328344e0d2"
     }
   ]
 }
@@ -9985,9 +8521,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "publicationVersionId": "publication_version:01a27548-4400-7e03-9ac2-d79eb5dfc355",
+  "publicationVersionId": "version:01a27548-4400-7cd8-812d-9f9f6d11f0d7",
   "content": {
-    "publicationVersionId": "publication_version:01a27548-4400-7e03-9ac2-d79eb5dfc355",
+    "publicationVersionId": "version:01a27548-4400-7cd8-812d-9f9f6d11f0d7",
     "sha256": "<sha256>",
     "name": "<value>"
   },
@@ -10012,9 +8548,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "publicationVersionId": "publication_version:01a27548-4400-7fb0-a2ee-46b6026c8977",
+  "publicationVersionId": "version:01a27548-4400-7baf-b6ae-131286373d76",
   "content": {
-    "publicationVersionId": "publication_version:01a27548-4400-7fb0-a2ee-46b6026c8977",
+    "publicationVersionId": "version:01a27548-4400-7baf-b6ae-131286373d76",
     "sha256": "<sha256>",
     "name": "<value>"
   },
@@ -10041,10 +8577,10 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "id": "publicationfile:01a27548-4400-7288-9b96-c51748baf40b",
+  "id": "file:01a27548-4400-7250-8473-2d497f4cd979",
   "recorded": "2026-12-14T16:00:00Z",
   "content": {
-    "publicationVersionId": "publication_version:01a27548-4400-7e03-9ac2-d79eb5dfc355",
+    "publicationVersionId": "version:01a27548-4400-7cd8-812d-9f9f6d11f0d7",
     "sha256": "<sha256>",
     "name": "<value>"
   },
@@ -10070,7 +8606,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "signature": "d-BVp1re9iAK0x3hsif8ftIDuB12oTgha8ORu0j3vKCKuaPO57T8pVKIu-6N1Kds3lAuQHZ_xzGbtgC8LA7I04FV99Bl4-4"
     }
   },
-  "authorId": "user:01a27548-4400-74f8-996d-a763b7a969b1"
+  "authorId": "user:01a27548-4400-7484-82d6-785acaff0f59"
 }
 ```
 
@@ -10078,7 +8614,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "id": "publicationfile:01a27548-4400-7b8c-8cbd-768aa3e690eb",
+  "id": "file:01a27548-4400-71a6-bdeb-b00fc5bbdd51",
   "recorded": "2026-12-14T16:00:00Z",
   "interpretation": {
     "spec": "metacensus.sig/2",
@@ -10103,10 +8639,10 @@ Session and health routes carry no record, and a route serving bytes answers wit
     }
   },
   "removal": {
-    "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+    "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
     "recorded": "2026-12-14T16:00:00Z"
   },
-  "authorId": "user:01a27548-4400-7bec-9d99-53a597f0b0da"
+  "authorId": "user:01a27548-4400-79d5-a530-60328344e0d2"
 }
 ```
 
@@ -10116,7 +8652,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "memberId": "user:01a27548-4400-74f8-996d-a763b7a969b1"
+  "memberId": "user:01a27548-4400-7a00-8bb0-2a963c012322"
 }
 ```
 
@@ -10124,7 +8660,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "memberId": "user:01a27548-4400-7bec-9d99-53a597f0b0da"
+  "memberId": "user:01a27548-4400-73f8-aa94-c56e3e1bc33e"
 }
 ```
 
@@ -10136,7 +8672,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 {
   "items": [
     {
-      "id": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+      "id": "topc:01a27548-4400-7d5b-94c5-0d425e558d2f",
       "recorded": "2026-12-14T16:00:00Z",
       "content": {
         "name": "DPYD variants and fluoropyrimidine toxicity",
@@ -10175,7 +8711,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 {
   "items": [
     {
-      "id": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+      "id": "topc:01a27548-4400-72df-b74b-8ab3137713b5",
       "recorded": "2026-12-14T16:00:00Z",
       "interpretation": {
         "spec": "metacensus.sig/2",
@@ -10200,7 +8736,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
         }
       },
       "removal": {
-        "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+        "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
         "recorded": "2026-12-14T16:00:00Z"
       }
     }
@@ -10214,7 +8750,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77"
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9"
 }
 ```
 
@@ -10222,7 +8758,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab"
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef"
 }
 ```
 
@@ -10232,7 +8768,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "id": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
+  "id": "topc:01a27548-4400-7d5b-94c5-0d425e558d2f",
   "recorded": "2026-12-14T16:00:00Z",
   "content": {
     "name": "DPYD variants and fluoropyrimidine toxicity",
@@ -10267,7 +8803,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "id": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
+  "id": "topc:01a27548-4400-72df-b74b-8ab3137713b5",
   "recorded": "2026-12-14T16:00:00Z",
   "interpretation": {
     "spec": "metacensus.sig/2",
@@ -10292,7 +8828,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
     }
   },
   "removal": {
-    "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+    "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
     "recorded": "2026-12-14T16:00:00Z"
   }
 }
@@ -10366,7 +8902,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 {
   "items": [
     {
-      "id": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+      "id": "user:01a27548-4400-74f0-9501-d8ef776dce7d",
       "recorded": "2026-12-14T16:00:00Z",
       "content": {
         "name": "Ada Lovelace",
@@ -10406,7 +8942,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 {
   "items": [
     {
-      "id": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+      "id": "user:01a27548-4400-7da4-8cd8-69c98bece0b1",
       "recorded": "2026-12-14T16:00:00Z",
       "interpretation": {
         "spec": "metacensus.sig/2",
@@ -10431,7 +8967,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
         }
       },
       "removal": {
-        "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+        "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
         "recorded": "2026-12-14T16:00:00Z"
       }
     }
@@ -10445,7 +8981,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1"
+  "userId": "user:01a27548-4400-7662-9c25-67d169188e7e"
 }
 ```
 
@@ -10453,7 +8989,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da"
+  "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3"
 }
 ```
 
@@ -10463,7 +8999,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "id": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+  "id": "user:01a27548-4400-74f0-9501-d8ef776dce7d",
   "recorded": "2026-12-14T16:00:00Z",
   "content": {
     "name": "Ada Lovelace",
@@ -10499,7 +9035,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "id": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+  "id": "user:01a27548-4400-7da4-8cd8-69c98bece0b1",
   "recorded": "2026-12-14T16:00:00Z",
   "interpretation": {
     "spec": "metacensus.sig/2",
@@ -10524,7 +9060,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
     }
   },
   "removal": {
-    "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+    "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
     "recorded": "2026-12-14T16:00:00Z"
   }
 }
@@ -10548,8 +9084,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
 {
   "content": {
     "publicKey": "bRscJsa3e9qoQF2qgWNKJWtGUsNWgrNMmzg4wGp7wcux0A3CsOK9DAUk3aVAqTHfJyLKKL3PS1iicFQAMfhTCseVZz2LCy8M_xuUnbV1OQqtUOFLlG67stBwwQ",
-    "credentialId": "credential:01a27548-4400-7265-b6f5-64601a1fe8dc",
-    "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1"
+    "credentialId": "06vo7jkogyucAoXTi18LHcpvzCPhWCwwO4TINYPzA5U",
+    "userId": "user:01a27548-4400-7662-9c25-67d169188e7e"
   },
   "interpretation": {
     "spec": "metacensus.sig/2",
@@ -10582,8 +9118,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
 {
   "content": {
     "publicKey": "QeWvSg9o25Uf0VpzqlJMD-aYtcCBNsTUJGmng9xgYneCD2oSIA3SIHdrgFHQ6IX19TW-RTN-yUoI2BX4N8wCi71CwqlKNHfts-oTSofgTzmLpiymeraub4yprQ",
-    "credentialId": "credential:01a27548-4400-7648-8dd1-f23f3c181b84",
-    "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da"
+    "credentialId": "WsF5GIS9lYgeniRy-oDqAvDS8jlaLJ0PXOCPj4PzD_s",
+    "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3"
   },
   "interpretation": {
     "spec": "metacensus.sig/2",
@@ -10616,12 +9152,12 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "id": "key:01a27548-4400-7c70-a12b-7a0646f92279",
+  "id": "key:01a27548-4400-7823-a25e-55c1e1e4f0f6",
   "recorded": "2026-12-14T16:00:00Z",
   "content": {
     "publicKey": "bRscJsa3e9qoQF2qgWNKJWtGUsNWgrNMmzg4wGp7wcux0A3CsOK9DAUk3aVAqTHfJyLKKL3PS1iicFQAMfhTCseVZz2LCy8M_xuUnbV1OQqtUOFLlG67stBwwQ",
-    "credentialId": "credential:01a27548-4400-7265-b6f5-64601a1fe8dc",
-    "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1"
+    "credentialId": "06vo7jkogyucAoXTi18LHcpvzCPhWCwwO4TINYPzA5U",
+    "userId": "user:01a27548-4400-7662-9c25-67d169188e7e"
   },
   "interpretation": {
     "spec": "metacensus.sig/2",
@@ -10652,7 +9188,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "id": "key:01a27548-4400-76c0-9262-eeaa9a0f5f72",
+  "id": "key:01a27548-4400-7b40-913f-552ace3996f3",
   "recorded": "2026-12-14T16:00:00Z",
   "interpretation": {
     "spec": "metacensus.sig/2",
@@ -10677,7 +9213,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
     }
   },
   "removal": {
-    "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+    "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
     "recorded": "2026-12-14T16:00:00Z"
   }
 }
@@ -10701,12 +9237,12 @@ Session and health routes carry no record, and a route serving bytes answers wit
 {
   "items": [
     {
-      "id": "key:01a27548-4400-7c70-a12b-7a0646f92279",
+      "id": "key:01a27548-4400-7823-a25e-55c1e1e4f0f6",
       "recorded": "2026-12-14T16:00:00Z",
       "content": {
         "publicKey": "bRscJsa3e9qoQF2qgWNKJWtGUsNWgrNMmzg4wGp7wcux0A3CsOK9DAUk3aVAqTHfJyLKKL3PS1iicFQAMfhTCseVZz2LCy8M_xuUnbV1OQqtUOFLlG67stBwwQ",
-        "credentialId": "credential:01a27548-4400-7265-b6f5-64601a1fe8dc",
-        "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1"
+        "credentialId": "06vo7jkogyucAoXTi18LHcpvzCPhWCwwO4TINYPzA5U",
+        "userId": "user:01a27548-4400-7662-9c25-67d169188e7e"
       },
       "interpretation": {
         "spec": "metacensus.sig/2",
@@ -10741,7 +9277,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 {
   "items": [
     {
-      "id": "key:01a27548-4400-76c0-9262-eeaa9a0f5f72",
+      "id": "key:01a27548-4400-7b40-913f-552ace3996f3",
       "recorded": "2026-12-14T16:00:00Z",
       "interpretation": {
         "spec": "metacensus.sig/2",
@@ -10766,9 +9302,1617 @@ Session and health routes carry no record, and a route serving bytes answers wit
         }
       },
       "removal": {
-        "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+        "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
         "recorded": "2026-12-14T16:00:00Z"
       }
+    }
+  ]
+}
+```
+
+### RunListRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef"
+}
+```
+
+### RunList
+
+**1 · a case**
+
+```json
+{
+  "items": [
+    {
+      "id": "run:01a27548-4400-7127-b4e8-cb5e279c3569",
+      "recorded": "2026-12-14T16:00:00Z",
+      "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+      "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+      "name": "<name>",
+      "engine": {
+        "name": "<name>",
+        "version": "<version>",
+        "sourceSha256": "<source_sha256>",
+        "modified": true
+      },
+      "roles": [
+        {
+          "name": "<name>",
+          "model": {
+            "provider": "<provider>",
+            "name": "<name>",
+            "effort": "<effort>"
+          },
+          "promptSha256": "<prompt_sha256>"
+        }
+      ],
+      "papers": [
+        {
+          "paperId": "papr:01a27548-4400-7e4c-9e3d-d9b4347ff9f4",
+          "publicationFileId": "file:01a27548-4400-79b0-82a3-d6ac7099635a",
+          "inputSha256": "<input_sha256>",
+          "outcome": "Extracted",
+          "reason": "<reason>",
+          "pins": [
+            {
+              "role": "<role>",
+              "name": "<name>",
+              "sha256": "<sha256>"
+            }
+          ]
+        }
+      ],
+      "pins": [
+        {
+          "role": "<role>",
+          "name": "<name>",
+          "sha256": "<sha256>"
+        }
+      ],
+      "frames": [
+        {
+          "version": "<version>",
+          "sha256": "<sha256>",
+          "entities": [
+            {
+              "name": "<name>",
+              "parent": "<parent>",
+              "key": [
+                "<key>"
+              ],
+              "fields": [
+                {
+                  "name": "<name>",
+                  "type": "<type>",
+                  "description": "<description>",
+                  "mode": "<mode>",
+                  "required": true,
+                  "vocabulary": "<vocabulary>",
+                  "printedField": "<printed_field>",
+                  "missingReasons": [
+                    "<missing_reasons>"
+                  ],
+                  "computed": {
+                    "fromField": "<from_field>",
+                    "via": "<via>"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "seal": {
+        "content": {
+          "entries": [
+            {
+              "contentType": "metacensus.v1.Run",
+              "id": "run:01a27548-4400-7127-b4e8-cb5e279c3569",
+              "sha256": "<sha256>"
+            }
+          ]
+        },
+        "interpretation": {
+          "spec": "metacensus.sig/2",
+          "contentType": "metacensus.v1.SealSet"
+        },
+        "institutionalSignature": {
+          "keyId": "AHWpl1lfa-2rtxHxUU19RA9plQQVqEN3WjIlLFLZbWM",
+          "time": "2026-12-14T16:00:00Z",
+          "assertion": {
+            "authenticatorData": "n_YFBmDh5ORJOl-PbSOMVqm-oDCB7dijjlS334oKo0cMc5G8mw",
+            "clientDataJson": "B4z9McKVZQfjpucIPD3xkQAWko223puCEJ3--ICR1N6U_3ia6EX3JMKmn1mAmq-221dxRU0uMMn1lWHjyp6zhHY7AGW7on4iBRPcKCK4l3noNbQulENccqG-b3Bj1n2BAc3UwYqfuR9jwx0Ax21X_JNxd_IoImZI",
+            "signature": "d-BVp1re9iAK0x3hsif8ftIDuB12oTgha8ORu0j3vKCKuaPO57T8pVKIu-6N1Kds3lAuQHZ_xzGbtgC8LA7I04FV99Bl4-4"
+          }
+        }
+      }
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "items": [
+    {
+      "id": "run:01a27548-4400-783b-81e6-e8578ed8ad29",
+      "recorded": "2026-12-14T16:00:00Z",
+      "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+      "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+      "name": "<name>",
+      "engine": {
+        "name": "<name>",
+        "version": "<version>",
+        "sourceSha256": "<source_sha256>",
+        "modified": true
+      },
+      "roles": [
+        {
+          "name": "<name>",
+          "model": {
+            "provider": "<provider>",
+            "name": "<name>",
+            "effort": "<effort>"
+          },
+          "promptSha256": "<prompt_sha256>"
+        }
+      ],
+      "papers": [
+        {
+          "paperId": "papr:01a27548-4400-75fd-97de-47c27a3a7287",
+          "publicationFileId": "file:01a27548-4400-7a17-bf25-8efee5cee97f",
+          "inputSha256": "<input_sha256>",
+          "outcome": "Failed",
+          "reason": "<reason>",
+          "pins": [
+            {
+              "role": "<role>",
+              "name": "<name>",
+              "sha256": "<sha256>"
+            }
+          ]
+        }
+      ],
+      "pins": [
+        {
+          "role": "<role>",
+          "name": "<name>",
+          "sha256": "<sha256>"
+        }
+      ],
+      "frames": [
+        {
+          "version": "<version>",
+          "sha256": "<sha256>",
+          "entities": [
+            {
+              "name": "<name>",
+              "parent": "<parent>",
+              "key": [
+                "<key>"
+              ],
+              "fields": [
+                {
+                  "name": "<name>",
+                  "type": "<type>",
+                  "description": "<description>",
+                  "mode": "<mode>",
+                  "required": true,
+                  "vocabulary": "<vocabulary>",
+                  "printedField": "<printed_field>",
+                  "missingReasons": [
+                    "<missing_reasons>"
+                  ],
+                  "computed": {
+                    "fromField": "<from_field>",
+                    "via": "<via>"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "seal": {
+        "content": {
+          "entries": [
+            {
+              "contentType": "metacensus.v1.Run",
+              "id": "run:01a27548-4400-783b-81e6-e8578ed8ad29",
+              "sha256": "<sha256>"
+            }
+          ]
+        },
+        "interpretation": {
+          "spec": "metacensus.sig/2",
+          "contentType": "metacensus.v1.SealSet"
+        },
+        "institutionalSignature": {
+          "keyId": "iUmsm64qX8xVbIURbOQf03Xt0SPG39Q68yNC4UwYN2o",
+          "time": "2026-12-14T16:00:00Z",
+          "assertion": {
+            "authenticatorData": "ZIzsPZb2MD_sIoon8MdUwXL8Yxf8hoiZQvmVrB1X--M2VZcLSQ",
+            "clientDataJson": "GjCD7xeXhAUEGYaz4LxzQdojzk1XDmEg0o7XIhERZX7okD3dTnxG03lrmdtNy5VWSSW7c4Kdn8lajs0yacSy4k4x_8hIlMveQEW66aVUvS9sRDOHcFCFUYHCuXZXhANUk42SuZygRG4LoVLR_vra7CnlMARlHAXc",
+            "signature": "7PonKj7Mcl3uJ8RJzXB__khnkQeUbye4yQgmZ9CpMKJs4FL-WUewO1ageV_SQSVZyhJ6UDgp235o4nqQay9FpkLN5pFn8q4"
+          }
+        }
+      }
+    }
+  ]
+}
+```
+
+### RunGetRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8"
+}
+```
+
+### Run
+
+**1 · a case**
+
+```json
+{
+  "id": "run:01a27548-4400-7127-b4e8-cb5e279c3569",
+  "recorded": "2026-12-14T16:00:00Z",
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+  "name": "<name>",
+  "engine": {
+    "name": "<name>",
+    "version": "<version>",
+    "sourceSha256": "<source_sha256>",
+    "modified": true
+  },
+  "roles": [
+    {
+      "name": "<name>",
+      "model": {
+        "provider": "<provider>",
+        "name": "<name>",
+        "effort": "<effort>"
+      },
+      "promptSha256": "<prompt_sha256>"
+    }
+  ],
+  "papers": [
+    {
+      "paperId": "papr:01a27548-4400-7e4c-9e3d-d9b4347ff9f4",
+      "publicationFileId": "file:01a27548-4400-79b0-82a3-d6ac7099635a",
+      "inputSha256": "<input_sha256>",
+      "outcome": "Extracted",
+      "reason": "<reason>",
+      "pins": [
+        {
+          "role": "<role>",
+          "name": "<name>",
+          "sha256": "<sha256>"
+        }
+      ]
+    }
+  ],
+  "pins": [
+    {
+      "role": "<role>",
+      "name": "<name>",
+      "sha256": "<sha256>"
+    }
+  ],
+  "frames": [
+    {
+      "version": "<version>",
+      "sha256": "<sha256>",
+      "entities": [
+        {
+          "name": "<name>",
+          "parent": "<parent>",
+          "key": [
+            "<key>"
+          ],
+          "fields": [
+            {
+              "name": "<name>",
+              "type": "<type>",
+              "description": "<description>",
+              "mode": "<mode>",
+              "required": true,
+              "vocabulary": "<vocabulary>",
+              "printedField": "<printed_field>",
+              "missingReasons": [
+                "<missing_reasons>"
+              ],
+              "computed": {
+                "fromField": "<from_field>",
+                "via": "<via>"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "seal": {
+    "content": {
+      "entries": [
+        {
+          "contentType": "metacensus.v1.Run",
+          "id": "run:01a27548-4400-7127-b4e8-cb5e279c3569",
+          "sha256": "<sha256>"
+        }
+      ]
+    },
+    "interpretation": {
+      "spec": "metacensus.sig/2",
+      "contentType": "metacensus.v1.SealSet"
+    },
+    "institutionalSignature": {
+      "keyId": "AHWpl1lfa-2rtxHxUU19RA9plQQVqEN3WjIlLFLZbWM",
+      "time": "2026-12-14T16:00:00Z",
+      "assertion": {
+        "authenticatorData": "n_YFBmDh5ORJOl-PbSOMVqm-oDCB7dijjlS334oKo0cMc5G8mw",
+        "clientDataJson": "B4z9McKVZQfjpucIPD3xkQAWko223puCEJ3--ICR1N6U_3ia6EX3JMKmn1mAmq-221dxRU0uMMn1lWHjyp6zhHY7AGW7on4iBRPcKCK4l3noNbQulENccqG-b3Bj1n2BAc3UwYqfuR9jwx0Ax21X_JNxd_IoImZI",
+        "signature": "d-BVp1re9iAK0x3hsif8ftIDuB12oTgha8ORu0j3vKCKuaPO57T8pVKIu-6N1Kds3lAuQHZ_xzGbtgC8LA7I04FV99Bl4-4"
+      }
+    }
+  }
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "id": "run:01a27548-4400-783b-81e6-e8578ed8ad29",
+  "recorded": "2026-12-14T16:00:00Z",
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+  "name": "<name>",
+  "engine": {
+    "name": "<name>",
+    "version": "<version>",
+    "sourceSha256": "<source_sha256>",
+    "modified": true
+  },
+  "roles": [
+    {
+      "name": "<name>",
+      "model": {
+        "provider": "<provider>",
+        "name": "<name>",
+        "effort": "<effort>"
+      },
+      "promptSha256": "<prompt_sha256>"
+    }
+  ],
+  "papers": [
+    {
+      "paperId": "papr:01a27548-4400-75fd-97de-47c27a3a7287",
+      "publicationFileId": "file:01a27548-4400-7a17-bf25-8efee5cee97f",
+      "inputSha256": "<input_sha256>",
+      "outcome": "Failed",
+      "reason": "<reason>",
+      "pins": [
+        {
+          "role": "<role>",
+          "name": "<name>",
+          "sha256": "<sha256>"
+        }
+      ]
+    }
+  ],
+  "pins": [
+    {
+      "role": "<role>",
+      "name": "<name>",
+      "sha256": "<sha256>"
+    }
+  ],
+  "frames": [
+    {
+      "version": "<version>",
+      "sha256": "<sha256>",
+      "entities": [
+        {
+          "name": "<name>",
+          "parent": "<parent>",
+          "key": [
+            "<key>"
+          ],
+          "fields": [
+            {
+              "name": "<name>",
+              "type": "<type>",
+              "description": "<description>",
+              "mode": "<mode>",
+              "required": true,
+              "vocabulary": "<vocabulary>",
+              "printedField": "<printed_field>",
+              "missingReasons": [
+                "<missing_reasons>"
+              ],
+              "computed": {
+                "fromField": "<from_field>",
+                "via": "<via>"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "seal": {
+    "content": {
+      "entries": [
+        {
+          "contentType": "metacensus.v1.Run",
+          "id": "run:01a27548-4400-783b-81e6-e8578ed8ad29",
+          "sha256": "<sha256>"
+        }
+      ]
+    },
+    "interpretation": {
+      "spec": "metacensus.sig/2",
+      "contentType": "metacensus.v1.SealSet"
+    },
+    "institutionalSignature": {
+      "keyId": "iUmsm64qX8xVbIURbOQf03Xt0SPG39Q68yNC4UwYN2o",
+      "time": "2026-12-14T16:00:00Z",
+      "assertion": {
+        "authenticatorData": "ZIzsPZb2MD_sIoon8MdUwXL8Yxf8hoiZQvmVrB1X--M2VZcLSQ",
+        "clientDataJson": "GjCD7xeXhAUEGYaz4LxzQdojzk1XDmEg0o7XIhERZX7okD3dTnxG03lrmdtNy5VWSSW7c4Kdn8lajs0yacSy4k4x_8hIlMveQEW66aVUvS9sRDOHcFCFUYHCuXZXhANUk42SuZygRG4LoVLR_vra7CnlMARlHAXc",
+        "signature": "7PonKj7Mcl3uJ8RJzXB__khnkQeUbye4yQgmZ9CpMKJs4FL-WUewO1ageV_SQSVZyhJ6UDgp235o4nqQay9FpkLN5pFn8q4"
+      }
+    }
+  }
+}
+```
+
+### RunCreateRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "name": "<name>",
+  "engine": {
+    "name": "<name>",
+    "version": "<version>",
+    "sourceSha256": "<source_sha256>",
+    "modified": true
+  },
+  "roles": [
+    {
+      "name": "<name>",
+      "model": {
+        "provider": "<provider>",
+        "name": "<name>",
+        "effort": "<effort>"
+      },
+      "promptSha256": "<prompt_sha256>"
+    }
+  ],
+  "papers": [
+    {
+      "paperId": "papr:01a27548-4400-7e4c-9e3d-d9b4347ff9f4",
+      "publicationFileId": "file:01a27548-4400-79b0-82a3-d6ac7099635a",
+      "inputSha256": "<input_sha256>",
+      "outcome": "Extracted",
+      "reason": "<reason>",
+      "pins": [
+        {
+          "role": "<role>",
+          "name": "<name>",
+          "sha256": "<sha256>"
+        }
+      ]
+    }
+  ],
+  "pins": [
+    {
+      "role": "<role>",
+      "name": "<name>",
+      "sha256": "<sha256>"
+    }
+  ],
+  "frames": [
+    {
+      "version": "<version>",
+      "sha256": "<sha256>",
+      "entities": [
+        {
+          "name": "<name>",
+          "parent": "<parent>",
+          "key": [
+            "<key>"
+          ],
+          "fields": [
+            {
+              "name": "<name>",
+              "type": "<type>",
+              "description": "<description>",
+              "mode": "<mode>",
+              "required": true,
+              "vocabulary": "<vocabulary>",
+              "printedField": "<printed_field>",
+              "missingReasons": [
+                "<missing_reasons>"
+              ],
+              "computed": {
+                "fromField": "<from_field>",
+                "via": "<via>"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "name": "<name>",
+  "engine": {
+    "name": "<name>",
+    "version": "<version>",
+    "sourceSha256": "<source_sha256>",
+    "modified": true
+  },
+  "roles": [
+    {
+      "name": "<name>",
+      "model": {
+        "provider": "<provider>",
+        "name": "<name>",
+        "effort": "<effort>"
+      },
+      "promptSha256": "<prompt_sha256>"
+    }
+  ],
+  "papers": [
+    {
+      "paperId": "papr:01a27548-4400-75fd-97de-47c27a3a7287",
+      "publicationFileId": "file:01a27548-4400-7a17-bf25-8efee5cee97f",
+      "inputSha256": "<input_sha256>",
+      "outcome": "Failed",
+      "reason": "<reason>",
+      "pins": [
+        {
+          "role": "<role>",
+          "name": "<name>",
+          "sha256": "<sha256>"
+        }
+      ]
+    }
+  ],
+  "pins": [
+    {
+      "role": "<role>",
+      "name": "<name>",
+      "sha256": "<sha256>"
+    }
+  ],
+  "frames": [
+    {
+      "version": "<version>",
+      "sha256": "<sha256>",
+      "entities": [
+        {
+          "name": "<name>",
+          "parent": "<parent>",
+          "key": [
+            "<key>"
+          ],
+          "fields": [
+            {
+              "name": "<name>",
+              "type": "<type>",
+              "description": "<description>",
+              "mode": "<mode>",
+              "required": true,
+              "vocabulary": "<vocabulary>",
+              "printedField": "<printed_field>",
+              "missingReasons": [
+                "<missing_reasons>"
+              ],
+              "computed": {
+                "fromField": "<from_field>",
+                "via": "<via>"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+### ResultListRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
+  "paperId": "papr:01a27548-4400-7e4c-9e3d-d9b4347ff9f4"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
+  "paperId": "papr:01a27548-4400-75fd-97de-47c27a3a7287"
+}
+```
+
+### ResultList
+
+**1 · a case**
+
+```json
+{
+  "items": [
+    {
+      "id": "result:01a27548-4400-797a-90cd-158c8e946894",
+      "recorded": "2026-12-14T16:00:00Z",
+      "paperId": "papr:01a27548-4400-7e4c-9e3d-d9b4347ff9f4",
+      "schemaVersion": "<schema_version>",
+      "rows": 1
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "items": [
+    {
+      "id": "result:01a27548-4400-73b7-9ce3-b68edd8d269e",
+      "recorded": "2026-12-14T16:00:00Z",
+      "paperId": "papr:01a27548-4400-75fd-97de-47c27a3a7287",
+      "schemaVersion": "<schema_version>",
+      "rows": 1
+    }
+  ]
+}
+```
+
+### ResultGetRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
+  "resultId": "result:01a27548-4400-7f16-ba3d-b130a0a3a7a8"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
+  "resultId": "result:01a27548-4400-7eba-b9ab-474f64100de1"
+}
+```
+
+### Result
+
+**1 · a case**
+
+```json
+{
+  "id": "result:01a27548-4400-797a-90cd-158c8e946894",
+  "recorded": "2026-12-14T16:00:00Z",
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
+  "paperId": "papr:01a27548-4400-7e4c-9e3d-d9b4347ff9f4",
+  "schemaVersion": "<schema_version>",
+  "evidence": [
+    {
+      "key": "<key>",
+      "kind": "Quote",
+      "ref": "<ref>",
+      "at": "<at>",
+      "text": "<text>"
+    }
+  ],
+  "rows": [
+    {
+      "entity": "<entity>",
+      "key": "synthetic-workshop/arm/52ef432da5e4",
+      "parentKey": "<parent_key>",
+      "cells": [
+        {
+          "field": "<field>",
+          "values": [
+            {
+              "kind": "Text",
+              "text": "<text>",
+              "number": "<number>",
+              "flag": true,
+              "term": {
+                "vocabulary": "<vocabulary>",
+                "id": "foil",
+                "printed": "<printed>"
+              },
+              "quantity": {
+                "asPrinted": "<as_printed>",
+                "scale": "<scale>",
+                "value": "<value>",
+                "lower": {
+                  "asPrinted": "<as_printed>",
+                  "value": "<value>"
+                },
+                "upper": {
+                  "asPrinted": "<as_printed>",
+                  "value": "<value>"
+                }
+              },
+              "missing": "<missing>"
+            }
+          ],
+          "evidenceKeys": [
+            "<evidence_keys>"
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "id": "result:01a27548-4400-73b7-9ce3-b68edd8d269e",
+  "recorded": "2026-12-14T16:00:00Z",
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
+  "paperId": "papr:01a27548-4400-75fd-97de-47c27a3a7287",
+  "schemaVersion": "<schema_version>",
+  "evidence": [
+    {
+      "key": "<key>",
+      "kind": "Table",
+      "ref": "<ref>",
+      "at": "<at>",
+      "text": "<text>"
+    }
+  ],
+  "rows": [
+    {
+      "entity": "<entity>",
+      "key": "synthetic-workshop/arm/20c518ef5a6d",
+      "parentKey": "<parent_key>",
+      "cells": [
+        {
+          "field": "<field>",
+          "values": [
+            {
+              "kind": "Number",
+              "text": "<text>",
+              "number": "<number>",
+              "flag": true,
+              "term": {
+                "vocabulary": "<vocabulary>",
+                "id": "film",
+                "printed": "<printed>"
+              },
+              "quantity": {
+                "asPrinted": "<as_printed>",
+                "scale": "<scale>",
+                "value": "<value>",
+                "lower": {
+                  "asPrinted": "<as_printed>",
+                  "value": "<value>"
+                },
+                "upper": {
+                  "asPrinted": "<as_printed>",
+                  "value": "<value>"
+                }
+              },
+              "missing": "<missing>"
+            }
+          ],
+          "evidenceKeys": [
+            "<evidence_keys>"
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+### ResultCreateRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
+  "paperId": "papr:01a27548-4400-7e4c-9e3d-d9b4347ff9f4",
+  "schemaVersion": "<schema_version>",
+  "evidence": [
+    {
+      "key": "<key>",
+      "kind": "Quote",
+      "ref": "<ref>",
+      "at": "<at>",
+      "text": "<text>"
+    }
+  ],
+  "rows": [
+    {
+      "entity": "<entity>",
+      "key": "synthetic-workshop/arm/52ef432da5e4",
+      "parentKey": "<parent_key>",
+      "cells": [
+        {
+          "field": "<field>",
+          "values": [
+            {
+              "kind": "Text",
+              "text": "<text>",
+              "number": "<number>",
+              "flag": true,
+              "term": {
+                "vocabulary": "<vocabulary>",
+                "id": "foil",
+                "printed": "<printed>"
+              },
+              "quantity": {
+                "asPrinted": "<as_printed>",
+                "scale": "<scale>",
+                "value": "<value>",
+                "lower": {
+                  "asPrinted": "<as_printed>",
+                  "value": "<value>"
+                },
+                "upper": {
+                  "asPrinted": "<as_printed>",
+                  "value": "<value>"
+                }
+              },
+              "missing": "<missing>"
+            }
+          ],
+          "evidenceKeys": [
+            "<evidence_keys>"
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
+  "paperId": "papr:01a27548-4400-75fd-97de-47c27a3a7287",
+  "schemaVersion": "<schema_version>",
+  "evidence": [
+    {
+      "key": "<key>",
+      "kind": "Table",
+      "ref": "<ref>",
+      "at": "<at>",
+      "text": "<text>"
+    }
+  ],
+  "rows": [
+    {
+      "entity": "<entity>",
+      "key": "synthetic-workshop/arm/20c518ef5a6d",
+      "parentKey": "<parent_key>",
+      "cells": [
+        {
+          "field": "<field>",
+          "values": [
+            {
+              "kind": "Number",
+              "text": "<text>",
+              "number": "<number>",
+              "flag": true,
+              "term": {
+                "vocabulary": "<vocabulary>",
+                "id": "film",
+                "printed": "<printed>"
+              },
+              "quantity": {
+                "asPrinted": "<as_printed>",
+                "scale": "<scale>",
+                "value": "<value>",
+                "lower": {
+                  "asPrinted": "<as_printed>",
+                  "value": "<value>"
+                },
+                "upper": {
+                  "asPrinted": "<as_printed>",
+                  "value": "<value>"
+                }
+              },
+              "missing": "<missing>"
+            }
+          ],
+          "evidenceKeys": [
+            "<evidence_keys>"
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+### VocabularyListRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
+  "name": "<name>"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
+  "name": "<name>"
+}
+```
+
+### VocabularyList
+
+**1 · a case**
+
+```json
+{
+  "items": [
+    {
+      "id": "vocabulary:01a27548-4400-7eff-b885-cf4bf8b690d2",
+      "recorded": "2026-12-14T16:00:00Z",
+      "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+      "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
+      "name": "<name>",
+      "version": "<version>",
+      "sha256": "<sha256>",
+      "closed": true,
+      "authority": "<authority>",
+      "entries": [
+        {
+          "id": "foil",
+          "label": "<label>",
+          "status": "Active",
+          "scope": "<scope>",
+          "excludes": "<excludes>",
+          "authority": {
+            "source": "<source>",
+            "attributes": [
+              {
+                "name": "<name>",
+                "value": "<value>"
+              }
+            ]
+          },
+          "aliases": [
+            "<aliases>"
+          ],
+          "broader": "<broader>",
+          "components": [
+            "<components>"
+          ],
+          "attributes": [
+            {
+              "name": "<name>",
+              "value": "<value>"
+            }
+          ]
+        }
+      ],
+      "retired": [
+        {
+          "oldId": "foil",
+          "reason": "<reason>",
+          "version": "<version>",
+          "replacedBy": "<replaced_by>",
+          "consider": [
+            "<consider>"
+          ],
+          "targetField": "<target_field>",
+          "migrationRule": "<migration_rule>"
+        }
+      ]
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "items": [
+    {
+      "id": "vocabulary:01a27548-4400-79fc-ab78-d4759af65ddb",
+      "recorded": "2026-12-14T16:00:00Z",
+      "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+      "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
+      "name": "<name>",
+      "version": "<version>",
+      "sha256": "<sha256>",
+      "closed": true,
+      "authority": "<authority>",
+      "entries": [
+        {
+          "id": "film",
+          "label": "<label>",
+          "status": "Provisional",
+          "scope": "<scope>",
+          "excludes": "<excludes>",
+          "authority": {
+            "source": "<source>",
+            "attributes": [
+              {
+                "name": "<name>",
+                "value": "<value>"
+              }
+            ]
+          },
+          "aliases": [
+            "<aliases>"
+          ],
+          "broader": "<broader>",
+          "components": [
+            "<components>"
+          ],
+          "attributes": [
+            {
+              "name": "<name>",
+              "value": "<value>"
+            }
+          ]
+        }
+      ],
+      "retired": [
+        {
+          "oldId": "film",
+          "reason": "<reason>",
+          "version": "<version>",
+          "replacedBy": "<replaced_by>",
+          "consider": [
+            "<consider>"
+          ],
+          "targetField": "<target_field>",
+          "migrationRule": "<migration_rule>"
+        }
+      ]
+    }
+  ]
+}
+```
+
+### VocabularyCreateRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
+  "name": "<name>",
+  "version": "<version>",
+  "sha256": "<sha256>",
+  "closed": true,
+  "authority": "<authority>",
+  "entries": [
+    {
+      "id": "foil",
+      "label": "<label>",
+      "status": "Active",
+      "scope": "<scope>",
+      "excludes": "<excludes>",
+      "authority": {
+        "source": "<source>",
+        "attributes": [
+          {
+            "name": "<name>",
+            "value": "<value>"
+          }
+        ]
+      },
+      "aliases": [
+        "<aliases>"
+      ],
+      "broader": "<broader>",
+      "components": [
+        "<components>"
+      ],
+      "attributes": [
+        {
+          "name": "<name>",
+          "value": "<value>"
+        }
+      ]
+    }
+  ],
+  "retired": [
+    {
+      "oldId": "foil",
+      "reason": "<reason>",
+      "version": "<version>",
+      "replacedBy": "<replaced_by>",
+      "consider": [
+        "<consider>"
+      ],
+      "targetField": "<target_field>",
+      "migrationRule": "<migration_rule>"
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
+  "name": "<name>",
+  "version": "<version>",
+  "sha256": "<sha256>",
+  "closed": true,
+  "authority": "<authority>",
+  "entries": [
+    {
+      "id": "film",
+      "label": "<label>",
+      "status": "Provisional",
+      "scope": "<scope>",
+      "excludes": "<excludes>",
+      "authority": {
+        "source": "<source>",
+        "attributes": [
+          {
+            "name": "<name>",
+            "value": "<value>"
+          }
+        ]
+      },
+      "aliases": [
+        "<aliases>"
+      ],
+      "broader": "<broader>",
+      "components": [
+        "<components>"
+      ],
+      "attributes": [
+        {
+          "name": "<name>",
+          "value": "<value>"
+        }
+      ]
+    }
+  ],
+  "retired": [
+    {
+      "oldId": "film",
+      "reason": "<reason>",
+      "version": "<version>",
+      "replacedBy": "<replaced_by>",
+      "consider": [
+        "<consider>"
+      ],
+      "targetField": "<target_field>",
+      "migrationRule": "<migration_rule>"
+    }
+  ]
+}
+```
+
+### Vocabulary
+
+**1 · a case**
+
+```json
+{
+  "id": "vocabulary:01a27548-4400-7eff-b885-cf4bf8b690d2",
+  "recorded": "2026-12-14T16:00:00Z",
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
+  "name": "<name>",
+  "version": "<version>",
+  "sha256": "<sha256>",
+  "closed": true,
+  "authority": "<authority>",
+  "entries": [
+    {
+      "id": "foil",
+      "label": "<label>",
+      "status": "Active",
+      "scope": "<scope>",
+      "excludes": "<excludes>",
+      "authority": {
+        "source": "<source>",
+        "attributes": [
+          {
+            "name": "<name>",
+            "value": "<value>"
+          }
+        ]
+      },
+      "aliases": [
+        "<aliases>"
+      ],
+      "broader": "<broader>",
+      "components": [
+        "<components>"
+      ],
+      "attributes": [
+        {
+          "name": "<name>",
+          "value": "<value>"
+        }
+      ]
+    }
+  ],
+  "retired": [
+    {
+      "oldId": "foil",
+      "reason": "<reason>",
+      "version": "<version>",
+      "replacedBy": "<replaced_by>",
+      "consider": [
+        "<consider>"
+      ],
+      "targetField": "<target_field>",
+      "migrationRule": "<migration_rule>"
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "id": "vocabulary:01a27548-4400-79fc-ab78-d4759af65ddb",
+  "recorded": "2026-12-14T16:00:00Z",
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
+  "name": "<name>",
+  "version": "<version>",
+  "sha256": "<sha256>",
+  "closed": true,
+  "authority": "<authority>",
+  "entries": [
+    {
+      "id": "film",
+      "label": "<label>",
+      "status": "Provisional",
+      "scope": "<scope>",
+      "excludes": "<excludes>",
+      "authority": {
+        "source": "<source>",
+        "attributes": [
+          {
+            "name": "<name>",
+            "value": "<value>"
+          }
+        ]
+      },
+      "aliases": [
+        "<aliases>"
+      ],
+      "broader": "<broader>",
+      "components": [
+        "<components>"
+      ],
+      "attributes": [
+        {
+          "name": "<name>",
+          "value": "<value>"
+        }
+      ]
+    }
+  ],
+  "retired": [
+    {
+      "oldId": "film",
+      "reason": "<reason>",
+      "version": "<version>",
+      "replacedBy": "<replaced_by>",
+      "consider": [
+        "<consider>"
+      ],
+      "targetField": "<target_field>",
+      "migrationRule": "<migration_rule>"
+    }
+  ]
+}
+```
+
+### ReviewSetListRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
+  "paperId": "papr:01a27548-4400-7e4c-9e3d-d9b4347ff9f4"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
+  "paperId": "papr:01a27548-4400-75fd-97de-47c27a3a7287"
+}
+```
+
+### ReviewSetList
+
+**1 · a case**
+
+```json
+{
+  "items": [
+    {
+      "id": "review-set:01a27548-4400-72dc-9977-2ed8ae14fb7f",
+      "recorded": "2026-12-14T16:00:00Z",
+      "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+      "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
+      "paperId": "papr:01a27548-4400-7e4c-9e3d-d9b4347ff9f4",
+      "reviewItems": [
+        {
+          "key": "<key>",
+          "kind": "<kind>",
+          "selected": true,
+          "contentSha256": "<content_sha256>",
+          "mandatory": true,
+          "tier": "<tier>",
+          "seconds": 1,
+          "summary": "<summary>",
+          "evidenceKeys": [
+            "<evidence_keys>"
+          ],
+          "covers": [
+            {
+              "rowKey": "<row_key>",
+              "field": "<field>"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "items": [
+    {
+      "id": "review-set:01a27548-4400-7f8d-8929-bd85e95552e0",
+      "recorded": "2026-12-14T16:00:00Z",
+      "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+      "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
+      "paperId": "papr:01a27548-4400-75fd-97de-47c27a3a7287",
+      "reviewItems": [
+        {
+          "key": "<key>",
+          "kind": "<kind>",
+          "selected": true,
+          "contentSha256": "<content_sha256>",
+          "mandatory": true,
+          "tier": "<tier>",
+          "seconds": 1,
+          "summary": "<summary>",
+          "evidenceKeys": [
+            "<evidence_keys>"
+          ],
+          "covers": [
+            {
+              "rowKey": "<row_key>",
+              "field": "<field>"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+### ReviewSetCreateRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
+  "paperId": "papr:01a27548-4400-7e4c-9e3d-d9b4347ff9f4",
+  "reviewItems": [
+    {
+      "key": "<key>",
+      "kind": "<kind>",
+      "selected": true,
+      "contentSha256": "<content_sha256>",
+      "mandatory": true,
+      "tier": "<tier>",
+      "seconds": 1,
+      "summary": "<summary>",
+      "evidenceKeys": [
+        "<evidence_keys>"
+      ],
+      "covers": [
+        {
+          "rowKey": "<row_key>",
+          "field": "<field>"
+        }
+      ]
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
+  "paperId": "papr:01a27548-4400-75fd-97de-47c27a3a7287",
+  "reviewItems": [
+    {
+      "key": "<key>",
+      "kind": "<kind>",
+      "selected": true,
+      "contentSha256": "<content_sha256>",
+      "mandatory": true,
+      "tier": "<tier>",
+      "seconds": 1,
+      "summary": "<summary>",
+      "evidenceKeys": [
+        "<evidence_keys>"
+      ],
+      "covers": [
+        {
+          "rowKey": "<row_key>",
+          "field": "<field>"
+        }
+      ]
+    }
+  ]
+}
+```
+
+### ReviewSet
+
+**1 · a case**
+
+```json
+{
+  "id": "review-set:01a27548-4400-72dc-9977-2ed8ae14fb7f",
+  "recorded": "2026-12-14T16:00:00Z",
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
+  "paperId": "papr:01a27548-4400-7e4c-9e3d-d9b4347ff9f4",
+  "reviewItems": [
+    {
+      "key": "<key>",
+      "kind": "<kind>",
+      "selected": true,
+      "contentSha256": "<content_sha256>",
+      "mandatory": true,
+      "tier": "<tier>",
+      "seconds": 1,
+      "summary": "<summary>",
+      "evidenceKeys": [
+        "<evidence_keys>"
+      ],
+      "covers": [
+        {
+          "rowKey": "<row_key>",
+          "field": "<field>"
+        }
+      ]
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "id": "review-set:01a27548-4400-7f8d-8929-bd85e95552e0",
+  "recorded": "2026-12-14T16:00:00Z",
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
+  "paperId": "papr:01a27548-4400-75fd-97de-47c27a3a7287",
+  "reviewItems": [
+    {
+      "key": "<key>",
+      "kind": "<kind>",
+      "selected": true,
+      "contentSha256": "<content_sha256>",
+      "mandatory": true,
+      "tier": "<tier>",
+      "seconds": 1,
+      "summary": "<summary>",
+      "evidenceKeys": [
+        "<evidence_keys>"
+      ],
+      "covers": [
+        {
+          "rowKey": "<row_key>",
+          "field": "<field>"
+        }
+      ]
     }
   ]
 }
@@ -10897,8 +11041,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "publicationId": "publ:01a27548-4400-72f3-9ae6-447166567669",
-  "publicationFileId": "publication_file:01a27548-4400-7866-804b-caca6f379757"
+  "publicationId": "publ:01a27548-4400-7c73-9501-2015560bbfe3",
+  "publicationFileId": "file:01a27548-4400-79b0-82a3-d6ac7099635a"
 }
 ```
 
@@ -10906,8 +11050,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "publicationId": "publ:01a27548-4400-7d24-9ba7-ebe7cbfcb59a",
-  "publicationFileId": "publication_file:01a27548-4400-7d9a-8933-104f015eb59c"
+  "publicationId": "publ:01a27548-4400-75c5-ac5b-fedf55d606d6",
+  "publicationFileId": "file:01a27548-4400-7a17-bf25-8efee5cee97f"
 }
 ```
 
@@ -10917,7 +11061,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77"
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9"
 }
 ```
 
@@ -10925,7 +11069,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab"
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef"
 }
 ```
 
@@ -10937,7 +11081,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 {
   "items": [
     {
-      "id": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+      "id": "user:01a27548-4400-74f0-9501-d8ef776dce7d",
       "joined": "2026-12-14T16:00:00Z"
     }
   ]
@@ -10950,7 +11094,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 {
   "items": [
     {
-      "id": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+      "id": "user:01a27548-4400-7da4-8cd8-69c98bece0b1",
       "joined": "2026-12-14T16:00:00Z"
     }
   ]
@@ -10963,8 +11107,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7cfd-b96f-24f1965dca77",
-  "userId": "user:01a27548-4400-74f8-996d-a763b7a969b1"
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "userId": "user:01a27548-4400-7662-9c25-67d169188e7e"
 }
 ```
 
@@ -10972,8 +11116,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "topicId": "topc:01a27548-4400-7c59-bb34-9290e05705ab",
-  "userId": "user:01a27548-4400-7bec-9d99-53a597f0b0da"
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3"
 }
 ```
 
@@ -10983,7 +11127,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "id": "user:01a27548-4400-74f8-996d-a763b7a969b1",
+  "id": "user:01a27548-4400-74f0-9501-d8ef776dce7d",
   "joined": "2026-12-14T16:00:00Z"
 }
 ```
@@ -10992,7 +11136,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "id": "user:01a27548-4400-7bec-9d99-53a597f0b0da",
+  "id": "user:01a27548-4400-7da4-8cd8-69c98bece0b1",
   "joined": "2026-12-14T16:00:00Z"
 }
 ```

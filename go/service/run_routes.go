@@ -10,6 +10,7 @@ import (
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/server"
+	"github.com/metacensus/library-api/go/signing"
 	"github.com/metacensus/library-api/go/store"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -215,8 +216,9 @@ func (h *Handlers) CreateReviewSet(ctx context.Context, req *v1.ReviewSetCreateR
 	if slices.ContainsFunc(sets, func(s *v1.ReviewSet) bool { return s.GetPaperId() == record.GetPaperId() }) {
 		return nil, mapErr(store.AlreadyExists)
 	}
+	var vocabularies []*v1.Vocabulary
 	if record.GetPaperId() == "" {
-		vocabularies, err := rs.ListVocabularies(ctx, req.GetTopicId(), req.GetRunId(), "")
+		vocabularies, err = rs.ListVocabularies(ctx, req.GetTopicId(), req.GetRunId(), "")
 		if err != nil {
 			return nil, mapErr(err)
 		}
@@ -226,6 +228,24 @@ func (h *Handlers) CreateReviewSet(ctx context.Context, req *v1.ReviewSetCreateR
 	}
 	if err := setLiesInTheResults(results, sets, record); err != nil {
 		return nil, invalidContent(err.Error())
+	}
+	if record.GetPaperId() == "" {
+		// The run-wide set completes the run, and the seal commits to it.
+		if h.institution == nil {
+			return nil, &server.Error{Status: http.StatusNotImplemented, Code: "unimplemented", Message: "the service holds no institution key to seal the run with"}
+		}
+		content, err := store.RunSealSet(run, results, vocabularies, append(sets, record))
+		if err != nil {
+			return nil, mapErr(err)
+		}
+		seal, err := signing.Seal(h.institution, h.rpID, content, record.GetRecorded().AsTime())
+		if err != nil {
+			return nil, mapErr(err)
+		}
+		if err := rs.CompleteRun(ctx, record, seal); err != nil {
+			return nil, mapErr(err)
+		}
+		return record, nil
 	}
 	if err := rs.CreateReviewSet(ctx, record); err != nil {
 		return nil, mapErr(err)

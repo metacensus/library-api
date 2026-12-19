@@ -50,6 +50,34 @@ const (
 	DeviceLinkID IDKind = "link"
 )
 
+// Kinds is every kind an id is minted under.
+var Kinds = []IDKind{
+	UserID,
+	TopicID,
+	PropID,
+	KeyID,
+	PublicationID,
+	PublicationVersionID,
+	PublicationFileID,
+	PaperID,
+	ProtocolID,
+	ProtocolSectionID,
+	ProtocolElementID,
+	MethodologyID,
+	QuestionID,
+	AnalysisSpecID,
+	AnalysisID,
+	MethodologyScaleID,
+	MethodologyGroupID,
+	MethodologyCriterionID,
+	RunID,
+	ResultID,
+	VocabularyID,
+	ReviewSetID,
+	JudgmentID,
+	DeviceLinkID,
+}
+
 // NewID mints a fresh id of kind k.
 func NewID(k IDKind) string {
 	// uuid.NewV7 fails only if crypto/rand does; a panic is better than

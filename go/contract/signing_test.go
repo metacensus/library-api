@@ -48,10 +48,10 @@ var unsignedWrites = map[string]string{
 	"POST /metacensus/api/v1/topic/{topicId}/analysis/{analysisId}":                       "as starting one: the worker's findings or failure",
 	"POST /metacensus/api/v1/topic/{topicId}/analysis-spec/{analysisSpecId}/message":      "a message is Unsigned and not evidence (library-api#280): a member's words to the spec's agent, and nobody signs them",
 	"POST /metacensus/api/v1/topic/{topicId}/analysis-spec/{analysisSpecId}/reply":        "as a message: the agent's reply, posted by the worker bound to the spec's session",
-	"POST /metacensus/api/v1/topic/{topicId}/run":                                         "a run is Unsigned until sealing is designed (library-api#232): a member records the engine's finished output, and nobody signs it",
+	"POST /metacensus/api/v1/topic/{topicId}/run":                                         "a run is Sealed (library-api#375): a member records the engine's finished output, and the server seals it when the run-wide review set lands",
 	"POST /metacensus/api/v1/topic/{topicId}/run/{runId}/result":                          "as recording a run: one paper's result, written once by the run's recorder",
 	"POST /metacensus/api/v1/topic/{topicId}/run/{runId}/vocabulary":                      "as recording a run: one of its vocabularies",
-	"POST /metacensus/api/v1/topic/{topicId}/run/{runId}/review-set":                      "as recording a run: its review set",
+	"POST /metacensus/api/v1/topic/{topicId}/run/{runId}/review-set":                      "as recording a run: its review set, the run-wide one sealing the run",
 	"POST /metacensus/api/v1/device-link":                                                 "moves no content; a device with no key opens a link naming its new key, unsigned, kept 10 minutes, and it opens no session",
 	"POST /metacensus/api/v1/device-link/{deviceLinkId}/claim":                            "moves no content; the caller claims a Pending link for their account, and the account's key signs the CreateKey that follows",
 	"POST /metacensus/api/v1/device-link/{deviceLinkId}/possession":                       "relays CreateKey's possession for the approver to copy: EnrollKey verifies it again, the store checks it only so that garbage cannot wedge the link, and nothing keeps it beyond the link",
@@ -90,12 +90,24 @@ func TestEveryWriteCarriesASignature(t *testing.T) {
 	}
 }
 
+// sealType is the one message whose content only the institution signs, as
+// `institutionalSignature`: a run's seal, written by the server and never
+// posted.
+const sealType = "metacensus.v1.Seal"
+
 // Holds, at read time, the shape routegen's describeSigned refuses to generate.
 func TestSignedRoutesPairContentAndSignature(t *testing.T) {
 	forEachContractMessage(t, func(md protoreflect.MessageDescriptor) {
 		fields := md.Fields()
 		content := fields.ByJSONName(contentField)
 		sig := fields.ByJSONName(signatureField)
+		if md.FullName() == sealType {
+			if content == nil || sig != nil || fields.ByJSONName("institutionalSignature") == nil {
+				t.Errorf("%s carries content and the institution's signature over it, and no %s",
+					md.FullName(), signatureField)
+			}
+			return
+		}
 		switch {
 		case content == nil && sig == nil:
 			return

@@ -156,6 +156,63 @@ export enum Form_Kind {
    * so through `removal`.
    */
   Anchored = "Anchored",
+  /**
+   * Sealed - The institution seals it, with the rest of its run, in one signature
+   * over the digests of every record the run produced (`Seal`). Nobody
+   * else attests it, and it is never removed.
+   */
+  Sealed = "Sealed",
+}
+
+/**
+ * MetaCensus's signature over a finished run: one assertion that commits to
+ * the digest of each record the run produced. A reader recomputes each
+ * record's digest with go/signing's `Leaf`, finds it in `content`, and
+ * verifies `institutional_signature` against `content` and `interpretation`
+ * with `SealPolicy`. Changing any sealed record changes its digest and no
+ * longer matches its entry. A field added to a sealed record changes its
+ * digest, since every field is written in the canonical JSON, so seals taken
+ * before the field stop verifying; a reseed seals them again. See README.md,
+ * "The signing chain".
+ */
+export interface Seal {
+  /** What the signature commits to. */
+  content?:
+    | SealSet
+    | undefined;
+  /** How to read `content`: its `content_type` is "metacensus.v1.SealSet". */
+  interpretation?:
+    | Interpretation
+    | undefined;
+  /**
+   * The institution vouches for `content`: its challenge is the participant
+   * challenge, signing.UserSigningInput over `content`, `interpretation` and
+   * this signature's `key_id` and `time`. The assertion's `type` is
+   * "metacensus.seal", which resolves to a key `ListInstitutionKeys` serves.
+   */
+  institutionalSignature?: Signature | undefined;
+}
+
+/**
+ * The digests a seal commits to: one entry per sealed record. The set's head
+ * record comes first, then the rest, each ordered by `content_type`, then by
+ * `id`.
+ */
+export interface SealSet {
+  entries: SealSet_Entry[];
+}
+
+/** One sealed record. */
+export interface SealSet_Entry {
+  /** Full proto name of the record: "metacensus.v1.Run". */
+  contentType: string;
+  /** The record's `id`. */
+  id: string;
+  /**
+   * The record's digest, as `Leaf` writes it: SHA-256 of its canonical
+   * JSON with any `seal` unset, "sha256:" and 64 lowercase hex characters.
+   */
+  sha256: string;
 }
 
 /**
@@ -424,8 +481,8 @@ export interface Anchor_Quad {
  *     caller, a worker's token that does not verify, or a worker on a route
  *     outside the analysis and run routes. Every route but `Healthcheck`,
  *     `CreateLoginChallenge`, `Login`, `SignUp`, `Refresh`, `Logout`,
- *     `CreateDeviceLink`, `GetDeviceLink` and `CreateDeviceLinkPossession`
- *     requires a session.
+ *     `CreateDeviceLink`, `GetDeviceLink`, `CreateDeviceLinkPossession` and
+ *     `ListInstitutionKeys` requires a session.
  *   - `signature_invalid` (400): the user's signature on a signed write does
  *     not stand, or the possession a device link carries does not.
  *   - `not_member` (403): the caller is neither the topic's member nor a

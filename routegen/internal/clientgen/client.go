@@ -214,7 +214,8 @@ type clientMethod struct {
 
 // surface is one client class: the routes it serves, and the machinery those
 // routes imply. A package's routes make two: its UnsignedClient, for the routes
-// whose manifest form is Unsigned, and its Client, for the rest.
+// whose manifest form is Unsigned or Sealed, which no caller signs, and its
+// Client, for the rest.
 type surface struct {
 	Class     string
 	Options   string
@@ -228,8 +229,13 @@ type surface struct {
 	Methods       []clientMethod
 }
 
-// unsignedForm is the manifest form of a record carrying no signature.
-const unsignedForm = "Unsigned"
+// unsignedForm is the manifest form of a record carrying no signature, and
+// sealedForm that of a record the institution signs after its caller has
+// written it; neither is signed by the caller.
+const (
+	unsignedForm = "Unsigned"
+	sealedForm   = "Sealed"
+)
 
 // describeSurface classifies one package's routes into the methods its two
 // client classes emit, accumulating the record types and type imports the whole
@@ -263,7 +269,7 @@ func describeSurface(pkg model.Package, routes []model.Route, records *[]recordT
 			}
 		}
 		for _, m := range classify(r, addRecord, refs) {
-			if r.Form == unsignedForm {
+			if r.Form == unsignedForm || r.Form == sealedForm {
 				unsigned.Methods = append(unsigned.Methods, m)
 			} else {
 				client.Methods = append(client.Methods, m)

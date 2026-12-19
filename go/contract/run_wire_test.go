@@ -23,6 +23,8 @@ var runExamples = map[string]func() proto.Message{
 	"Vocabulary": func() proto.Message { return new(v1.Vocabulary) },
 	"ReviewSet":  func() proto.Message { return new(v1.ReviewSet) },
 	"Judgment":   func() proto.Message { return new(v1.Judgment) },
+
+	"InstitutionKey": func() proto.Message { return new(v1.InstitutionKey) },
 }
 
 // Each example decodes and encodes back to the same document.

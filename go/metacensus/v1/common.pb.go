@@ -41,6 +41,10 @@ const (
 	// can be removed; the digest and both signatures stay, and a read says
 	// so through `removal`.
 	Form_Anchored Form_Kind = 3
+	// The institution seals it, with the rest of its run, in one signature
+	// over the digests of every record the run produced (`Seal`). Nobody
+	// else attests it, and it is never removed.
+	Form_Sealed Form_Kind = 4
 )
 
 // Enum value maps for Form_Kind.
@@ -50,12 +54,14 @@ var (
 		1: "Unsigned",
 		2: "Signed",
 		3: "Anchored",
+		4: "Sealed",
 	}
 	Form_Kind_value = map[string]int32{
 		"Unspecified": 0,
 		"Unsigned":    1,
 		"Signed":      2,
 		"Anchored":    3,
+		"Sealed":      4,
 	}
 )
 
@@ -143,7 +149,7 @@ func (x Provenance_Act) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Provenance_Act.Descriptor instead.
 func (Provenance_Act) EnumDescriptor() ([]byte, []int) {
-	return file_metacensus_v1_common_proto_rawDescGZIP(), []int{8, 0}
+	return file_metacensus_v1_common_proto_rawDescGZIP(), []int{10, 0}
 }
 
 // Which field holds the value.
@@ -205,7 +211,7 @@ func (x Value_Kind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Value_Kind.Descriptor instead.
 func (Value_Kind) EnumDescriptor() ([]byte, []int) {
-	return file_metacensus_v1_common_proto_rawDescGZIP(), []int{12, 0}
+	return file_metacensus_v1_common_proto_rawDescGZIP(), []int{14, 0}
 }
 
 // Pagination envelope for list responses; no route paginates yet.
@@ -600,6 +606,128 @@ func (*Form) Descriptor() ([]byte, []int) {
 	return file_metacensus_v1_common_proto_rawDescGZIP(), []int{6}
 }
 
+// MetaCensus's signature over a finished run: one assertion that commits to
+// the digest of each record the run produced. A reader recomputes each
+// record's digest with go/signing's `Leaf`, finds it in `content`, and
+// verifies `institutional_signature` against `content` and `interpretation`
+// with `SealPolicy`. Changing any sealed record changes its digest and no
+// longer matches its entry. A field added to a sealed record changes its
+// digest, since every field is written in the canonical JSON, so seals taken
+// before the field stop verifying; a reseed seals them again. See README.md,
+// "The signing chain".
+type Seal struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// What the signature commits to.
+	Content *SealSet `protobuf:"bytes,1,opt,name=content,proto3" json:"content,omitempty"`
+	// How to read `content`: its `content_type` is "metacensus.v1.SealSet".
+	Interpretation *Interpretation `protobuf:"bytes,2,opt,name=interpretation,proto3" json:"interpretation,omitempty"`
+	// The institution vouches for `content`: its challenge is the participant
+	// challenge, signing.UserSigningInput over `content`, `interpretation` and
+	// this signature's `key_id` and `time`. The assertion's `type` is
+	// "metacensus.seal", which resolves to a key `ListInstitutionKeys` serves.
+	InstitutionalSignature *Signature `protobuf:"bytes,3,opt,name=institutional_signature,json=institutionalSignature,proto3" json:"institutional_signature,omitempty"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *Seal) Reset() {
+	*x = Seal{}
+	mi := &file_metacensus_v1_common_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Seal) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Seal) ProtoMessage() {}
+
+func (x *Seal) ProtoReflect() protoreflect.Message {
+	mi := &file_metacensus_v1_common_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Seal.ProtoReflect.Descriptor instead.
+func (*Seal) Descriptor() ([]byte, []int) {
+	return file_metacensus_v1_common_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *Seal) GetContent() *SealSet {
+	if x != nil {
+		return x.Content
+	}
+	return nil
+}
+
+func (x *Seal) GetInterpretation() *Interpretation {
+	if x != nil {
+		return x.Interpretation
+	}
+	return nil
+}
+
+func (x *Seal) GetInstitutionalSignature() *Signature {
+	if x != nil {
+		return x.InstitutionalSignature
+	}
+	return nil
+}
+
+// The digests a seal commits to: one entry per sealed record. The set's head
+// record comes first, then the rest, each ordered by `content_type`, then by
+// `id`.
+type SealSet struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Entries       []*SealSet_Entry       `protobuf:"bytes,1,rep,name=entries,proto3" json:"entries,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SealSet) Reset() {
+	*x = SealSet{}
+	mi := &file_metacensus_v1_common_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SealSet) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SealSet) ProtoMessage() {}
+
+func (x *SealSet) ProtoReflect() protoreflect.Message {
+	mi := &file_metacensus_v1_common_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SealSet.ProtoReflect.Descriptor instead.
+func (*SealSet) Descriptor() ([]byte, []int) {
+	return file_metacensus_v1_common_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *SealSet) GetEntries() []*SealSet_Entry {
+	if x != nil {
+		return x.Entries
+	}
+	return nil
+}
+
 // The removal of an anchored record's content: who removed it, and when. The
 // record keeps its id, interpretation and both signatures, which still verify
 // over the digest the content was signed under.
@@ -615,7 +743,7 @@ type Removal struct {
 
 func (x *Removal) Reset() {
 	*x = Removal{}
-	mi := &file_metacensus_v1_common_proto_msgTypes[7]
+	mi := &file_metacensus_v1_common_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -627,7 +755,7 @@ func (x *Removal) String() string {
 func (*Removal) ProtoMessage() {}
 
 func (x *Removal) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_common_proto_msgTypes[7]
+	mi := &file_metacensus_v1_common_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -640,7 +768,7 @@ func (x *Removal) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Removal.ProtoReflect.Descriptor instead.
 func (*Removal) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_common_proto_rawDescGZIP(), []int{7}
+	return file_metacensus_v1_common_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *Removal) GetUserId() string {
@@ -689,7 +817,7 @@ type Provenance struct {
 
 func (x *Provenance) Reset() {
 	*x = Provenance{}
-	mi := &file_metacensus_v1_common_proto_msgTypes[8]
+	mi := &file_metacensus_v1_common_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -701,7 +829,7 @@ func (x *Provenance) String() string {
 func (*Provenance) ProtoMessage() {}
 
 func (x *Provenance) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_common_proto_msgTypes[8]
+	mi := &file_metacensus_v1_common_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -714,7 +842,7 @@ func (x *Provenance) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Provenance.ProtoReflect.Descriptor instead.
 func (*Provenance) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_common_proto_rawDescGZIP(), []int{8}
+	return file_metacensus_v1_common_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *Provenance) GetProducer() *Producer {
@@ -786,7 +914,7 @@ type Producer struct {
 
 func (x *Producer) Reset() {
 	*x = Producer{}
-	mi := &file_metacensus_v1_common_proto_msgTypes[9]
+	mi := &file_metacensus_v1_common_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -798,7 +926,7 @@ func (x *Producer) String() string {
 func (*Producer) ProtoMessage() {}
 
 func (x *Producer) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_common_proto_msgTypes[9]
+	mi := &file_metacensus_v1_common_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -811,7 +939,7 @@ func (x *Producer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Producer.ProtoReflect.Descriptor instead.
 func (*Producer) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_common_proto_rawDescGZIP(), []int{9}
+	return file_metacensus_v1_common_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *Producer) GetUserId() string {
@@ -865,7 +993,7 @@ type Model struct {
 
 func (x *Model) Reset() {
 	*x = Model{}
-	mi := &file_metacensus_v1_common_proto_msgTypes[10]
+	mi := &file_metacensus_v1_common_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -877,7 +1005,7 @@ func (x *Model) String() string {
 func (*Model) ProtoMessage() {}
 
 func (x *Model) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_common_proto_msgTypes[10]
+	mi := &file_metacensus_v1_common_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -890,7 +1018,7 @@ func (x *Model) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Model.ProtoReflect.Descriptor instead.
 func (*Model) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_common_proto_rawDescGZIP(), []int{10}
+	return file_metacensus_v1_common_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *Model) GetProvider() string {
@@ -931,7 +1059,7 @@ type Confidence struct {
 
 func (x *Confidence) Reset() {
 	*x = Confidence{}
-	mi := &file_metacensus_v1_common_proto_msgTypes[11]
+	mi := &file_metacensus_v1_common_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -943,7 +1071,7 @@ func (x *Confidence) String() string {
 func (*Confidence) ProtoMessage() {}
 
 func (x *Confidence) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_common_proto_msgTypes[11]
+	mi := &file_metacensus_v1_common_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -956,7 +1084,7 @@ func (x *Confidence) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Confidence.ProtoReflect.Descriptor instead.
 func (*Confidence) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_common_proto_rawDescGZIP(), []int{11}
+	return file_metacensus_v1_common_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *Confidence) GetGrade() string {
@@ -994,7 +1122,7 @@ type Value struct {
 
 func (x *Value) Reset() {
 	*x = Value{}
-	mi := &file_metacensus_v1_common_proto_msgTypes[12]
+	mi := &file_metacensus_v1_common_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1006,7 +1134,7 @@ func (x *Value) String() string {
 func (*Value) ProtoMessage() {}
 
 func (x *Value) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_common_proto_msgTypes[12]
+	mi := &file_metacensus_v1_common_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1019,7 +1147,7 @@ func (x *Value) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Value.ProtoReflect.Descriptor instead.
 func (*Value) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_common_proto_rawDescGZIP(), []int{12}
+	return file_metacensus_v1_common_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *Value) GetKind() Value_Kind {
@@ -1090,7 +1218,7 @@ type ValueTerm struct {
 
 func (x *ValueTerm) Reset() {
 	*x = ValueTerm{}
-	mi := &file_metacensus_v1_common_proto_msgTypes[13]
+	mi := &file_metacensus_v1_common_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1102,7 +1230,7 @@ func (x *ValueTerm) String() string {
 func (*ValueTerm) ProtoMessage() {}
 
 func (x *ValueTerm) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_common_proto_msgTypes[13]
+	mi := &file_metacensus_v1_common_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1115,7 +1243,7 @@ func (x *ValueTerm) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ValueTerm.ProtoReflect.Descriptor instead.
 func (*ValueTerm) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_common_proto_rawDescGZIP(), []int{13}
+	return file_metacensus_v1_common_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *ValueTerm) GetVocabulary() string {
@@ -1158,7 +1286,7 @@ type ValueQuantity struct {
 
 func (x *ValueQuantity) Reset() {
 	*x = ValueQuantity{}
-	mi := &file_metacensus_v1_common_proto_msgTypes[14]
+	mi := &file_metacensus_v1_common_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1170,7 +1298,7 @@ func (x *ValueQuantity) String() string {
 func (*ValueQuantity) ProtoMessage() {}
 
 func (x *ValueQuantity) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_common_proto_msgTypes[14]
+	mi := &file_metacensus_v1_common_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1183,7 +1311,7 @@ func (x *ValueQuantity) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ValueQuantity.ProtoReflect.Descriptor instead.
 func (*ValueQuantity) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_common_proto_rawDescGZIP(), []int{14}
+	return file_metacensus_v1_common_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *ValueQuantity) GetAsPrinted() string {
@@ -1233,7 +1361,7 @@ type ValueBound struct {
 
 func (x *ValueBound) Reset() {
 	*x = ValueBound{}
-	mi := &file_metacensus_v1_common_proto_msgTypes[15]
+	mi := &file_metacensus_v1_common_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1245,7 +1373,7 @@ func (x *ValueBound) String() string {
 func (*ValueBound) ProtoMessage() {}
 
 func (x *ValueBound) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_common_proto_msgTypes[15]
+	mi := &file_metacensus_v1_common_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1258,7 +1386,7 @@ func (x *ValueBound) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ValueBound.ProtoReflect.Descriptor instead.
 func (*ValueBound) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_common_proto_rawDescGZIP(), []int{15}
+	return file_metacensus_v1_common_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *ValueBound) GetAsPrinted() string {
@@ -1315,7 +1443,7 @@ type Anchor struct {
 
 func (x *Anchor) Reset() {
 	*x = Anchor{}
-	mi := &file_metacensus_v1_common_proto_msgTypes[16]
+	mi := &file_metacensus_v1_common_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1327,7 +1455,7 @@ func (x *Anchor) String() string {
 func (*Anchor) ProtoMessage() {}
 
 func (x *Anchor) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_common_proto_msgTypes[16]
+	mi := &file_metacensus_v1_common_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1340,7 +1468,7 @@ func (x *Anchor) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Anchor.ProtoReflect.Descriptor instead.
 func (*Anchor) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_common_proto_rawDescGZIP(), []int{16}
+	return file_metacensus_v1_common_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *Anchor) GetPublicationVersionId() string {
@@ -1415,8 +1543,8 @@ func (x *Anchor) GetActs() []*Provenance {
 //     caller, a worker's token that does not verify, or a worker on a route
 //     outside the analysis and run routes. Every route but `Healthcheck`,
 //     `CreateLoginChallenge`, `Login`, `SignUp`, `Refresh`, `Logout`,
-//     `CreateDeviceLink`, `GetDeviceLink` and `CreateDeviceLinkPossession`
-//     requires a session.
+//     `CreateDeviceLink`, `GetDeviceLink`, `CreateDeviceLinkPossession` and
+//     `ListInstitutionKeys` requires a session.
 //   - `signature_invalid` (400): the user's signature on a signed write does
 //     not stand, or the possession a device link carries does not.
 //   - `not_member` (403): the caller is neither the topic's member nor a
@@ -1494,7 +1622,7 @@ type Failure struct {
 
 func (x *Failure) Reset() {
 	*x = Failure{}
-	mi := &file_metacensus_v1_common_proto_msgTypes[17]
+	mi := &file_metacensus_v1_common_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1506,7 +1634,7 @@ func (x *Failure) String() string {
 func (*Failure) ProtoMessage() {}
 
 func (x *Failure) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_common_proto_msgTypes[17]
+	mi := &file_metacensus_v1_common_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1519,7 +1647,7 @@ func (x *Failure) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Failure.ProtoReflect.Descriptor instead.
 func (*Failure) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_common_proto_rawDescGZIP(), []int{17}
+	return file_metacensus_v1_common_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *Failure) GetError() string {
@@ -1563,7 +1691,7 @@ type Signature_Assertion struct {
 
 func (x *Signature_Assertion) Reset() {
 	*x = Signature_Assertion{}
-	mi := &file_metacensus_v1_common_proto_msgTypes[18]
+	mi := &file_metacensus_v1_common_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1575,7 +1703,7 @@ func (x *Signature_Assertion) String() string {
 func (*Signature_Assertion) ProtoMessage() {}
 
 func (x *Signature_Assertion) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_common_proto_msgTypes[18]
+	mi := &file_metacensus_v1_common_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1612,6 +1740,71 @@ func (x *Signature_Assertion) GetSignature() string {
 	return ""
 }
 
+// One sealed record.
+type SealSet_Entry struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Full proto name of the record: "metacensus.v1.Run".
+	ContentType string `protobuf:"bytes,1,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
+	// The record's `id`.
+	Id string `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
+	// The record's digest, as `Leaf` writes it: SHA-256 of its canonical
+	// JSON with any `seal` unset, "sha256:" and 64 lowercase hex characters.
+	Sha256        string `protobuf:"bytes,3,opt,name=sha256,proto3" json:"sha256,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SealSet_Entry) Reset() {
+	*x = SealSet_Entry{}
+	mi := &file_metacensus_v1_common_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SealSet_Entry) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SealSet_Entry) ProtoMessage() {}
+
+func (x *SealSet_Entry) ProtoReflect() protoreflect.Message {
+	mi := &file_metacensus_v1_common_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SealSet_Entry.ProtoReflect.Descriptor instead.
+func (*SealSet_Entry) Descriptor() ([]byte, []int) {
+	return file_metacensus_v1_common_proto_rawDescGZIP(), []int{8, 0}
+}
+
+func (x *SealSet_Entry) GetContentType() string {
+	if x != nil {
+		return x.ContentType
+	}
+	return ""
+}
+
+func (x *SealSet_Entry) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *SealSet_Entry) GetSha256() string {
+	if x != nil {
+		return x.Sha256
+	}
+	return ""
+}
+
 // One quadrilateral on one page, around one line or run of glyphs.
 type Anchor_Quad struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1627,7 +1820,7 @@ type Anchor_Quad struct {
 
 func (x *Anchor_Quad) Reset() {
 	*x = Anchor_Quad{}
-	mi := &file_metacensus_v1_common_proto_msgTypes[19]
+	mi := &file_metacensus_v1_common_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1639,7 +1832,7 @@ func (x *Anchor_Quad) String() string {
 func (*Anchor_Quad) ProtoMessage() {}
 
 func (x *Anchor_Quad) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_common_proto_msgTypes[19]
+	mi := &file_metacensus_v1_common_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1652,7 +1845,7 @@ func (x *Anchor_Quad) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Anchor_Quad.ProtoReflect.Descriptor instead.
 func (*Anchor_Quad) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_common_proto_rawDescGZIP(), []int{16, 0}
+	return file_metacensus_v1_common_proto_rawDescGZIP(), []int{18, 0}
 }
 
 func (x *Anchor_Quad) GetPage() uint32 {
@@ -1716,14 +1909,26 @@ const file_metacensus_v1_common_proto_rawDesc = "" +
 	"\x04User\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
 	"\x05email\x18\x02 \x01(\tR\x05email\x12\x18\n" +
-	"\acountry\x18\x03 \x01(\tR\acountry\"G\n" +
-	"\x04Form\"?\n" +
+	"\acountry\x18\x03 \x01(\tR\acountry\"S\n" +
+	"\x04Form\"K\n" +
 	"\x04Kind\x12\x0f\n" +
 	"\vUnspecified\x10\x00\x12\f\n" +
 	"\bUnsigned\x10\x01\x12\n" +
 	"\n" +
 	"\x06Signed\x10\x02\x12\f\n" +
-	"\bAnchored\x10\x03\"Z\n" +
+	"\bAnchored\x10\x03\x12\n" +
+	"\n" +
+	"\x06Sealed\x10\x04\"\xd8\x01\n" +
+	"\x04Seal\x120\n" +
+	"\acontent\x18\x01 \x01(\v2\x16.metacensus.v1.SealSetR\acontent\x12E\n" +
+	"\x0einterpretation\x18\x02 \x01(\v2\x1d.metacensus.v1.InterpretationR\x0einterpretation\x12Q\n" +
+	"\x17institutional_signature\x18\x03 \x01(\v2\x18.metacensus.v1.SignatureR\x16institutionalSignatureJ\x04\b\x04\x10\x05\"\x95\x01\n" +
+	"\aSealSet\x126\n" +
+	"\aentries\x18\x01 \x03(\v2\x1c.metacensus.v1.SealSet.EntryR\aentries\x1aR\n" +
+	"\x05Entry\x12!\n" +
+	"\fcontent_type\x18\x01 \x01(\tR\vcontentType\x12\x0e\n" +
+	"\x02id\x18\x02 \x01(\tR\x02id\x12\x16\n" +
+	"\x06sha256\x18\x03 \x01(\tR\x06sha256\"Z\n" +
 	"\aRemoval\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x126\n" +
 	"\brecorded\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\brecorded\"\xdb\x02\n" +
@@ -1825,7 +2030,7 @@ func file_metacensus_v1_common_proto_rawDescGZIP() []byte {
 }
 
 var file_metacensus_v1_common_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_metacensus_v1_common_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
+var file_metacensus_v1_common_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
 var file_metacensus_v1_common_proto_goTypes = []any{
 	(Form_Kind)(0),                      // 0: metacensus.v1.Form.Kind
 	(Provenance_Act)(0),                 // 1: metacensus.v1.Provenance.Act
@@ -1837,47 +2042,54 @@ var file_metacensus_v1_common_proto_goTypes = []any{
 	(*Signature)(nil),                   // 7: metacensus.v1.Signature
 	(*User)(nil),                        // 8: metacensus.v1.User
 	(*Form)(nil),                        // 9: metacensus.v1.Form
-	(*Removal)(nil),                     // 10: metacensus.v1.Removal
-	(*Provenance)(nil),                  // 11: metacensus.v1.Provenance
-	(*Producer)(nil),                    // 12: metacensus.v1.Producer
-	(*Model)(nil),                       // 13: metacensus.v1.Model
-	(*Confidence)(nil),                  // 14: metacensus.v1.Confidence
-	(*Value)(nil),                       // 15: metacensus.v1.Value
-	(*ValueTerm)(nil),                   // 16: metacensus.v1.ValueTerm
-	(*ValueQuantity)(nil),               // 17: metacensus.v1.ValueQuantity
-	(*ValueBound)(nil),                  // 18: metacensus.v1.ValueBound
-	(*Anchor)(nil),                      // 19: metacensus.v1.Anchor
-	(*Failure)(nil),                     // 20: metacensus.v1.Failure
-	(*Signature_Assertion)(nil),         // 21: metacensus.v1.Signature.Assertion
-	(*Anchor_Quad)(nil),                 // 22: metacensus.v1.Anchor.Quad
-	(*timestamppb.Timestamp)(nil),       // 23: google.protobuf.Timestamp
-	(*descriptorpb.MessageOptions)(nil), // 24: google.protobuf.MessageOptions
+	(*Seal)(nil),                        // 10: metacensus.v1.Seal
+	(*SealSet)(nil),                     // 11: metacensus.v1.SealSet
+	(*Removal)(nil),                     // 12: metacensus.v1.Removal
+	(*Provenance)(nil),                  // 13: metacensus.v1.Provenance
+	(*Producer)(nil),                    // 14: metacensus.v1.Producer
+	(*Model)(nil),                       // 15: metacensus.v1.Model
+	(*Confidence)(nil),                  // 16: metacensus.v1.Confidence
+	(*Value)(nil),                       // 17: metacensus.v1.Value
+	(*ValueTerm)(nil),                   // 18: metacensus.v1.ValueTerm
+	(*ValueQuantity)(nil),               // 19: metacensus.v1.ValueQuantity
+	(*ValueBound)(nil),                  // 20: metacensus.v1.ValueBound
+	(*Anchor)(nil),                      // 21: metacensus.v1.Anchor
+	(*Failure)(nil),                     // 22: metacensus.v1.Failure
+	(*Signature_Assertion)(nil),         // 23: metacensus.v1.Signature.Assertion
+	(*SealSet_Entry)(nil),               // 24: metacensus.v1.SealSet.Entry
+	(*Anchor_Quad)(nil),                 // 25: metacensus.v1.Anchor.Quad
+	(*timestamppb.Timestamp)(nil),       // 26: google.protobuf.Timestamp
+	(*descriptorpb.MessageOptions)(nil), // 27: google.protobuf.MessageOptions
 }
 var file_metacensus_v1_common_proto_depIdxs = []int32{
-	23, // 0: metacensus.v1.Signature.time:type_name -> google.protobuf.Timestamp
-	21, // 1: metacensus.v1.Signature.assertion:type_name -> metacensus.v1.Signature.Assertion
-	23, // 2: metacensus.v1.Removal.recorded:type_name -> google.protobuf.Timestamp
-	12, // 3: metacensus.v1.Provenance.producer:type_name -> metacensus.v1.Producer
-	1,  // 4: metacensus.v1.Provenance.act:type_name -> metacensus.v1.Provenance.Act
-	14, // 5: metacensus.v1.Provenance.confidence:type_name -> metacensus.v1.Confidence
-	23, // 6: metacensus.v1.Provenance.time:type_name -> google.protobuf.Timestamp
-	13, // 7: metacensus.v1.Producer.model:type_name -> metacensus.v1.Model
-	2,  // 8: metacensus.v1.Value.kind:type_name -> metacensus.v1.Value.Kind
-	16, // 9: metacensus.v1.Value.term:type_name -> metacensus.v1.ValueTerm
-	17, // 10: metacensus.v1.Value.quantity:type_name -> metacensus.v1.ValueQuantity
-	18, // 11: metacensus.v1.ValueQuantity.lower:type_name -> metacensus.v1.ValueBound
-	18, // 12: metacensus.v1.ValueQuantity.upper:type_name -> metacensus.v1.ValueBound
-	22, // 13: metacensus.v1.Anchor.quads:type_name -> metacensus.v1.Anchor.Quad
-	11, // 14: metacensus.v1.Anchor.acts:type_name -> metacensus.v1.Provenance
-	24, // 15: metacensus.v1.form:extendee -> google.protobuf.MessageOptions
-	0,  // 16: metacensus.v1.form:type_name -> metacensus.v1.Form.Kind
-	4,  // 17: metacensus.v1.HealthRoutes.Healthcheck:input_type -> metacensus.v1.HealthcheckRequest
-	5,  // 18: metacensus.v1.HealthRoutes.Healthcheck:output_type -> metacensus.v1.HealthcheckResponse
-	18, // [18:19] is the sub-list for method output_type
-	17, // [17:18] is the sub-list for method input_type
-	16, // [16:17] is the sub-list for extension type_name
-	15, // [15:16] is the sub-list for extension extendee
-	0,  // [0:15] is the sub-list for field type_name
+	26, // 0: metacensus.v1.Signature.time:type_name -> google.protobuf.Timestamp
+	23, // 1: metacensus.v1.Signature.assertion:type_name -> metacensus.v1.Signature.Assertion
+	11, // 2: metacensus.v1.Seal.content:type_name -> metacensus.v1.SealSet
+	6,  // 3: metacensus.v1.Seal.interpretation:type_name -> metacensus.v1.Interpretation
+	7,  // 4: metacensus.v1.Seal.institutional_signature:type_name -> metacensus.v1.Signature
+	24, // 5: metacensus.v1.SealSet.entries:type_name -> metacensus.v1.SealSet.Entry
+	26, // 6: metacensus.v1.Removal.recorded:type_name -> google.protobuf.Timestamp
+	14, // 7: metacensus.v1.Provenance.producer:type_name -> metacensus.v1.Producer
+	1,  // 8: metacensus.v1.Provenance.act:type_name -> metacensus.v1.Provenance.Act
+	16, // 9: metacensus.v1.Provenance.confidence:type_name -> metacensus.v1.Confidence
+	26, // 10: metacensus.v1.Provenance.time:type_name -> google.protobuf.Timestamp
+	15, // 11: metacensus.v1.Producer.model:type_name -> metacensus.v1.Model
+	2,  // 12: metacensus.v1.Value.kind:type_name -> metacensus.v1.Value.Kind
+	18, // 13: metacensus.v1.Value.term:type_name -> metacensus.v1.ValueTerm
+	19, // 14: metacensus.v1.Value.quantity:type_name -> metacensus.v1.ValueQuantity
+	20, // 15: metacensus.v1.ValueQuantity.lower:type_name -> metacensus.v1.ValueBound
+	20, // 16: metacensus.v1.ValueQuantity.upper:type_name -> metacensus.v1.ValueBound
+	25, // 17: metacensus.v1.Anchor.quads:type_name -> metacensus.v1.Anchor.Quad
+	13, // 18: metacensus.v1.Anchor.acts:type_name -> metacensus.v1.Provenance
+	27, // 19: metacensus.v1.form:extendee -> google.protobuf.MessageOptions
+	0,  // 20: metacensus.v1.form:type_name -> metacensus.v1.Form.Kind
+	4,  // 21: metacensus.v1.HealthRoutes.Healthcheck:input_type -> metacensus.v1.HealthcheckRequest
+	5,  // 22: metacensus.v1.HealthRoutes.Healthcheck:output_type -> metacensus.v1.HealthcheckResponse
+	22, // [22:23] is the sub-list for method output_type
+	21, // [21:22] is the sub-list for method input_type
+	20, // [20:21] is the sub-list for extension type_name
+	19, // [19:20] is the sub-list for extension extendee
+	0,  // [0:19] is the sub-list for field type_name
 }
 
 func init() { file_metacensus_v1_common_proto_init() }
@@ -1891,7 +2103,7 @@ func file_metacensus_v1_common_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_metacensus_v1_common_proto_rawDesc), len(file_metacensus_v1_common_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   20,
+			NumMessages:   23,
 			NumExtensions: 1,
 			NumServices:   1,
 		},

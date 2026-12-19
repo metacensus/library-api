@@ -1,0 +1,36 @@
+// The institution: MetaCensus as a signer. Its public keys are how a reader
+// verifies what it sealed.
+syntax = "proto3";
+
+package metacensus.v1;
+
+import "google/api/annotations.proto";
+import "metacensus/v1/common.proto";
+
+option go_package = "github.com/metacensus/library-api/go/metacensus/v1;metacensusv1";
+
+service InstitutionRoutes {
+  // MetaCensus's public keys, which resolve a seal's `key_id` to the key that
+  // verifies it. Needs no session: a reader checks a seal without an account.
+  // 501 `unimplemented` where the service holds no institution key.
+  rpc ListInstitutionKeys(InstitutionKeyListRequest) returns (InstitutionKeyList) {
+    option (google.api.http) = {get: "/institution/key"};
+  }
+}
+
+// One of the institution's public keys.
+message InstitutionKey {
+  option (form) = Unsigned;
+
+  // As `Signature.key_id`: derived from `public_key` (signing.KeyID).
+  string key_id = 1;
+
+  // base64url SPKI DER, as `Key.public_key`.
+  string public_key = 2;
+}
+
+message InstitutionKeyListRequest {}
+
+message InstitutionKeyList {
+  repeated InstitutionKey items = 1;
+}
