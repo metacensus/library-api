@@ -489,6 +489,16 @@ func resultShaped(r *v1.Result) error {
 					return fmt.Errorf("row %q cites evidence %q the result does not hold", row.GetKey(), key)
 				}
 			}
+			for _, d := range cell.GetDerivations() {
+				if d.GetRule() == "" {
+					return fmt.Errorf("row %q holds a derivation without a rule", row.GetKey())
+				}
+				for _, key := range d.GetEvidenceKeys() {
+					if !evidence[key] {
+						return fmt.Errorf("row %q cites evidence %q in a derivation the result does not hold", row.GetKey(), key)
+					}
+				}
+			}
 			for _, v := range cell.GetValues() {
 				if !valueShaped(v) {
 					return fmt.Errorf("row %q holds a %v value without its field, or with another kind's", row.GetKey(), v.GetKind())

@@ -620,7 +620,11 @@ func newResult(r *v1.Run, paperID string) *v1.Result {
 		Rows: []*v1.ResultRow{{Entity: "batch", Key: "batch/1", Cells: []*v1.ResultCell{
 			{Field: "label", Values: []*v1.Value{{Kind: v1.Value_Text, Text: "A"}}, EvidenceKeys: []string{"counts"}},
 			{Field: "material", Values: []*v1.Value{{Kind: v1.Value_Term, Term: &v1.ValueTerm{Vocabulary: "batch.material", Id: "foil", Printed: "AL-10"}}}, EvidenceKeys: []string{"counts"}},
-			{Field: "yield", Values: []*v1.Value{{Kind: v1.Value_Quantity, Quantity: &v1.ValueQuantity{AsPrinted: "33.3%", Scale: "percent", Value: "33.3"}}}},
+			{Field: "yield", Values: []*v1.Value{{Kind: v1.Value_Quantity, Quantity: &v1.ValueQuantity{AsPrinted: "33.3%", Scale: "percent", Value: "33.3"}}}, Derivations: []*v1.ResultCell_Derivation{ // neither alphabetical nor by version
+				{Rule: "percent_scale", Version: "3", EvidenceKeys: []string{"counts"}},
+				{Rule: "alias_fold", Version: "1"},
+				{Rule: "count_difference", Version: "2", EvidenceKeys: []string{"counts"}},
+			}},
 		}}},
 	}
 }

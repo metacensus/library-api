@@ -97,7 +97,7 @@ func (r *runRig) resultPostedFor(runID, paperID string) *v1.ResultCreateRequest 
 		Evidence: []*v1.ResultEvidence{{Key: "counts", Kind: v1.ResultEvidence_Quote, Text: "Batch A, AL-10"}},
 		Rows: []*v1.ResultRow{{Entity: "batch", Key: "batch/1", Cells: []*v1.ResultCell{
 			{Field: "label", Values: []*v1.Value{{Kind: v1.Value_Text, Text: "A"}}, EvidenceKeys: []string{"counts"}},
-			{Field: "material", Values: []*v1.Value{{Kind: v1.Value_Term, Term: &v1.ValueTerm{Vocabulary: "batch.material", Id: "foil", Printed: "AL-10"}}}, EvidenceKeys: []string{"counts"}},
+			{Field: "material", Values: []*v1.Value{{Kind: v1.Value_Term, Term: &v1.ValueTerm{Vocabulary: "batch.material", Id: "foil", Printed: "AL-10"}}}, EvidenceKeys: []string{"counts"}, Derivations: []*v1.ResultCell_Derivation{{Rule: "normalizer_alias", Version: "1", EvidenceKeys: []string{"counts"}}, {Rule: "alias_fold"}}},
 		}}},
 	}
 }
@@ -394,6 +394,12 @@ func TestRunRefuses(t *testing.T) {
 		{name: "error - a result once the run is complete", complete: true, want: http.StatusConflict, code: "finished", do: again(none)},
 		{name: "error - evidence twice", want: http.StatusBadRequest, code: "run_invalid", do: result(func(q *v1.ResultCreateRequest) { q.Evidence = append(q.Evidence, q.Evidence[0]) })},
 		{name: "error - a cell citing no evidence held", want: http.StatusBadRequest, code: "run_invalid", do: result(func(q *v1.ResultCreateRequest) { q.Rows[0].Cells[0].EvidenceKeys = []string{"elsewhere"} })},
+		{name: "error - a derivation without a rule", want: http.StatusBadRequest, code: "run_invalid", do: result(func(q *v1.ResultCreateRequest) {
+			q.Rows[0].Cells[0].Derivations = []*v1.ResultCell_Derivation{{Version: "1"}}
+		})},
+		{name: "error - a derivation citing no evidence held", want: http.StatusBadRequest, code: "run_invalid", do: result(func(q *v1.ResultCreateRequest) {
+			q.Rows[0].Cells[0].Derivations = []*v1.ResultCell_Derivation{{Rule: "alias_fold", EvidenceKeys: []string{"elsewhere"}}}
+		})},
 		{name: "error - a row before its parent", want: http.StatusBadRequest, code: "run_invalid", do: result(func(q *v1.ResultCreateRequest) { q.Rows[0].ParentKey = "later" })},
 		{name: "error - two cells of one field", want: http.StatusBadRequest, code: "run_invalid", do: result(func(q *v1.ResultCreateRequest) { q.Rows[0].Cells[1].Field = "label" })},
 		{name: "error - a value with another kind's field", want: http.StatusBadRequest, code: "run_invalid", do: result(func(q *v1.ResultCreateRequest) { q.Rows[0].Cells[0].Values[0].Number = "2" })},
