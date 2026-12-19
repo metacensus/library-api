@@ -42,4 +42,5 @@ export {
   type UserRecord,
   type KeyRecord,
   type PublicationFileRecord,
+  type ProtocolRegistrationRecord,
 } from "./src/client.js";

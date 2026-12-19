@@ -43,6 +43,7 @@ var idKinds = map[string]store.IDKind{
 	"section":              store.ProtocolSectionID,
 	"protocolelement":      store.ProtocolElementID,
 	"element":              store.ProtocolElementID,
+	"protocolregistration": store.ProtocolRegistrationID,
 	"methodology":          store.MethodologyID,
 	"question":             store.QuestionID,
 	"analysisspec":         store.AnalysisSpecID,

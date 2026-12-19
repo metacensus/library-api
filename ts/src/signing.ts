@@ -581,7 +581,8 @@ export async function enrolledKey(publicKey: string, claimedKeyId: string): Prom
 // ---------------------------------------------------------------------------
 
 /**
- * A record's digest as a seal entry carries it, as go/signing's Leaf does:
+ * A record's digest as a seal entry or a protocol registration carries it, as
+ * go/signing's Leaf does:
  * SHA-256 of the record's canonical JSON with `seal` removed, written
  * "sha256:" and 64 lowercase hex characters.
  */

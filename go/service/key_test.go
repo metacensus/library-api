@@ -4,6 +4,8 @@ import (
 	"net/http"
 	"testing"
 
+	"google.golang.org/protobuf/proto"
+
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/store"
 )
@@ -140,6 +142,67 @@ func TestKeyRoutes_ListKeys(t *testing.T) {
 
 	ada.token = ""
 	if rec := ada.do("GET", "/self/key", nil); rec.Code != http.StatusUnauthorized {
+		t.Errorf("no session = %d, want 401", rec.Code)
+	}
+}
+
+func TestKeyRoutes_ListUserKeys(t *testing.T) {
+	_, mux := newTestServer(t)
+	ada, bob, first, second := newClient(t, mux), newClient(t, mux), newClient(t, mux), newClient(t, mux)
+	signUpAs(t, ada, "Ada", "ada@example.com")
+	signUpAs(t, bob, "Bob", "bob@example.com")
+	adaID := userIDOf(t, ada)
+
+	var none v1.KeyList
+	decode(t, bob.do("GET", "/user/"+adaID+"/key", nil), &none)
+	if len(none.GetItems()) != 0 {
+		t.Fatalf("a new account lists %d keys, want none: the sign-up key is not among them", len(none.GetItems()))
+	}
+
+	var a, b v1.KeySigned
+	decode(t, ada.do("POST", "/self/key", enrolKey(ada, first, adaID)), &a)
+	decode(t, ada.do("POST", "/self/key", enrolKey(first, second, adaID)), &b)
+
+	// Another member reads Ada's keys: the same items Ada's own list answers.
+	var list, own v1.KeyList
+	decode(t, bob.do("GET", "/user/"+adaID+"/key", nil), &list)
+	decode(t, ada.do("GET", "/self/key", nil), &own)
+	got := list.GetItems()
+	if len(got) != 2 || got[0].GetId() != a.GetId() || got[1].GetId() != b.GetId() {
+		t.Fatalf("listed %v, want the two enrolled keys, oldest first", got)
+	}
+	if got[0].GetContent().GetPublicKey() != first.publicKey() || got[0].GetContent().GetCredentialId() != "credential" {
+		t.Errorf("first item content %v, want the enrolled key whole", got[0].GetContent())
+	}
+	for _, item := range got {
+		if item.GetContent().GetPublicKey() == ada.publicKey() {
+			t.Errorf("the sign-up key %q is among the items", item.GetId())
+		}
+	}
+	if len(own.GetItems()) != len(got) {
+		t.Fatalf("/self/key lists %d, /user/{id}/key %d, want the same", len(own.GetItems()), len(got))
+	}
+	for i := range got {
+		if !proto.Equal(got[i], own.GetItems()[i]) {
+			t.Errorf("item %d is %v, want Ada's own %v whole", i, got[i], own.GetItems()[i])
+		}
+	}
+
+	var bobs v1.KeyList
+	decode(t, ada.do("GET", "/user/"+userIDOf(t, bob)+"/key", nil), &bobs)
+	if len(bobs.GetItems()) != 0 {
+		t.Errorf("Bob lists %d keys, want none of Ada's", len(bobs.GetItems()))
+	}
+
+	rec := bob.do("GET", "/user/user:00000000-0000-7000-8000-000000000000/key", nil)
+	if rec.Code != http.StatusNotFound {
+		t.Errorf("unknown user = %d, want 404; body %s", rec.Code, rec.Body.String())
+	} else if code := errorCode(t, rec); code != "not_found" {
+		t.Errorf("unknown user code %q, want not_found", code)
+	}
+
+	bob.token = ""
+	if rec := bob.do("GET", "/user/"+adaID+"/key", nil); rec.Code != http.StatusUnauthorized {
 		t.Errorf("no session = %d, want 401", rec.Code)
 	}
 }
