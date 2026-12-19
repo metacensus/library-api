@@ -197,3 +197,152 @@ func TestSpecChecksReadOnlyItsStudiesResults(t *testing.T) {
 		t.Errorf("results read of papers %v, want %v", runs.papers, want)
 	}
 }
+
+// layout is a run whose rows nest one way, with the spec content that
+// compares two of its arm rows.
+type layout struct {
+	frame     *v1.RunFrame
+	vocabs    map[string][]string // entry ids by vocabulary name
+	results   map[string][]*v1.ResultRow
+	selection func() *v1.AnalysisSelection
+}
+
+func entity(name, parent string, fields ...*v1.RunFrame_Field) *v1.RunFrame_Entity {
+	return &v1.RunFrame_Entity{Name: name, Parent: parent, Fields: fields}
+}
+
+func row(entity, key, parent string, cells ...*v1.ResultCell) *v1.ResultRow {
+	return &v1.ResultRow{Entity: entity, Key: key, ParentKey: parent, Cells: cells}
+}
+
+func termCell(field, vocabulary, id, printed string) *v1.ResultCell {
+	return &v1.ResultCell{Field: field, Values: []*v1.Value{{Kind: v1.Value_Term, Term: &v1.ValueTerm{Vocabulary: vocabulary, Id: id, Printed: printed}}}}
+}
+
+// holdLayout stores the layout's run, its papers and its vocabularies.
+func holdLayout(t *testing.T, m *memstore.Store, topicID string, l layout) string {
+	t.Helper()
+	run := &v1.Run{Id: store.NewID(store.RunID), TopicId: topicID, Frames: []*v1.RunFrame{l.frame}}
+	for paper := range l.results {
+		run.Papers = append(run.Papers, &v1.RunPaper{PaperId: paper})
+	}
+	ctx := context.Background()
+	if err := m.CreateRun(ctx, run); err != nil {
+		t.Fatal(err)
+	}
+	for paper, rows := range l.results {
+		r := &v1.Result{Id: store.NewID(store.ResultID), TopicId: topicID, RunId: run.GetId(), PaperId: paper, SchemaVersion: l.frame.GetVersion(), Rows: rows}
+		if err := m.CreateResult(ctx, r); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for name, ids := range l.vocabs {
+		if err := m.CreateVocabulary(ctx, vocabularyOf(topicID, run.GetId(), name, ids...)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return run.GetId()
+}
+
+// A comparison the run lays out either way is saved through create, update and
+// a proposal.
+func TestSpecSavesGenuineComparisons(t *testing.T) {
+	// Both arm rows sit under one outcome row, which holds the outcome field;
+	// the arm rows hold the group's label, events and total.
+	shared := layout{
+		frame: &v1.RunFrame{Version: "1", Entities: []*v1.RunFrame_Entity{
+			entity("study", ""),
+			entity("outcome", "study", field("outcome", "string", "outcome.outcome")),
+			entity("result", "outcome", field("label", "string", "result.label"), field("events", "integer", ""), field("total", "integer", "")),
+		}},
+		vocabs: map[string][]string{"outcome.outcome": {"o-1"}, "result.label": {"lbl-x", "lbl-y"}},
+		results: map[string][]*v1.ResultRow{"papr:a": {
+			row("study", "s1", ""),
+			row("outcome", "o1", "s1", termCell("outcome", "outcome.outcome", "o-1", "")),
+			row("result", "r1", "o1", termCell("label", "result.label", "lbl-x", "")),
+			row("result", "r2", "o1", termCell("label", "result.label", "lbl-y", "")),
+		}},
+		selection: func() *v1.AnalysisSelection {
+			return &v1.AnalysisSelection{
+				Outcome: filterOn("outcome", "o-1"), Exposure: filterOn("label", "lbl-x"), Comparator: filterOn("label", "lbl-y"),
+			}
+		},
+	}
+	// Each arm row sits under its own group, both groups in one cohort; the arm
+	// rows hold the outcome field, events and total, the group its label, and
+	// the cohort a field a filter reads.
+	separate := layout{
+		frame: &v1.RunFrame{Version: "1", Entities: []*v1.RunFrame_Entity{
+			entity("study", ""),
+			entity("cohort", "study", field("setting", "string", "cohort.setting")),
+			entity("group", "cohort", field("label", "string", "group.label")),
+			entity("result", "group", field("outcome", "string", "result.outcome"), field("events", "integer", ""), field("total", "integer", "")),
+		}},
+		vocabs: map[string][]string{"cohort.setting": {"set-1"}, "group.label": {"lbl-x", "lbl-y"}, "result.outcome": {"o-1"}},
+		results: map[string][]*v1.ResultRow{
+			"papr:a": { // arm rows with no value in the outcome field
+				row("study", "s1", ""), row("cohort", "c1", "s1", termCell("setting", "cohort.setting", "set-1", "")),
+				row("group", "g1", "c1", termCell("label", "group.label", "lbl-x", "")), row("group", "g2", "c1", termCell("label", "group.label", "lbl-y", "")),
+				row("result", "r1", "g1"), row("result", "r2", "g2", &v1.ResultCell{Field: "outcome"}),
+			},
+			"papr:b": { // an outcome that is a term with printed text and no id
+				row("study", "s2", ""), row("cohort", "c2", "s2", termCell("setting", "cohort.setting", "set-1", "")),
+				row("group", "g3", "c2", termCell("label", "group.label", "lbl-x", "")), row("group", "g4", "c2", termCell("label", "group.label", "lbl-y", "")),
+				row("result", "r3", "g3", termCell("outcome", "result.outcome", "", "printed words")),
+				row("result", "r4", "g4", termCell("outcome", "result.outcome", "", "printed words")),
+			},
+			"papr:c": { // an outcome with an id
+				row("study", "s3", ""), row("cohort", "c3", "s3", termCell("setting", "cohort.setting", "set-1", "")),
+				row("group", "g5", "c3", termCell("label", "group.label", "lbl-x", "")), row("group", "g6", "c3", termCell("label", "group.label", "lbl-y", "")),
+				row("result", "r5", "g5", termCell("outcome", "result.outcome", "o-1", "")),
+				row("result", "r6", "g6", termCell("outcome", "result.outcome", "o-1", "")),
+			},
+		},
+		selection: func() *v1.AnalysisSelection {
+			return &v1.AnalysisSelection{
+				Outcome: filterOn("outcome", "o-1"), Exposure: filterOn("label", "lbl-x"), Comparator: filterOn("label", "lbl-y"),
+				Filters: []*v1.AnalysisFilter{filterOn("setting", "set-1")},
+			}
+		},
+	}
+	for _, tt := range []struct {
+		name   string
+		layout layout
+		paper  string
+		arms   [2]string
+	}{
+		{"success - both arm rows under one outcome row", shared, "papr:a", [2]string{"r1", "r2"}},
+		{"success - each arm row under its own group", separate, "papr:c", [2]string{"r5", "r6"}},
+		{"success - arm rows with no value in the outcome field", separate, "papr:a", [2]string{"r1", "r2"}},
+		{"success - an outcome term with printed text and no id", separate, "papr:b", [2]string{"r3", "r4"}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			cv := conversationUp(t)
+			content := specContent(cv.topicID)
+			content.Selection = tt.layout.selection()
+			content.Selection.RunId, content.Selection.SchemaVersion = holdLayout(t, cv.m, cv.topicID, tt.layout), "1"
+			content.Selection.Measure = v1.AnalysisMeasure_OddsRatio
+			content.Selection.Counts = &v1.AnalysisCounts{Events: "events", Total: "total"}
+			content.Comparability = &v1.AnalysisComparability{Studies: []*v1.AnalysisComparability_Study{
+				{PaperId: tt.paper, ExposedRowId: tt.arms[0], ComparatorRowId: tt.arms[1]},
+			}}
+			content.Sandbox = v1.AnalysisSandbox_StatsPython
+
+			held := cv.member.spec(content)
+			decode(t, cv.send(held, "Why?", nil), &v1.AnalysisChatMessage{})
+			reply := cv.reply(cv.worker, held, &v1.AnalysisChatMessageReplyRequest{Text: "Try this.", Proposal: &v1.AnalysisChatMessage_Proposal{
+				BaseRevision: 1, Question: content.GetQuestion(), Selection: content.GetSelection(), Comparability: content.GetComparability(),
+				Plan: content.GetPlan(), Sandbox: content.GetSandbox(),
+			}})
+			for route, rec := range map[string]*httptest.ResponseRecorder{
+				"reply":  reply,
+				"create": cv.member.do("POST", "/topic/"+cv.topicID+"/analysis-spec", content),
+				"update": cv.member.edit(held, 1, content),
+			} {
+				if rec.Code != http.StatusOK {
+					t.Errorf("%s = %d %s, want 200", route, rec.Code, rec.Body.String())
+				}
+			}
+		})
+	}
+}
