@@ -35,6 +35,7 @@ import (
 	"time"
 
 	"github.com/metacensus/library-api/go/auth"
+	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/server"
 	"github.com/metacensus/library-api/go/store"
 )
@@ -98,10 +99,16 @@ type Config struct {
 	// backend always passes one: the key mounted from its environment's secret
 	// store, or else a P-256 key it makes at start and logs as such. Only a
 	// service given none answers 501 to the run-wide review set, which seals
-	// the run, and to ListInstitutionKeys. ListInstitutionKeys serves only
-	// the current key, so seals taken under an earlier key, a restart's
-	// generated one included, stop verifying.
+	// the run, and to ListInstitutionKeys. New panics if it is not P-256.
 	InstitutionKey *ecdsa.PrivateKey
+
+	// EarlierInstitutionKeys are the public halves of the keys InstitutionKey
+	// replaced. ListInstitutionKeys serves them after it, so the seals taken
+	// under them still verify; they seal nothing. A key listed twice, or equal
+	// to InstitutionKey's public half, is served once, so a key can be listed
+	// before it is replaced. New panics on a nil key, on one that is not
+	// P-256, and on any without InstitutionKey.
+	EarlierInstitutionKeys []*ecdsa.PublicKey
 
 	// InstitutionRPID is the API's host, which a seal's authenticator data
 	// binds as its rpId, as signing.AuthenticatorData takes it. Required with
@@ -205,11 +212,15 @@ type Handlers struct {
 	loginIP, signUpIP, signUpEmail                                  *limiter
 	linkIP, linkPoll, linkPossession, lookupMiss, lookupIP, claimIP *limiter
 	trustedHops                                                     int
+
+	// institutionKeys is what ListInstitutionKeys answers; nil if the service holds no key.
+	institutionKeys *v1.InstitutionKeyList
 }
 
 // New builds the handlers, filling defaults. It panics if Store is nil, because
 // a server with no persistence is a programming error, not a runtime condition,
-// if InstitutionKey is set without InstitutionRPID, and if Worker and RunWorker
+// if InstitutionKey is set without InstitutionRPID, if InstitutionKey or
+// EarlierInstitutionKeys is not as its field says, and if Worker and RunWorker
 // are the same identity.
 func New(cfg Config) *Handlers {
 	if cfg.Store == nil {
@@ -284,6 +295,8 @@ func New(cfg Config) *Handlers {
 		claimIP:        cfg.RateLimits.limiterFor(cfg.RateLimits.DeviceLinkClaimPerIP, defaultRates.DeviceLinkClaimPerIP, now),
 		lookupMiss:     cfg.RateLimits.limiterFor(cfg.RateLimits.LookupMissPerUser, defaultRates.LookupMissPerUser, now),
 		lookupIP:       cfg.RateLimits.limiterFor(cfg.RateLimits.LookupPerIP, defaultRates.LookupPerIP, now),
+
+		institutionKeys: institutionKeys(cfg.InstitutionKey, cfg.EarlierInstitutionKeys),
 	}
 }
 

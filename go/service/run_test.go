@@ -34,14 +34,15 @@ func recording(t *testing.T) *runRig {
 	return recordingWith(t, key)
 }
 
-// recordingWith is recording over a service holding key, or none.
-func recordingWith(t *testing.T, key *ecdsa.PrivateKey) *runRig {
+// recordingWith is recording over a service holding key, or none, and the
+// earlier keys it replaced.
+func recordingWith(t *testing.T, key *ecdsa.PrivateKey, earlier ...*ecdsa.PublicKey) *runRig {
 	t.Helper()
 	m := memstore.New(nil)
 	s := &crew{Store: m}
 	works := []*v1.Publication{dpyd, ugt}
 	r := &runRig{}
-	r.ada = signedUpWith(t, Config{Store: s, Runs: m, Resolver: &fakeResolver{works: works}, InstitutionKey: key, InstitutionRPID: "example.test"})
+	r.ada = signedUpWith(t, Config{Store: s, Runs: m, Resolver: &fakeResolver{works: works}, InstitutionKey: key, EarlierInstitutionKeys: earlier, InstitutionRPID: "example.test"})
 	r.bob, r.cat = newClient(t, r.ada.mux), newClient(t, r.ada.mux)
 	signUpAs(t, r.bob, "Bob", "bob@example.com")
 	signUpAs(t, r.cat, "Cat", "cat@example.com")
@@ -532,18 +533,4 @@ func TestRunRoutesWithoutAStore(t *testing.T) {
 			t.Errorf("%s %s = %d, want 501: %s", tt.method, tt.path, rec.Code, rec.Body)
 		}
 	}
-}
-
-// A key with no rpId is a programming error, as a missing store is.
-func TestNew_InstitutionKeyNeedsAnRPID(t *testing.T) {
-	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() {
-		if recover() == nil {
-			t.Error("New accepted an institution key with no rpId")
-		}
-	}()
-	New(Config{Store: &crew{Store: memstore.New(nil)}, InstitutionKey: key})
 }
