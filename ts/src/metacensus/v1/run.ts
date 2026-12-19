@@ -349,8 +349,26 @@ export interface ResultCell {
   /** One, or several for a list field. */
   values: Value[];
   /**
-   * The evidence the values rest on, as `ResultEvidence.key`; empty for a
-   * computed field, whose derivation is in the paper's pinned formal record.
+   * The evidence the values rest on, as `ResultEvidence.key`; empty for
+   * a value a rule made, whose evidence is in `derivations`.
+   */
+  evidenceKeys: string[];
+  /**
+   * The rules behind the values, in the order they applied: each made the
+   * values or reworded them or, for a field whose `mode` is "stated",
+   * confirmed them. Empty when the engine names none.
+   */
+  derivations: ResultCell_Derivation[];
+}
+
+/** One rule's part in the values. */
+export interface ResultCell_Derivation {
+  /** The engine's id for the rule, and the rule's version. */
+  rule: string;
+  version: string;
+  /**
+   * The evidence the rule used, as `ResultEvidence.key`; empty when the
+   * engine names none.
    */
   evidenceKeys: string[];
 }
