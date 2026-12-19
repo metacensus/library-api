@@ -7,8 +7,7 @@
 // It reads `GetRun`, `ListResults`, `GetResult`, `ListVocabularies`,
 // `ListReviewSets`, `ListJudgments`, `GetApprovedRun` and
 // `ListRunChatMessages`, and writes `ReplyRunChatMessage` alone, which answers
-// 403 `not_runner` to any other caller, as every other route's write does to
-// it. Every other route answers 403 `not_member` to a caller who is not the
+// 403 `not_runner` to any other caller. Every other route answers 403 `not_member` to a caller who is not the
 // topic's member and is not the agent reading what its binding names, and 404
 // for an unknown topic or run.
 syntax = "proto3";
