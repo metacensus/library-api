@@ -177,8 +177,10 @@ func (listFails) ListAnalyses(context.Context, string) ([]*v1.Analysis, error) {
 // reads the topic's analyses.
 func TestUpdateAnalysisFailedNeedsNoList(t *testing.T) {
 	m := memstore.New(nil)
-	c := signedUpWith(t, Config{Store: m, Analyses: listFails{m}})
-	spec := c.spec(specContent(c.topic()))
+	c := signedUpWith(t, Config{Store: m, Analyses: listFails{m}, Runs: m})
+	topicID := c.topic()
+	holdRunAs(t, m, topicID, "run-1")
+	spec := c.spec(specContent(topicID))
 	a := running(t, c, m, spec, spec.GetUserId())
 	rec := c.post(&v1.AnalysisUpdateRequest{TopicId: a.GetTopicId(), AnalysisId: a.GetId(), Status: v1.Analysis_Failed, Error: "boom"})
 	if rec.Code != http.StatusOK {
