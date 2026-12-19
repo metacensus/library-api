@@ -77,6 +77,7 @@ No route.
 | GET | `/self` | GetSelf | · | [SelfGetRequest](#selfgetrequest) | [UserSigned](#usersigned) |
 | POST | `/self/key` | CreateKey | ✅ | [KeyCreateRequest](#keycreaterequest) | [KeySigned](#keysigned) |
 | GET | `/self/key` | ListKeys | · | [KeyListRequest](#keylistrequest) | [KeyList](#keylist) |
+| GET | `/user/{userId}/key` | ListUserKeys | · | [UserKeyListRequest](#userkeylistrequest) | [KeyList](#keylist) |
 
 ## Sealed
 
@@ -9543,6 +9544,24 @@ Session and health routes carry no record, and a route serving bytes answers wit
       }
     }
   ]
+}
+```
+
+### UserKeyListRequest
+
+**1 · a case**
+
+```json
+{
+  "userId": "user:01a27548-4400-7662-9c25-67d169188e7e"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3"
 }
 ```
 

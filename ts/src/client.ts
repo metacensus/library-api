@@ -16,7 +16,7 @@ import type { HitList, HitListRequest, Publication, PublicationCreateRequest, Pu
 import type { Answer, AnswerList, AnswerListRequest, AnswerSetRequest, Grade, GradeList, GradeListRequest, GradeSetRequest, Hold, HoldSetRequest, Question, QuestionGetRequest, QuestionList, QuestionListRequest } from "./metacensus/v1/question.js";
 import type { Judgment, JudgmentCreateRequest, JudgmentList, JudgmentListRequest, Result, ResultCreateRequest, ResultGetRequest, ResultList, ResultListRequest, ResultSummary, ReviewSet, ReviewSetCreateRequest, ReviewSetList, ReviewSetListRequest, Run, RunCreateRequest, RunGetRequest, RunList, RunListRequest, Vocabulary, VocabularyCreateRequest, VocabularyList, VocabularyListRequest } from "./metacensus/v1/run.js";
 import type { Member, MemberGetRequest, MemberList, MemberListRequest, Topic, TopicCreateRequest, TopicGetRequest, TopicList, TopicListRequest, TopicSigned } from "./metacensus/v1/topic.js";
-import type { Key, KeyCreateRequest, KeyList, KeyListRequest, KeySigned, SelfGetRequest, UserGetRequest, UserList, UserListRequest, UserSigned } from "./metacensus/v1/user.js";
+import type { Key, KeyCreateRequest, KeyList, KeyListRequest, KeySigned, SelfGetRequest, UserGetRequest, UserKeyListRequest, UserList, UserListRequest, UserSigned } from "./metacensus/v1/user.js";
 import { apiPrefix } from "./route-manifest.js";
 import { encodeBase64 } from "./base64.js";
 
@@ -715,6 +715,16 @@ export class Client {
   // UserRoutes.ListKeys: GET /self/key
   listKeysSigned(req: KeyListRequest): Promise<KeySigned[]> {
     return this.#request<KeyList>("GET", "/self/key", undefined).then((r) => r.items);
+  }
+
+  // UserRoutes.ListUserKeys: GET /user/{userId}/key
+  listUserKeys(req: UserKeyListRequest): Promise<KeyRecord[]> {
+    return this.#request<KeyList>("GET", `/user/${param(req.userId)}/key`, undefined).then((r) => r.items.map(flattenKey));
+  }
+
+  // UserRoutes.ListUserKeys: GET /user/{userId}/key
+  listUserKeysSigned(req: UserKeyListRequest): Promise<KeySigned[]> {
+    return this.#request<KeyList>("GET", `/user/${param(req.userId)}/key`, undefined).then((r) => r.items);
   }
 }
 

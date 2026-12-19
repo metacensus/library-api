@@ -14,9 +14,10 @@ export const protobufFileName = "metacensus/v1/user.proto";
 /** Users. Sign-up and login live in auth.proto. */
 
 /**
- * A signed record. Also the key directory, with ListKeys' items: a user's
- * enrolling key (carried on the SignUpRequest that created them) and each key
- * enrolled since are how a verifier resolves a `key_id` to its trust anchor.
+ * A signed record. Also the key directory, with ListUserKeys' items: the
+ * enrolling key, which `user_signature` names (carried on the SignUpRequest
+ * that created the user), and each key enrolled since are how a verifier
+ * resolves a `key_id` to its trust anchor.
  * Sign-up's `user_signature` and CreateKey's `possession` are
  * the two signatures verified against a key their own request carries.
  */
@@ -127,6 +128,10 @@ export interface KeySigned {
 }
 
 export interface KeyListRequest {
+}
+
+export interface UserKeyListRequest {
+  userId: string;
 }
 
 export interface KeyList {

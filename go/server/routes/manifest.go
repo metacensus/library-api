@@ -114,4 +114,5 @@ var Routes = []Route{
 	{Prefix: Prefix, Service: "UserRoutes", RPC: "GetSelf", Method: "GET", Path: "/self", Params: nil, Query: nil, Body: "", Signed: false, Form: "Anchored", Request: "SelfGetRequest", Response: "UserSigned"},
 	{Prefix: Prefix, Service: "UserRoutes", RPC: "CreateKey", Method: "POST", Path: "/self/key", Params: nil, Query: nil, Body: "*", Signed: true, Form: "Anchored", Request: "KeyCreateRequest", Response: "KeySigned"},
 	{Prefix: Prefix, Service: "UserRoutes", RPC: "ListKeys", Method: "GET", Path: "/self/key", Params: nil, Query: nil, Body: "", Signed: false, Form: "Anchored", Request: "KeyListRequest", Response: "KeyList"},
+	{Prefix: Prefix, Service: "UserRoutes", RPC: "ListUserKeys", Method: "GET", Path: "/user/{userId}/key", Params: []string{"userId"}, Query: nil, Body: "", Signed: false, Form: "Anchored", Request: "UserKeyListRequest", Response: "KeyList"},
 }

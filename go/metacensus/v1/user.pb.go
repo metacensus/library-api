@@ -25,9 +25,10 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// A signed record. Also the key directory, with ListKeys' items: a user's
-// enrolling key (carried on the SignUpRequest that created them) and each key
-// enrolled since are how a verifier resolves a `key_id` to its trust anchor.
+// A signed record. Also the key directory, with ListUserKeys' items: the
+// enrolling key, which `user_signature` names (carried on the SignUpRequest
+// that created the user), and each key enrolled since are how a verifier
+// resolves a `key_id` to its trust anchor.
 // Sign-up's `user_signature` and CreateKey's `possession` are
 // the two signatures verified against a key their own request carries.
 type UserSigned struct {
@@ -567,6 +568,50 @@ func (*KeyListRequest) Descriptor() ([]byte, []int) {
 	return file_metacensus_v1_user_proto_rawDescGZIP(), []int{8}
 }
 
+type UserKeyListRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UserKeyListRequest) Reset() {
+	*x = UserKeyListRequest{}
+	mi := &file_metacensus_v1_user_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UserKeyListRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UserKeyListRequest) ProtoMessage() {}
+
+func (x *UserKeyListRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_metacensus_v1_user_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UserKeyListRequest.ProtoReflect.Descriptor instead.
+func (*UserKeyListRequest) Descriptor() ([]byte, []int) {
+	return file_metacensus_v1_user_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *UserKeyListRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
 type KeyList struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Items         []*KeySigned           `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
@@ -576,7 +621,7 @@ type KeyList struct {
 
 func (x *KeyList) Reset() {
 	*x = KeyList{}
-	mi := &file_metacensus_v1_user_proto_msgTypes[9]
+	mi := &file_metacensus_v1_user_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -588,7 +633,7 @@ func (x *KeyList) String() string {
 func (*KeyList) ProtoMessage() {}
 
 func (x *KeyList) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_user_proto_msgTypes[9]
+	mi := &file_metacensus_v1_user_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -601,7 +646,7 @@ func (x *KeyList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KeyList.ProtoReflect.Descriptor instead.
 func (*KeyList) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_user_proto_rawDescGZIP(), []int{9}
+	return file_metacensus_v1_user_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *KeyList) GetItems() []*KeySigned {
@@ -651,16 +696,19 @@ const file_metacensus_v1_user_proto_rawDesc = "" +
 	"\x0euser_signature\x18\x05 \x01(\v2\x18.metacensus.v1.SignatureR\ruserSignature\x12Q\n" +
 	"\x17institutional_signature\x18\x06 \x01(\v2\x18.metacensus.v1.SignatureR\x16institutionalSignature\x120\n" +
 	"\aremoval\x18\b \x01(\v2\x16.metacensus.v1.RemovalR\aremoval:\x04\x80\xb5\x18\x03J\x04\b\a\x10\b\"\x10\n" +
-	"\x0eKeyListRequest\"9\n" +
+	"\x0eKeyListRequest\"-\n" +
+	"\x12UserKeyListRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\"9\n" +
 	"\aKeyList\x12.\n" +
-	"\x05items\x18\x01 \x03(\v2\x18.metacensus.v1.KeySignedR\x05items2\xc7\x03\n" +
+	"\x05items\x18\x01 \x03(\v2\x18.metacensus.v1.KeySignedR\x05items2\xaf\x04\n" +
 	"\n" +
 	"UserRoutes\x12S\n" +
 	"\tListUsers\x12\x1e.metacensus.v1.UserListRequest\x1a\x17.metacensus.v1.UserList\"\r\x82\xd3\xe4\x93\x02\a\x12\x05/user\x12\\\n" +
 	"\aGetUser\x12\x1d.metacensus.v1.UserGetRequest\x1a\x19.metacensus.v1.UserSigned\"\x17\x82\xd3\xe4\x93\x02\x11\x12\x0f/user/{user_id}\x12R\n" +
 	"\aGetSelf\x12\x1d.metacensus.v1.SelfGetRequest\x1a\x19.metacensus.v1.UserSigned\"\r\x82\xd3\xe4\x93\x02\a\x12\x05/self\x12\\\n" +
 	"\tCreateKey\x12\x1f.metacensus.v1.KeyCreateRequest\x1a\x18.metacensus.v1.KeySigned\"\x14\x82\xd3\xe4\x93\x02\x0e:\x01*\"\t/self/key\x12T\n" +
-	"\bListKeys\x12\x1d.metacensus.v1.KeyListRequest\x1a\x16.metacensus.v1.KeyList\"\x11\x82\xd3\xe4\x93\x02\v\x12\t/self/keyBAZ?github.com/metacensus/library-api/go/metacensus/v1;metacensusv1b\x06proto3"
+	"\bListKeys\x12\x1d.metacensus.v1.KeyListRequest\x1a\x16.metacensus.v1.KeyList\"\x11\x82\xd3\xe4\x93\x02\v\x12\t/self/key\x12f\n" +
+	"\fListUserKeys\x12!.metacensus.v1.UserKeyListRequest\x1a\x16.metacensus.v1.KeyList\"\x1b\x82\xd3\xe4\x93\x02\x15\x12\x13/user/{user_id}/keyBAZ?github.com/metacensus/library-api/go/metacensus/v1;metacensusv1b\x06proto3"
 
 var (
 	file_metacensus_v1_user_proto_rawDescOnce sync.Once
@@ -674,7 +722,7 @@ func file_metacensus_v1_user_proto_rawDescGZIP() []byte {
 	return file_metacensus_v1_user_proto_rawDescData
 }
 
-var file_metacensus_v1_user_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_metacensus_v1_user_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_metacensus_v1_user_proto_goTypes = []any{
 	(*UserSigned)(nil),            // 0: metacensus.v1.UserSigned
 	(*UserListRequest)(nil),       // 1: metacensus.v1.UserListRequest
@@ -685,44 +733,47 @@ var file_metacensus_v1_user_proto_goTypes = []any{
 	(*KeyCreateRequest)(nil),      // 6: metacensus.v1.KeyCreateRequest
 	(*KeySigned)(nil),             // 7: metacensus.v1.KeySigned
 	(*KeyListRequest)(nil),        // 8: metacensus.v1.KeyListRequest
-	(*KeyList)(nil),               // 9: metacensus.v1.KeyList
-	(*timestamppb.Timestamp)(nil), // 10: google.protobuf.Timestamp
-	(*User)(nil),                  // 11: metacensus.v1.User
-	(*Interpretation)(nil),        // 12: metacensus.v1.Interpretation
-	(*Signature)(nil),             // 13: metacensus.v1.Signature
-	(*Removal)(nil),               // 14: metacensus.v1.Removal
+	(*UserKeyListRequest)(nil),    // 9: metacensus.v1.UserKeyListRequest
+	(*KeyList)(nil),               // 10: metacensus.v1.KeyList
+	(*timestamppb.Timestamp)(nil), // 11: google.protobuf.Timestamp
+	(*User)(nil),                  // 12: metacensus.v1.User
+	(*Interpretation)(nil),        // 13: metacensus.v1.Interpretation
+	(*Signature)(nil),             // 14: metacensus.v1.Signature
+	(*Removal)(nil),               // 15: metacensus.v1.Removal
 }
 var file_metacensus_v1_user_proto_depIdxs = []int32{
-	10, // 0: metacensus.v1.UserSigned.recorded:type_name -> google.protobuf.Timestamp
-	11, // 1: metacensus.v1.UserSigned.content:type_name -> metacensus.v1.User
-	12, // 2: metacensus.v1.UserSigned.interpretation:type_name -> metacensus.v1.Interpretation
-	13, // 3: metacensus.v1.UserSigned.user_signature:type_name -> metacensus.v1.Signature
-	13, // 4: metacensus.v1.UserSigned.institutional_signature:type_name -> metacensus.v1.Signature
-	14, // 5: metacensus.v1.UserSigned.removal:type_name -> metacensus.v1.Removal
+	11, // 0: metacensus.v1.UserSigned.recorded:type_name -> google.protobuf.Timestamp
+	12, // 1: metacensus.v1.UserSigned.content:type_name -> metacensus.v1.User
+	13, // 2: metacensus.v1.UserSigned.interpretation:type_name -> metacensus.v1.Interpretation
+	14, // 3: metacensus.v1.UserSigned.user_signature:type_name -> metacensus.v1.Signature
+	14, // 4: metacensus.v1.UserSigned.institutional_signature:type_name -> metacensus.v1.Signature
+	15, // 5: metacensus.v1.UserSigned.removal:type_name -> metacensus.v1.Removal
 	0,  // 6: metacensus.v1.UserList.items:type_name -> metacensus.v1.UserSigned
 	5,  // 7: metacensus.v1.KeyCreateRequest.content:type_name -> metacensus.v1.Key
-	12, // 8: metacensus.v1.KeyCreateRequest.interpretation:type_name -> metacensus.v1.Interpretation
-	13, // 9: metacensus.v1.KeyCreateRequest.user_signature:type_name -> metacensus.v1.Signature
-	13, // 10: metacensus.v1.KeyCreateRequest.possession:type_name -> metacensus.v1.Signature
-	10, // 11: metacensus.v1.KeySigned.recorded:type_name -> google.protobuf.Timestamp
+	13, // 8: metacensus.v1.KeyCreateRequest.interpretation:type_name -> metacensus.v1.Interpretation
+	14, // 9: metacensus.v1.KeyCreateRequest.user_signature:type_name -> metacensus.v1.Signature
+	14, // 10: metacensus.v1.KeyCreateRequest.possession:type_name -> metacensus.v1.Signature
+	11, // 11: metacensus.v1.KeySigned.recorded:type_name -> google.protobuf.Timestamp
 	5,  // 12: metacensus.v1.KeySigned.content:type_name -> metacensus.v1.Key
-	12, // 13: metacensus.v1.KeySigned.interpretation:type_name -> metacensus.v1.Interpretation
-	13, // 14: metacensus.v1.KeySigned.user_signature:type_name -> metacensus.v1.Signature
-	13, // 15: metacensus.v1.KeySigned.institutional_signature:type_name -> metacensus.v1.Signature
-	14, // 16: metacensus.v1.KeySigned.removal:type_name -> metacensus.v1.Removal
+	13, // 13: metacensus.v1.KeySigned.interpretation:type_name -> metacensus.v1.Interpretation
+	14, // 14: metacensus.v1.KeySigned.user_signature:type_name -> metacensus.v1.Signature
+	14, // 15: metacensus.v1.KeySigned.institutional_signature:type_name -> metacensus.v1.Signature
+	15, // 16: metacensus.v1.KeySigned.removal:type_name -> metacensus.v1.Removal
 	7,  // 17: metacensus.v1.KeyList.items:type_name -> metacensus.v1.KeySigned
 	1,  // 18: metacensus.v1.UserRoutes.ListUsers:input_type -> metacensus.v1.UserListRequest
 	3,  // 19: metacensus.v1.UserRoutes.GetUser:input_type -> metacensus.v1.UserGetRequest
 	4,  // 20: metacensus.v1.UserRoutes.GetSelf:input_type -> metacensus.v1.SelfGetRequest
 	6,  // 21: metacensus.v1.UserRoutes.CreateKey:input_type -> metacensus.v1.KeyCreateRequest
 	8,  // 22: metacensus.v1.UserRoutes.ListKeys:input_type -> metacensus.v1.KeyListRequest
-	2,  // 23: metacensus.v1.UserRoutes.ListUsers:output_type -> metacensus.v1.UserList
-	0,  // 24: metacensus.v1.UserRoutes.GetUser:output_type -> metacensus.v1.UserSigned
-	0,  // 25: metacensus.v1.UserRoutes.GetSelf:output_type -> metacensus.v1.UserSigned
-	7,  // 26: metacensus.v1.UserRoutes.CreateKey:output_type -> metacensus.v1.KeySigned
-	9,  // 27: metacensus.v1.UserRoutes.ListKeys:output_type -> metacensus.v1.KeyList
-	23, // [23:28] is the sub-list for method output_type
-	18, // [18:23] is the sub-list for method input_type
+	9,  // 23: metacensus.v1.UserRoutes.ListUserKeys:input_type -> metacensus.v1.UserKeyListRequest
+	2,  // 24: metacensus.v1.UserRoutes.ListUsers:output_type -> metacensus.v1.UserList
+	0,  // 25: metacensus.v1.UserRoutes.GetUser:output_type -> metacensus.v1.UserSigned
+	0,  // 26: metacensus.v1.UserRoutes.GetSelf:output_type -> metacensus.v1.UserSigned
+	7,  // 27: metacensus.v1.UserRoutes.CreateKey:output_type -> metacensus.v1.KeySigned
+	10, // 28: metacensus.v1.UserRoutes.ListKeys:output_type -> metacensus.v1.KeyList
+	10, // 29: metacensus.v1.UserRoutes.ListUserKeys:output_type -> metacensus.v1.KeyList
+	24, // [24:30] is the sub-list for method output_type
+	18, // [18:24] is the sub-list for method input_type
 	18, // [18:18] is the sub-list for extension type_name
 	18, // [18:18] is the sub-list for extension extendee
 	0,  // [0:18] is the sub-list for field type_name
@@ -740,7 +791,7 @@ func file_metacensus_v1_user_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_metacensus_v1_user_proto_rawDesc), len(file_metacensus_v1_user_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   10,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
