@@ -137,3 +137,37 @@ export interface UserKeyListRequest {
 export interface KeyList {
   items: KeySigned[];
 }
+
+export interface EmailVerificationGetRequest {
+}
+
+/**
+ * Whether the caller's email address is verified. An account created before
+ * sign-up verified addresses counts as verified.
+ */
+export interface EmailVerification {
+  verified: boolean;
+  /** The latest code sent; unset once the address is verified. */
+  code?: EmailVerificationCode | undefined;
+}
+
+export interface EmailVerificationCreateRequest {
+  /** The six digits the email carried. */
+  code: string;
+}
+
+export interface EmailVerificationCodeCreateRequest {
+}
+
+/**
+ * A code sent to the caller's address. The code itself travels only in the
+ * email.
+ */
+export interface EmailVerificationCode {
+  /** 15 minutes after it was sent; 5 wrong tries end it sooner. */
+  expires?:
+    | string
+    | undefined;
+  /** When CreateEmailVerificationCode next sends one. */
+  nextSend?: string | undefined;
+}

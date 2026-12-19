@@ -54,6 +54,9 @@ Each message links to two examples of it on the wire: a case, and another with o
 | POST | `/topic/{topicId}/run/{runId}/message` | SendRunChatMessage | · | [RunChatMessageSendRequest](#runchatmessagesendrequest) | [RunChatMessage](#runchatmessage) |
 | POST | `/topic/{topicId}/run/{runId}/reply` | ReplyRunChatMessage | · | [RunChatMessageReplyRequest](#runchatmessagereplyrequest) | [RunChatMessage](#runchatmessage) |
 | GET | `/topic/{topicId}/run/{runId}/message` | ListRunChatMessages | · | [RunChatMessageListRequest](#runchatmessagelistrequest) | [RunChatMessageList](#runchatmessagelist) |
+| GET | `/self/email-verification` | GetEmailVerification | · | [EmailVerificationGetRequest](#emailverificationgetrequest) | [EmailVerification](#emailverification) |
+| POST | `/self/email-verification` | CreateEmailVerification | · | [EmailVerificationCreateRequest](#emailverificationcreaterequest) | [EmailVerification](#emailverification) |
+| POST | `/self/email-verification/code` | CreateEmailVerificationCode | · | [EmailVerificationCodeCreateRequest](#emailverificationcodecreaterequest) | [EmailVerificationCode](#emailverificationcode) |
 
 ## Signed
 
@@ -8343,6 +8346,67 @@ Session and health routes carry no record, and a route serving bytes answers wit
   ]
 }
 ```
+
+### EmailVerificationGetRequest
+
+**1 · a case**
+
+```json
+{}
+```
+
+**2 ·** as 1: nothing in it varies.
+
+### EmailVerification
+
+**1 · a case**
+
+```json
+{
+  "verified": true,
+  "code": {
+    "expires": "2026-12-14T16:00:00Z",
+    "nextSend": "2026-12-14T16:00:00Z"
+  }
+}
+```
+
+**2 ·** as 1: nothing in it varies.
+
+### EmailVerificationCreateRequest
+
+**1 · a case**
+
+```json
+{
+  "code": "<code>"
+}
+```
+
+**2 ·** as 1: nothing in it varies.
+
+### EmailVerificationCodeCreateRequest
+
+**1 · a case**
+
+```json
+{}
+```
+
+**2 ·** as 1: nothing in it varies.
+
+### EmailVerificationCode
+
+**1 · a case**
+
+```json
+{
+  "expires": "2026-12-14T16:00:00Z",
+  "nextSend": "2026-12-14T16:00:00Z"
+}
+```
+
+**2 ·** as 1: nothing in it varies.
 
 ### SignUpRequest
 

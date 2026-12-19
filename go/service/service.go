@@ -140,6 +140,17 @@ type Config struct {
 	// default is.
 	Challenges auth.Challenges
 
+	// Sender emails a new account the code that verifies its address.
+	// Optional: without it, sign-up verifies no address, and every account
+	// counts as verified.
+	Sender Sender
+
+	// Verifications holds each account's verification while its address is
+	// unverified. Used only with Sender, and defaults to
+	// auth.NewMemoryVerifications — a development placeholder, as Sessions'
+	// default is.
+	Verifications auth.Verifications
+
 	// RefreshTTL is how long a refresh token — and the browser cookie that
 	// carries it — lives. Defaults to auth.DefaultRefreshTTL. It sets the cookie
 	// Max-Age and, when Sessions is left to default, the store's refresh lifetime,
@@ -219,6 +230,10 @@ type Handlers struct {
 	cookieSecure bool
 	refreshTTL   time.Duration
 
+	// Both nil if the service sends no email.
+	sender        Sender
+	verifications auth.Verifications
+
 	// Each limiter holds one of Config.RateLimits' rates; nil when disabled.
 	runChatUser                                                     *limiter
 	loginIP, signUpIP, signUpEmail                                  *limiter
@@ -265,6 +280,12 @@ func New(cfg Config) *Handlers {
 	if challenges == nil {
 		challenges = auth.NewMemoryChallenges(auth.ChallengeConfig{Now: now})
 	}
+	verifications := cfg.Verifications
+	if cfg.Sender == nil {
+		verifications = nil
+	} else if verifications == nil {
+		verifications = auth.NewMemoryVerifications(now)
+	}
 	cookieName := cfg.RefreshCookieName
 	if cookieName == "" {
 		cookieName = "mc_refresh"
@@ -293,6 +314,8 @@ func New(cfg Config) *Handlers {
 		answers:        cfg.Answers,
 		sessions:       sessions,
 		challenges:     challenges,
+		sender:         cfg.Sender,
+		verifications:  verifications,
 		now:            now,
 		cookieName:     cookieName,
 		cookieSecure:   !cfg.InsecureCookies,
@@ -324,7 +347,9 @@ func (h *Handlers) Register(mux server.Mux, rt *server.Runtime) {
 	// caller still needs no PathValue and a chi caller still gets the guiding
 	// panic if they forgot server.EscapedPathValue.
 	rt = resolvePathValue(mux, rt)
-	authed := middlewareMux{inner: mux, mw: auth.Middleware(h.sessions)}
+	// An unverified account's writes are refused inside the session middleware,
+	// once it has resolved the caller.
+	authed := h.verifiedMux(middlewareMux{inner: mux, mw: auth.Middleware(h.sessions)}, rt)
 	// The auth routes carry the caller's address, which their rate limits key on.
 	cookieMW := auth.CookieAdapter(h.cookieConfig(rt))
 	cookie := middlewareMux{inner: mux, mw: func(next http.Handler) http.Handler {

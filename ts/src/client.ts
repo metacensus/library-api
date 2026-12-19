@@ -17,7 +17,7 @@ import type { Answer, AnswerList, AnswerListRequest, AnswerSetRequest, Grade, Gr
 import type { ApprovedRun, ApprovedRunGetRequest, ApprovedRunUpdateRequest, Judgment, JudgmentCreateRequest, JudgmentList, JudgmentListRequest, Result, ResultCreateRequest, ResultGetRequest, ResultList, ResultListRequest, ResultSummary, ReviewSet, ReviewSetCreateRequest, ReviewSetList, ReviewSetListRequest, Run, RunCreateRequest, RunGetRequest, RunList, RunListRequest, Vocabulary, VocabularyCreateRequest, VocabularyList, VocabularyListRequest } from "./metacensus/v1/run.js";
 import type { RunChatMessage, RunChatMessageList, RunChatMessageListRequest, RunChatMessageReplyRequest, RunChatMessageSendRequest } from "./metacensus/v1/run_chat.js";
 import type { Member, MemberGetRequest, MemberList, MemberListRequest, Topic, TopicCreateRequest, TopicGetRequest, TopicList, TopicListRequest, TopicSigned } from "./metacensus/v1/topic.js";
-import type { Key, KeyCreateRequest, KeyList, KeyListRequest, KeySigned, SelfGetRequest, UserGetRequest, UserKeyListRequest, UserList, UserListRequest, UserSigned } from "./metacensus/v1/user.js";
+import type { EmailVerification, EmailVerificationCode, EmailVerificationCodeCreateRequest, EmailVerificationCreateRequest, EmailVerificationGetRequest, Key, KeyCreateRequest, KeyList, KeyListRequest, KeySigned, SelfGetRequest, UserGetRequest, UserKeyListRequest, UserList, UserListRequest, UserSigned } from "./metacensus/v1/user.js";
 import { apiPrefix } from "./route-manifest.js";
 import { encodeBase64 } from "./base64.js";
 
@@ -480,6 +480,21 @@ export class UnsignedClient {
   // RunChatRoutes.ListRunChatMessages: GET /topic/{topicId}/run/{runId}/message
   listRunChatMessages(req: Omit<RunChatMessageListRequest, "after" | "userId"> & Partial<Pick<RunChatMessageListRequest, "after" | "userId">>): Promise<RunChatMessage[]> {
     return this.#request<RunChatMessageList>("GET", `/topic/${param(req.topicId)}/run/${param(req.runId)}/message` + query({ after: req.after, userId: req.userId }), undefined).then((r) => r.items);
+  }
+
+  // UserRoutes.GetEmailVerification: GET /self/email-verification
+  getEmailVerification(req: EmailVerificationGetRequest): Promise<EmailVerification> {
+    return this.#request<EmailVerification>("GET", "/self/email-verification", undefined);
+  }
+
+  // UserRoutes.CreateEmailVerification: POST /self/email-verification
+  createEmailVerification(req: EmailVerificationCreateRequest): Promise<EmailVerification> {
+    return this.#request<EmailVerification>("POST", "/self/email-verification", JSON.stringify(req));
+  }
+
+  // UserRoutes.CreateEmailVerificationCode: POST /self/email-verification/code
+  createEmailVerificationCode(req: EmailVerificationCodeCreateRequest): Promise<EmailVerificationCode> {
+    return this.#request<EmailVerificationCode>("POST", "/self/email-verification/code", JSON.stringify(req));
   }
 }
 

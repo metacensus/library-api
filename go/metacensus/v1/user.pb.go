@@ -656,6 +656,234 @@ func (x *KeyList) GetItems() []*KeySigned {
 	return nil
 }
 
+type EmailVerificationGetRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EmailVerificationGetRequest) Reset() {
+	*x = EmailVerificationGetRequest{}
+	mi := &file_metacensus_v1_user_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EmailVerificationGetRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EmailVerificationGetRequest) ProtoMessage() {}
+
+func (x *EmailVerificationGetRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_metacensus_v1_user_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EmailVerificationGetRequest.ProtoReflect.Descriptor instead.
+func (*EmailVerificationGetRequest) Descriptor() ([]byte, []int) {
+	return file_metacensus_v1_user_proto_rawDescGZIP(), []int{11}
+}
+
+// Whether the caller's email address is verified. An account created before
+// sign-up verified addresses counts as verified.
+type EmailVerification struct {
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	Verified bool                   `protobuf:"varint,1,opt,name=verified,proto3" json:"verified,omitempty"`
+	// The latest code sent; unset once the address is verified.
+	Code          *EmailVerificationCode `protobuf:"bytes,2,opt,name=code,proto3" json:"code,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EmailVerification) Reset() {
+	*x = EmailVerification{}
+	mi := &file_metacensus_v1_user_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EmailVerification) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EmailVerification) ProtoMessage() {}
+
+func (x *EmailVerification) ProtoReflect() protoreflect.Message {
+	mi := &file_metacensus_v1_user_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EmailVerification.ProtoReflect.Descriptor instead.
+func (*EmailVerification) Descriptor() ([]byte, []int) {
+	return file_metacensus_v1_user_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *EmailVerification) GetVerified() bool {
+	if x != nil {
+		return x.Verified
+	}
+	return false
+}
+
+func (x *EmailVerification) GetCode() *EmailVerificationCode {
+	if x != nil {
+		return x.Code
+	}
+	return nil
+}
+
+type EmailVerificationCreateRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The six digits the email carried.
+	Code          string `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EmailVerificationCreateRequest) Reset() {
+	*x = EmailVerificationCreateRequest{}
+	mi := &file_metacensus_v1_user_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EmailVerificationCreateRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EmailVerificationCreateRequest) ProtoMessage() {}
+
+func (x *EmailVerificationCreateRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_metacensus_v1_user_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EmailVerificationCreateRequest.ProtoReflect.Descriptor instead.
+func (*EmailVerificationCreateRequest) Descriptor() ([]byte, []int) {
+	return file_metacensus_v1_user_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *EmailVerificationCreateRequest) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+type EmailVerificationCodeCreateRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EmailVerificationCodeCreateRequest) Reset() {
+	*x = EmailVerificationCodeCreateRequest{}
+	mi := &file_metacensus_v1_user_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EmailVerificationCodeCreateRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EmailVerificationCodeCreateRequest) ProtoMessage() {}
+
+func (x *EmailVerificationCodeCreateRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_metacensus_v1_user_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EmailVerificationCodeCreateRequest.ProtoReflect.Descriptor instead.
+func (*EmailVerificationCodeCreateRequest) Descriptor() ([]byte, []int) {
+	return file_metacensus_v1_user_proto_rawDescGZIP(), []int{14}
+}
+
+// A code sent to the caller's address. The code itself travels only in the
+// email.
+type EmailVerificationCode struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 15 minutes after it was sent; 5 wrong tries end it sooner.
+	Expires *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=expires,proto3" json:"expires,omitempty"`
+	// When CreateEmailVerificationCode next sends one.
+	NextSend      *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=next_send,json=nextSend,proto3" json:"next_send,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EmailVerificationCode) Reset() {
+	*x = EmailVerificationCode{}
+	mi := &file_metacensus_v1_user_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EmailVerificationCode) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EmailVerificationCode) ProtoMessage() {}
+
+func (x *EmailVerificationCode) ProtoReflect() protoreflect.Message {
+	mi := &file_metacensus_v1_user_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EmailVerificationCode.ProtoReflect.Descriptor instead.
+func (*EmailVerificationCode) Descriptor() ([]byte, []int) {
+	return file_metacensus_v1_user_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *EmailVerificationCode) GetExpires() *timestamppb.Timestamp {
+	if x != nil {
+		return x.Expires
+	}
+	return nil
+}
+
+func (x *EmailVerificationCode) GetNextSend() *timestamppb.Timestamp {
+	if x != nil {
+		return x.NextSend
+	}
+	return nil
+}
+
 var File_metacensus_v1_user_proto protoreflect.FileDescriptor
 
 const file_metacensus_v1_user_proto_rawDesc = "" +
@@ -700,7 +928,17 @@ const file_metacensus_v1_user_proto_rawDesc = "" +
 	"\x12UserKeyListRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\"9\n" +
 	"\aKeyList\x12.\n" +
-	"\x05items\x18\x01 \x03(\v2\x18.metacensus.v1.KeySignedR\x05items2\xaf\x04\n" +
+	"\x05items\x18\x01 \x03(\v2\x18.metacensus.v1.KeySignedR\x05items\"\x1d\n" +
+	"\x1bEmailVerificationGetRequest\"o\n" +
+	"\x11EmailVerification\x12\x1a\n" +
+	"\bverified\x18\x01 \x01(\bR\bverified\x128\n" +
+	"\x04code\x18\x02 \x01(\v2$.metacensus.v1.EmailVerificationCodeR\x04code:\x04\x80\xb5\x18\x01\"4\n" +
+	"\x1eEmailVerificationCreateRequest\x12\x12\n" +
+	"\x04code\x18\x01 \x01(\tR\x04code\"$\n" +
+	"\"EmailVerificationCodeCreateRequest\"\x8c\x01\n" +
+	"\x15EmailVerificationCode\x124\n" +
+	"\aexpires\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\aexpires\x127\n" +
+	"\tnext_send\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\bnextSend:\x04\x80\xb5\x18\x012\xed\a\n" +
 	"\n" +
 	"UserRoutes\x12S\n" +
 	"\tListUsers\x12\x1e.metacensus.v1.UserListRequest\x1a\x17.metacensus.v1.UserList\"\r\x82\xd3\xe4\x93\x02\a\x12\x05/user\x12\\\n" +
@@ -708,7 +946,10 @@ const file_metacensus_v1_user_proto_rawDesc = "" +
 	"\aGetSelf\x12\x1d.metacensus.v1.SelfGetRequest\x1a\x19.metacensus.v1.UserSigned\"\r\x82\xd3\xe4\x93\x02\a\x12\x05/self\x12\\\n" +
 	"\tCreateKey\x12\x1f.metacensus.v1.KeyCreateRequest\x1a\x18.metacensus.v1.KeySigned\"\x14\x82\xd3\xe4\x93\x02\x0e:\x01*\"\t/self/key\x12T\n" +
 	"\bListKeys\x12\x1d.metacensus.v1.KeyListRequest\x1a\x16.metacensus.v1.KeyList\"\x11\x82\xd3\xe4\x93\x02\v\x12\t/self/key\x12f\n" +
-	"\fListUserKeys\x12!.metacensus.v1.UserKeyListRequest\x1a\x16.metacensus.v1.KeyList\"\x1b\x82\xd3\xe4\x93\x02\x15\x12\x13/user/{user_id}/keyBAZ?github.com/metacensus/library-api/go/metacensus/v1;metacensusv1b\x06proto3"
+	"\fListUserKeys\x12!.metacensus.v1.UserKeyListRequest\x1a\x16.metacensus.v1.KeyList\"\x1b\x82\xd3\xe4\x93\x02\x15\x12\x13/user/{user_id}/key\x12\x86\x01\n" +
+	"\x14GetEmailVerification\x12*.metacensus.v1.EmailVerificationGetRequest\x1a .metacensus.v1.EmailVerification\" \x82\xd3\xe4\x93\x02\x1a\x12\x18/self/email-verification\x12\x8f\x01\n" +
+	"\x17CreateEmailVerification\x12-.metacensus.v1.EmailVerificationCreateRequest\x1a .metacensus.v1.EmailVerification\"#\x82\xd3\xe4\x93\x02\x1d:\x01*\"\x18/self/email-verification\x12\xa0\x01\n" +
+	"\x1bCreateEmailVerificationCode\x121.metacensus.v1.EmailVerificationCodeCreateRequest\x1a$.metacensus.v1.EmailVerificationCode\"(\x82\xd3\xe4\x93\x02\":\x01*\"\x1d/self/email-verification/codeBAZ?github.com/metacensus/library-api/go/metacensus/v1;metacensusv1b\x06proto3"
 
 var (
 	file_metacensus_v1_user_proto_rawDescOnce sync.Once
@@ -722,61 +963,75 @@ func file_metacensus_v1_user_proto_rawDescGZIP() []byte {
 	return file_metacensus_v1_user_proto_rawDescData
 }
 
-var file_metacensus_v1_user_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_metacensus_v1_user_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_metacensus_v1_user_proto_goTypes = []any{
-	(*UserSigned)(nil),            // 0: metacensus.v1.UserSigned
-	(*UserListRequest)(nil),       // 1: metacensus.v1.UserListRequest
-	(*UserList)(nil),              // 2: metacensus.v1.UserList
-	(*UserGetRequest)(nil),        // 3: metacensus.v1.UserGetRequest
-	(*SelfGetRequest)(nil),        // 4: metacensus.v1.SelfGetRequest
-	(*Key)(nil),                   // 5: metacensus.v1.Key
-	(*KeyCreateRequest)(nil),      // 6: metacensus.v1.KeyCreateRequest
-	(*KeySigned)(nil),             // 7: metacensus.v1.KeySigned
-	(*KeyListRequest)(nil),        // 8: metacensus.v1.KeyListRequest
-	(*UserKeyListRequest)(nil),    // 9: metacensus.v1.UserKeyListRequest
-	(*KeyList)(nil),               // 10: metacensus.v1.KeyList
-	(*timestamppb.Timestamp)(nil), // 11: google.protobuf.Timestamp
-	(*User)(nil),                  // 12: metacensus.v1.User
-	(*Interpretation)(nil),        // 13: metacensus.v1.Interpretation
-	(*Signature)(nil),             // 14: metacensus.v1.Signature
-	(*Removal)(nil),               // 15: metacensus.v1.Removal
+	(*UserSigned)(nil),                         // 0: metacensus.v1.UserSigned
+	(*UserListRequest)(nil),                    // 1: metacensus.v1.UserListRequest
+	(*UserList)(nil),                           // 2: metacensus.v1.UserList
+	(*UserGetRequest)(nil),                     // 3: metacensus.v1.UserGetRequest
+	(*SelfGetRequest)(nil),                     // 4: metacensus.v1.SelfGetRequest
+	(*Key)(nil),                                // 5: metacensus.v1.Key
+	(*KeyCreateRequest)(nil),                   // 6: metacensus.v1.KeyCreateRequest
+	(*KeySigned)(nil),                          // 7: metacensus.v1.KeySigned
+	(*KeyListRequest)(nil),                     // 8: metacensus.v1.KeyListRequest
+	(*UserKeyListRequest)(nil),                 // 9: metacensus.v1.UserKeyListRequest
+	(*KeyList)(nil),                            // 10: metacensus.v1.KeyList
+	(*EmailVerificationGetRequest)(nil),        // 11: metacensus.v1.EmailVerificationGetRequest
+	(*EmailVerification)(nil),                  // 12: metacensus.v1.EmailVerification
+	(*EmailVerificationCreateRequest)(nil),     // 13: metacensus.v1.EmailVerificationCreateRequest
+	(*EmailVerificationCodeCreateRequest)(nil), // 14: metacensus.v1.EmailVerificationCodeCreateRequest
+	(*EmailVerificationCode)(nil),              // 15: metacensus.v1.EmailVerificationCode
+	(*timestamppb.Timestamp)(nil),              // 16: google.protobuf.Timestamp
+	(*User)(nil),                               // 17: metacensus.v1.User
+	(*Interpretation)(nil),                     // 18: metacensus.v1.Interpretation
+	(*Signature)(nil),                          // 19: metacensus.v1.Signature
+	(*Removal)(nil),                            // 20: metacensus.v1.Removal
 }
 var file_metacensus_v1_user_proto_depIdxs = []int32{
-	11, // 0: metacensus.v1.UserSigned.recorded:type_name -> google.protobuf.Timestamp
-	12, // 1: metacensus.v1.UserSigned.content:type_name -> metacensus.v1.User
-	13, // 2: metacensus.v1.UserSigned.interpretation:type_name -> metacensus.v1.Interpretation
-	14, // 3: metacensus.v1.UserSigned.user_signature:type_name -> metacensus.v1.Signature
-	14, // 4: metacensus.v1.UserSigned.institutional_signature:type_name -> metacensus.v1.Signature
-	15, // 5: metacensus.v1.UserSigned.removal:type_name -> metacensus.v1.Removal
+	16, // 0: metacensus.v1.UserSigned.recorded:type_name -> google.protobuf.Timestamp
+	17, // 1: metacensus.v1.UserSigned.content:type_name -> metacensus.v1.User
+	18, // 2: metacensus.v1.UserSigned.interpretation:type_name -> metacensus.v1.Interpretation
+	19, // 3: metacensus.v1.UserSigned.user_signature:type_name -> metacensus.v1.Signature
+	19, // 4: metacensus.v1.UserSigned.institutional_signature:type_name -> metacensus.v1.Signature
+	20, // 5: metacensus.v1.UserSigned.removal:type_name -> metacensus.v1.Removal
 	0,  // 6: metacensus.v1.UserList.items:type_name -> metacensus.v1.UserSigned
 	5,  // 7: metacensus.v1.KeyCreateRequest.content:type_name -> metacensus.v1.Key
-	13, // 8: metacensus.v1.KeyCreateRequest.interpretation:type_name -> metacensus.v1.Interpretation
-	14, // 9: metacensus.v1.KeyCreateRequest.user_signature:type_name -> metacensus.v1.Signature
-	14, // 10: metacensus.v1.KeyCreateRequest.possession:type_name -> metacensus.v1.Signature
-	11, // 11: metacensus.v1.KeySigned.recorded:type_name -> google.protobuf.Timestamp
+	18, // 8: metacensus.v1.KeyCreateRequest.interpretation:type_name -> metacensus.v1.Interpretation
+	19, // 9: metacensus.v1.KeyCreateRequest.user_signature:type_name -> metacensus.v1.Signature
+	19, // 10: metacensus.v1.KeyCreateRequest.possession:type_name -> metacensus.v1.Signature
+	16, // 11: metacensus.v1.KeySigned.recorded:type_name -> google.protobuf.Timestamp
 	5,  // 12: metacensus.v1.KeySigned.content:type_name -> metacensus.v1.Key
-	13, // 13: metacensus.v1.KeySigned.interpretation:type_name -> metacensus.v1.Interpretation
-	14, // 14: metacensus.v1.KeySigned.user_signature:type_name -> metacensus.v1.Signature
-	14, // 15: metacensus.v1.KeySigned.institutional_signature:type_name -> metacensus.v1.Signature
-	15, // 16: metacensus.v1.KeySigned.removal:type_name -> metacensus.v1.Removal
+	18, // 13: metacensus.v1.KeySigned.interpretation:type_name -> metacensus.v1.Interpretation
+	19, // 14: metacensus.v1.KeySigned.user_signature:type_name -> metacensus.v1.Signature
+	19, // 15: metacensus.v1.KeySigned.institutional_signature:type_name -> metacensus.v1.Signature
+	20, // 16: metacensus.v1.KeySigned.removal:type_name -> metacensus.v1.Removal
 	7,  // 17: metacensus.v1.KeyList.items:type_name -> metacensus.v1.KeySigned
-	1,  // 18: metacensus.v1.UserRoutes.ListUsers:input_type -> metacensus.v1.UserListRequest
-	3,  // 19: metacensus.v1.UserRoutes.GetUser:input_type -> metacensus.v1.UserGetRequest
-	4,  // 20: metacensus.v1.UserRoutes.GetSelf:input_type -> metacensus.v1.SelfGetRequest
-	6,  // 21: metacensus.v1.UserRoutes.CreateKey:input_type -> metacensus.v1.KeyCreateRequest
-	8,  // 22: metacensus.v1.UserRoutes.ListKeys:input_type -> metacensus.v1.KeyListRequest
-	9,  // 23: metacensus.v1.UserRoutes.ListUserKeys:input_type -> metacensus.v1.UserKeyListRequest
-	2,  // 24: metacensus.v1.UserRoutes.ListUsers:output_type -> metacensus.v1.UserList
-	0,  // 25: metacensus.v1.UserRoutes.GetUser:output_type -> metacensus.v1.UserSigned
-	0,  // 26: metacensus.v1.UserRoutes.GetSelf:output_type -> metacensus.v1.UserSigned
-	7,  // 27: metacensus.v1.UserRoutes.CreateKey:output_type -> metacensus.v1.KeySigned
-	10, // 28: metacensus.v1.UserRoutes.ListKeys:output_type -> metacensus.v1.KeyList
-	10, // 29: metacensus.v1.UserRoutes.ListUserKeys:output_type -> metacensus.v1.KeyList
-	24, // [24:30] is the sub-list for method output_type
-	18, // [18:24] is the sub-list for method input_type
-	18, // [18:18] is the sub-list for extension type_name
-	18, // [18:18] is the sub-list for extension extendee
-	0,  // [0:18] is the sub-list for field type_name
+	15, // 18: metacensus.v1.EmailVerification.code:type_name -> metacensus.v1.EmailVerificationCode
+	16, // 19: metacensus.v1.EmailVerificationCode.expires:type_name -> google.protobuf.Timestamp
+	16, // 20: metacensus.v1.EmailVerificationCode.next_send:type_name -> google.protobuf.Timestamp
+	1,  // 21: metacensus.v1.UserRoutes.ListUsers:input_type -> metacensus.v1.UserListRequest
+	3,  // 22: metacensus.v1.UserRoutes.GetUser:input_type -> metacensus.v1.UserGetRequest
+	4,  // 23: metacensus.v1.UserRoutes.GetSelf:input_type -> metacensus.v1.SelfGetRequest
+	6,  // 24: metacensus.v1.UserRoutes.CreateKey:input_type -> metacensus.v1.KeyCreateRequest
+	8,  // 25: metacensus.v1.UserRoutes.ListKeys:input_type -> metacensus.v1.KeyListRequest
+	9,  // 26: metacensus.v1.UserRoutes.ListUserKeys:input_type -> metacensus.v1.UserKeyListRequest
+	11, // 27: metacensus.v1.UserRoutes.GetEmailVerification:input_type -> metacensus.v1.EmailVerificationGetRequest
+	13, // 28: metacensus.v1.UserRoutes.CreateEmailVerification:input_type -> metacensus.v1.EmailVerificationCreateRequest
+	14, // 29: metacensus.v1.UserRoutes.CreateEmailVerificationCode:input_type -> metacensus.v1.EmailVerificationCodeCreateRequest
+	2,  // 30: metacensus.v1.UserRoutes.ListUsers:output_type -> metacensus.v1.UserList
+	0,  // 31: metacensus.v1.UserRoutes.GetUser:output_type -> metacensus.v1.UserSigned
+	0,  // 32: metacensus.v1.UserRoutes.GetSelf:output_type -> metacensus.v1.UserSigned
+	7,  // 33: metacensus.v1.UserRoutes.CreateKey:output_type -> metacensus.v1.KeySigned
+	10, // 34: metacensus.v1.UserRoutes.ListKeys:output_type -> metacensus.v1.KeyList
+	10, // 35: metacensus.v1.UserRoutes.ListUserKeys:output_type -> metacensus.v1.KeyList
+	12, // 36: metacensus.v1.UserRoutes.GetEmailVerification:output_type -> metacensus.v1.EmailVerification
+	12, // 37: metacensus.v1.UserRoutes.CreateEmailVerification:output_type -> metacensus.v1.EmailVerification
+	15, // 38: metacensus.v1.UserRoutes.CreateEmailVerificationCode:output_type -> metacensus.v1.EmailVerificationCode
+	30, // [30:39] is the sub-list for method output_type
+	21, // [21:30] is the sub-list for method input_type
+	21, // [21:21] is the sub-list for extension type_name
+	21, // [21:21] is the sub-list for extension extendee
+	0,  // [0:21] is the sub-list for field type_name
 }
 
 func init() { file_metacensus_v1_user_proto_init() }
@@ -791,7 +1046,7 @@ func file_metacensus_v1_user_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_metacensus_v1_user_proto_rawDesc), len(file_metacensus_v1_user_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   11,
+			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

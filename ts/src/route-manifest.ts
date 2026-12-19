@@ -116,4 +116,7 @@ export const routes: readonly Route[] = [
   { prefix: apiPrefix, service: "UserRoutes", rpc: "CreateKey", method: "POST", path: "/self/key", params: [], query: [], body: "*", signed: true, form: "Anchored", request: "KeyCreateRequest", response: "KeySigned" },
   { prefix: apiPrefix, service: "UserRoutes", rpc: "ListKeys", method: "GET", path: "/self/key", params: [], query: [], body: "", signed: false, form: "Anchored", request: "KeyListRequest", response: "KeyList" },
   { prefix: apiPrefix, service: "UserRoutes", rpc: "ListUserKeys", method: "GET", path: "/user/{userId}/key", params: ["userId"], query: [], body: "", signed: false, form: "Anchored", request: "UserKeyListRequest", response: "KeyList" },
+  { prefix: apiPrefix, service: "UserRoutes", rpc: "GetEmailVerification", method: "GET", path: "/self/email-verification", params: [], query: [], body: "", signed: false, form: "Unsigned", request: "EmailVerificationGetRequest", response: "EmailVerification" },
+  { prefix: apiPrefix, service: "UserRoutes", rpc: "CreateEmailVerification", method: "POST", path: "/self/email-verification", params: [], query: [], body: "*", signed: false, form: "Unsigned", request: "EmailVerificationCreateRequest", response: "EmailVerification" },
+  { prefix: apiPrefix, service: "UserRoutes", rpc: "CreateEmailVerificationCode", method: "POST", path: "/self/email-verification/code", params: [], query: [], body: "*", signed: false, form: "Unsigned", request: "EmailVerificationCodeCreateRequest", response: "EmailVerificationCode" },
 ];

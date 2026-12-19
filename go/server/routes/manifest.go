@@ -120,4 +120,7 @@ var Routes = []Route{
 	{Prefix: Prefix, Service: "UserRoutes", RPC: "CreateKey", Method: "POST", Path: "/self/key", Params: nil, Query: nil, Body: "*", Signed: true, Form: "Anchored", Request: "KeyCreateRequest", Response: "KeySigned"},
 	{Prefix: Prefix, Service: "UserRoutes", RPC: "ListKeys", Method: "GET", Path: "/self/key", Params: nil, Query: nil, Body: "", Signed: false, Form: "Anchored", Request: "KeyListRequest", Response: "KeyList"},
 	{Prefix: Prefix, Service: "UserRoutes", RPC: "ListUserKeys", Method: "GET", Path: "/user/{userId}/key", Params: []string{"userId"}, Query: nil, Body: "", Signed: false, Form: "Anchored", Request: "UserKeyListRequest", Response: "KeyList"},
+	{Prefix: Prefix, Service: "UserRoutes", RPC: "GetEmailVerification", Method: "GET", Path: "/self/email-verification", Params: nil, Query: nil, Body: "", Signed: false, Form: "Unsigned", Request: "EmailVerificationGetRequest", Response: "EmailVerification"},
+	{Prefix: Prefix, Service: "UserRoutes", RPC: "CreateEmailVerification", Method: "POST", Path: "/self/email-verification", Params: nil, Query: nil, Body: "*", Signed: false, Form: "Unsigned", Request: "EmailVerificationCreateRequest", Response: "EmailVerification"},
+	{Prefix: Prefix, Service: "UserRoutes", RPC: "CreateEmailVerificationCode", Method: "POST", Path: "/self/email-verification/code", Params: nil, Query: nil, Body: "*", Signed: false, Form: "Unsigned", Request: "EmailVerificationCodeCreateRequest", Response: "EmailVerificationCode"},
 }

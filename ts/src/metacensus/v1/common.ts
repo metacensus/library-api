@@ -491,6 +491,9 @@ export interface Anchor_Quad {
  *   - `not_holder` (403): the caller does not hold the question.
  *   - `not_runner` (403): the caller is not the worker bound to the write.
  *   - `not_recorder` (403): the caller is not the run's recorder.
+ *   - `email_unverified` (403): a write behind a session from an account whose
+ *     email address is not verified, but `CreateEmailVerification`,
+ *     `CreateEmailVerificationCode` and `CreateKey`.
  *   - `not_found` (404): no record has the id, or no provider knows the
  *     identifier; a device link that expired, or that a code does not name
  *     for the caller.
@@ -533,10 +536,16 @@ export interface Anchor_Quad {
  *     judgment or approved version cannot hold.
  *   - `invalid_content` (422): the request cannot be satisfied against
  *     stored state.
+ *   - `code_wrong` (422): an email verification code that is wrong or was
+ *     replaced, with tries left.
+ *   - `code_spent` (422): an email verification code that expired, used its
+ *     last try or was already used.
  *   - `rate_limited` (429): a `CreateLoginChallenge` or `Login` past its
  *     address's rate, or a `SignUp` past its address's or email's, or a
  *     device-link route past its address's, link's or account's, or a
- *     `SendRunChatMessage` past its member's; the
+ *     `SendRunChatMessage` past its member's, or a
+ *     `CreateEmailVerificationCode` within a minute of the last code or past
+ *     10 a day; the
  *     `Retry-After` header holds the seconds until it may retry, and the
  *     refusal is the same whichever address or email ran out.
  *   - `unavailable` (503): a store, provider or agent the route needs is not

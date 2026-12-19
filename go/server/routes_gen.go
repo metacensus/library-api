@@ -2361,6 +2361,12 @@ type UserRoutes interface {
 	ListKeys(context.Context, *v1.KeyListRequest) (*v1.KeyList, error)
 	// GET /user/{userId}/key
 	ListUserKeys(context.Context, *v1.UserKeyListRequest) (*v1.KeyList, error)
+	// GET /self/email-verification
+	GetEmailVerification(context.Context, *v1.EmailVerificationGetRequest) (*v1.EmailVerification, error)
+	// POST /self/email-verification
+	CreateEmailVerification(context.Context, *v1.EmailVerificationCreateRequest) (*v1.EmailVerification, error)
+	// POST /self/email-verification/code
+	CreateEmailVerificationCode(context.Context, *v1.EmailVerificationCodeCreateRequest) (*v1.EmailVerificationCode, error)
 }
 
 // UnimplementedUserRoutes answers every UserRoutes route with 501. Embed it to
@@ -2389,6 +2395,18 @@ func (UnimplementedUserRoutes) ListKeys(context.Context, *v1.KeyListRequest) (*v
 
 func (UnimplementedUserRoutes) ListUserKeys(context.Context, *v1.UserKeyListRequest) (*v1.KeyList, error) {
 	return nil, errNotImplemented("UserRoutes.ListUserKeys")
+}
+
+func (UnimplementedUserRoutes) GetEmailVerification(context.Context, *v1.EmailVerificationGetRequest) (*v1.EmailVerification, error) {
+	return nil, errNotImplemented("UserRoutes.GetEmailVerification")
+}
+
+func (UnimplementedUserRoutes) CreateEmailVerification(context.Context, *v1.EmailVerificationCreateRequest) (*v1.EmailVerification, error) {
+	return nil, errNotImplemented("UserRoutes.CreateEmailVerification")
+}
+
+func (UnimplementedUserRoutes) CreateEmailVerificationCode(context.Context, *v1.EmailVerificationCodeCreateRequest) (*v1.EmailVerificationCode, error) {
+	return nil, errNotImplemented("UserRoutes.CreateEmailVerificationCode")
 }
 
 // RegisterUserRoutes registers every UserRoutes route on mux, under rt.Prefix,
@@ -2485,6 +2503,54 @@ func RegisterUserRoutes(mux Mux, rt *Runtime, impl UserRoutes) {
 			return
 		}
 		resp, err := impl.ListUserKeys(r.Context(), req)
+		rt.respond(w, route, resp, err)
+	}))
+	mux.Method("GET", rt.Prefix+"/self/email-verification", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "UserRoutes.GetEmailVerification"
+		req := new(v1.EmailVerificationGetRequest)
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		resp, err := impl.GetEmailVerification(r.Context(), req)
+		rt.respond(w, route, resp, err)
+	}))
+	mux.Method("POST", rt.Prefix+"/self/email-verification", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "UserRoutes.CreateEmailVerification"
+		req := new(v1.EmailVerificationCreateRequest)
+		raw, err := rt.readBody(w, r, rt.maxBody())
+		if err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		if err := rt.decodeBody(raw, req); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		resp, err := impl.CreateEmailVerification(r.Context(), req)
+		rt.respond(w, route, resp, err)
+	}))
+	mux.Method("POST", rt.Prefix+"/self/email-verification/code", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "UserRoutes.CreateEmailVerificationCode"
+		req := new(v1.EmailVerificationCodeCreateRequest)
+		raw, err := rt.readBody(w, r, rt.maxBody())
+		if err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		if err := rt.decodeBody(raw, req); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		resp, err := impl.CreateEmailVerificationCode(r.Context(), req)
 		rt.respond(w, route, resp, err)
 	}))
 }
