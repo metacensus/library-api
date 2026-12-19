@@ -99,15 +99,18 @@ type Config struct {
 	// backend always passes one: the key mounted from its environment's secret
 	// store, or else a P-256 key it makes at start and logs as such. Only a
 	// service given none answers 501 to the run-wide review set, which seals
-	// the run, and to ListInstitutionKeys. New panics if it is not P-256.
+	// the run, and to ListInstitutionKeys. A key's seals verify while its
+	// public half is served, so a generated key's stop at the next start. New
+	// panics if it is not P-256.
 	InstitutionKey *ecdsa.PrivateKey
 
 	// EarlierInstitutionKeys are the public halves of the keys InstitutionKey
 	// replaced. ListInstitutionKeys serves them after it, so the seals taken
 	// under them still verify; they seal nothing. A key listed twice, or equal
 	// to InstitutionKey's public half, is served once, so a key can be listed
-	// before it is replaced. New panics on a nil key, on one that is not
-	// P-256, and on any without InstitutionKey.
+	// before it is replaced. List no compromised key: whoever holds it can
+	// still seal under it, at any time they claim. New panics on a nil key, on
+	// one that is not P-256, and on any without InstitutionKey.
 	EarlierInstitutionKeys []*ecdsa.PublicKey
 
 	// InstitutionRPID is the API's host, which a seal's authenticator data
