@@ -5,6 +5,7 @@
 // source: metacensus/v1/protocol.proto
 
 /* eslint-disable */
+import type { Interpretation, Removal, Signature } from "./common.js";
 
 export const protobufPackage = "metacensus.v1";
 
@@ -90,4 +91,77 @@ export interface ProtocolUpdateRequest {
   topicId: string;
   protocolId: string;
   sections: ProtocolSection[];
+}
+
+/**
+ * A protocol's registration, as a signed record. The author is `author_id`; the
+ * claimed time is `user_signature.time`.
+ */
+export interface ProtocolRegistrationSigned {
+  /** Minted by the server, outside every signature. */
+  id: string;
+  /** Server's observation; see Signature.time for the author's claim. */
+  recorded?: string | undefined;
+  content?:
+    | ProtocolRegistration
+    | undefined;
+  /** How to read this record; sealed by both signatures below. */
+  interpretation?:
+    | Interpretation
+    | undefined;
+  /** The participant vouches for `content`. */
+  userSignature?:
+    | Signature
+    | undefined;
+  /**
+   * The institution vouches for `user_signature` (it nests over it); see
+   * UserSigned and README.md, "The signing chain".
+   */
+  institutionalSignature?:
+    | Signature
+    | undefined;
+  /** Set once the content is removed, which leaves `content` unset. */
+  removal?:
+    | Removal
+    | undefined;
+  /**
+   * Set by the server to the owner `user_signature.key_id` resolves to, outside
+   * every signature, beside `id` and `recorded`.
+   */
+  authorId: string;
+}
+
+/**
+ * What a member signs to register a protocol: the draft as it stood, by its
+ * digest. Both ids are the protocol's, and the registration's own id is minted
+ * by the server.
+ */
+export interface ProtocolRegistration {
+  topicId: string;
+  protocolId: string;
+  /**
+   * `signing.Leaf` of the `Protocol` as `GetProtocol` answered it: SHA-256 of
+   * its canonical JSON, "sha256:" and 64 lowercase hex characters. The draft is
+   * registered unchanged while its `Leaf` still equals this; any edit, including
+   * one that changes nothing, mints `recorded` again and so changes it.
+   */
+  protocolSha256: string;
+}
+
+export interface ProtocolRegistrationList {
+  items: ProtocolRegistrationSigned[];
+}
+
+export interface ProtocolRegistrationListRequest {
+  topicId: string;
+  protocolId: string;
+}
+
+/** Both path ids are re-signed inside `content` (see PropCreateRequest). */
+export interface ProtocolRegistrationCreateRequest {
+  topicId: string;
+  protocolId: string;
+  content?: ProtocolRegistration | undefined;
+  interpretation?: Interpretation | undefined;
+  userSignature?: Signature | undefined;
 }

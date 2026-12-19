@@ -1072,6 +1072,10 @@ type ProtocolRoutes interface {
 	CreateProtocol(context.Context, *v1.ProtocolCreateRequest) (*v1.Protocol, error)
 	// POST /topic/{topicId}/protocol/{protocolId}
 	UpdateProtocol(context.Context, *v1.ProtocolUpdateRequest) (*v1.Protocol, error)
+	// POST /topic/{topicId}/protocol/{protocolId}/registration
+	CreateProtocolRegistration(context.Context, *v1.ProtocolRegistrationCreateRequest) (*v1.ProtocolRegistrationSigned, error)
+	// GET /topic/{topicId}/protocol/{protocolId}/registration
+	ListProtocolRegistrations(context.Context, *v1.ProtocolRegistrationListRequest) (*v1.ProtocolRegistrationList, error)
 }
 
 // UnimplementedProtocolRoutes answers every ProtocolRoutes route with 501. Embed it to
@@ -1088,6 +1092,14 @@ func (UnimplementedProtocolRoutes) CreateProtocol(context.Context, *v1.ProtocolC
 
 func (UnimplementedProtocolRoutes) UpdateProtocol(context.Context, *v1.ProtocolUpdateRequest) (*v1.Protocol, error) {
 	return nil, errNotImplemented("ProtocolRoutes.UpdateProtocol")
+}
+
+func (UnimplementedProtocolRoutes) CreateProtocolRegistration(context.Context, *v1.ProtocolRegistrationCreateRequest) (*v1.ProtocolRegistrationSigned, error) {
+	return nil, errNotImplemented("ProtocolRoutes.CreateProtocolRegistration")
+}
+
+func (UnimplementedProtocolRoutes) ListProtocolRegistrations(context.Context, *v1.ProtocolRegistrationListRequest) (*v1.ProtocolRegistrationList, error) {
+	return nil, errNotImplemented("ProtocolRoutes.ListProtocolRegistrations")
 }
 
 // RegisterProtocolRoutes registers every ProtocolRoutes route on mux, under rt.Prefix,
@@ -1156,6 +1168,69 @@ func RegisterProtocolRoutes(mux Mux, rt *Runtime, impl ProtocolRoutes) {
 			return
 		}
 		resp, err := impl.UpdateProtocol(r.Context(), req)
+		rt.respond(w, resp, err)
+	}))
+	mux.Method("POST", rt.Prefix+"/topic/{topicId}/protocol/{protocolId}/registration", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req := new(v1.ProtocolRegistrationCreateRequest)
+		raw, err := rt.readBody(w, r, rt.maxBody())
+		if err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.decodeBody(raw, req); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.ProtocolId, err = rt.pathParam(r, "protocolId", req.ProtocolId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		// Signed route: both halves present, each path id matching its
+		// signed copy. Neither validates the signature — that is persistence's.
+		// See requireField and contentParam.
+		if err := requireField(req.Content, "content"); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := requireField(req.UserSignature, "userSignature"); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := contentParam("topicId", req.TopicId, req.Content.TopicId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if err := contentParam("protocolId", req.ProtocolId, req.Content.ProtocolId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		resp, err := impl.CreateProtocolRegistration(r.Context(), req)
+		rt.respond(w, resp, err)
+	}))
+	mux.Method("GET", rt.Prefix+"/topic/{topicId}/protocol/{protocolId}/registration", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		req := new(v1.ProtocolRegistrationListRequest)
+		var err error
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		if req.ProtocolId, err = rt.pathParam(r, "protocolId", req.ProtocolId); err != nil {
+			rt.writeError(w, err)
+			return
+		}
+		resp, err := impl.ListProtocolRegistrations(r.Context(), req)
 		rt.respond(w, resp, err)
 	}))
 }

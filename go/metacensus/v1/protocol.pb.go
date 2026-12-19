@@ -535,6 +535,357 @@ func (x *ProtocolUpdateRequest) GetSections() []*ProtocolSection {
 	return nil
 }
 
+// A protocol's registration, as a signed record. The author is `author_id`; the
+// claimed time is `user_signature.time`.
+type ProtocolRegistrationSigned struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Minted by the server, outside every signature.
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// Server's observation; see Signature.time for the author's claim.
+	Recorded *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=recorded,proto3" json:"recorded,omitempty"`
+	Content  *ProtocolRegistration  `protobuf:"bytes,3,opt,name=content,proto3" json:"content,omitempty"`
+	// How to read this record; sealed by both signatures below.
+	Interpretation *Interpretation `protobuf:"bytes,4,opt,name=interpretation,proto3" json:"interpretation,omitempty"`
+	// The participant vouches for `content`.
+	UserSignature *Signature `protobuf:"bytes,5,opt,name=user_signature,json=userSignature,proto3" json:"user_signature,omitempty"`
+	// The institution vouches for `user_signature` (it nests over it); see
+	// UserSigned and README.md, "The signing chain".
+	InstitutionalSignature *Signature `protobuf:"bytes,6,opt,name=institutional_signature,json=institutionalSignature,proto3" json:"institutional_signature,omitempty"`
+	// Set once the content is removed, which leaves `content` unset.
+	Removal *Removal `protobuf:"bytes,8,opt,name=removal,proto3" json:"removal,omitempty"`
+	// Set by the server to the owner `user_signature.key_id` resolves to, outside
+	// every signature, beside `id` and `recorded`.
+	AuthorId      string `protobuf:"bytes,9,opt,name=author_id,json=authorId,proto3" json:"author_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProtocolRegistrationSigned) Reset() {
+	*x = ProtocolRegistrationSigned{}
+	mi := &file_metacensus_v1_protocol_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProtocolRegistrationSigned) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProtocolRegistrationSigned) ProtoMessage() {}
+
+func (x *ProtocolRegistrationSigned) ProtoReflect() protoreflect.Message {
+	mi := &file_metacensus_v1_protocol_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProtocolRegistrationSigned.ProtoReflect.Descriptor instead.
+func (*ProtocolRegistrationSigned) Descriptor() ([]byte, []int) {
+	return file_metacensus_v1_protocol_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *ProtocolRegistrationSigned) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *ProtocolRegistrationSigned) GetRecorded() *timestamppb.Timestamp {
+	if x != nil {
+		return x.Recorded
+	}
+	return nil
+}
+
+func (x *ProtocolRegistrationSigned) GetContent() *ProtocolRegistration {
+	if x != nil {
+		return x.Content
+	}
+	return nil
+}
+
+func (x *ProtocolRegistrationSigned) GetInterpretation() *Interpretation {
+	if x != nil {
+		return x.Interpretation
+	}
+	return nil
+}
+
+func (x *ProtocolRegistrationSigned) GetUserSignature() *Signature {
+	if x != nil {
+		return x.UserSignature
+	}
+	return nil
+}
+
+func (x *ProtocolRegistrationSigned) GetInstitutionalSignature() *Signature {
+	if x != nil {
+		return x.InstitutionalSignature
+	}
+	return nil
+}
+
+func (x *ProtocolRegistrationSigned) GetRemoval() *Removal {
+	if x != nil {
+		return x.Removal
+	}
+	return nil
+}
+
+func (x *ProtocolRegistrationSigned) GetAuthorId() string {
+	if x != nil {
+		return x.AuthorId
+	}
+	return ""
+}
+
+// What a member signs to register a protocol: the draft as it stood, by its
+// digest. Both ids are the protocol's, and the registration's own id is minted
+// by the server.
+type ProtocolRegistration struct {
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	TopicId    string                 `protobuf:"bytes,1,opt,name=topic_id,json=topicId,proto3" json:"topic_id,omitempty"`
+	ProtocolId string                 `protobuf:"bytes,2,opt,name=protocol_id,json=protocolId,proto3" json:"protocol_id,omitempty"`
+	// `signing.Leaf` of the `Protocol` as `GetProtocol` answered it: SHA-256 of
+	// its canonical JSON, "sha256:" and 64 lowercase hex characters. The draft is
+	// registered unchanged while its `Leaf` still equals this; any edit, including
+	// one that changes nothing, mints `recorded` again and so changes it.
+	ProtocolSha256 string `protobuf:"bytes,3,opt,name=protocol_sha256,json=protocolSha256,proto3" json:"protocol_sha256,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *ProtocolRegistration) Reset() {
+	*x = ProtocolRegistration{}
+	mi := &file_metacensus_v1_protocol_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProtocolRegistration) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProtocolRegistration) ProtoMessage() {}
+
+func (x *ProtocolRegistration) ProtoReflect() protoreflect.Message {
+	mi := &file_metacensus_v1_protocol_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProtocolRegistration.ProtoReflect.Descriptor instead.
+func (*ProtocolRegistration) Descriptor() ([]byte, []int) {
+	return file_metacensus_v1_protocol_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *ProtocolRegistration) GetTopicId() string {
+	if x != nil {
+		return x.TopicId
+	}
+	return ""
+}
+
+func (x *ProtocolRegistration) GetProtocolId() string {
+	if x != nil {
+		return x.ProtocolId
+	}
+	return ""
+}
+
+func (x *ProtocolRegistration) GetProtocolSha256() string {
+	if x != nil {
+		return x.ProtocolSha256
+	}
+	return ""
+}
+
+type ProtocolRegistrationList struct {
+	state         protoimpl.MessageState        `protogen:"open.v1"`
+	Items         []*ProtocolRegistrationSigned `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProtocolRegistrationList) Reset() {
+	*x = ProtocolRegistrationList{}
+	mi := &file_metacensus_v1_protocol_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProtocolRegistrationList) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProtocolRegistrationList) ProtoMessage() {}
+
+func (x *ProtocolRegistrationList) ProtoReflect() protoreflect.Message {
+	mi := &file_metacensus_v1_protocol_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProtocolRegistrationList.ProtoReflect.Descriptor instead.
+func (*ProtocolRegistrationList) Descriptor() ([]byte, []int) {
+	return file_metacensus_v1_protocol_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *ProtocolRegistrationList) GetItems() []*ProtocolRegistrationSigned {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+type ProtocolRegistrationListRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TopicId       string                 `protobuf:"bytes,1,opt,name=topic_id,json=topicId,proto3" json:"topic_id,omitempty"`
+	ProtocolId    string                 `protobuf:"bytes,2,opt,name=protocol_id,json=protocolId,proto3" json:"protocol_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProtocolRegistrationListRequest) Reset() {
+	*x = ProtocolRegistrationListRequest{}
+	mi := &file_metacensus_v1_protocol_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProtocolRegistrationListRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProtocolRegistrationListRequest) ProtoMessage() {}
+
+func (x *ProtocolRegistrationListRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_metacensus_v1_protocol_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProtocolRegistrationListRequest.ProtoReflect.Descriptor instead.
+func (*ProtocolRegistrationListRequest) Descriptor() ([]byte, []int) {
+	return file_metacensus_v1_protocol_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *ProtocolRegistrationListRequest) GetTopicId() string {
+	if x != nil {
+		return x.TopicId
+	}
+	return ""
+}
+
+func (x *ProtocolRegistrationListRequest) GetProtocolId() string {
+	if x != nil {
+		return x.ProtocolId
+	}
+	return ""
+}
+
+// Both path ids are re-signed inside `content` (see PropCreateRequest).
+type ProtocolRegistrationCreateRequest struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	TopicId        string                 `protobuf:"bytes,1,opt,name=topic_id,json=topicId,proto3" json:"topic_id,omitempty"`
+	ProtocolId     string                 `protobuf:"bytes,2,opt,name=protocol_id,json=protocolId,proto3" json:"protocol_id,omitempty"`
+	Content        *ProtocolRegistration  `protobuf:"bytes,3,opt,name=content,proto3" json:"content,omitempty"`
+	Interpretation *Interpretation        `protobuf:"bytes,4,opt,name=interpretation,proto3" json:"interpretation,omitempty"`
+	UserSignature  *Signature             `protobuf:"bytes,5,opt,name=user_signature,json=userSignature,proto3" json:"user_signature,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *ProtocolRegistrationCreateRequest) Reset() {
+	*x = ProtocolRegistrationCreateRequest{}
+	mi := &file_metacensus_v1_protocol_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProtocolRegistrationCreateRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProtocolRegistrationCreateRequest) ProtoMessage() {}
+
+func (x *ProtocolRegistrationCreateRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_metacensus_v1_protocol_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProtocolRegistrationCreateRequest.ProtoReflect.Descriptor instead.
+func (*ProtocolRegistrationCreateRequest) Descriptor() ([]byte, []int) {
+	return file_metacensus_v1_protocol_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *ProtocolRegistrationCreateRequest) GetTopicId() string {
+	if x != nil {
+		return x.TopicId
+	}
+	return ""
+}
+
+func (x *ProtocolRegistrationCreateRequest) GetProtocolId() string {
+	if x != nil {
+		return x.ProtocolId
+	}
+	return ""
+}
+
+func (x *ProtocolRegistrationCreateRequest) GetContent() *ProtocolRegistration {
+	if x != nil {
+		return x.Content
+	}
+	return nil
+}
+
+func (x *ProtocolRegistrationCreateRequest) GetInterpretation() *Interpretation {
+	if x != nil {
+		return x.Interpretation
+	}
+	return nil
+}
+
+func (x *ProtocolRegistrationCreateRequest) GetUserSignature() *Signature {
+	if x != nil {
+		return x.UserSignature
+	}
+	return nil
+}
+
 var File_metacensus_v1_protocol_proto protoreflect.FileDescriptor
 
 const file_metacensus_v1_protocol_proto_rawDesc = "" +
@@ -580,11 +931,40 @@ const file_metacensus_v1_protocol_proto_rawDesc = "" +
 	"\btopic_id\x18\x01 \x01(\tR\atopicId\x12\x1f\n" +
 	"\vprotocol_id\x18\x02 \x01(\tR\n" +
 	"protocolId\x12:\n" +
-	"\bsections\x18\x03 \x03(\v2\x1e.metacensus.v1.ProtocolSectionR\bsections2\xfe\x02\n" +
+	"\bsections\x18\x03 \x03(\v2\x1e.metacensus.v1.ProtocolSectionR\bsections\"\xd9\x03\n" +
+	"\x1aProtocolRegistrationSigned\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x126\n" +
+	"\brecorded\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\brecorded\x12=\n" +
+	"\acontent\x18\x03 \x01(\v2#.metacensus.v1.ProtocolRegistrationR\acontent\x12E\n" +
+	"\x0einterpretation\x18\x04 \x01(\v2\x1d.metacensus.v1.InterpretationR\x0einterpretation\x12?\n" +
+	"\x0euser_signature\x18\x05 \x01(\v2\x18.metacensus.v1.SignatureR\ruserSignature\x12Q\n" +
+	"\x17institutional_signature\x18\x06 \x01(\v2\x18.metacensus.v1.SignatureR\x16institutionalSignature\x120\n" +
+	"\aremoval\x18\b \x01(\v2\x16.metacensus.v1.RemovalR\aremoval\x12\x1b\n" +
+	"\tauthor_id\x18\t \x01(\tR\bauthorId:\x04\x80\xb5\x18\x03J\x04\b\a\x10\b\"{\n" +
+	"\x14ProtocolRegistration\x12\x19\n" +
+	"\btopic_id\x18\x01 \x01(\tR\atopicId\x12\x1f\n" +
+	"\vprotocol_id\x18\x02 \x01(\tR\n" +
+	"protocolId\x12'\n" +
+	"\x0fprotocol_sha256\x18\x03 \x01(\tR\x0eprotocolSha256\"[\n" +
+	"\x18ProtocolRegistrationList\x12?\n" +
+	"\x05items\x18\x01 \x03(\v2).metacensus.v1.ProtocolRegistrationSignedR\x05items\"]\n" +
+	"\x1fProtocolRegistrationListRequest\x12\x19\n" +
+	"\btopic_id\x18\x01 \x01(\tR\atopicId\x12\x1f\n" +
+	"\vprotocol_id\x18\x02 \x01(\tR\n" +
+	"protocolId\"\xa6\x02\n" +
+	"!ProtocolRegistrationCreateRequest\x12\x19\n" +
+	"\btopic_id\x18\x01 \x01(\tR\atopicId\x12\x1f\n" +
+	"\vprotocol_id\x18\x02 \x01(\tR\n" +
+	"protocolId\x12=\n" +
+	"\acontent\x18\x03 \x01(\v2#.metacensus.v1.ProtocolRegistrationR\acontent\x12E\n" +
+	"\x0einterpretation\x18\x04 \x01(\v2\x1d.metacensus.v1.InterpretationR\x0einterpretation\x12?\n" +
+	"\x0euser_signature\x18\x05 \x01(\v2\x18.metacensus.v1.SignatureR\ruserSignature2\xf2\x05\n" +
 	"\x0eProtocolRoutes\x12m\n" +
 	"\vGetProtocol\x12!.metacensus.v1.ProtocolGetRequest\x1a\x17.metacensus.v1.Protocol\"\"\x82\xd3\xe4\x93\x02\x1c\x12\x1a/topic/{topic_id}/protocol\x12v\n" +
 	"\x0eCreateProtocol\x12$.metacensus.v1.ProtocolCreateRequest\x1a\x17.metacensus.v1.Protocol\"%\x82\xd3\xe4\x93\x02\x1f:\x01*\"\x1a/topic/{topic_id}/protocol\x12\x84\x01\n" +
-	"\x0eUpdateProtocol\x12$.metacensus.v1.ProtocolUpdateRequest\x1a\x17.metacensus.v1.Protocol\"3\x82\xd3\xe4\x93\x02-:\x01*\"(/topic/{topic_id}/protocol/{protocol_id}BAZ?github.com/metacensus/library-api/go/metacensus/v1;metacensusv1b\x06proto3"
+	"\x0eUpdateProtocol\x12$.metacensus.v1.ProtocolUpdateRequest\x1a\x17.metacensus.v1.Protocol\"3\x82\xd3\xe4\x93\x02-:\x01*\"(/topic/{topic_id}/protocol/{protocol_id}\x12\xbb\x01\n" +
+	"\x1aCreateProtocolRegistration\x120.metacensus.v1.ProtocolRegistrationCreateRequest\x1a).metacensus.v1.ProtocolRegistrationSigned\"@\x82\xd3\xe4\x93\x02::\x01*\"5/topic/{topic_id}/protocol/{protocol_id}/registration\x12\xb3\x01\n" +
+	"\x19ListProtocolRegistrations\x12..metacensus.v1.ProtocolRegistrationListRequest\x1a'.metacensus.v1.ProtocolRegistrationList\"=\x82\xd3\xe4\x93\x027\x125/topic/{topic_id}/protocol/{protocol_id}/registrationBAZ?github.com/metacensus/library-api/go/metacensus/v1;metacensusv1b\x06proto3"
 
 var (
 	file_metacensus_v1_protocol_proto_rawDescOnce sync.Once
@@ -599,37 +979,59 @@ func file_metacensus_v1_protocol_proto_rawDescGZIP() []byte {
 }
 
 var file_metacensus_v1_protocol_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_metacensus_v1_protocol_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_metacensus_v1_protocol_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
 var file_metacensus_v1_protocol_proto_goTypes = []any{
-	(ProtocolElement_Type)(0),     // 0: metacensus.v1.ProtocolElement.Type
-	(*Protocol)(nil),              // 1: metacensus.v1.Protocol
-	(*ProtocolSection)(nil),       // 2: metacensus.v1.ProtocolSection
-	(*ProtocolElement)(nil),       // 3: metacensus.v1.ProtocolElement
-	(*ProtocolOption)(nil),        // 4: metacensus.v1.ProtocolOption
-	(*ProtocolGetRequest)(nil),    // 5: metacensus.v1.ProtocolGetRequest
-	(*ProtocolCreateRequest)(nil), // 6: metacensus.v1.ProtocolCreateRequest
-	(*ProtocolUpdateRequest)(nil), // 7: metacensus.v1.ProtocolUpdateRequest
-	(*timestamppb.Timestamp)(nil), // 8: google.protobuf.Timestamp
+	(ProtocolElement_Type)(0),                 // 0: metacensus.v1.ProtocolElement.Type
+	(*Protocol)(nil),                          // 1: metacensus.v1.Protocol
+	(*ProtocolSection)(nil),                   // 2: metacensus.v1.ProtocolSection
+	(*ProtocolElement)(nil),                   // 3: metacensus.v1.ProtocolElement
+	(*ProtocolOption)(nil),                    // 4: metacensus.v1.ProtocolOption
+	(*ProtocolGetRequest)(nil),                // 5: metacensus.v1.ProtocolGetRequest
+	(*ProtocolCreateRequest)(nil),             // 6: metacensus.v1.ProtocolCreateRequest
+	(*ProtocolUpdateRequest)(nil),             // 7: metacensus.v1.ProtocolUpdateRequest
+	(*ProtocolRegistrationSigned)(nil),        // 8: metacensus.v1.ProtocolRegistrationSigned
+	(*ProtocolRegistration)(nil),              // 9: metacensus.v1.ProtocolRegistration
+	(*ProtocolRegistrationList)(nil),          // 10: metacensus.v1.ProtocolRegistrationList
+	(*ProtocolRegistrationListRequest)(nil),   // 11: metacensus.v1.ProtocolRegistrationListRequest
+	(*ProtocolRegistrationCreateRequest)(nil), // 12: metacensus.v1.ProtocolRegistrationCreateRequest
+	(*timestamppb.Timestamp)(nil),             // 13: google.protobuf.Timestamp
+	(*Interpretation)(nil),                    // 14: metacensus.v1.Interpretation
+	(*Signature)(nil),                         // 15: metacensus.v1.Signature
+	(*Removal)(nil),                           // 16: metacensus.v1.Removal
 }
 var file_metacensus_v1_protocol_proto_depIdxs = []int32{
-	8,  // 0: metacensus.v1.Protocol.recorded:type_name -> google.protobuf.Timestamp
+	13, // 0: metacensus.v1.Protocol.recorded:type_name -> google.protobuf.Timestamp
 	2,  // 1: metacensus.v1.Protocol.sections:type_name -> metacensus.v1.ProtocolSection
 	3,  // 2: metacensus.v1.ProtocolSection.elements:type_name -> metacensus.v1.ProtocolElement
 	0,  // 3: metacensus.v1.ProtocolElement.type:type_name -> metacensus.v1.ProtocolElement.Type
 	4,  // 4: metacensus.v1.ProtocolElement.options:type_name -> metacensus.v1.ProtocolOption
 	2,  // 5: metacensus.v1.ProtocolCreateRequest.sections:type_name -> metacensus.v1.ProtocolSection
 	2,  // 6: metacensus.v1.ProtocolUpdateRequest.sections:type_name -> metacensus.v1.ProtocolSection
-	5,  // 7: metacensus.v1.ProtocolRoutes.GetProtocol:input_type -> metacensus.v1.ProtocolGetRequest
-	6,  // 8: metacensus.v1.ProtocolRoutes.CreateProtocol:input_type -> metacensus.v1.ProtocolCreateRequest
-	7,  // 9: metacensus.v1.ProtocolRoutes.UpdateProtocol:input_type -> metacensus.v1.ProtocolUpdateRequest
-	1,  // 10: metacensus.v1.ProtocolRoutes.GetProtocol:output_type -> metacensus.v1.Protocol
-	1,  // 11: metacensus.v1.ProtocolRoutes.CreateProtocol:output_type -> metacensus.v1.Protocol
-	1,  // 12: metacensus.v1.ProtocolRoutes.UpdateProtocol:output_type -> metacensus.v1.Protocol
-	10, // [10:13] is the sub-list for method output_type
-	7,  // [7:10] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	13, // 7: metacensus.v1.ProtocolRegistrationSigned.recorded:type_name -> google.protobuf.Timestamp
+	9,  // 8: metacensus.v1.ProtocolRegistrationSigned.content:type_name -> metacensus.v1.ProtocolRegistration
+	14, // 9: metacensus.v1.ProtocolRegistrationSigned.interpretation:type_name -> metacensus.v1.Interpretation
+	15, // 10: metacensus.v1.ProtocolRegistrationSigned.user_signature:type_name -> metacensus.v1.Signature
+	15, // 11: metacensus.v1.ProtocolRegistrationSigned.institutional_signature:type_name -> metacensus.v1.Signature
+	16, // 12: metacensus.v1.ProtocolRegistrationSigned.removal:type_name -> metacensus.v1.Removal
+	8,  // 13: metacensus.v1.ProtocolRegistrationList.items:type_name -> metacensus.v1.ProtocolRegistrationSigned
+	9,  // 14: metacensus.v1.ProtocolRegistrationCreateRequest.content:type_name -> metacensus.v1.ProtocolRegistration
+	14, // 15: metacensus.v1.ProtocolRegistrationCreateRequest.interpretation:type_name -> metacensus.v1.Interpretation
+	15, // 16: metacensus.v1.ProtocolRegistrationCreateRequest.user_signature:type_name -> metacensus.v1.Signature
+	5,  // 17: metacensus.v1.ProtocolRoutes.GetProtocol:input_type -> metacensus.v1.ProtocolGetRequest
+	6,  // 18: metacensus.v1.ProtocolRoutes.CreateProtocol:input_type -> metacensus.v1.ProtocolCreateRequest
+	7,  // 19: metacensus.v1.ProtocolRoutes.UpdateProtocol:input_type -> metacensus.v1.ProtocolUpdateRequest
+	12, // 20: metacensus.v1.ProtocolRoutes.CreateProtocolRegistration:input_type -> metacensus.v1.ProtocolRegistrationCreateRequest
+	11, // 21: metacensus.v1.ProtocolRoutes.ListProtocolRegistrations:input_type -> metacensus.v1.ProtocolRegistrationListRequest
+	1,  // 22: metacensus.v1.ProtocolRoutes.GetProtocol:output_type -> metacensus.v1.Protocol
+	1,  // 23: metacensus.v1.ProtocolRoutes.CreateProtocol:output_type -> metacensus.v1.Protocol
+	1,  // 24: metacensus.v1.ProtocolRoutes.UpdateProtocol:output_type -> metacensus.v1.Protocol
+	8,  // 25: metacensus.v1.ProtocolRoutes.CreateProtocolRegistration:output_type -> metacensus.v1.ProtocolRegistrationSigned
+	10, // 26: metacensus.v1.ProtocolRoutes.ListProtocolRegistrations:output_type -> metacensus.v1.ProtocolRegistrationList
+	22, // [22:27] is the sub-list for method output_type
+	17, // [17:22] is the sub-list for method input_type
+	17, // [17:17] is the sub-list for extension type_name
+	17, // [17:17] is the sub-list for extension extendee
+	0,  // [0:17] is the sub-list for field type_name
 }
 
 func init() { file_metacensus_v1_protocol_proto_init() }
@@ -644,7 +1046,7 @@ func file_metacensus_v1_protocol_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_metacensus_v1_protocol_proto_rawDesc), len(file_metacensus_v1_protocol_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   7,
+			NumMessages:   12,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
