@@ -18,9 +18,9 @@ Each message links to two examples of it on the wire: a case, and another with o
 | GET | `/topic/{topicId}/analysis/{analysisId}` | GetAnalysis | · | [AnalysisGetRequest](#analysisgetrequest) | [Analysis](#analysis) |
 | POST | `/topic/{topicId}/analysis` | CreateAnalysis | · | [AnalysisCreateRequest](#analysiscreaterequest) | [Analysis](#analysis) |
 | POST | `/topic/{topicId}/analysis/{analysisId}` | UpdateAnalysis | · | [AnalysisUpdateRequest](#analysisupdaterequest) | [Analysis](#analysis) |
-| POST | `/topic/{topicId}/analysis-spec/{analysisSpecId}/message` | SendAnalysisMessage | · | [AnalysisMessageSendRequest](#analysismessagesendrequest) | [AnalysisMessage](#analysismessage) |
-| POST | `/topic/{topicId}/analysis-spec/{analysisSpecId}/reply` | ReplyAnalysisMessage | · | [AnalysisMessageReplyRequest](#analysismessagereplyrequest) | [AnalysisMessage](#analysismessage) |
-| GET | `/topic/{topicId}/analysis-spec/{analysisSpecId}/message` | ListAnalysisMessages | · | [AnalysisMessageListRequest](#analysismessagelistrequest) | [AnalysisMessageList](#analysismessagelist) |
+| POST | `/topic/{topicId}/analysis-spec/{analysisSpecId}/message` | SendAnalysisChatMessage | · | [AnalysisChatMessageSendRequest](#analysischatmessagesendrequest) | [AnalysisChatMessage](#analysischatmessage) |
+| POST | `/topic/{topicId}/analysis-spec/{analysisSpecId}/reply` | ReplyAnalysisChatMessage | · | [AnalysisChatMessageReplyRequest](#analysischatmessagereplyrequest) | [AnalysisChatMessage](#analysischatmessage) |
+| GET | `/topic/{topicId}/analysis-spec/{analysisSpecId}/message` | ListAnalysisChatMessages | · | [AnalysisChatMessageListRequest](#analysischatmessagelistrequest) | [AnalysisChatMessageList](#analysischatmessagelist) |
 | POST | `/device-link` | CreateDeviceLink | · | [DeviceLinkCreateRequest](#devicelinkcreaterequest) | [DeviceLink](#devicelink) |
 | GET | `/device-link/{deviceLinkId}` | GetDeviceLink | · | [DeviceLinkGetRequest](#devicelinkgetrequest) | [DeviceLink](#devicelink) |
 | GET | `/device-link` | LookupDeviceLink | · | [DeviceLinkLookupRequest](#devicelinklookuprequest) | [DeviceLink](#devicelink) |
@@ -3458,7 +3458,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 }
 ```
 
-### AnalysisMessageSendRequest
+### AnalysisChatMessageSendRequest
 
 **1 · a case**
 
@@ -3500,7 +3500,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 }
 ```
 
-### AnalysisMessage
+### AnalysisChatMessage
 
 **1 · a case**
 
@@ -4100,7 +4100,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 }
 ```
 
-### AnalysisMessageReplyRequest
+### AnalysisChatMessageReplyRequest
 
 **1 · a case**
 
@@ -4692,7 +4692,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 }
 ```
 
-### AnalysisMessageListRequest
+### AnalysisChatMessageListRequest
 
 **1 · a case**
 
@@ -4714,7 +4714,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 }
 ```
 
-### AnalysisMessageList
+### AnalysisChatMessageList
 
 **1 · a case**
 

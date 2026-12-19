@@ -3,7 +3,7 @@
 // A batteries-included client per MetaCensus surface, over fetch. See README.md,
 // "The generated client", and ts/README.md.
 
-import type { Analysis, AnalysisConfirmation, AnalysisConfirmationSetRequest, AnalysisCreateRequest, AnalysisGetRequest, AnalysisList, AnalysisListRequest, AnalysisMessage, AnalysisMessageList, AnalysisMessageListRequest, AnalysisMessageReplyRequest, AnalysisMessageSendRequest, AnalysisSpec, AnalysisSpecCreateRequest, AnalysisSpecGetRequest, AnalysisSpecList, AnalysisSpecListRequest, AnalysisSpecUpdateRequest, AnalysisUpdateRequest } from "./metacensus/v1/analysis.js";
+import type { Analysis, AnalysisChatMessage, AnalysisChatMessageList, AnalysisChatMessageListRequest, AnalysisChatMessageReplyRequest, AnalysisChatMessageSendRequest, AnalysisConfirmation, AnalysisConfirmationSetRequest, AnalysisCreateRequest, AnalysisGetRequest, AnalysisList, AnalysisListRequest, AnalysisSpec, AnalysisSpecCreateRequest, AnalysisSpecGetRequest, AnalysisSpecList, AnalysisSpecListRequest, AnalysisSpecUpdateRequest, AnalysisUpdateRequest } from "./metacensus/v1/analysis.js";
 import type { LoginChallenge, LoginChallengeCreateRequest, LoginRequest, LogoutRequest, LogoutResponse, RefreshRequest, Session, SignUpRequest } from "./metacensus/v1/auth.js";
 import type { Failure, HealthcheckRequest, HealthcheckResponse, Interpretation, Signature, User } from "./metacensus/v1/common.js";
 import type { DeviceLink, DeviceLinkClaim, DeviceLinkClaimCreateRequest, DeviceLinkCreateRequest, DeviceLinkGetRequest, DeviceLinkLookupRequest, DeviceLinkPossession, DeviceLinkPossessionCreateRequest } from "./metacensus/v1/device_link.js";
@@ -246,19 +246,19 @@ export class UnsignedClient {
     return this.#request<Analysis>("POST", `/topic/${param(req.topicId)}/analysis/${param(req.analysisId)}`, JSON.stringify(req));
   }
 
-  // AnalysisRoutes.SendAnalysisMessage: POST /topic/{topicId}/analysis-spec/{analysisSpecId}/message
-  sendAnalysisMessage(req: AnalysisMessageSendRequest): Promise<AnalysisMessage> {
-    return this.#request<AnalysisMessage>("POST", `/topic/${param(req.topicId)}/analysis-spec/${param(req.analysisSpecId)}/message`, JSON.stringify(req));
+  // AnalysisRoutes.SendAnalysisChatMessage: POST /topic/{topicId}/analysis-spec/{analysisSpecId}/message
+  sendAnalysisChatMessage(req: AnalysisChatMessageSendRequest): Promise<AnalysisChatMessage> {
+    return this.#request<AnalysisChatMessage>("POST", `/topic/${param(req.topicId)}/analysis-spec/${param(req.analysisSpecId)}/message`, JSON.stringify(req));
   }
 
-  // AnalysisRoutes.ReplyAnalysisMessage: POST /topic/{topicId}/analysis-spec/{analysisSpecId}/reply
-  replyAnalysisMessage(req: AnalysisMessageReplyRequest): Promise<AnalysisMessage> {
-    return this.#request<AnalysisMessage>("POST", `/topic/${param(req.topicId)}/analysis-spec/${param(req.analysisSpecId)}/reply`, JSON.stringify(req));
+  // AnalysisRoutes.ReplyAnalysisChatMessage: POST /topic/{topicId}/analysis-spec/{analysisSpecId}/reply
+  replyAnalysisChatMessage(req: AnalysisChatMessageReplyRequest): Promise<AnalysisChatMessage> {
+    return this.#request<AnalysisChatMessage>("POST", `/topic/${param(req.topicId)}/analysis-spec/${param(req.analysisSpecId)}/reply`, JSON.stringify(req));
   }
 
-  // AnalysisRoutes.ListAnalysisMessages: GET /topic/{topicId}/analysis-spec/{analysisSpecId}/message
-  listAnalysisMessages(req: Omit<AnalysisMessageListRequest, "after"> & Partial<Pick<AnalysisMessageListRequest, "after">>): Promise<AnalysisMessage[]> {
-    return this.#request<AnalysisMessageList>("GET", `/topic/${param(req.topicId)}/analysis-spec/${param(req.analysisSpecId)}/message` + query({ after: req.after }), undefined).then((r) => r.items);
+  // AnalysisRoutes.ListAnalysisChatMessages: GET /topic/{topicId}/analysis-spec/{analysisSpecId}/message
+  listAnalysisChatMessages(req: Omit<AnalysisChatMessageListRequest, "after"> & Partial<Pick<AnalysisChatMessageListRequest, "after">>): Promise<AnalysisChatMessage[]> {
+    return this.#request<AnalysisChatMessageList>("GET", `/topic/${param(req.topicId)}/analysis-spec/${param(req.analysisSpecId)}/message` + query({ after: req.after }), undefined).then((r) => r.items);
   }
 
   // DeviceLinkRoutes.CreateDeviceLink: POST /device-link

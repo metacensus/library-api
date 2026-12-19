@@ -66,7 +66,7 @@ type Config struct {
 	// Optional: without it, the analysis routes answer 501.
 	Analyses store.Analyses
 
-	// Worker is the caller ReplyAnalysisMessage admits: the one identity the
+	// Worker is the caller ReplyAnalysisChatMessage admits: the one identity the
 	// service binds to every spec's session, as one stats agent deployment
 	// serves them all. Empty admits none.
 	Worker string
@@ -167,7 +167,7 @@ type Handlers struct {
 	analyses     store.Analyses    // nil if no backend holds analyses
 	runs         store.Runs        // nil if no backend holds runs
 	deviceLinks  store.DeviceLinks // nil if no backend holds device links
-	worker       string            // the caller ReplyAnalysisMessage admits; empty admits none
+	worker       string            // the caller ReplyAnalysisChatMessage admits; empty admits none
 	institution  *ecdsa.PrivateKey // seals finished runs; nil if the service holds no key
 	rpID         string            // the rpId a seal binds
 	resolver     Resolver

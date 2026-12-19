@@ -417,10 +417,10 @@ var analysesSuite = map[string][]storeCase{
 	"ListAnalyses":            listAnalysesCases,
 	"UpdateAnalysis":          updateAnalysisCases,
 
-	"SendAnalysisMessage":    sendAnalysisMessageCases,
-	"ReplyAnalysisMessage":   replyAnalysisMessageCases,
-	"ListAnalysisMessages":   listAnalysisMessagesCases,
-	"AnalysisSessionSandbox": analysisSessionSandboxCases,
+	"SendAnalysisChatMessage":  sendAnalysisChatMessageCases,
+	"ReplyAnalysisChatMessage": replyAnalysisChatMessageCases,
+	"ListAnalysisChatMessages": listAnalysisChatMessagesCases,
+	"AnalysisSessionSandbox":   analysisSessionSandboxCases,
 }
 
 // runsSuite is every case of RunRuns, keyed by the store.Runs method it

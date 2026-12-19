@@ -76,26 +76,26 @@ type Analyses interface {
 	// Running; a refusal stores nothing.
 	UpdateAnalysis(ctx context.Context, callerID string, record *v1.Analysis) error
 
-	// SendAnalysisMessage persists a member's message as the spec's next,
+	// SendAnalysisChatMessage persists a member's message as the spec's next,
 	// setting its seq, from 1. The first opens the spec's session in its
 	// latest revision's sandbox.
 	//
 	// NotFound if the topic holds no such spec. SandboxRequired if it opens
 	// the session and that sandbox is Unspecified.
-	SendAnalysisMessage(ctx context.Context, record *v1.AnalysisMessage) error
+	SendAnalysisChatMessage(ctx context.Context, record *v1.AnalysisChatMessage) error
 
-	// ReplyAnalysisMessage persists the agent's reply as the spec's next
+	// ReplyAnalysisChatMessage persists the agent's reply as the spec's next
 	// message, setting its seq.
 	//
 	// NotFound if the topic holds no such spec. NotRunner if the spec has no
 	// session. Then, for a proposal, StaleRevision if its base_revision is not
 	// the spec's latest, and SandboxChanged if its sandbox is not the
 	// session's.
-	ReplyAnalysisMessage(ctx context.Context, record *v1.AnalysisMessage) error
+	ReplyAnalysisChatMessage(ctx context.Context, record *v1.AnalysisChatMessage) error
 
-	// ListAnalysisMessages returns the spec's messages whose seq is greater
+	// ListAnalysisChatMessages returns the spec's messages whose seq is greater
 	// than after, in seq order. NotFound if the topic holds no such spec.
-	ListAnalysisMessages(ctx context.Context, topicID, specID string, after uint32) ([]*v1.AnalysisMessage, error)
+	ListAnalysisChatMessages(ctx context.Context, topicID, specID string, after uint32) ([]*v1.AnalysisChatMessage, error)
 
 	// AnalysisSessionSandbox returns the sandbox the spec's session opened in,
 	// or Unspecified when it has none. NotFound if the topic holds no such

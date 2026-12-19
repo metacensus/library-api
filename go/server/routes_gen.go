@@ -33,11 +33,11 @@ type AnalysisRoutes interface {
 	// POST /topic/{topicId}/analysis/{analysisId}
 	UpdateAnalysis(context.Context, *v1.AnalysisUpdateRequest) (*v1.Analysis, error)
 	// POST /topic/{topicId}/analysis-spec/{analysisSpecId}/message
-	SendAnalysisMessage(context.Context, *v1.AnalysisMessageSendRequest) (*v1.AnalysisMessage, error)
+	SendAnalysisChatMessage(context.Context, *v1.AnalysisChatMessageSendRequest) (*v1.AnalysisChatMessage, error)
 	// POST /topic/{topicId}/analysis-spec/{analysisSpecId}/reply
-	ReplyAnalysisMessage(context.Context, *v1.AnalysisMessageReplyRequest) (*v1.AnalysisMessage, error)
+	ReplyAnalysisChatMessage(context.Context, *v1.AnalysisChatMessageReplyRequest) (*v1.AnalysisChatMessage, error)
 	// GET /topic/{topicId}/analysis-spec/{analysisSpecId}/message
-	ListAnalysisMessages(context.Context, *v1.AnalysisMessageListRequest) (*v1.AnalysisMessageList, error)
+	ListAnalysisChatMessages(context.Context, *v1.AnalysisChatMessageListRequest) (*v1.AnalysisChatMessageList, error)
 }
 
 // UnimplementedAnalysisRoutes answers every AnalysisRoutes route with 501. Embed it to
@@ -80,16 +80,16 @@ func (UnimplementedAnalysisRoutes) UpdateAnalysis(context.Context, *v1.AnalysisU
 	return nil, errNotImplemented("AnalysisRoutes.UpdateAnalysis")
 }
 
-func (UnimplementedAnalysisRoutes) SendAnalysisMessage(context.Context, *v1.AnalysisMessageSendRequest) (*v1.AnalysisMessage, error) {
-	return nil, errNotImplemented("AnalysisRoutes.SendAnalysisMessage")
+func (UnimplementedAnalysisRoutes) SendAnalysisChatMessage(context.Context, *v1.AnalysisChatMessageSendRequest) (*v1.AnalysisChatMessage, error) {
+	return nil, errNotImplemented("AnalysisRoutes.SendAnalysisChatMessage")
 }
 
-func (UnimplementedAnalysisRoutes) ReplyAnalysisMessage(context.Context, *v1.AnalysisMessageReplyRequest) (*v1.AnalysisMessage, error) {
-	return nil, errNotImplemented("AnalysisRoutes.ReplyAnalysisMessage")
+func (UnimplementedAnalysisRoutes) ReplyAnalysisChatMessage(context.Context, *v1.AnalysisChatMessageReplyRequest) (*v1.AnalysisChatMessage, error) {
+	return nil, errNotImplemented("AnalysisRoutes.ReplyAnalysisChatMessage")
 }
 
-func (UnimplementedAnalysisRoutes) ListAnalysisMessages(context.Context, *v1.AnalysisMessageListRequest) (*v1.AnalysisMessageList, error) {
-	return nil, errNotImplemented("AnalysisRoutes.ListAnalysisMessages")
+func (UnimplementedAnalysisRoutes) ListAnalysisChatMessages(context.Context, *v1.AnalysisChatMessageListRequest) (*v1.AnalysisChatMessageList, error) {
+	return nil, errNotImplemented("AnalysisRoutes.ListAnalysisChatMessages")
 }
 
 // RegisterAnalysisRoutes registers every AnalysisRoutes route on mux, under rt.Prefix,
@@ -285,7 +285,7 @@ func RegisterAnalysisRoutes(mux Mux, rt *Runtime, impl AnalysisRoutes) {
 		rt.respond(w, resp, err)
 	}))
 	mux.Method("POST", rt.Prefix+"/topic/{topicId}/analysis-spec/{analysisSpecId}/message", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		req := new(v1.AnalysisMessageSendRequest)
+		req := new(v1.AnalysisChatMessageSendRequest)
 		raw, err := rt.readBody(w, r, rt.maxBody())
 		if err != nil {
 			rt.writeError(w, err)
@@ -307,11 +307,11 @@ func RegisterAnalysisRoutes(mux Mux, rt *Runtime, impl AnalysisRoutes) {
 			rt.writeError(w, err)
 			return
 		}
-		resp, err := impl.SendAnalysisMessage(r.Context(), req)
+		resp, err := impl.SendAnalysisChatMessage(r.Context(), req)
 		rt.respond(w, resp, err)
 	}))
 	mux.Method("POST", rt.Prefix+"/topic/{topicId}/analysis-spec/{analysisSpecId}/reply", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		req := new(v1.AnalysisMessageReplyRequest)
+		req := new(v1.AnalysisChatMessageReplyRequest)
 		raw, err := rt.readBody(w, r, rt.maxBody())
 		if err != nil {
 			rt.writeError(w, err)
@@ -333,11 +333,11 @@ func RegisterAnalysisRoutes(mux Mux, rt *Runtime, impl AnalysisRoutes) {
 			rt.writeError(w, err)
 			return
 		}
-		resp, err := impl.ReplyAnalysisMessage(r.Context(), req)
+		resp, err := impl.ReplyAnalysisChatMessage(r.Context(), req)
 		rt.respond(w, resp, err)
 	}))
 	mux.Method("GET", rt.Prefix+"/topic/{topicId}/analysis-spec/{analysisSpecId}/message", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		req := new(v1.AnalysisMessageListRequest)
+		req := new(v1.AnalysisChatMessageListRequest)
 		var err error
 		if err := rt.bindQuery(r, req, []string{"after"}); err != nil {
 			rt.writeError(w, err)
@@ -351,7 +351,7 @@ func RegisterAnalysisRoutes(mux Mux, rt *Runtime, impl AnalysisRoutes) {
 			rt.writeError(w, err)
 			return
 		}
-		resp, err := impl.ListAnalysisMessages(r.Context(), req)
+		resp, err := impl.ListAnalysisChatMessages(r.Context(), req)
 		rt.respond(w, resp, err)
 	}))
 }

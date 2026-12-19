@@ -10,21 +10,21 @@ import (
 )
 
 const (
-	sendAnalysisMessageRefusals  = "NotFound if the topic holds no such spec. SandboxRequired if it opens the session and that sandbox is Unspecified."
-	replyAnalysisMessageRefusals = "NotFound if the topic holds no such spec. NotRunner if the spec has no session. Then, for a proposal, StaleRevision if its base_revision is not the spec's latest, and SandboxChanged if its sandbox is not the session's."
+	sendAnalysisChatMessageRefusals  = "NotFound if the topic holds no such spec. SandboxRequired if it opens the session and that sandbox is Unspecified."
+	replyAnalysisChatMessageRefusals = "NotFound if the topic holds no such spec. NotRunner if the spec has no session. Then, for a proposal, StaleRevision if its base_revision is not the spec's latest, and SandboxChanged if its sandbox is not the session's."
 )
 
-var sendAnalysisMessageCases = []storeCase{
+var sendAnalysisChatMessageCases = []storeCase{
 	{
 		name:    "the first opens the session, at seq 1",
-		promise: "SendAnalysisMessage persists a member's message as the spec's next, setting its seq, from 1. The first opens the spec's session in its latest revision's sandbox.",
+		promise: "SendAnalysisChatMessage persists a member's message as the spec's next, setting its seq, from 1. The first opens the spec's session in its latest revision's sandbox.",
 		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageDrafted},
 		call:    sendMessage,
 		then:    []step{messageSeq(1), messagesReadBack, sessionIs(v1.AnalysisSandbox_StatsPython)},
 	},
 	{
 		name:    "the next, at the next seq",
-		promise: "SendAnalysisMessage persists a member's message as the spec's next, setting its seq, from 1.",
+		promise: "SendAnalysisChatMessage persists a member's message as the spec's next, setting its seq, from 1.",
 		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent, messageDrafted},
 		call:    sendMessage,
 		then:    []step{messageSeq(2), messagesReadBack},
@@ -38,21 +38,21 @@ var sendAnalysisMessageCases = []storeCase{
 	},
 	{
 		name:    "an unknown spec",
-		promise: sendAnalysisMessageRefusals,
+		promise: sendAnalysisChatMessageRefusals,
 		given:   []step{specDrafted, messageDrafted},
 		call:    sendMessage,
 		want:    store.NotFound,
 	},
 	{
 		name:    "another topic's spec",
-		promise: sendAnalysisMessageRefusals,
+		promise: sendAnalysisChatMessageRefusals,
 		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageDrafted, func(sc *scene) { sc.an.message.TopicId = store.NewID(store.TopicID) }},
 		call:    sendMessage,
 		want:    store.NotFound,
 	},
 	{
 		name:    "the latest revision names no sandbox",
-		promise: sendAnalysisMessageRefusals,
+		promise: sendAnalysisChatMessageRefusals,
 		given:   []step{specHeld, messageDrafted},
 		call:    sendMessage,
 		want:    store.SandboxRequired,
@@ -60,31 +60,31 @@ var sendAnalysisMessageCases = []storeCase{
 	},
 }
 
-var replyAnalysisMessageCases = []storeCase{
+var replyAnalysisChatMessageCases = []storeCase{
 	{
 		name:    "the next message, at the next seq",
-		promise: "ReplyAnalysisMessage persists the agent's reply as the spec's next message, setting its seq.",
+		promise: "ReplyAnalysisChatMessage persists the agent's reply as the spec's next message, setting its seq.",
 		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent, replyDrafted},
 		call:    replyMessage,
 		then:    []step{messageSeq(2), messagesReadBack},
 	},
 	{
 		name:    "a proposal of the latest revision in the session's sandbox",
-		promise: "ReplyAnalysisMessage persists the agent's reply as the spec's next message, setting its seq.",
+		promise: "ReplyAnalysisChatMessage persists the agent's reply as the spec's next message, setting its seq.",
 		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent, replyDrafted, proposed(1, v1.AnalysisSandbox_StatsPython)},
 		call:    replyMessage,
 		then:    []step{messageSeq(2), messagesReadBack},
 	},
 	{
 		name:    "an unknown spec",
-		promise: replyAnalysisMessageRefusals,
+		promise: replyAnalysisChatMessageRefusals,
 		given:   []step{specDrafted, replyDrafted},
 		call:    replyMessage,
 		want:    store.NotFound,
 	},
 	{
 		name:    "another topic's spec",
-		promise: replyAnalysisMessageRefusals,
+		promise: replyAnalysisChatMessageRefusals,
 		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent, replyDrafted, func(sc *scene) { sc.an.message.TopicId = store.NewID(store.TopicID) }},
 		call:    replyMessage,
 		want:    store.NotFound,
@@ -148,28 +148,28 @@ var replyAnalysisMessageCases = []storeCase{
 	},
 }
 
-var listAnalysisMessagesCases = []storeCase{
+var listAnalysisChatMessagesCases = []storeCase{
 	{
 		name:    "every message in seq order",
-		promise: "ListAnalysisMessages returns the spec's messages whose seq is greater than after, in seq order.",
+		promise: "ListAnalysisChatMessages returns the spec's messages whose seq is greater than after, in seq order.",
 		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent, agentReplied, messageSent},
 		call:    listMessages(0, 3),
 	},
 	{
 		name:    "past a seq",
-		promise: "ListAnalysisMessages returns the spec's messages whose seq is greater than after, in seq order.",
+		promise: "ListAnalysisChatMessages returns the spec's messages whose seq is greater than after, in seq order.",
 		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent, agentReplied, messageSent},
 		call:    listMessages(1, 2),
 	},
 	{
 		name:    "past the last seq",
-		promise: "ListAnalysisMessages returns the spec's messages whose seq is greater than after, in seq order.",
+		promise: "ListAnalysisChatMessages returns the spec's messages whose seq is greater than after, in seq order.",
 		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent, agentReplied},
 		call:    listMessages(2, 0),
 	},
 	{
 		name:    "its own spec's alone",
-		promise: "ListAnalysisMessages returns the spec's messages whose seq is greater than after, in seq order.",
+		promise: "ListAnalysisChatMessages returns the spec's messages whose seq is greater than after, in seq order.",
 		given: []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent, func(sc *scene) {
 			sent, held, topicID := sc.an.sent, sc.an.held, sc.an.topicID
 			specHeldIn(v1.AnalysisSandbox_StatsR)(sc)
@@ -181,7 +181,7 @@ var listAnalysisMessagesCases = []storeCase{
 	},
 	{
 		name:    "a spec with no session",
-		promise: "ListAnalysisMessages returns the spec's messages whose seq is greater than after, in seq order.",
+		promise: "ListAnalysisChatMessages returns the spec's messages whose seq is greater than after, in seq order.",
 		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython)},
 		call:    listMessages(0, 0),
 	},
@@ -190,7 +190,7 @@ var listAnalysisMessagesCases = []storeCase{
 		promise: "NotFound if the topic holds no such spec.",
 		given:   []step{specDrafted},
 		call: func(sc *scene) error {
-			_, err := sc.as.ListAnalysisMessages(sc.ctx, sc.an.spec.GetTopicId(), sc.an.spec.GetId(), 0)
+			_, err := sc.as.ListAnalysisChatMessages(sc.ctx, sc.an.spec.GetTopicId(), sc.an.spec.GetId(), 0)
 			return err
 		},
 		want: store.NotFound,
@@ -200,7 +200,7 @@ var listAnalysisMessagesCases = []storeCase{
 		promise: "NotFound if the topic holds no such spec.",
 		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent},
 		call: func(sc *scene) error {
-			_, err := sc.as.ListAnalysisMessages(sc.ctx, store.NewID(store.TopicID), sc.an.held[0].GetId(), 0)
+			_, err := sc.as.ListAnalysisChatMessages(sc.ctx, store.NewID(store.TopicID), sc.an.held[0].GetId(), 0)
 			return err
 		},
 		want: store.NotFound,
@@ -313,11 +313,11 @@ func messageDrafted(sc *scene) {
 	if len(sc.an.held) > 0 {
 		s = sc.an.held[0]
 	}
-	sc.an.message = &v1.AnalysisMessage{
+	sc.an.message = &v1.AnalysisChatMessage{
 		Recorded:       timestamppb.New(recordedAt.Add(time.Duration(len(sc.an.sent)) * time.Second)),
 		TopicId:        s.GetTopicId(),
 		AnalysisSpecId: s.GetId(),
-		Role:           v1.AnalysisMessage_Member,
+		Role:           v1.AnalysisChatMessage_Member,
 		UserId:         store.NewID(store.UserID),
 		Text:           "Why a random-effects model?",
 	}
@@ -326,7 +326,7 @@ func messageDrafted(sc *scene) {
 // replyDrafted is the agent's reply to the held spec.
 func replyDrafted(sc *scene) {
 	messageDrafted(sc)
-	sc.an.message.Role = v1.AnalysisMessage_Agent
+	sc.an.message.Role = v1.AnalysisChatMessage_Agent
 	sc.an.message.UserId = ""
 	sc.an.message.Text = "The studies differ in design."
 }
@@ -334,7 +334,7 @@ func replyDrafted(sc *scene) {
 // proposed adds a proposal on baseRevision in sandbox to the reply drafted.
 func proposed(baseRevision uint32, sandbox v1.AnalysisSandbox_Kind) step {
 	return func(sc *scene) {
-		sc.an.message.Proposal = &v1.AnalysisMessage_Proposal{
+		sc.an.message.Proposal = &v1.AnalysisChatMessage_Proposal{
 			BaseRevision: baseRevision,
 			Question:     "Does DPYD*2A raise the odds of any toxicity?",
 			Sandbox:      sandbox,
@@ -346,28 +346,28 @@ func proposed(baseRevision uint32, sandbox v1.AnalysisSandbox_Kind) step {
 func messageSent(sc *scene) {
 	messageDrafted(sc)
 	sc.must(sendMessage(sc), "send a message")
-	sc.an.sent = append(sc.an.sent, proto.Clone(sc.an.message).(*v1.AnalysisMessage))
+	sc.an.sent = append(sc.an.sent, proto.Clone(sc.an.message).(*v1.AnalysisChatMessage))
 }
 
 // agentReplied stores the agent's reply and holds it as sent.
 func agentReplied(sc *scene) {
 	replyDrafted(sc)
 	sc.must(replyMessage(sc), "reply")
-	sc.an.sent = append(sc.an.sent, proto.Clone(sc.an.message).(*v1.AnalysisMessage))
+	sc.an.sent = append(sc.an.sent, proto.Clone(sc.an.message).(*v1.AnalysisChatMessage))
 }
 
 // sendMessage and replyMessage write a copy and read its seq back into the
 // draft.
 func sendMessage(sc *scene) error {
-	m := proto.Clone(sc.an.message).(*v1.AnalysisMessage)
-	err := sc.as.SendAnalysisMessage(sc.ctx, m)
+	m := proto.Clone(sc.an.message).(*v1.AnalysisChatMessage)
+	err := sc.as.SendAnalysisChatMessage(sc.ctx, m)
 	sc.an.message = m
 	return err
 }
 
 func replyMessage(sc *scene) error {
-	m := proto.Clone(sc.an.message).(*v1.AnalysisMessage)
-	err := sc.as.ReplyAnalysisMessage(sc.ctx, m)
+	m := proto.Clone(sc.an.message).(*v1.AnalysisChatMessage)
+	err := sc.as.ReplyAnalysisChatMessage(sc.ctx, m)
 	sc.an.message = m
 	return err
 }
@@ -382,9 +382,9 @@ func messageSeq(seq uint32) step {
 }
 
 // listedMessages is the spec's messages past after.
-func listedMessages(sc *scene, after uint32) []*v1.AnalysisMessage {
+func listedMessages(sc *scene, after uint32) []*v1.AnalysisChatMessage {
 	sc.t.Helper()
-	list, err := sc.as.ListAnalysisMessages(sc.ctx, sc.an.held[0].GetTopicId(), sc.an.held[0].GetId(), after)
+	list, err := sc.as.ListAnalysisChatMessages(sc.ctx, sc.an.held[0].GetTopicId(), sc.an.held[0].GetId(), after)
 	sc.must(err, "list the messages")
 	return list
 }
