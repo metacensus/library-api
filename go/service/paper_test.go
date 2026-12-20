@@ -123,7 +123,6 @@ func (c *client) paper(topicID, publicationID string) *v1.PaperSigned {
 	return &rec
 }
 
-// TestCreatePublication_UnresolvedLeavesStoredPublications: an unresolved DOI creates nothing and leaves the publication held under another DOI as it was.
 func TestCreatePublication_UnresolvedLeavesStoredPublications(t *testing.T) {
 	c := signedUp(t, &fakeResolver{works: []*v1.Publication{dpyd}})
 	held := c.publication(doiID(doiOf(dpyd)))
@@ -139,23 +138,42 @@ func TestCreatePublication_UnresolvedLeavesStoredPublications(t *testing.T) {
 	}
 }
 
-// TestCreatePublication_AnswerWithoutTheAskedIDIsNotCached: a resolver answer that does not hold the asked id is a 422, and Answers holds nothing of it.
-func TestCreatePublication_AnswerWithoutTheAskedIDIsNotCached(t *testing.T) {
-	answers := NewMemoryAnswers()
-	res := &fakeResolver{answer: dpyd}
-	c := signedUpWith(t, Config{Resolver: res, Answers: answers})
-
+func TestCreatePublication_RecordWithoutTheAskedIDIsRefused(t *testing.T) {
 	asked := doiID("10.1000/other")
-	rec := c.do("POST", "/publication", &v1.PublicationCreateRequest{Identifier: asked})
-	if rec.Code != http.StatusUnprocessableEntity || errorCode(t, rec) != "invalid_content" {
-		t.Fatalf("status %d, body %s, want 422 invalid_content", rec.Code, rec.Body.String())
-	}
-	held, err := answers.Records(t.Context(), []string{idKey(asked), idKey(doiID(doiOf(dpyd)))})
-	if err != nil {
-		t.Fatalf("Answers.Records: %v", err)
-	}
-	if len(held) != 0 {
-		t.Errorf("Answers holds %v, want nothing of a refused answer", held)
+	for _, tt := range []struct {
+		name      string
+		seeded    bool // Answers already holds dpyd under the asked id
+		wantAsked int  // lookups of the resolver
+		wantHeld  int  // records Answers holds afterwards
+	}{
+		{name: "an answer from the resolver", wantAsked: 1},
+		{name: "a record Answers holds", seeded: true, wantHeld: 1},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			answers := NewMemoryAnswers()
+			if tt.seeded {
+				if err := answers.PutRecords(t.Context(), map[string]*ProviderRecord{idKey(asked): {Publication: dpyd, Fetched: testNow}}); err != nil {
+					t.Fatalf("Answers.PutRecords: %v", err)
+				}
+			}
+			res := &fakeResolver{answer: dpyd}
+			c := signedUpWith(t, Config{Resolver: res, Answers: answers})
+
+			rec := c.do("POST", "/publication", &v1.PublicationCreateRequest{Identifier: asked})
+			if rec.Code != http.StatusUnprocessableEntity || errorCode(t, rec) != "invalid_content" {
+				t.Fatalf("status %d, body %s, want 422 invalid_content", rec.Code, rec.Body.String())
+			}
+			if res.asked != tt.wantAsked {
+				t.Errorf("resolver asked %d times, want %d", res.asked, tt.wantAsked)
+			}
+			held, err := answers.Records(t.Context(), []string{idKey(asked), idKey(doiID(doiOf(dpyd)))})
+			if err != nil {
+				t.Fatalf("Answers.Records: %v", err)
+			}
+			if len(held) != tt.wantHeld {
+				t.Errorf("Answers holds %v, want %d records", held, tt.wantHeld)
+			}
+		})
 	}
 }
 
@@ -491,28 +509,5 @@ func TestUnsignedConfigOverridesAStoreThatIsOne(t *testing.T) {
 	}
 	if _, err := signed.GetPublication(t.Context(), pub.GetId()); store.KindOf(err) != store.NotFound {
 		t.Errorf("Store.GetPublication = %v, want NotFound", err)
-	}
-}
-
-// TestCreatePublication_CachedRecordWithoutTheAskedIDIsRefused: a record Answers holds under an id it does not hold is a 422, and Answers holds nothing new.
-func TestCreatePublication_CachedRecordWithoutTheAskedIDIsRefused(t *testing.T) {
-	answers := NewMemoryAnswers()
-	asked := doiID("10.1000/other")
-	if err := answers.PutRecords(t.Context(), map[string]*ProviderRecord{idKey(asked): {Publication: dpyd, Fetched: testNow}}); err != nil {
-		t.Fatalf("Answers.PutRecords: %v", err)
-	}
-	res := &fakeResolver{works: []*v1.Publication{dpyd}}
-	c := signedUpWith(t, Config{Resolver: res, Answers: answers})
-
-	rec := c.do("POST", "/publication", &v1.PublicationCreateRequest{Identifier: asked})
-	if rec.Code != http.StatusUnprocessableEntity || errorCode(t, rec) != "invalid_content" {
-		t.Fatalf("status %d, body %s, want 422 invalid_content", rec.Code, rec.Body.String())
-	}
-	held, err := answers.Records(t.Context(), []string{idKey(asked), idKey(doiID(doiOf(dpyd)))})
-	if err != nil {
-		t.Fatalf("Answers.Records: %v", err)
-	}
-	if len(held) != 1 {
-		t.Errorf("Answers holds %v, want only the record seeded", held)
 	}
 }
