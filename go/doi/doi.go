@@ -68,7 +68,7 @@ func New(cfg Config) *Client {
 
 // Resolve implements service.Resolver. doi.org knows DOIs only, so any other
 // scheme is service.ErrUnresolved, as is a DOI doi.org answers 404 for and one
-// whose answer names another DOI. The Publication holds the DOI asked alone.
+// whose answer names another DOI.
 func (c *Client) Resolve(ctx context.Context, id *v1.Identifier) (*v1.Publication, error) {
 	if id.GetScheme() != v1.Identifier_Doi {
 		return nil, service.ErrUnresolved

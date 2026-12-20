@@ -92,9 +92,6 @@ func (h *Handlers) CreatePublication(ctx context.Context, req *v1.PublicationCre
 	if err != nil {
 		return nil, err
 	}
-	if !holds(resolved, posted) {
-		return nil, invalidContent("the provider resolved the identifier to a work that does not hold it")
-	}
 	if pub, err := h.findPublication(ctx, u, resolved.GetIdentifiers()...); pub != nil || err != nil {
 		return pub, err
 	}
@@ -114,27 +111,35 @@ func (h *Handlers) CreatePublication(ctx context.Context, req *v1.PublicationCre
 }
 
 // resolve answers id from a fresh record Answers holds, else the resolver,
-// whose answer Answers then holds.
+// whose answer Answers then holds. A record that does not hold id is a 422,
+// and is never returned or held.
 func (h *Handlers) resolve(ctx context.Context, id *v1.Identifier) (*v1.Publication, error) {
 	key := idKey(id)
 	held, err := h.freshRecords(ctx, []string{key})
 	if err != nil {
 		return nil, err
 	}
-	if pub := held[key]; pub != nil {
+	pub := held[key]
+	cached := pub != nil
+	if !cached {
+		pub, err = h.resolver.Resolve(ctx, id)
+		if errors.Is(err, ErrUnresolved) {
+			return nil, &server.Error{Status: http.StatusNotFound, Code: "not_found", Message: "no provider knows the identifier"}
+		}
+		if err != nil {
+			return nil, unavailable("the bibliographic provider is unavailable", err)
+		}
+	}
+	if !holds(pub, id) {
+		return nil, invalidContent("the provider resolved the identifier to a work that does not hold it")
+	}
+	if cached {
 		return pub, nil
 	}
-	resolved, err := h.resolver.Resolve(ctx, id)
-	if errors.Is(err, ErrUnresolved) {
-		return nil, &server.Error{Status: http.StatusNotFound, Code: "not_found", Message: "no provider knows the identifier"}
-	}
-	if err != nil {
-		return nil, unavailable("the bibliographic provider is unavailable", err)
-	}
-	if err := h.holdRecords(ctx, []*v1.Publication{resolved}); err != nil {
+	if err := h.holdRecords(ctx, []*v1.Publication{pub}); err != nil {
 		return nil, err
 	}
-	return resolved, nil
+	return pub, nil
 }
 
 // holds reports whether pub is known by id.
