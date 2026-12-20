@@ -205,11 +205,9 @@ func TestPresenceIsExpressedOnlyByMessageFields(t *testing.T) {
 func TestNoMessageFieldCrossesResourceFiles(t *testing.T) {
 	// A field the server fills on an answer, outside every signature, may
 	// carry another resource's message: it aggregates two records, as
-	// `Paper.publication` does, and signs nothing. `PaperSigned.publication`
-	// is the same field on a message no route answers.
+	// `Paper.publication` does, and signs nothing.
 	aggregates := map[protoreflect.FullName]bool{
-		"metacensus.v1.Paper.publication":       true,
-		"metacensus.v1.PaperSigned.publication": true,
+		"metacensus.v1.Paper.publication": true,
 	}
 
 	// A run chat message is about the cells of a run's rows, and proposes

@@ -5,7 +5,7 @@
 // source: metacensus/v1/publication.proto
 
 /* eslint-disable */
-import type { Interpretation, Removal, Seal, Signature } from "./common.js";
+import type { Seal } from "./common.js";
 
 export const protobufPackage = "metacensus.v1";
 
@@ -111,46 +111,6 @@ export enum PublicationVersion_Stage {
   VersionOfRecord = "VersionOfRecord",
   CorrectedVersionOfRecord = "CorrectedVersionOfRecord",
   EnhancedVersionOfRecord = "EnhancedVersionOfRecord",
-}
-
-/**
- * No route answers it; it is kept while service-api-chain's code compiles
- * against it, and library-api#413 deletes it.
- */
-export interface PublicationFileSigned {
-  /** Minted by the server, outside every signature. */
-  id: string;
-  /** Server's observation; see Signature.time for the author's claim. */
-  recorded?: string | undefined;
-  content?:
-    | PublicationFile
-    | undefined;
-  /** How to read this record; sealed by both signatures below. */
-  interpretation?:
-    | Interpretation
-    | undefined;
-  /** The participant vouches for `content`. */
-  userSignature?:
-    | Signature
-    | undefined;
-  /** The institution vouches for `user_signature`; see UserSigned. */
-  institutionalSignature?:
-    | Signature
-    | undefined;
-  /** Set once the content is removed, which leaves `content` unset. */
-  removal?:
-    | Removal
-    | undefined;
-  /**
-   * Set by the server to the caller who first uploaded these bytes to the
-   * version, outside every signature, beside `id` and `recorded`. A later
-   * upload of the same bytes answers the existing file, so it keeps its
-   * uploader.
-   *
-   * Revisit: a list of uploads, each with a name, an uploader and a time, if
-   * the app needs more than the first.
-   */
-  authorId: string;
 }
 
 /**

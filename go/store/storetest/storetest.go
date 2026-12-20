@@ -124,6 +124,12 @@ type Harness struct {
 	// it. Optional, and held to the same read failure, which must carry no
 	// Kind: a backend answers 500 for it.
 	Alter func(t *testing.T, s store.Store, record proto.Message) (restore func())
+
+	// RefusesForeignTopicAuthor declares that CreateTopic refuses, with
+	// InvalidContent, a topic whose author_id is not callerID, as CreateProp
+	// does. A store may refuse it; storetest checks this for a store that sets
+	// the flag, and skips the case by name otherwise.
+	RefusesForeignTopicAuthor bool
 }
 
 // unsigned is the unsigned store a case beside s reaches publications

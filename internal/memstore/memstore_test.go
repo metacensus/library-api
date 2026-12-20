@@ -72,6 +72,7 @@ func storedTopic(t *testing.T) (*Store, *v1.TopicSigned) {
 	}
 	topic := &v1.TopicSigned{
 		Id:             store.NewID(store.TopicID),
+		AuthorId:       owner,
 		Content:        content,
 		Interpretation: interp,
 		UserSignature:  &v1.Signature{KeyId: "key", Time: at, Assertion: assertion},

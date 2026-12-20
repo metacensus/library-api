@@ -25,118 +25,6 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// No route answers it; it is kept while service-api-chain's code compiles
-// against it, and library-api#413 deletes it.
-type PaperSigned struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Minted by the server, outside every signature.
-	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	// Server's observation; see Signature.time for the author's claim.
-	Recorded *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=recorded,proto3" json:"recorded,omitempty"`
-	Content  *Paper                 `protobuf:"bytes,3,opt,name=content,proto3" json:"content,omitempty"`
-	// How to read this record; sealed by both signatures below.
-	Interpretation *Interpretation `protobuf:"bytes,4,opt,name=interpretation,proto3" json:"interpretation,omitempty"`
-	// The participant vouches for `content`.
-	UserSignature *Signature `protobuf:"bytes,5,opt,name=user_signature,json=userSignature,proto3" json:"user_signature,omitempty"`
-	// The institution vouches for `user_signature`; see UserSigned.
-	InstitutionalSignature *Signature `protobuf:"bytes,6,opt,name=institutional_signature,json=institutionalSignature,proto3" json:"institutional_signature,omitempty"`
-	// Set once the content is removed, which leaves `content` unset.
-	Removal *Removal `protobuf:"bytes,8,opt,name=removal,proto3" json:"removal,omitempty"`
-	// The publication `content.publication_id` names, as `GetPublication`
-	// answers it. Filled by the server on every answer whose content names its
-	// publication, outside every signature, beside `id` and `recorded`; a
-	// removed paper names none.
-	Publication   *Publication `protobuf:"bytes,9,opt,name=publication,proto3" json:"publication,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *PaperSigned) Reset() {
-	*x = PaperSigned{}
-	mi := &file_metacensus_v1_paper_proto_msgTypes[0]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *PaperSigned) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*PaperSigned) ProtoMessage() {}
-
-func (x *PaperSigned) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_paper_proto_msgTypes[0]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use PaperSigned.ProtoReflect.Descriptor instead.
-func (*PaperSigned) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_paper_proto_rawDescGZIP(), []int{0}
-}
-
-func (x *PaperSigned) GetId() string {
-	if x != nil {
-		return x.Id
-	}
-	return ""
-}
-
-func (x *PaperSigned) GetRecorded() *timestamppb.Timestamp {
-	if x != nil {
-		return x.Recorded
-	}
-	return nil
-}
-
-func (x *PaperSigned) GetContent() *Paper {
-	if x != nil {
-		return x.Content
-	}
-	return nil
-}
-
-func (x *PaperSigned) GetInterpretation() *Interpretation {
-	if x != nil {
-		return x.Interpretation
-	}
-	return nil
-}
-
-func (x *PaperSigned) GetUserSignature() *Signature {
-	if x != nil {
-		return x.UserSignature
-	}
-	return nil
-}
-
-func (x *PaperSigned) GetInstitutionalSignature() *Signature {
-	if x != nil {
-		return x.InstitutionalSignature
-	}
-	return nil
-}
-
-func (x *PaperSigned) GetRemoval() *Removal {
-	if x != nil {
-		return x.Removal
-	}
-	return nil
-}
-
-func (x *PaperSigned) GetPublication() *Publication {
-	if x != nil {
-		return x.Publication
-	}
-	return nil
-}
-
 // A publication taken up by one topic. A topic includes a publication at most
 // once.
 type Paper struct {
@@ -161,7 +49,7 @@ type Paper struct {
 
 func (x *Paper) Reset() {
 	*x = Paper{}
-	mi := &file_metacensus_v1_paper_proto_msgTypes[1]
+	mi := &file_metacensus_v1_paper_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -173,7 +61,7 @@ func (x *Paper) String() string {
 func (*Paper) ProtoMessage() {}
 
 func (x *Paper) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_paper_proto_msgTypes[1]
+	mi := &file_metacensus_v1_paper_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -186,7 +74,7 @@ func (x *Paper) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Paper.ProtoReflect.Descriptor instead.
 func (*Paper) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_paper_proto_rawDescGZIP(), []int{1}
+	return file_metacensus_v1_paper_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *Paper) GetTopicId() string {
@@ -240,7 +128,7 @@ type PaperListRequest struct {
 
 func (x *PaperListRequest) Reset() {
 	*x = PaperListRequest{}
-	mi := &file_metacensus_v1_paper_proto_msgTypes[2]
+	mi := &file_metacensus_v1_paper_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -252,7 +140,7 @@ func (x *PaperListRequest) String() string {
 func (*PaperListRequest) ProtoMessage() {}
 
 func (x *PaperListRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_paper_proto_msgTypes[2]
+	mi := &file_metacensus_v1_paper_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -265,7 +153,7 @@ func (x *PaperListRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PaperListRequest.ProtoReflect.Descriptor instead.
 func (*PaperListRequest) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_paper_proto_rawDescGZIP(), []int{2}
+	return file_metacensus_v1_paper_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *PaperListRequest) GetTopicId() string {
@@ -284,7 +172,7 @@ type PaperList struct {
 
 func (x *PaperList) Reset() {
 	*x = PaperList{}
-	mi := &file_metacensus_v1_paper_proto_msgTypes[3]
+	mi := &file_metacensus_v1_paper_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -296,7 +184,7 @@ func (x *PaperList) String() string {
 func (*PaperList) ProtoMessage() {}
 
 func (x *PaperList) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_paper_proto_msgTypes[3]
+	mi := &file_metacensus_v1_paper_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -309,7 +197,7 @@ func (x *PaperList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PaperList.ProtoReflect.Descriptor instead.
 func (*PaperList) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_paper_proto_rawDescGZIP(), []int{3}
+	return file_metacensus_v1_paper_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *PaperList) GetItems() []*Paper {
@@ -329,7 +217,7 @@ type PaperGetRequest struct {
 
 func (x *PaperGetRequest) Reset() {
 	*x = PaperGetRequest{}
-	mi := &file_metacensus_v1_paper_proto_msgTypes[4]
+	mi := &file_metacensus_v1_paper_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -341,7 +229,7 @@ func (x *PaperGetRequest) String() string {
 func (*PaperGetRequest) ProtoMessage() {}
 
 func (x *PaperGetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_paper_proto_msgTypes[4]
+	mi := &file_metacensus_v1_paper_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -354,7 +242,7 @@ func (x *PaperGetRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PaperGetRequest.ProtoReflect.Descriptor instead.
 func (*PaperGetRequest) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_paper_proto_rawDescGZIP(), []int{4}
+	return file_metacensus_v1_paper_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *PaperGetRequest) GetTopicId() string {
@@ -381,7 +269,7 @@ type PaperCreateRequest struct {
 
 func (x *PaperCreateRequest) Reset() {
 	*x = PaperCreateRequest{}
-	mi := &file_metacensus_v1_paper_proto_msgTypes[5]
+	mi := &file_metacensus_v1_paper_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -393,7 +281,7 @@ func (x *PaperCreateRequest) String() string {
 func (*PaperCreateRequest) ProtoMessage() {}
 
 func (x *PaperCreateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_paper_proto_msgTypes[5]
+	mi := &file_metacensus_v1_paper_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -406,7 +294,7 @@ func (x *PaperCreateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PaperCreateRequest.ProtoReflect.Descriptor instead.
 func (*PaperCreateRequest) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_paper_proto_rawDescGZIP(), []int{5}
+	return file_metacensus_v1_paper_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *PaperCreateRequest) GetTopicId() string {
@@ -427,16 +315,7 @@ var File_metacensus_v1_paper_proto protoreflect.FileDescriptor
 
 const file_metacensus_v1_paper_proto_rawDesc = "" +
 	"\n" +
-	"\x19metacensus/v1/paper.proto\x12\rmetacensus.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1ametacensus/v1/common.proto\x1a\x1fmetacensus/v1/publication.proto\"\xdc\x03\n" +
-	"\vPaperSigned\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x126\n" +
-	"\brecorded\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\brecorded\x12.\n" +
-	"\acontent\x18\x03 \x01(\v2\x14.metacensus.v1.PaperR\acontent\x12E\n" +
-	"\x0einterpretation\x18\x04 \x01(\v2\x1d.metacensus.v1.InterpretationR\x0einterpretation\x12?\n" +
-	"\x0euser_signature\x18\x05 \x01(\v2\x18.metacensus.v1.SignatureR\ruserSignature\x12Q\n" +
-	"\x17institutional_signature\x18\x06 \x01(\v2\x18.metacensus.v1.SignatureR\x16institutionalSignature\x120\n" +
-	"\aremoval\x18\b \x01(\v2\x16.metacensus.v1.RemovalR\aremoval\x12<\n" +
-	"\vpublication\x18\t \x01(\v2\x1a.metacensus.v1.PublicationR\vpublication:\x04\x80\xb5\x18\x03J\x04\b\a\x10\b\"\xf2\x01\n" +
+	"\x19metacensus/v1/paper.proto\x12\rmetacensus.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1ametacensus/v1/common.proto\x1a\x1fmetacensus/v1/publication.proto\"\xf2\x01\n" +
 	"\x05Paper\x12\x19\n" +
 	"\btopic_id\x18\x01 \x01(\tR\atopicId\x12%\n" +
 	"\x0epublication_id\x18\x02 \x01(\tR\rpublicationId\x12\x0e\n" +
@@ -472,42 +351,31 @@ func file_metacensus_v1_paper_proto_rawDescGZIP() []byte {
 	return file_metacensus_v1_paper_proto_rawDescData
 }
 
-var file_metacensus_v1_paper_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_metacensus_v1_paper_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_metacensus_v1_paper_proto_goTypes = []any{
-	(*PaperSigned)(nil),           // 0: metacensus.v1.PaperSigned
-	(*Paper)(nil),                 // 1: metacensus.v1.Paper
-	(*PaperListRequest)(nil),      // 2: metacensus.v1.PaperListRequest
-	(*PaperList)(nil),             // 3: metacensus.v1.PaperList
-	(*PaperGetRequest)(nil),       // 4: metacensus.v1.PaperGetRequest
-	(*PaperCreateRequest)(nil),    // 5: metacensus.v1.PaperCreateRequest
-	(*timestamppb.Timestamp)(nil), // 6: google.protobuf.Timestamp
-	(*Interpretation)(nil),        // 7: metacensus.v1.Interpretation
-	(*Signature)(nil),             // 8: metacensus.v1.Signature
-	(*Removal)(nil),               // 9: metacensus.v1.Removal
-	(*Publication)(nil),           // 10: metacensus.v1.Publication
+	(*Paper)(nil),                 // 0: metacensus.v1.Paper
+	(*PaperListRequest)(nil),      // 1: metacensus.v1.PaperListRequest
+	(*PaperList)(nil),             // 2: metacensus.v1.PaperList
+	(*PaperGetRequest)(nil),       // 3: metacensus.v1.PaperGetRequest
+	(*PaperCreateRequest)(nil),    // 4: metacensus.v1.PaperCreateRequest
+	(*timestamppb.Timestamp)(nil), // 5: google.protobuf.Timestamp
+	(*Publication)(nil),           // 6: metacensus.v1.Publication
 }
 var file_metacensus_v1_paper_proto_depIdxs = []int32{
-	6,  // 0: metacensus.v1.PaperSigned.recorded:type_name -> google.protobuf.Timestamp
-	1,  // 1: metacensus.v1.PaperSigned.content:type_name -> metacensus.v1.Paper
-	7,  // 2: metacensus.v1.PaperSigned.interpretation:type_name -> metacensus.v1.Interpretation
-	8,  // 3: metacensus.v1.PaperSigned.user_signature:type_name -> metacensus.v1.Signature
-	8,  // 4: metacensus.v1.PaperSigned.institutional_signature:type_name -> metacensus.v1.Signature
-	9,  // 5: metacensus.v1.PaperSigned.removal:type_name -> metacensus.v1.Removal
-	10, // 6: metacensus.v1.PaperSigned.publication:type_name -> metacensus.v1.Publication
-	6,  // 7: metacensus.v1.Paper.recorded:type_name -> google.protobuf.Timestamp
-	10, // 8: metacensus.v1.Paper.publication:type_name -> metacensus.v1.Publication
-	1,  // 9: metacensus.v1.PaperList.items:type_name -> metacensus.v1.Paper
-	2,  // 10: metacensus.v1.PaperRoutes.ListPapers:input_type -> metacensus.v1.PaperListRequest
-	4,  // 11: metacensus.v1.PaperRoutes.GetPaper:input_type -> metacensus.v1.PaperGetRequest
-	5,  // 12: metacensus.v1.PaperRoutes.CreatePaper:input_type -> metacensus.v1.PaperCreateRequest
-	3,  // 13: metacensus.v1.PaperRoutes.ListPapers:output_type -> metacensus.v1.PaperList
-	1,  // 14: metacensus.v1.PaperRoutes.GetPaper:output_type -> metacensus.v1.Paper
-	1,  // 15: metacensus.v1.PaperRoutes.CreatePaper:output_type -> metacensus.v1.Paper
-	13, // [13:16] is the sub-list for method output_type
-	10, // [10:13] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	5, // 0: metacensus.v1.Paper.recorded:type_name -> google.protobuf.Timestamp
+	6, // 1: metacensus.v1.Paper.publication:type_name -> metacensus.v1.Publication
+	0, // 2: metacensus.v1.PaperList.items:type_name -> metacensus.v1.Paper
+	1, // 3: metacensus.v1.PaperRoutes.ListPapers:input_type -> metacensus.v1.PaperListRequest
+	3, // 4: metacensus.v1.PaperRoutes.GetPaper:input_type -> metacensus.v1.PaperGetRequest
+	4, // 5: metacensus.v1.PaperRoutes.CreatePaper:input_type -> metacensus.v1.PaperCreateRequest
+	2, // 6: metacensus.v1.PaperRoutes.ListPapers:output_type -> metacensus.v1.PaperList
+	0, // 7: metacensus.v1.PaperRoutes.GetPaper:output_type -> metacensus.v1.Paper
+	0, // 8: metacensus.v1.PaperRoutes.CreatePaper:output_type -> metacensus.v1.Paper
+	6, // [6:9] is the sub-list for method output_type
+	3, // [3:6] is the sub-list for method input_type
+	3, // [3:3] is the sub-list for extension type_name
+	3, // [3:3] is the sub-list for extension extendee
+	0, // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_metacensus_v1_paper_proto_init() }
@@ -523,7 +391,7 @@ func file_metacensus_v1_paper_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_metacensus_v1_paper_proto_rawDesc), len(file_metacensus_v1_paper_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   6,
+			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

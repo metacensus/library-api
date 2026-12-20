@@ -59,7 +59,8 @@ func TestRun_Memstore(t *testing.T) {
 					}
 					return memstore.New(tt.policy)
 				},
-				Signatures: tt.verify,
+				Signatures:                tt.verify,
+				RefusesForeignTopicAuthor: true,
 			}
 			// Tamper reaches into memstore's own maps, so only the plain memstore
 			// variants set it; the wrapped ones hide the concrete *memstore.Store.

@@ -214,45 +214,6 @@ message PublicationVersion {
   string published = 6;
 }
 
-// No route answers it; it is kept while service-api-chain's code compiles
-// against it, and library-api#413 deletes it.
-message PublicationFileSigned {
-  option (form) = Anchored;
-
-  // Minted by the server, outside every signature.
-  string id = 1;
-
-  // Server's observation; see Signature.time for the author's claim.
-  google.protobuf.Timestamp recorded = 2;
-
-  PublicationFile content = 3;
-
-  // How to read this record; sealed by both signatures below.
-  Interpretation interpretation = 4;
-
-  // The participant vouches for `content`.
-  Signature user_signature = 5;
-
-  // The institution vouches for `user_signature`; see UserSigned.
-  Signature institutional_signature = 6;
-
-  // Held for the next signature layer — see the reserve-the-next-field rule in
-  // go/contract/signing_test.go.
-  reserved 7;
-
-  // Set once the content is removed, which leaves `content` unset.
-  Removal removal = 8;
-
-  // Set by the server to the caller who first uploaded these bytes to the
-  // version, outside every signature, beside `id` and `recorded`. A later
-  // upload of the same bytes answers the existing file, so it keeps its
-  // uploader.
-  //
-  // Revisit: a list of uploads, each with a name, an uploader and a time, if
-  // the app needs more than the first.
-  string author_id = 9;
-}
-
 // One copy of a version that a member uploaded. Its bytes travel apart from
 // this record. MetaCensus seals the record as it stores the bytes, so a reader
 // checks the record against `seal` and the bytes against `sha256`.

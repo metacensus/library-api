@@ -27,6 +27,15 @@ var createTopicCases = []storeCase{
 		want:    store.Unauthenticated,
 		then:    []step{topicUnknown},
 	},
+	{
+		name:    "author_id is not the caller",
+		promise: "A store may refuse, with InvalidContent, a topic whose author_id is not callerID",
+		author:  true,
+		given:   []step{adaEnrolled, bobEnrolled, adaDraftsTopic, topicAuthoredByBob},
+		call:    adaSubmitsTopic,
+		want:    store.InvalidContent,
+		then:    []step{topicUnknown},
+	},
 	// Omitted: a key_id that resolves to no enrolled key — store.go says
 	// Unauthenticated, errors.go says SignatureInvalid.
 	{
@@ -128,6 +137,8 @@ var listTopicsCases = []storeCase{
 }
 
 func adaDraftsTopic(sc *scene) { sc.topic = sc.topicBy(sc.ada, aTopic()) }
+
+func topicAuthoredByBob(sc *scene) { sc.topic.AuthorId = sc.bob.user.GetId() }
 
 func adasTopicExists(sc *scene) {
 	adaDraftsTopic(sc)

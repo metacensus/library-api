@@ -108,8 +108,10 @@ type Store interface {
 	// CreateTopic persists a new topic; the record is fully minted.
 	//
 	// InvalidContent if the id is not a topic id. Unauthenticated if callerID
-	// is not the author. AlreadyExists on id collision. SignatureInvalid if the
-	// signature does not stand.
+	// is not the author. A store may refuse, with InvalidContent, a topic whose
+	// author_id is not callerID; storetest checks this for a store whose
+	// Harness sets RefusesForeignTopicAuthor. AlreadyExists on id collision.
+	// SignatureInvalid if the signature does not stand.
 	CreateTopic(ctx context.Context, callerID string, record *v1.TopicSigned) error
 
 	// GetTopic returns one topic by id. NotFound if absent.
