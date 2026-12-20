@@ -215,6 +215,13 @@ func TestSignedRecordsReserveTheNextField(t *testing.T) {
 // server then has to overwrite or trust.
 var serverOwnedFields = []string{"id", "recorded", "authorId"}
 
+// contentOwningServerFields lists content messages that declare server-owned
+// fields, each with its reason; TestContentHasNoServerOwnedFields skips them.
+var contentOwningServerFields = map[protoreflect.FullName]string{
+	"metacensus.v1.Paper":           "still the content CreatePaper posts; it becomes an unsigned record when that route switches (library-api#410)",
+	"metacensus.v1.PublicationFile": "still the content CreatePublicationFile posts; it becomes a sealed record when that route switches (library-api#410)",
+}
+
 func serverOwnedIn(content protoreflect.MessageDescriptor) []string {
 	var owned []string
 	for _, name := range serverOwnedFields {
@@ -284,6 +291,9 @@ func TestContentHasNoServerOwnedFields(t *testing.T) {
 			continue
 		}
 		checked++
+		if _, ok := contentOwningServerFields[content.Message().FullName()]; ok {
+			continue
+		}
 		for _, name := range serverOwnedIn(content.Message()) {
 			t.Errorf("%s %s posts %s, which declares %q. The server owns that "+
 				"field: it belongs on %sSigned, beside the signature, not in the "+

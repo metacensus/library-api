@@ -72,9 +72,24 @@ message PaperSigned {
 
 // What the member signs: this topic takes up this publication. Never the
 // provider's metadata, which stays on the Publication.
+//
+// `id` and the fields after it are unset while CreatePaper takes a signed
+// Paper. They are the server's once a paper is an unsigned record
+// (library-api#410).
 message Paper {
   string topic_id = 1;
   string publication_id = 2;
+
+  // Minted by the server.
+  string id = 3;
+
+  // Server's observation.
+  google.protobuf.Timestamp recorded = 4;
+
+  // Set by the server to the member who took the publication up. A topic that
+  // already includes the publication answers its existing paper, which keeps
+  // the member who first took it up.
+  string author_id = 5;
 }
 
 message PaperListRequest {

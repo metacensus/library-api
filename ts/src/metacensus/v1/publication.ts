@@ -5,7 +5,7 @@
 // source: metacensus/v1/publication.proto
 
 /* eslint-disable */
-import type { Interpretation, Removal, Signature } from "./common.js";
+import type { Interpretation, Removal, Seal, Signature } from "./common.js";
 
 export const protobufPackage = "metacensus.v1";
 
@@ -153,7 +153,13 @@ export interface PublicationFileSigned {
   authorId: string;
 }
 
-/** What the member signs: these bytes are a copy of this version. */
+/**
+ * What the member signs: these bytes are a copy of this version.
+ *
+ * `id` and the fields after it are unset while CreatePublicationFile takes
+ * a signed PublicationFile. They are the server's once MetaCensus seals a file
+ * as it stores the bytes (library-api#410).
+ */
 export interface PublicationFile {
   publicationVersionId: string;
   /**
@@ -176,7 +182,29 @@ export interface PublicationFile {
    * where it is accepted, and decide whether a display form differs from the
    * stored one.
    */
-  name?: string | undefined;
+  name?:
+    | string
+    | undefined;
+  /** Minted by the server. */
+  id: string;
+  /** Server's observation. */
+  recorded?:
+    | string
+    | undefined;
+  /**
+   * Set by the server to the member who first uploaded these bytes to the
+   * version. A later upload of the same bytes answers the existing file, so it
+   * keeps its uploader.
+   *
+   * Revisit: a list of uploads, each with a name, an uploader and a time, if
+   * the app needs more than the first.
+   */
+  authorId: string;
+  /**
+   * MetaCensus's seal over this record, set by the server as it stores the
+   * bytes. Its one entry is this record's digest, taken with this field unset.
+   */
+  seal?: Seal | undefined;
 }
 
 /**

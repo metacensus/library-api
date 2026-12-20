@@ -8198,7 +8198,10 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "recorded": "2026-12-14T16:00:00Z",
       "content": {
         "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
-        "publicationId": "publ:01a27548-4400-7c73-9501-2015560bbfe3"
+        "publicationId": "publ:01a27548-4400-7c73-9501-2015560bbfe3",
+        "id": "papr:01a27548-4400-7884-9f0a-5b4d89825111",
+        "recorded": "2026-12-14T16:00:00Z",
+        "authorId": "user:01a27548-4400-7484-82d6-785acaff0f59"
       },
       "interpretation": {
         "spec": "metacensus.sig/2",
@@ -8318,7 +8321,10 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "recorded": "2026-12-14T16:00:00Z",
   "content": {
     "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
-    "publicationId": "publ:01a27548-4400-7c73-9501-2015560bbfe3"
+    "publicationId": "publ:01a27548-4400-7c73-9501-2015560bbfe3",
+    "id": "papr:01a27548-4400-7884-9f0a-5b4d89825111",
+    "recorded": "2026-12-14T16:00:00Z",
+    "authorId": "user:01a27548-4400-7484-82d6-785acaff0f59"
   },
   "interpretation": {
     "spec": "metacensus.sig/2",
@@ -8411,7 +8417,10 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
   "content": {
     "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
-    "publicationId": "publ:01a27548-4400-7c73-9501-2015560bbfe3"
+    "publicationId": "publ:01a27548-4400-7c73-9501-2015560bbfe3",
+    "id": "papr:01a27548-4400-7884-9f0a-5b4d89825111",
+    "recorded": "2026-12-14T16:00:00Z",
+    "authorId": "user:01a27548-4400-7484-82d6-785acaff0f59"
   },
   "interpretation": {
     "spec": "metacensus.sig/2",
@@ -8436,7 +8445,10 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
   "content": {
     "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
-    "publicationId": "publ:01a27548-4400-75c5-ac5b-fedf55d606d6"
+    "publicationId": "publ:01a27548-4400-75c5-ac5b-fedf55d606d6",
+    "id": "papr:01a27548-4400-75c4-ae93-4c5fcfd04d6b",
+    "recorded": "2026-12-14T16:00:00Z",
+    "authorId": "user:01a27548-4400-79d5-a530-60328344e0d2"
   },
   "interpretation": {
     "spec": "metacensus.sig/2",
@@ -9263,7 +9275,34 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "content": {
         "publicationVersionId": "version:01a27548-4400-7cd8-812d-9f9f6d11f0d7",
         "sha256": "<sha256>",
-        "name": "<value>"
+        "name": "<value>",
+        "id": "file:01a27548-4400-7250-8473-2d497f4cd979",
+        "recorded": "2026-12-14T16:00:00Z",
+        "authorId": "user:01a27548-4400-7484-82d6-785acaff0f59",
+        "seal": {
+          "content": {
+            "entries": [
+              {
+                "contentType": "metacensus.v1.Run",
+                "id": "run:01a27548-4400-7127-b4e8-cb5e279c3569",
+                "sha256": "<sha256>"
+              }
+            ]
+          },
+          "interpretation": {
+            "spec": "metacensus.sig/2",
+            "contentType": "metacensus.v1.SealSet"
+          },
+          "institutionalSignature": {
+            "keyId": "AHWpl1lfa-2rtxHxUU19RA9plQQVqEN3WjIlLFLZbWM",
+            "time": "2026-12-14T16:00:00Z",
+            "assertion": {
+              "authenticatorData": "n_YFBmDh5ORJOl-PbSOMVqm-oDCB7dijjlS334oKo0cMc5G8mw",
+              "clientDataJson": "B4z9McKVZQfjpucIPD3xkQAWko223puCEJ3--ICR1N6U_3ia6EX3JMKmn1mAmq-221dxRU0uMMn1lWHjyp6zhHY7AGW7on4iBRPcKCK4l3noNbQulENccqG-b3Bj1n2BAc3UwYqfuR9jwx0Ax21X_JNxd_IoImZI",
+              "signature": "d-BVp1re9iAK0x3hsif8ftIDuB12oTgha8ORu0j3vKCKuaPO57T8pVKIu-6N1Kds3lAuQHZ_xzGbtgC8LA7I04FV99Bl4-4"
+            }
+          }
+        }
       },
       "interpretation": {
         "spec": "metacensus.sig/2",
@@ -9343,7 +9382,34 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "content": {
     "publicationVersionId": "version:01a27548-4400-7cd8-812d-9f9f6d11f0d7",
     "sha256": "<sha256>",
-    "name": "<value>"
+    "name": "<value>",
+    "id": "file:01a27548-4400-7250-8473-2d497f4cd979",
+    "recorded": "2026-12-14T16:00:00Z",
+    "authorId": "user:01a27548-4400-7484-82d6-785acaff0f59",
+    "seal": {
+      "content": {
+        "entries": [
+          {
+            "contentType": "metacensus.v1.Run",
+            "id": "run:01a27548-4400-7127-b4e8-cb5e279c3569",
+            "sha256": "<sha256>"
+          }
+        ]
+      },
+      "interpretation": {
+        "spec": "metacensus.sig/2",
+        "contentType": "metacensus.v1.SealSet"
+      },
+      "institutionalSignature": {
+        "keyId": "AHWpl1lfa-2rtxHxUU19RA9plQQVqEN3WjIlLFLZbWM",
+        "time": "2026-12-14T16:00:00Z",
+        "assertion": {
+          "authenticatorData": "n_YFBmDh5ORJOl-PbSOMVqm-oDCB7dijjlS334oKo0cMc5G8mw",
+          "clientDataJson": "B4z9McKVZQfjpucIPD3xkQAWko223puCEJ3--ICR1N6U_3ia6EX3JMKmn1mAmq-221dxRU0uMMn1lWHjyp6zhHY7AGW7on4iBRPcKCK4l3noNbQulENccqG-b3Bj1n2BAc3UwYqfuR9jwx0Ax21X_JNxd_IoImZI",
+          "signature": "d-BVp1re9iAK0x3hsif8ftIDuB12oTgha8ORu0j3vKCKuaPO57T8pVKIu-6N1Kds3lAuQHZ_xzGbtgC8LA7I04FV99Bl4-4"
+        }
+      }
+    }
   },
   "interpretation": {
     "spec": "metacensus.sig/2",
@@ -9370,7 +9436,34 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "content": {
     "publicationVersionId": "version:01a27548-4400-7baf-b6ae-131286373d76",
     "sha256": "<sha256>",
-    "name": "<value>"
+    "name": "<value>",
+    "id": "file:01a27548-4400-71a6-bdeb-b00fc5bbdd51",
+    "recorded": "2026-12-14T16:00:00Z",
+    "authorId": "user:01a27548-4400-79d5-a530-60328344e0d2",
+    "seal": {
+      "content": {
+        "entries": [
+          {
+            "contentType": "metacensus.v1.Run",
+            "id": "run:01a27548-4400-783b-81e6-e8578ed8ad29",
+            "sha256": "<sha256>"
+          }
+        ]
+      },
+      "interpretation": {
+        "spec": "metacensus.sig/2",
+        "contentType": "metacensus.v1.SealSet"
+      },
+      "institutionalSignature": {
+        "keyId": "iUmsm64qX8xVbIURbOQf03Xt0SPG39Q68yNC4UwYN2o",
+        "time": "2026-12-14T16:00:00Z",
+        "assertion": {
+          "authenticatorData": "ZIzsPZb2MD_sIoon8MdUwXL8Yxf8hoiZQvmVrB1X--M2VZcLSQ",
+          "clientDataJson": "GjCD7xeXhAUEGYaz4LxzQdojzk1XDmEg0o7XIhERZX7okD3dTnxG03lrmdtNy5VWSSW7c4Kdn8lajs0yacSy4k4x_8hIlMveQEW66aVUvS9sRDOHcFCFUYHCuXZXhANUk42SuZygRG4LoVLR_vra7CnlMARlHAXc",
+          "signature": "7PonKj7Mcl3uJ8RJzXB__khnkQeUbye4yQgmZ9CpMKJs4FL-WUewO1ageV_SQSVZyhJ6UDgp235o4nqQay9FpkLN5pFn8q4"
+        }
+      }
+    }
   },
   "interpretation": {
     "spec": "metacensus.sig/2",
@@ -9400,7 +9493,34 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "content": {
     "publicationVersionId": "version:01a27548-4400-7cd8-812d-9f9f6d11f0d7",
     "sha256": "<sha256>",
-    "name": "<value>"
+    "name": "<value>",
+    "id": "file:01a27548-4400-7250-8473-2d497f4cd979",
+    "recorded": "2026-12-14T16:00:00Z",
+    "authorId": "user:01a27548-4400-7484-82d6-785acaff0f59",
+    "seal": {
+      "content": {
+        "entries": [
+          {
+            "contentType": "metacensus.v1.Run",
+            "id": "run:01a27548-4400-7127-b4e8-cb5e279c3569",
+            "sha256": "<sha256>"
+          }
+        ]
+      },
+      "interpretation": {
+        "spec": "metacensus.sig/2",
+        "contentType": "metacensus.v1.SealSet"
+      },
+      "institutionalSignature": {
+        "keyId": "AHWpl1lfa-2rtxHxUU19RA9plQQVqEN3WjIlLFLZbWM",
+        "time": "2026-12-14T16:00:00Z",
+        "assertion": {
+          "authenticatorData": "n_YFBmDh5ORJOl-PbSOMVqm-oDCB7dijjlS334oKo0cMc5G8mw",
+          "clientDataJson": "B4z9McKVZQfjpucIPD3xkQAWko223puCEJ3--ICR1N6U_3ia6EX3JMKmn1mAmq-221dxRU0uMMn1lWHjyp6zhHY7AGW7on4iBRPcKCK4l3noNbQulENccqG-b3Bj1n2BAc3UwYqfuR9jwx0Ax21X_JNxd_IoImZI",
+          "signature": "d-BVp1re9iAK0x3hsif8ftIDuB12oTgha8ORu0j3vKCKuaPO57T8pVKIu-6N1Kds3lAuQHZ_xzGbtgC8LA7I04FV99Bl4-4"
+        }
+      }
+    }
   },
   "interpretation": {
     "spec": "metacensus.sig/2",
@@ -9517,7 +9637,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
           "clientDataJson": "B4z9McKVZQfjpucIPD3xkQAWko223puCEJ3--ICR1N6U_3ia6EX3JMKmn1mAmq-221dxRU0uMMn1lWHjyp6zhHY7AGW7on4iBRPcKCK4l3noNbQulENccqG-b3Bj1n2BAc3UwYqfuR9jwx0Ax21X_JNxd_IoImZI",
           "signature": "d-BVp1re9iAK0x3hsif8ftIDuB12oTgha8ORu0j3vKCKuaPO57T8pVKIu-6N1Kds3lAuQHZ_xzGbtgC8LA7I04FV99Bl4-4"
         }
-      }
+      },
+      "authorId": "user:01a27548-4400-7484-82d6-785acaff0f59"
     }
   ]
 }
@@ -9556,7 +9677,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "removal": {
         "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
         "recorded": "2026-12-14T16:00:00Z"
-      }
+      },
+      "authorId": "user:01a27548-4400-79d5-a530-60328344e0d2"
     }
   ]
 }
@@ -9613,7 +9735,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "clientDataJson": "B4z9McKVZQfjpucIPD3xkQAWko223puCEJ3--ICR1N6U_3ia6EX3JMKmn1mAmq-221dxRU0uMMn1lWHjyp6zhHY7AGW7on4iBRPcKCK4l3noNbQulENccqG-b3Bj1n2BAc3UwYqfuR9jwx0Ax21X_JNxd_IoImZI",
       "signature": "d-BVp1re9iAK0x3hsif8ftIDuB12oTgha8ORu0j3vKCKuaPO57T8pVKIu-6N1Kds3lAuQHZ_xzGbtgC8LA7I04FV99Bl4-4"
     }
-  }
+  },
+  "authorId": "user:01a27548-4400-7484-82d6-785acaff0f59"
 }
 ```
 
@@ -9648,7 +9771,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "removal": {
     "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
     "recorded": "2026-12-14T16:00:00Z"
-  }
+  },
+  "authorId": "user:01a27548-4400-79d5-a530-60328344e0d2"
 }
 ```
 

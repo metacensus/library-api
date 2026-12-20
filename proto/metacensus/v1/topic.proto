@@ -67,6 +67,10 @@ message TopicSigned {
 
   // Set once the content is removed, which leaves `content` unset.
   Removal removal = 8;
+
+  // Set by the server to the owner `user_signature.key_id` resolves to, outside
+  // every signature, beside `id` and `recorded`.
+  string author_id = 9;
 }
 
 // What a topic's author signs; carries no id — the server mints the

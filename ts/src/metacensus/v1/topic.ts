@@ -35,7 +35,14 @@ export interface TopicSigned {
     | Signature
     | undefined;
   /** Set once the content is removed, which leaves `content` unset. */
-  removal?: Removal | undefined;
+  removal?:
+    | Removal
+    | undefined;
+  /**
+   * Set by the server to the owner `user_signature.key_id` resolves to, outside
+   * every signature, beside `id` and `recorded`.
+   */
+  authorId: string;
 }
 
 /**

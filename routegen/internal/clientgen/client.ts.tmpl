@@ -106,8 +106,9 @@ async function request<T>(
 {{end}}
 {{define "recordType"}}export type {{.Name}} = Pick<{{.Envelope}}, {{range $i, $f := .Fields}}{{if $i}} | {{end}}"{{$f}}"{{end}}{{if .HasRemoval}} | "removal"{{end}}> & {{.Content}};
 {{end}}
-{{define "flatten"}}function {{.Flatten}}(r: {{.Envelope}}): {{.Name}} {
-  return { {{range .Fields}}{{.}}: r.{{.}}, {{end}}{{if .HasRemoval}}...(r.removal && { removal: r.removal }), {{end}}...(r.content as {{.Content}}) };
+{{/* Content first, so the envelope's own fields win where Paper and PublicationFile declare them too. */}}
+{{- define "flatten"}}function {{.Flatten}}(r: {{.Envelope}}): {{.Name}} {
+  return { ...(r.content as {{.Content}}){{range .Fields}}, {{.}}: r.{{.}}{{end}}{{if .HasRemoval}}, ...(r.removal && { removal: r.removal }){{end}} };
 }
 
 {{end}}
