@@ -623,8 +623,8 @@ func newResult(r *v1.Run, paperID string) *v1.Result {
 			{Field: "yield", Values: []*v1.Value{{Kind: v1.Value_Quantity, Quantity: &v1.ValueQuantity{AsPrinted: "33.3%", Scale: "percent", Value: "33.3"}}}, Derivations: []*v1.ResultCell_Derivation{ // neither alphabetical nor by version
 				{Rule: "percent_scale", Version: "3", EvidenceKeys: []string{"counts"}},
 				{Rule: "alias_fold", Version: "1"},
-				{Rule: "count_difference", Version: "2", EvidenceKeys: []string{"counts"}},
-			}},
+				{Rule: "count_difference", Version: "2", EvidenceKeys: []string{"counts"}, Fields: []string{"label", "material"}},
+			}, Migration: &v1.ResultCell_Migration{Version: "s001"}},
 		}}},
 	}
 }

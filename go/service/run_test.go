@@ -98,7 +98,7 @@ func (r *runRig) resultPostedFor(runID, paperID string) *v1.ResultCreateRequest 
 		Evidence: []*v1.ResultEvidence{{Key: "counts", Kind: v1.ResultEvidence_Quote, Text: "Batch A, AL-10"}},
 		Rows: []*v1.ResultRow{{Entity: "batch", Key: "batch/1", Cells: []*v1.ResultCell{
 			{Field: "label", Values: []*v1.Value{{Kind: v1.Value_Text, Text: "A"}}, EvidenceKeys: []string{"counts"}},
-			{Field: "material", Values: []*v1.Value{{Kind: v1.Value_Term, Term: &v1.ValueTerm{Vocabulary: "batch.material", Id: "foil", Printed: "AL-10"}}}, EvidenceKeys: []string{"counts"}, Derivations: []*v1.ResultCell_Derivation{{Rule: "normalizer_alias", Version: "1", EvidenceKeys: []string{"counts"}}, {Rule: "alias_fold"}}},
+			{Field: "material", Values: []*v1.Value{{Kind: v1.Value_Term, Term: &v1.ValueTerm{Vocabulary: "batch.material", Id: "foil", Printed: "AL-10"}}}, Migration: &v1.ResultCell_Migration{Version: "s001"}, Derivations: []*v1.ResultCell_Derivation{{Rule: "normalizer_alias", Version: "1", EvidenceKeys: []string{"counts"}, Fields: []string{"label"}}, {Rule: "alias_fold"}}},
 		}}},
 	}
 }
@@ -401,6 +401,9 @@ func TestRunRefuses(t *testing.T) {
 		{name: "error - a derivation citing no evidence held", want: http.StatusBadRequest, code: "run_invalid", do: result(func(q *v1.ResultCreateRequest) {
 			q.Rows[0].Cells[0].Derivations = []*v1.ResultCell_Derivation{{Rule: "alias_fold", EvidenceKeys: []string{"elsewhere"}}}
 		})},
+		{name: "error - a migration beside evidence keys", want: http.StatusBadRequest, code: "run_invalid", do: result(func(q *v1.ResultCreateRequest) {
+			q.Rows[0].Cells[0].Migration = &v1.ResultCell_Migration{Version: "s001"}
+		})},
 		{name: "error - a row before its parent", want: http.StatusBadRequest, code: "run_invalid", do: result(func(q *v1.ResultCreateRequest) { q.Rows[0].ParentKey = "later" })},
 		{name: "error - two cells of one field", want: http.StatusBadRequest, code: "run_invalid", do: result(func(q *v1.ResultCreateRequest) { q.Rows[0].Cells[1].Field = "label" })},
 		{name: "error - a value with another kind's field", want: http.StatusBadRequest, code: "run_invalid", do: result(func(q *v1.ResultCreateRequest) { q.Rows[0].Cells[0].Values[0].Number = "2" })},
@@ -411,6 +414,13 @@ func TestRunRefuses(t *testing.T) {
 			return req
 		})},
 		{name: "error - a schema version with no frame", want: http.StatusUnprocessableEntity, code: "invalid_content", do: result(func(q *v1.ResultCreateRequest) { q.SchemaVersion = "s002" })},
+		{name: "error - a derivation naming a field the entity does not hold", want: http.StatusUnprocessableEntity, code: "invalid_content", do: result(func(q *v1.ResultCreateRequest) {
+			q.Rows[0].Cells[0].Derivations = []*v1.ResultCell_Derivation{{Rule: "alias_fold", Fields: []string{""}}}
+		})},
+		{name: "error - a migration to a version with no frame", want: http.StatusUnprocessableEntity, code: "invalid_content", do: result(func(q *v1.ResultCreateRequest) {
+			q.Rows[0].Cells[0].EvidenceKeys = nil
+			q.Rows[0].Cells[0].Migration = &v1.ResultCell_Migration{Version: "s002"}
+		})},
 		{name: "error - a field the frame does not hold", want: http.StatusUnprocessableEntity, code: "invalid_content", do: result(func(q *v1.ResultCreateRequest) { q.Rows[0].Cells[0].Field = "colour" })},
 		{name: "error - a vocabulary the frame does not hold", want: http.StatusUnprocessableEntity, code: "invalid_content", do: result(func(q *v1.ResultCreateRequest) { q.Rows[0].Cells[1].Values[0].Term.Vocabulary = "batch.colour" })},
 		{name: "error - a missing value's reason not its field's", want: http.StatusUnprocessableEntity, code: "invalid_content", do: result(func(q *v1.ResultCreateRequest) {

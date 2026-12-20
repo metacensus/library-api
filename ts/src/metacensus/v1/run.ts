@@ -40,9 +40,10 @@ export const protobufFileName = "metacensus/v1/run.proto";
  * something only inside the run that wrote them. Every `sha256` but a seal
  * entry's is the engine's digest of the bytes it names.
  *
- * Revisit: the formal layer (readings, routes, rules, conflicts and the
- * certificate) is pinned by digest, not typed. Only the review items a
- * person acts on are typed.
+ * Revisit: the formal layer (readings, routes, conflicts and the
+ * certificate) is pinned by digest, not typed. Typed are the review
+ * items a person acts on and, on each cell, the rules behind a value, the
+ * columns they used and the schema change that set it.
  *
  * Revisit: these shapes were drawn from the engine's code and its public,
  * synthetic bundle (`f4-ir-v1`), as no output of a real run on the current
@@ -359,6 +360,18 @@ export interface ResultCell {
    * confirmed them. Empty when the engine names none.
    */
   derivations: ResultCell_Derivation[];
+  /**
+   * Set when a change to the run's columns set the values and the run
+   * records no passage for them; `evidence_keys` is then empty. Unset does
+   * not say no change reached them.
+   */
+  migration?: ResultCell_Migration | undefined;
+}
+
+/** The change to the run's columns that set the values. */
+export interface ResultCell_Migration {
+  /** The `RunFrame.version` the change moved the row to. */
+  version: string;
 }
 
 /** One rule's part in the values. */
@@ -371,6 +384,11 @@ export interface ResultCell_Derivation {
    * engine names none.
    */
   evidenceKeys: string[];
+  /**
+   * The other fields of the row's entity the rule used, as
+   * `ResultCell.field`; empty when the engine names none.
+   */
+  fields: string[];
 }
 
 /**

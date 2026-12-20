@@ -10833,9 +10833,15 @@ Session and health routes carry no record, and a route serving bytes answers wit
               "version": "<version>",
               "evidenceKeys": [
                 "<evidence_keys>"
+              ],
+              "fields": [
+                "<fields>"
               ]
             }
-          ]
+          ],
+          "migration": {
+            "version": "<version>"
+          }
         }
       ]
     }
@@ -10906,9 +10912,15 @@ Session and health routes carry no record, and a route serving bytes answers wit
               "version": "<version>",
               "evidenceKeys": [
                 "<evidence_keys>"
+              ],
+              "fields": [
+                "<fields>"
               ]
             }
-          ]
+          ],
+          "migration": {
+            "version": "<version>"
+          }
         }
       ]
     }
@@ -10979,9 +10991,15 @@ Session and health routes carry no record, and a route serving bytes answers wit
               "version": "<version>",
               "evidenceKeys": [
                 "<evidence_keys>"
+              ],
+              "fields": [
+                "<fields>"
               ]
             }
-          ]
+          ],
+          "migration": {
+            "version": "<version>"
+          }
         }
       ]
     }
@@ -11050,9 +11068,15 @@ Session and health routes carry no record, and a route serving bytes answers wit
               "version": "<version>",
               "evidenceKeys": [
                 "<evidence_keys>"
+              ],
+              "fields": [
+                "<fields>"
               ]
             }
-          ]
+          ],
+          "migration": {
+            "version": "<version>"
+          }
         }
       ]
     }
