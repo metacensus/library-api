@@ -17,6 +17,8 @@ func (h *Handlers) ListPapers(ctx context.Context, req *v1.PaperListRequest) (*v
 	if err != nil {
 		return nil, mapErr(err)
 	}
+	// Publications are never removed, so an unresolved one is a fault and the
+	// read fails whole.
 	for _, p := range papers {
 		if err := fillPublication(ctx, u, p); err != nil {
 			return nil, mapErr(err)
@@ -34,6 +36,8 @@ func (h *Handlers) GetPaper(ctx context.Context, req *v1.PaperGetRequest) (*v1.P
 	if err != nil {
 		return nil, mapErr(err)
 	}
+	// Publications are never removed, so an unresolved one is a fault and the
+	// read fails whole.
 	if err := fillPublication(ctx, u, paper); err != nil {
 		return nil, mapErr(err)
 	}

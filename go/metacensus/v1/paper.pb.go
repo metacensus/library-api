@@ -25,8 +25,8 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// The signed shape of a paper, which no route answers: it stays until the
-// code written against it goes.
+// No route answers it; it is kept while service-api-chain's code compiles
+// against it, and library-api#413 deletes it.
 type PaperSigned struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Minted by the server, outside every signature.
@@ -152,7 +152,8 @@ type Paper struct {
 	// the member who first took it up.
 	AuthorId string `protobuf:"bytes,5,opt,name=author_id,json=authorId,proto3" json:"author_id,omitempty"`
 	// The publication `publication_id` names, as `GetPublication` answers it,
-	// filled by the server on every answer.
+	// filled by the server on a read, and on a create unless that read of the
+	// publication fails.
 	Publication   *Publication `protobuf:"bytes,6,opt,name=publication,proto3" json:"publication,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

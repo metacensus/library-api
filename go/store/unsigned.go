@@ -17,10 +17,9 @@ type Unsigned interface {
 	// CreatePublication persists a new publication; the record is fully
 	// minted, its ids already normalized and resolved through the provider
 	// above this seam. It is unsigned, so it takes no callerID: nobody authors
-	// a publication. Its
-	// identifiers are each entry of identifiers; identifiers are compared
-	// byte-exact, by scheme and value, and one is held by at most one
-	// publication or version.
+	// a publication. Its identifiers are each entry of identifiers;
+	// identifiers are compared byte-exact, by scheme and value, and one is held
+	// by at most one publication or version.
 	//
 	// InvalidContent if the id is not a publication id, or if the record has
 	// no identifier, or if an identifier has an Unspecified scheme or an empty

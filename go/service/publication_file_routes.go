@@ -215,7 +215,7 @@ func (h *Handlers) GetPublicationFile(ctx context.Context, req *v1.PublicationFi
 // fileStore is the backend holding files' records, or a 503 if none does.
 func (h *Handlers) fileStore() (store.Files, *server.Error) {
 	if h.files == nil {
-		return nil, unavailable("no store for files is configured", nil)
+		return nil, unavailable("no store for files' records is configured", nil)
 	}
 	return h.files, nil
 }

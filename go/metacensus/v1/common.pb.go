@@ -611,10 +611,10 @@ func (*Form) Descriptor() ([]byte, []int) {
 // recomputes each record's digest with go/signing's `Leaf`, finds it in
 // `content`, and verifies `institutional_signature` against `content` and
 // `interpretation` with `SealPolicy`. Changing any sealed record changes its
-// digest and no longer matches its entry. A field added to a sealed record changes its
-// digest, since every field is written in the canonical JSON, so seals taken
-// before the field stop verifying; a reseed seals them again. See README.md,
-// "The signing chain".
+// digest and no longer matches its entry. A field added to a sealed record
+// changes its digest, since every field is written in the canonical JSON, so
+// seals taken before the field stop verifying; a reseed seals them again. See
+// README.md, "The signing chain".
 type Seal struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// What the signature commits to.

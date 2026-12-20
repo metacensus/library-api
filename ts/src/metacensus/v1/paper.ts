@@ -15,8 +15,8 @@ export const protobufFileName = "metacensus/v1/paper.proto";
 /** Papers: a topic taking up a publication (publication.proto) for screening. */
 
 /**
- * The signed shape of a paper, which no route answers: it stays until the
- * code written against it goes.
+ * No route answers it; it is kept while service-api-chain's code compiles
+ * against it, and library-api#413 deletes it.
  */
 export interface PaperSigned {
   /** Minted by the server, outside every signature. */
@@ -72,7 +72,8 @@ export interface Paper {
   authorId: string;
   /**
    * The publication `publication_id` names, as `GetPublication` answers it,
-   * filled by the server on every answer.
+   * filled by the server on a read, and on a create unless that read of the
+   * publication fails.
    */
   publication?: Publication | undefined;
 }

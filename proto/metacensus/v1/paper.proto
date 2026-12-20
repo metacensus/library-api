@@ -34,8 +34,8 @@ service PaperRoutes {
   }
 }
 
-// The signed shape of a paper, which no route answers: it stays until the
-// code written against it goes.
+// No route answers it; it is kept while service-api-chain's code compiles
+// against it, and library-api#413 deletes it.
 message PaperSigned {
   option (form) = Anchored;
 
@@ -90,7 +90,8 @@ message Paper {
   string author_id = 5;
 
   // The publication `publication_id` names, as `GetPublication` answers it,
-  // filled by the server on every answer.
+  // filled by the server on a read, and on a create unless that read of the
+  // publication fails.
   Publication publication = 6;
 }
 

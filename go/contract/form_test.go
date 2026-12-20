@@ -24,8 +24,8 @@ var formlessRecords = map[protoreflect.FullName]string{
 // answers with them, each with its reason; TestEveryRecordNamesAForm fails if
 // either side drifts.
 var unansweredRecords = map[protoreflect.FullName]string{
-	"metacensus.v1.PaperSigned":           "the shape a paper had before it became Unsigned (library-api#410); a backend's code written against it compiles until it drops that code, and the message goes with it",
-	"metacensus.v1.PublicationFileSigned": "the shape a file had before it became Sealed (library-api#410); held as PaperSigned is",
+	"metacensus.v1.PaperSigned":           "no route answers it; kept while service-api-chain's code compiles against it; library-api#413 deletes it",
+	"metacensus.v1.PublicationFileSigned": "no route answers it; kept while service-api-chain's code compiles against it; library-api#413 deletes it",
 }
 
 const removalType = "metacensus.v1.Removal"

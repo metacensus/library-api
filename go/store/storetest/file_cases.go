@@ -295,18 +295,39 @@ func adaSubmitsFile(sc *scene) error {
 	return sc.f.CreatePublicationFile(sc.ctx, sc.file)
 }
 
+// sealHolds fails the case if a file read back no longer carries a seal that
+// commits to it: a backend that loses a field's precision, or alters any
+// field, changes the record's leaf.
+func sealHolds(sc *scene, files ...*v1.PublicationFile) {
+	sc.t.Helper()
+	for _, f := range files {
+		if err := store.CheckFileSeal(f); err != nil {
+			sc.t.Fatalf("a file read back no longer matches its seal: %v\n  file: %v", err, f)
+		}
+	}
+}
+
 func getFile(sc *scene) (err error) {
 	sc.got, err = sc.f.GetPublicationFile(sc.ctx, sc.publication.GetId(), sc.file.GetId())
+	if err == nil {
+		sealHolds(sc, sc.got.(*v1.PublicationFile))
+	}
 	return err
 }
 
 func getFileUnderOtherPublication(sc *scene) (err error) {
 	sc.got, err = sc.f.GetPublicationFile(sc.ctx, sc.otherPublication.GetId(), sc.storedFile.GetId())
+	if err == nil {
+		sealHolds(sc, sc.got.(*v1.PublicationFile))
+	}
 	return err
 }
 
 func listFiles(sc *scene) error {
 	list, err := sc.f.ListPublicationFiles(sc.ctx, sc.publication.GetId())
+	if err == nil {
+		sealHolds(sc, list...)
+	}
 	sc.gotList = messages(list)
 	return err
 }
@@ -340,6 +361,7 @@ func storedFileUnchanged(sc *scene) {
 	sc.t.Helper()
 	got, err := sc.f.GetPublicationFile(sc.ctx, sc.storedPublication.GetId(), sc.storedFile.GetId())
 	sc.must(err, "read the stored file back")
+	sealHolds(sc, got)
 	if !proto.Equal(got, sc.storedFile) {
 		sc.t.Fatalf("a refused file overwrote the stored one\n  got:  %v\n  want: %v\n  promise: %s", got, sc.storedFile, atomicity)
 	}

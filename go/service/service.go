@@ -1,7 +1,8 @@
 // Package service is the middle of the MetaCensus API: it implements the
 // generated handler interfaces (go/server) in terms of the persistence ports
-// (go/store's Store, Unsigned, Files, Protocols, Reviews, Analyses, Runs, RunChats,
-// DeviceLinks and Bytes) and the session port (go/auth). A backend supplies only its own stores and sessions, and either serves the handlers
+// (go/store's Store, Unsigned, Files, Protocols, Reviews, Analyses, Runs,
+// RunChats, DeviceLinks and Bytes) and the session port (go/auth). A backend
+// supplies only its own stores and sessions, and either serves the handlers
 // (Serve) or mounts them on its own mux (Register).
 //
 // Its job is everything that is neither routing nor persistence:

@@ -424,8 +424,8 @@ func (x *PublicationVersion) GetPublished() string {
 	return ""
 }
 
-// The signed shape of a file, which no route answers: it stays until the code
-// written against it goes.
+// No route answers it; it is kept while service-api-chain's code compiles
+// against it, and library-api#413 deletes it.
 type PublicationFileSigned struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Minted by the server, outside every signature.

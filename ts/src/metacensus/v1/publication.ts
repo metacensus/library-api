@@ -114,8 +114,8 @@ export enum PublicationVersion_Stage {
 }
 
 /**
- * The signed shape of a file, which no route answers: it stays until the code
- * written against it goes.
+ * No route answers it; it is kept while service-api-chain's code compiles
+ * against it, and library-api#413 deletes it.
  */
 export interface PublicationFileSigned {
   /** Minted by the server, outside every signature. */
