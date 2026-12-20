@@ -92,9 +92,6 @@ func (h *Handlers) CreatePublication(ctx context.Context, req *v1.PublicationCre
 	if err != nil {
 		return nil, err
 	}
-	if !holds(resolved, posted) {
-		return nil, invalidContent("the provider resolved the identifier to a work that does not hold it")
-	}
 	if pub, err := h.findPublication(ctx, u, resolved.GetIdentifiers()...); pub != nil || err != nil {
 		return pub, err
 	}
@@ -114,7 +111,8 @@ func (h *Handlers) CreatePublication(ctx context.Context, req *v1.PublicationCre
 }
 
 // resolve answers id from a fresh record Answers holds, else the resolver,
-// whose answer Answers then holds.
+// whose answer Answers then holds, once it holds id: an answer that does not
+// is a 422 and is never held.
 func (h *Handlers) resolve(ctx context.Context, id *v1.Identifier) (*v1.Publication, error) {
 	key := idKey(id)
 	held, err := h.freshRecords(ctx, []string{key})
@@ -130,6 +128,9 @@ func (h *Handlers) resolve(ctx context.Context, id *v1.Identifier) (*v1.Publicat
 	}
 	if err != nil {
 		return nil, unavailable("the bibliographic provider is unavailable", err)
+	}
+	if !holds(resolved, id) {
+		return nil, invalidContent("the provider resolved the identifier to a work that does not hold it")
 	}
 	if err := h.holdRecords(ctx, []*v1.Publication{resolved}); err != nil {
 		return nil, err

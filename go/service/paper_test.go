@@ -123,10 +123,7 @@ func (c *client) paper(topicID, publicationID string) *v1.PaperSigned {
 	return &rec
 }
 
-// TestCreatePublication_UnresolvedLeavesStoredPublications: a DOI the provider
-// refuses as unresolved, as go/doi does for an answer naming another DOI,
-// creates nothing and leaves the publication held under that other DOI as it
-// was.
+// TestCreatePublication_UnresolvedLeavesStoredPublications: an unresolved DOI creates nothing and leaves the publication held under another DOI as it was.
 func TestCreatePublication_UnresolvedLeavesStoredPublications(t *testing.T) {
 	c := signedUp(t, &fakeResolver{works: []*v1.Publication{dpyd}})
 	held := c.publication(doiID(doiOf(dpyd)))
@@ -140,8 +137,25 @@ func TestCreatePublication_UnresolvedLeavesStoredPublications(t *testing.T) {
 	if !proto.Equal(&got, held) {
 		t.Errorf("stored publication = %v, want %v", &got, held)
 	}
-	if again := c.publication(doiID(doiOf(dpyd))); again.GetId() != held.GetId() {
-		t.Errorf("publication of %s = %s, want %s", doiOf(dpyd), again.GetId(), held.GetId())
+}
+
+// TestCreatePublication_AnswerWithoutTheAskedIDIsNotCached: a resolver answer that does not hold the asked id is a 422, and Answers holds nothing of it.
+func TestCreatePublication_AnswerWithoutTheAskedIDIsNotCached(t *testing.T) {
+	answers := NewMemoryAnswers()
+	res := &fakeResolver{answer: dpyd}
+	c := signedUpWith(t, Config{Resolver: res, Answers: answers})
+
+	asked := doiID("10.1000/other")
+	rec := c.do("POST", "/publication", &v1.PublicationCreateRequest{Identifier: asked})
+	if rec.Code != http.StatusUnprocessableEntity || errorCode(t, rec) != "invalid_content" {
+		t.Fatalf("status %d, body %s, want 422 invalid_content", rec.Code, rec.Body.String())
+	}
+	held, err := answers.Records(t.Context(), []string{idKey(asked), idKey(doiID(doiOf(dpyd)))})
+	if err != nil {
+		t.Fatalf("Answers.Records: %v", err)
+	}
+	if len(held) != 0 {
+		t.Errorf("Answers holds %v, want nothing of a refused answer", held)
 	}
 }
 

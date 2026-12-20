@@ -94,11 +94,10 @@ func TestResolve_DOIOfTheAnswer(t *testing.T) {
 		name    string
 		body    string
 		wantErr error
-		want    string
 	}{
 		{name: "error - an answer naming another DOI", body: `{"DOI": "10.1000/new", "title": "T"}`, wantErr: service.ErrUnresolved},
-		{name: "success - the same DOI apart from case and space", body: `{"DOI": " 10.1000/OLD ", "title": "T"}`, want: "10.1000/old"},
-		{name: "success - an answer with no DOI", body: `{"title": "T"}`, want: "10.1000/old"},
+		{name: "success - the same DOI apart from case and space", body: `{"DOI": " 10.1000/OLD ", "title": "T"}`},
+		{name: "success - an answer with no DOI", body: `{"title": "T"}`},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			srv, _ := doiOrg(t, "/10.1000/old", tt.body, http.StatusOK)
@@ -109,8 +108,8 @@ func TestResolve_DOIOfTheAnswer(t *testing.T) {
 			if tt.wantErr != nil {
 				return
 			}
-			if ids := pub.GetIdentifiers(); len(ids) != 1 || ids[0].GetValue() != tt.want {
-				t.Errorf("Resolve identifiers = %v, want the DOI %q alone", ids, tt.want)
+			if ids := pub.GetIdentifiers(); len(ids) != 1 || ids[0].GetValue() != "10.1000/old" {
+				t.Errorf("Resolve identifiers = %v, want the DOI %q alone", ids, "10.1000/old")
 			}
 		})
 	}
