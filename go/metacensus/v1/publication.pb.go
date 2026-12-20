@@ -541,9 +541,10 @@ func (x *PublicationFileSigned) GetAuthorId() string {
 
 // What the member signs: these bytes are a copy of this version.
 //
-// `id` and the fields after it are unset while CreatePublicationFile takes
-// a signed PublicationFile. They are the server's once MetaCensus seals a file
-// as it stores the bytes (library-api#410).
+// `id`, `recorded`, `author_id` and `seal` are unset: CreatePublicationFile
+// refuses content that sets any of them, and `PublicationFileSigned` carries
+// the file's id, recorded time and uploader. They hold the server's values
+// once MetaCensus seals a file as it stores the bytes (library-api#410).
 type PublicationFile struct {
 	state                protoimpl.MessageState `protogen:"open.v1"`
 	PublicationVersionId string                 `protobuf:"bytes,1,opt,name=publication_version_id,json=publicationVersionId,proto3" json:"publication_version_id,omitempty"`
@@ -564,19 +565,14 @@ type PublicationFile struct {
 	// where it is accepted, and decide whether a display form differs from the
 	// stored one.
 	Name *wrapperspb.StringValue `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
-	// Minted by the server.
+	// Unset; the file's id is `PublicationFileSigned.id`.
 	Id string `protobuf:"bytes,4,opt,name=id,proto3" json:"id,omitempty"`
-	// Server's observation.
+	// Unset; the file's recorded time is `PublicationFileSigned.recorded`.
 	Recorded *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=recorded,proto3" json:"recorded,omitempty"`
-	// Set by the server to the member who first uploaded these bytes to the
-	// version. A later upload of the same bytes answers the existing file, so it
-	// keeps its uploader.
-	//
-	// Revisit: a list of uploads, each with a name, an uploader and a time, if
-	// the app needs more than the first.
+	// Unset; the file's uploader is `PublicationFileSigned.author_id`.
 	AuthorId string `protobuf:"bytes,6,opt,name=author_id,json=authorId,proto3" json:"author_id,omitempty"`
-	// MetaCensus's seal over this record, set by the server as it stores the
-	// bytes. Its one entry is this record's digest, taken with this field unset.
+	// Unset; the member's `PublicationFileSigned.user_signature` vouches for the
+	// file.
 	Seal          *Seal `protobuf:"bytes,7,opt,name=seal,proto3" json:"seal,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

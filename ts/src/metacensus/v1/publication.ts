@@ -156,9 +156,10 @@ export interface PublicationFileSigned {
 /**
  * What the member signs: these bytes are a copy of this version.
  *
- * `id` and the fields after it are unset while CreatePublicationFile takes
- * a signed PublicationFile. They are the server's once MetaCensus seals a file
- * as it stores the bytes (library-api#410).
+ * `id`, `recorded`, `author_id` and `seal` are unset: CreatePublicationFile
+ * refuses content that sets any of them, and `PublicationFileSigned` carries
+ * the file's id, recorded time and uploader. They hold the server's values
+ * once MetaCensus seals a file as it stores the bytes (library-api#410).
  */
 export interface PublicationFile {
   publicationVersionId: string;
@@ -185,24 +186,17 @@ export interface PublicationFile {
   name?:
     | string
     | undefined;
-  /** Minted by the server. */
+  /** Unset; the file's id is `PublicationFileSigned.id`. */
   id: string;
-  /** Server's observation. */
+  /** Unset; the file's recorded time is `PublicationFileSigned.recorded`. */
   recorded?:
     | string
     | undefined;
-  /**
-   * Set by the server to the member who first uploaded these bytes to the
-   * version. A later upload of the same bytes answers the existing file, so it
-   * keeps its uploader.
-   *
-   * Revisit: a list of uploads, each with a name, an uploader and a time, if
-   * the app needs more than the first.
-   */
+  /** Unset; the file's uploader is `PublicationFileSigned.author_id`. */
   authorId: string;
   /**
-   * MetaCensus's seal over this record, set by the server as it stores the
-   * bytes. Its one entry is this record's digest, taken with this field unset.
+   * Unset; the member's `PublicationFileSigned.user_signature` vouches for the
+   * file.
    */
   seal?: Seal | undefined;
 }

@@ -140,20 +140,20 @@ func (x *PaperSigned) GetPublication() *Publication {
 // What the member signs: this topic takes up this publication. Never the
 // provider's metadata, which stays on the Publication.
 //
-// `id` and the fields after it are unset while CreatePaper takes a signed
-// Paper. They are the server's once a paper is an unsigned record
+// `id`, `recorded` and `author_id` are unset: CreatePaper refuses content that
+// sets any of them, and `PaperSigned` carries the paper's id and recorded
+// time. They hold the server's values once a paper is an unsigned record
 // (library-api#410).
 type Paper struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	TopicId       string                 `protobuf:"bytes,1,opt,name=topic_id,json=topicId,proto3" json:"topic_id,omitempty"`
 	PublicationId string                 `protobuf:"bytes,2,opt,name=publication_id,json=publicationId,proto3" json:"publication_id,omitempty"`
-	// Minted by the server.
+	// Unset; the paper's id is `PaperSigned.id`.
 	Id string `protobuf:"bytes,3,opt,name=id,proto3" json:"id,omitempty"`
-	// Server's observation.
+	// Unset; the paper's recorded time is `PaperSigned.recorded`.
 	Recorded *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=recorded,proto3" json:"recorded,omitempty"`
-	// Set by the server to the member who took the publication up. A topic that
-	// already includes the publication answers its existing paper, which keeps
-	// the member who first took it up.
+	// Unset; the member who took the publication up is the owner
+	// `PaperSigned.user_signature.key_id` resolves to.
 	AuthorId      string `protobuf:"bytes,5,opt,name=author_id,json=authorId,proto3" json:"author_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

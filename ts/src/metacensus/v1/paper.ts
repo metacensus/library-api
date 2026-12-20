@@ -55,23 +55,23 @@ export interface PaperSigned {
  * What the member signs: this topic takes up this publication. Never the
  * provider's metadata, which stays on the Publication.
  *
- * `id` and the fields after it are unset while CreatePaper takes a signed
- * Paper. They are the server's once a paper is an unsigned record
+ * `id`, `recorded` and `author_id` are unset: CreatePaper refuses content that
+ * sets any of them, and `PaperSigned` carries the paper's id and recorded
+ * time. They hold the server's values once a paper is an unsigned record
  * (library-api#410).
  */
 export interface Paper {
   topicId: string;
   publicationId: string;
-  /** Minted by the server. */
+  /** Unset; the paper's id is `PaperSigned.id`. */
   id: string;
-  /** Server's observation. */
+  /** Unset; the paper's recorded time is `PaperSigned.recorded`. */
   recorded?:
     | string
     | undefined;
   /**
-   * Set by the server to the member who took the publication up. A topic that
-   * already includes the publication answers its existing paper, which keeps
-   * the member who first took it up.
+   * Unset; the member who took the publication up is the owner
+   * `PaperSigned.user_signature.key_id` resolves to.
    */
   authorId: string;
 }

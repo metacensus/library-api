@@ -451,6 +451,18 @@ func TestUnsetPropSubjectAddsNothingToTheSignedBytes(t *testing.T) {
 	}
 }
 
+// A paper's signed form carries `id` and `authorId` as empty strings while
+// CreatePaper takes signed content, and an unset `recorded` is no key in it.
+func TestCanonicalPaper(t *testing.T) {
+	got, err := Canonical(&v1.Paper{TopicId: "t", PublicationId: "p"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := `{"authorId":"","id":"","publicationId":"p","topicId":"t"}`; string(got) != want {
+		t.Fatalf("Canonical = %s, want %s", got, want)
+	}
+}
+
 // A file's signed form carries `id` and `authorId` as empty strings while
 // CreatePublicationFile takes signed content, and an unset name, `recorded`
 // or `seal` is no key in it.

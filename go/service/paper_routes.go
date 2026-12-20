@@ -39,11 +39,15 @@ func (h *Handlers) GetPaper(ctx context.Context, req *v1.PaperGetRequest) (*v1.P
 // content and signature, and persists it under content.topic_id. A topic that
 // already includes the publication answers with its existing paper; the store
 // refuses the duplicate only after the signature stands, so a forged request
-// learns nothing it could not read.
+// learns nothing it could not read. Content that sets a field the server owns
+// is refused, so a member cannot sign one into a paper.
 func (h *Handlers) CreatePaper(ctx context.Context, req *v1.PaperCreateRequest) (*v1.PaperSigned, error) {
 	id, cerr := h.caller(ctx)
 	if cerr != nil {
 		return nil, cerr
+	}
+	if c := req.GetContent(); c.GetId() != "" || c.GetRecorded() != nil || c.GetAuthorId() != "" {
+		return nil, invalidContent("content sets id, recorded or author_id, which the server owns")
 	}
 	record := &v1.PaperSigned{
 		Id:             store.NewID(store.PaperID),

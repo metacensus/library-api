@@ -218,8 +218,8 @@ var serverOwnedFields = []string{"id", "recorded", "authorId"}
 // contentOwningServerFields lists content messages that declare server-owned
 // fields, each with its reason; TestContentHasNoServerOwnedFields skips them.
 var contentOwningServerFields = map[protoreflect.FullName]string{
-	"metacensus.v1.Paper":           "still the content CreatePaper posts; it becomes an unsigned record when that route switches (library-api#410)",
-	"metacensus.v1.PublicationFile": "still the content CreatePublicationFile posts; it becomes a sealed record when that route switches (library-api#410)",
+	"metacensus.v1.Paper":           "still the content CreatePaper posts, which refuses it with any server-owned field set; it becomes an unsigned record when that route switches (library-api#410)",
+	"metacensus.v1.PublicationFile": "still the content CreatePublicationFile posts, which refuses it with any server-owned field set; it becomes a sealed record when that route switches (library-api#410)",
 }
 
 func serverOwnedIn(content protoreflect.MessageDescriptor) []string {
