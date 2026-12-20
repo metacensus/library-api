@@ -189,6 +189,10 @@
               "version": "2",
               "evidenceKeys": [
                 "counts"
+              ],
+              "fields": [
+                "successes",
+                "tested"
               ]
             }
           ]

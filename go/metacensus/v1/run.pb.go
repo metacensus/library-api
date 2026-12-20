@@ -26,9 +26,10 @@
 // something only inside the run that wrote them. Every `sha256` but a seal
 // entry's is the engine's digest of the bytes it names.
 //
-// Revisit: the formal layer (readings, routes, rules, conflicts and the
-// certificate) is pinned by digest, not typed. Only the review items a
-// person acts on are typed.
+// Revisit: the formal layer (readings, routes, conflicts and the
+// certificate) is pinned by digest, not typed. Typed are the review
+// items a person acts on and, on each cell, the rules behind a value, the
+// columns they used and the schema change that set it.
 //
 // Revisit: these shapes were drawn from the engine's code and its public,
 // synthetic bundle (`f4-ir-v1`), as no output of a real run on the current
@@ -1106,7 +1107,11 @@ type ResultCell struct {
 	// The rules behind the values, in the order they applied: each made the
 	// values or reworded them or, for a field whose `mode` is "stated",
 	// confirmed them. Empty when the engine names none.
-	Derivations   []*ResultCell_Derivation `protobuf:"bytes,4,rep,name=derivations,proto3" json:"derivations,omitempty"`
+	Derivations []*ResultCell_Derivation `protobuf:"bytes,4,rep,name=derivations,proto3" json:"derivations,omitempty"`
+	// Set when a change to the run's columns set the values and the run
+	// records no passage for them; `evidence_keys` is then empty. Unset does
+	// not say no change reached them.
+	Migration     *ResultCell_Migration `protobuf:"bytes,5,opt,name=migration,proto3" json:"migration,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1165,6 +1170,13 @@ func (x *ResultCell) GetEvidenceKeys() []string {
 func (x *ResultCell) GetDerivations() []*ResultCell_Derivation {
 	if x != nil {
 		return x.Derivations
+	}
+	return nil
+}
+
+func (x *ResultCell) GetMigration() *ResultCell_Migration {
+	if x != nil {
+		return x.Migration
 	}
 	return nil
 }
@@ -3341,6 +3353,52 @@ func (x *RunFrame_Computed) GetVia() string {
 	return ""
 }
 
+// The change to the run's columns that set the values.
+type ResultCell_Migration struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The `RunFrame.version` the change moved the row to.
+	Version       string `protobuf:"bytes,1,opt,name=version,proto3" json:"version,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResultCell_Migration) Reset() {
+	*x = ResultCell_Migration{}
+	mi := &file_metacensus_v1_run_proto_msgTypes[39]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResultCell_Migration) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResultCell_Migration) ProtoMessage() {}
+
+func (x *ResultCell_Migration) ProtoReflect() protoreflect.Message {
+	mi := &file_metacensus_v1_run_proto_msgTypes[39]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResultCell_Migration.ProtoReflect.Descriptor instead.
+func (*ResultCell_Migration) Descriptor() ([]byte, []int) {
+	return file_metacensus_v1_run_proto_rawDescGZIP(), []int{10, 0}
+}
+
+func (x *ResultCell_Migration) GetVersion() string {
+	if x != nil {
+		return x.Version
+	}
+	return ""
+}
+
 // One rule's part in the values.
 type ResultCell_Derivation struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -3349,14 +3407,17 @@ type ResultCell_Derivation struct {
 	Version string `protobuf:"bytes,2,opt,name=version,proto3" json:"version,omitempty"`
 	// The evidence the rule used, as `ResultEvidence.key`; empty when the
 	// engine names none.
-	EvidenceKeys  []string `protobuf:"bytes,3,rep,name=evidence_keys,json=evidenceKeys,proto3" json:"evidence_keys,omitempty"`
+	EvidenceKeys []string `protobuf:"bytes,3,rep,name=evidence_keys,json=evidenceKeys,proto3" json:"evidence_keys,omitempty"`
+	// The other fields of the row's entity the rule used, as
+	// `ResultCell.field`; empty when the engine names none.
+	Fields        []string `protobuf:"bytes,4,rep,name=fields,proto3" json:"fields,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ResultCell_Derivation) Reset() {
 	*x = ResultCell_Derivation{}
-	mi := &file_metacensus_v1_run_proto_msgTypes[39]
+	mi := &file_metacensus_v1_run_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3368,7 +3429,7 @@ func (x *ResultCell_Derivation) String() string {
 func (*ResultCell_Derivation) ProtoMessage() {}
 
 func (x *ResultCell_Derivation) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_run_proto_msgTypes[39]
+	mi := &file_metacensus_v1_run_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3381,7 +3442,7 @@ func (x *ResultCell_Derivation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResultCell_Derivation.ProtoReflect.Descriptor instead.
 func (*ResultCell_Derivation) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_run_proto_rawDescGZIP(), []int{10, 0}
+	return file_metacensus_v1_run_proto_rawDescGZIP(), []int{10, 1}
 }
 
 func (x *ResultCell_Derivation) GetRule() string {
@@ -3401,6 +3462,13 @@ func (x *ResultCell_Derivation) GetVersion() string {
 func (x *ResultCell_Derivation) GetEvidenceKeys() []string {
 	if x != nil {
 		return x.EvidenceKeys
+	}
+	return nil
+}
+
+func (x *ResultCell_Derivation) GetFields() []string {
+	if x != nil {
+		return x.Fields
 	}
 	return nil
 }
@@ -3428,7 +3496,7 @@ type Vocabulary_Retired struct {
 
 func (x *Vocabulary_Retired) Reset() {
 	*x = Vocabulary_Retired{}
-	mi := &file_metacensus_v1_run_proto_msgTypes[40]
+	mi := &file_metacensus_v1_run_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3440,7 +3508,7 @@ func (x *Vocabulary_Retired) String() string {
 func (*Vocabulary_Retired) ProtoMessage() {}
 
 func (x *Vocabulary_Retired) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_run_proto_msgTypes[40]
+	mi := &file_metacensus_v1_run_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3519,7 +3587,7 @@ type VocabularyEntry_Authority struct {
 
 func (x *VocabularyEntry_Authority) Reset() {
 	*x = VocabularyEntry_Authority{}
-	mi := &file_metacensus_v1_run_proto_msgTypes[41]
+	mi := &file_metacensus_v1_run_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3531,7 +3599,7 @@ func (x *VocabularyEntry_Authority) String() string {
 func (*VocabularyEntry_Authority) ProtoMessage() {}
 
 func (x *VocabularyEntry_Authority) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_run_proto_msgTypes[41]
+	mi := &file_metacensus_v1_run_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3571,7 +3639,7 @@ type VocabularyEntry_Attribute struct {
 
 func (x *VocabularyEntry_Attribute) Reset() {
 	*x = VocabularyEntry_Attribute{}
-	mi := &file_metacensus_v1_run_proto_msgTypes[42]
+	mi := &file_metacensus_v1_run_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3583,7 +3651,7 @@ func (x *VocabularyEntry_Attribute) String() string {
 func (*VocabularyEntry_Attribute) ProtoMessage() {}
 
 func (x *VocabularyEntry_Attribute) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_run_proto_msgTypes[42]
+	mi := &file_metacensus_v1_run_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3625,7 +3693,7 @@ type ReviewItem_Claim struct {
 
 func (x *ReviewItem_Claim) Reset() {
 	*x = ReviewItem_Claim{}
-	mi := &file_metacensus_v1_run_proto_msgTypes[43]
+	mi := &file_metacensus_v1_run_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3637,7 +3705,7 @@ func (x *ReviewItem_Claim) String() string {
 func (*ReviewItem_Claim) ProtoMessage() {}
 
 func (x *ReviewItem_Claim) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_run_proto_msgTypes[43]
+	mi := &file_metacensus_v1_run_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3680,7 +3748,7 @@ type ApprovedRun_Removal struct {
 
 func (x *ApprovedRun_Removal) Reset() {
 	*x = ApprovedRun_Removal{}
-	mi := &file_metacensus_v1_run_proto_msgTypes[44]
+	mi := &file_metacensus_v1_run_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3692,7 +3760,7 @@ func (x *ApprovedRun_Removal) String() string {
 func (*ApprovedRun_Removal) ProtoMessage() {}
 
 func (x *ApprovedRun_Removal) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_run_proto_msgTypes[44]
+	mi := &file_metacensus_v1_run_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3829,18 +3897,22 @@ const file_metacensus_v1_run_proto_rawDesc = "" +
 	"\x03key\x18\x02 \x01(\tR\x03key\x12\x1d\n" +
 	"\n" +
 	"parent_key\x18\x03 \x01(\tR\tparentKey\x12/\n" +
-	"\x05cells\x18\x04 \x03(\v2\x19.metacensus.v1.ResultCellR\x05cells\"\x9e\x02\n" +
+	"\x05cells\x18\x04 \x03(\v2\x19.metacensus.v1.ResultCellR\x05cells\"\xa0\x03\n" +
 	"\n" +
 	"ResultCell\x12\x14\n" +
 	"\x05field\x18\x01 \x01(\tR\x05field\x12,\n" +
 	"\x06values\x18\x02 \x03(\v2\x14.metacensus.v1.ValueR\x06values\x12#\n" +
 	"\revidence_keys\x18\x03 \x03(\tR\fevidenceKeys\x12F\n" +
-	"\vderivations\x18\x04 \x03(\v2$.metacensus.v1.ResultCell.DerivationR\vderivations\x1a_\n" +
+	"\vderivations\x18\x04 \x03(\v2$.metacensus.v1.ResultCell.DerivationR\vderivations\x12A\n" +
+	"\tmigration\x18\x05 \x01(\v2#.metacensus.v1.ResultCell.MigrationR\tmigration\x1a%\n" +
+	"\tMigration\x12\x18\n" +
+	"\aversion\x18\x01 \x01(\tR\aversion\x1aw\n" +
 	"\n" +
 	"Derivation\x12\x12\n" +
 	"\x04rule\x18\x01 \x01(\tR\x04rule\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\tR\aversion\x12#\n" +
-	"\revidence_keys\x18\x03 \x03(\tR\fevidenceKeys\"\xdb\x04\n" +
+	"\revidence_keys\x18\x03 \x03(\tR\fevidenceKeys\x12\x16\n" +
+	"\x06fields\x18\x04 \x03(\tR\x06fields\"\xdb\x04\n" +
 	"\n" +
 	"Vocabulary\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x126\n" +
@@ -4048,7 +4120,7 @@ func file_metacensus_v1_run_proto_rawDescGZIP() []byte {
 }
 
 var file_metacensus_v1_run_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_metacensus_v1_run_proto_msgTypes = make([]protoimpl.MessageInfo, 45)
+var file_metacensus_v1_run_proto_msgTypes = make([]protoimpl.MessageInfo, 46)
 var file_metacensus_v1_run_proto_goTypes = []any{
 	(RunPaper_Outcome)(0),             // 0: metacensus.v1.RunPaper.Outcome
 	(ResultEvidence_Kind)(0),          // 1: metacensus.v1.ResultEvidence.Kind
@@ -4092,107 +4164,109 @@ var file_metacensus_v1_run_proto_goTypes = []any{
 	(*RunFrame_Entity)(nil),           // 39: metacensus.v1.RunFrame.Entity
 	(*RunFrame_Field)(nil),            // 40: metacensus.v1.RunFrame.Field
 	(*RunFrame_Computed)(nil),         // 41: metacensus.v1.RunFrame.Computed
-	(*ResultCell_Derivation)(nil),     // 42: metacensus.v1.ResultCell.Derivation
-	(*Vocabulary_Retired)(nil),        // 43: metacensus.v1.Vocabulary.Retired
-	(*VocabularyEntry_Authority)(nil), // 44: metacensus.v1.VocabularyEntry.Authority
-	(*VocabularyEntry_Attribute)(nil), // 45: metacensus.v1.VocabularyEntry.Attribute
-	(*ReviewItem_Claim)(nil),          // 46: metacensus.v1.ReviewItem.Claim
-	(*ApprovedRun_Removal)(nil),       // 47: metacensus.v1.ApprovedRun.Removal
-	(*timestamppb.Timestamp)(nil),     // 48: google.protobuf.Timestamp
-	(*Seal)(nil),                      // 49: metacensus.v1.Seal
-	(*Model)(nil),                     // 50: metacensus.v1.Model
-	(*Value)(nil),                     // 51: metacensus.v1.Value
-	(*Provenance)(nil),                // 52: metacensus.v1.Provenance
+	(*ResultCell_Migration)(nil),      // 42: metacensus.v1.ResultCell.Migration
+	(*ResultCell_Derivation)(nil),     // 43: metacensus.v1.ResultCell.Derivation
+	(*Vocabulary_Retired)(nil),        // 44: metacensus.v1.Vocabulary.Retired
+	(*VocabularyEntry_Authority)(nil), // 45: metacensus.v1.VocabularyEntry.Authority
+	(*VocabularyEntry_Attribute)(nil), // 46: metacensus.v1.VocabularyEntry.Attribute
+	(*ReviewItem_Claim)(nil),          // 47: metacensus.v1.ReviewItem.Claim
+	(*ApprovedRun_Removal)(nil),       // 48: metacensus.v1.ApprovedRun.Removal
+	(*timestamppb.Timestamp)(nil),     // 49: google.protobuf.Timestamp
+	(*Seal)(nil),                      // 50: metacensus.v1.Seal
+	(*Model)(nil),                     // 51: metacensus.v1.Model
+	(*Value)(nil),                     // 52: metacensus.v1.Value
+	(*Provenance)(nil),                // 53: metacensus.v1.Provenance
 }
 var file_metacensus_v1_run_proto_depIdxs = []int32{
-	48, // 0: metacensus.v1.Run.recorded:type_name -> google.protobuf.Timestamp
+	49, // 0: metacensus.v1.Run.recorded:type_name -> google.protobuf.Timestamp
 	4,  // 1: metacensus.v1.Run.engine:type_name -> metacensus.v1.RunEngine
 	5,  // 2: metacensus.v1.Run.roles:type_name -> metacensus.v1.RunRole
 	6,  // 3: metacensus.v1.Run.papers:type_name -> metacensus.v1.RunPaper
 	7,  // 4: metacensus.v1.Run.pins:type_name -> metacensus.v1.RunPin
 	8,  // 5: metacensus.v1.Run.frames:type_name -> metacensus.v1.RunFrame
-	49, // 6: metacensus.v1.Run.seal:type_name -> metacensus.v1.Seal
-	50, // 7: metacensus.v1.RunRole.model:type_name -> metacensus.v1.Model
+	50, // 6: metacensus.v1.Run.seal:type_name -> metacensus.v1.Seal
+	51, // 7: metacensus.v1.RunRole.model:type_name -> metacensus.v1.Model
 	0,  // 8: metacensus.v1.RunPaper.outcome:type_name -> metacensus.v1.RunPaper.Outcome
 	7,  // 9: metacensus.v1.RunPaper.pins:type_name -> metacensus.v1.RunPin
 	39, // 10: metacensus.v1.RunFrame.entities:type_name -> metacensus.v1.RunFrame.Entity
-	48, // 11: metacensus.v1.Result.recorded:type_name -> google.protobuf.Timestamp
+	49, // 11: metacensus.v1.Result.recorded:type_name -> google.protobuf.Timestamp
 	11, // 12: metacensus.v1.Result.evidence:type_name -> metacensus.v1.ResultEvidence
 	12, // 13: metacensus.v1.Result.rows:type_name -> metacensus.v1.ResultRow
-	48, // 14: metacensus.v1.ResultSummary.recorded:type_name -> google.protobuf.Timestamp
+	49, // 14: metacensus.v1.ResultSummary.recorded:type_name -> google.protobuf.Timestamp
 	1,  // 15: metacensus.v1.ResultEvidence.kind:type_name -> metacensus.v1.ResultEvidence.Kind
 	13, // 16: metacensus.v1.ResultRow.cells:type_name -> metacensus.v1.ResultCell
-	51, // 17: metacensus.v1.ResultCell.values:type_name -> metacensus.v1.Value
-	42, // 18: metacensus.v1.ResultCell.derivations:type_name -> metacensus.v1.ResultCell.Derivation
-	48, // 19: metacensus.v1.Vocabulary.recorded:type_name -> google.protobuf.Timestamp
-	15, // 20: metacensus.v1.Vocabulary.entries:type_name -> metacensus.v1.VocabularyEntry
-	43, // 21: metacensus.v1.Vocabulary.retired:type_name -> metacensus.v1.Vocabulary.Retired
-	2,  // 22: metacensus.v1.VocabularyEntry.status:type_name -> metacensus.v1.VocabularyEntry.Status
-	44, // 23: metacensus.v1.VocabularyEntry.authority:type_name -> metacensus.v1.VocabularyEntry.Authority
-	45, // 24: metacensus.v1.VocabularyEntry.attributes:type_name -> metacensus.v1.VocabularyEntry.Attribute
-	48, // 25: metacensus.v1.ReviewSet.recorded:type_name -> google.protobuf.Timestamp
-	17, // 26: metacensus.v1.ReviewSet.review_items:type_name -> metacensus.v1.ReviewItem
-	46, // 27: metacensus.v1.ReviewItem.covers:type_name -> metacensus.v1.ReviewItem.Claim
-	48, // 28: metacensus.v1.Judgment.recorded:type_name -> google.protobuf.Timestamp
-	52, // 29: metacensus.v1.Judgment.acts:type_name -> metacensus.v1.Provenance
-	51, // 30: metacensus.v1.Judgment.corrected:type_name -> metacensus.v1.Value
-	48, // 31: metacensus.v1.ApprovedRun.recorded:type_name -> google.protobuf.Timestamp
-	47, // 32: metacensus.v1.ApprovedRun.removed:type_name -> metacensus.v1.ApprovedRun.Removal
-	3,  // 33: metacensus.v1.RunList.items:type_name -> metacensus.v1.Run
-	4,  // 34: metacensus.v1.RunCreateRequest.engine:type_name -> metacensus.v1.RunEngine
-	5,  // 35: metacensus.v1.RunCreateRequest.roles:type_name -> metacensus.v1.RunRole
-	6,  // 36: metacensus.v1.RunCreateRequest.papers:type_name -> metacensus.v1.RunPaper
-	7,  // 37: metacensus.v1.RunCreateRequest.pins:type_name -> metacensus.v1.RunPin
-	8,  // 38: metacensus.v1.RunCreateRequest.frames:type_name -> metacensus.v1.RunFrame
-	10, // 39: metacensus.v1.ResultList.items:type_name -> metacensus.v1.ResultSummary
-	11, // 40: metacensus.v1.ResultCreateRequest.evidence:type_name -> metacensus.v1.ResultEvidence
-	12, // 41: metacensus.v1.ResultCreateRequest.rows:type_name -> metacensus.v1.ResultRow
-	14, // 42: metacensus.v1.VocabularyList.items:type_name -> metacensus.v1.Vocabulary
-	15, // 43: metacensus.v1.VocabularyCreateRequest.entries:type_name -> metacensus.v1.VocabularyEntry
-	43, // 44: metacensus.v1.VocabularyCreateRequest.retired:type_name -> metacensus.v1.Vocabulary.Retired
-	16, // 45: metacensus.v1.ReviewSetList.items:type_name -> metacensus.v1.ReviewSet
-	17, // 46: metacensus.v1.ReviewSetCreateRequest.review_items:type_name -> metacensus.v1.ReviewItem
-	18, // 47: metacensus.v1.JudgmentList.items:type_name -> metacensus.v1.Judgment
-	52, // 48: metacensus.v1.JudgmentCreateRequest.acts:type_name -> metacensus.v1.Provenance
-	51, // 49: metacensus.v1.JudgmentCreateRequest.corrected:type_name -> metacensus.v1.Value
-	47, // 50: metacensus.v1.ApprovedRunUpdateRequest.removed:type_name -> metacensus.v1.ApprovedRun.Removal
-	40, // 51: metacensus.v1.RunFrame.Entity.fields:type_name -> metacensus.v1.RunFrame.Field
-	41, // 52: metacensus.v1.RunFrame.Field.computed:type_name -> metacensus.v1.RunFrame.Computed
-	45, // 53: metacensus.v1.VocabularyEntry.Authority.attributes:type_name -> metacensus.v1.VocabularyEntry.Attribute
-	52, // 54: metacensus.v1.ApprovedRun.Removal.acts:type_name -> metacensus.v1.Provenance
-	20, // 55: metacensus.v1.RunRoutes.ListRuns:input_type -> metacensus.v1.RunListRequest
-	22, // 56: metacensus.v1.RunRoutes.GetRun:input_type -> metacensus.v1.RunGetRequest
-	23, // 57: metacensus.v1.RunRoutes.CreateRun:input_type -> metacensus.v1.RunCreateRequest
-	24, // 58: metacensus.v1.RunRoutes.ListResults:input_type -> metacensus.v1.ResultListRequest
-	26, // 59: metacensus.v1.RunRoutes.GetResult:input_type -> metacensus.v1.ResultGetRequest
-	27, // 60: metacensus.v1.RunRoutes.CreateResult:input_type -> metacensus.v1.ResultCreateRequest
-	28, // 61: metacensus.v1.RunRoutes.ListVocabularies:input_type -> metacensus.v1.VocabularyListRequest
-	30, // 62: metacensus.v1.RunRoutes.CreateVocabulary:input_type -> metacensus.v1.VocabularyCreateRequest
-	31, // 63: metacensus.v1.RunRoutes.ListReviewSets:input_type -> metacensus.v1.ReviewSetListRequest
-	33, // 64: metacensus.v1.RunRoutes.CreateReviewSet:input_type -> metacensus.v1.ReviewSetCreateRequest
-	34, // 65: metacensus.v1.RunRoutes.ListJudgments:input_type -> metacensus.v1.JudgmentListRequest
-	36, // 66: metacensus.v1.RunRoutes.CreateJudgment:input_type -> metacensus.v1.JudgmentCreateRequest
-	37, // 67: metacensus.v1.RunRoutes.GetApprovedRun:input_type -> metacensus.v1.ApprovedRunGetRequest
-	38, // 68: metacensus.v1.RunRoutes.UpdateApprovedRun:input_type -> metacensus.v1.ApprovedRunUpdateRequest
-	21, // 69: metacensus.v1.RunRoutes.ListRuns:output_type -> metacensus.v1.RunList
-	3,  // 70: metacensus.v1.RunRoutes.GetRun:output_type -> metacensus.v1.Run
-	3,  // 71: metacensus.v1.RunRoutes.CreateRun:output_type -> metacensus.v1.Run
-	25, // 72: metacensus.v1.RunRoutes.ListResults:output_type -> metacensus.v1.ResultList
-	9,  // 73: metacensus.v1.RunRoutes.GetResult:output_type -> metacensus.v1.Result
-	9,  // 74: metacensus.v1.RunRoutes.CreateResult:output_type -> metacensus.v1.Result
-	29, // 75: metacensus.v1.RunRoutes.ListVocabularies:output_type -> metacensus.v1.VocabularyList
-	14, // 76: metacensus.v1.RunRoutes.CreateVocabulary:output_type -> metacensus.v1.Vocabulary
-	32, // 77: metacensus.v1.RunRoutes.ListReviewSets:output_type -> metacensus.v1.ReviewSetList
-	16, // 78: metacensus.v1.RunRoutes.CreateReviewSet:output_type -> metacensus.v1.ReviewSet
-	35, // 79: metacensus.v1.RunRoutes.ListJudgments:output_type -> metacensus.v1.JudgmentList
-	18, // 80: metacensus.v1.RunRoutes.CreateJudgment:output_type -> metacensus.v1.Judgment
-	19, // 81: metacensus.v1.RunRoutes.GetApprovedRun:output_type -> metacensus.v1.ApprovedRun
-	19, // 82: metacensus.v1.RunRoutes.UpdateApprovedRun:output_type -> metacensus.v1.ApprovedRun
-	69, // [69:83] is the sub-list for method output_type
-	55, // [55:69] is the sub-list for method input_type
-	55, // [55:55] is the sub-list for extension type_name
-	55, // [55:55] is the sub-list for extension extendee
-	0,  // [0:55] is the sub-list for field type_name
+	52, // 17: metacensus.v1.ResultCell.values:type_name -> metacensus.v1.Value
+	43, // 18: metacensus.v1.ResultCell.derivations:type_name -> metacensus.v1.ResultCell.Derivation
+	42, // 19: metacensus.v1.ResultCell.migration:type_name -> metacensus.v1.ResultCell.Migration
+	49, // 20: metacensus.v1.Vocabulary.recorded:type_name -> google.protobuf.Timestamp
+	15, // 21: metacensus.v1.Vocabulary.entries:type_name -> metacensus.v1.VocabularyEntry
+	44, // 22: metacensus.v1.Vocabulary.retired:type_name -> metacensus.v1.Vocabulary.Retired
+	2,  // 23: metacensus.v1.VocabularyEntry.status:type_name -> metacensus.v1.VocabularyEntry.Status
+	45, // 24: metacensus.v1.VocabularyEntry.authority:type_name -> metacensus.v1.VocabularyEntry.Authority
+	46, // 25: metacensus.v1.VocabularyEntry.attributes:type_name -> metacensus.v1.VocabularyEntry.Attribute
+	49, // 26: metacensus.v1.ReviewSet.recorded:type_name -> google.protobuf.Timestamp
+	17, // 27: metacensus.v1.ReviewSet.review_items:type_name -> metacensus.v1.ReviewItem
+	47, // 28: metacensus.v1.ReviewItem.covers:type_name -> metacensus.v1.ReviewItem.Claim
+	49, // 29: metacensus.v1.Judgment.recorded:type_name -> google.protobuf.Timestamp
+	53, // 30: metacensus.v1.Judgment.acts:type_name -> metacensus.v1.Provenance
+	52, // 31: metacensus.v1.Judgment.corrected:type_name -> metacensus.v1.Value
+	49, // 32: metacensus.v1.ApprovedRun.recorded:type_name -> google.protobuf.Timestamp
+	48, // 33: metacensus.v1.ApprovedRun.removed:type_name -> metacensus.v1.ApprovedRun.Removal
+	3,  // 34: metacensus.v1.RunList.items:type_name -> metacensus.v1.Run
+	4,  // 35: metacensus.v1.RunCreateRequest.engine:type_name -> metacensus.v1.RunEngine
+	5,  // 36: metacensus.v1.RunCreateRequest.roles:type_name -> metacensus.v1.RunRole
+	6,  // 37: metacensus.v1.RunCreateRequest.papers:type_name -> metacensus.v1.RunPaper
+	7,  // 38: metacensus.v1.RunCreateRequest.pins:type_name -> metacensus.v1.RunPin
+	8,  // 39: metacensus.v1.RunCreateRequest.frames:type_name -> metacensus.v1.RunFrame
+	10, // 40: metacensus.v1.ResultList.items:type_name -> metacensus.v1.ResultSummary
+	11, // 41: metacensus.v1.ResultCreateRequest.evidence:type_name -> metacensus.v1.ResultEvidence
+	12, // 42: metacensus.v1.ResultCreateRequest.rows:type_name -> metacensus.v1.ResultRow
+	14, // 43: metacensus.v1.VocabularyList.items:type_name -> metacensus.v1.Vocabulary
+	15, // 44: metacensus.v1.VocabularyCreateRequest.entries:type_name -> metacensus.v1.VocabularyEntry
+	44, // 45: metacensus.v1.VocabularyCreateRequest.retired:type_name -> metacensus.v1.Vocabulary.Retired
+	16, // 46: metacensus.v1.ReviewSetList.items:type_name -> metacensus.v1.ReviewSet
+	17, // 47: metacensus.v1.ReviewSetCreateRequest.review_items:type_name -> metacensus.v1.ReviewItem
+	18, // 48: metacensus.v1.JudgmentList.items:type_name -> metacensus.v1.Judgment
+	53, // 49: metacensus.v1.JudgmentCreateRequest.acts:type_name -> metacensus.v1.Provenance
+	52, // 50: metacensus.v1.JudgmentCreateRequest.corrected:type_name -> metacensus.v1.Value
+	48, // 51: metacensus.v1.ApprovedRunUpdateRequest.removed:type_name -> metacensus.v1.ApprovedRun.Removal
+	40, // 52: metacensus.v1.RunFrame.Entity.fields:type_name -> metacensus.v1.RunFrame.Field
+	41, // 53: metacensus.v1.RunFrame.Field.computed:type_name -> metacensus.v1.RunFrame.Computed
+	46, // 54: metacensus.v1.VocabularyEntry.Authority.attributes:type_name -> metacensus.v1.VocabularyEntry.Attribute
+	53, // 55: metacensus.v1.ApprovedRun.Removal.acts:type_name -> metacensus.v1.Provenance
+	20, // 56: metacensus.v1.RunRoutes.ListRuns:input_type -> metacensus.v1.RunListRequest
+	22, // 57: metacensus.v1.RunRoutes.GetRun:input_type -> metacensus.v1.RunGetRequest
+	23, // 58: metacensus.v1.RunRoutes.CreateRun:input_type -> metacensus.v1.RunCreateRequest
+	24, // 59: metacensus.v1.RunRoutes.ListResults:input_type -> metacensus.v1.ResultListRequest
+	26, // 60: metacensus.v1.RunRoutes.GetResult:input_type -> metacensus.v1.ResultGetRequest
+	27, // 61: metacensus.v1.RunRoutes.CreateResult:input_type -> metacensus.v1.ResultCreateRequest
+	28, // 62: metacensus.v1.RunRoutes.ListVocabularies:input_type -> metacensus.v1.VocabularyListRequest
+	30, // 63: metacensus.v1.RunRoutes.CreateVocabulary:input_type -> metacensus.v1.VocabularyCreateRequest
+	31, // 64: metacensus.v1.RunRoutes.ListReviewSets:input_type -> metacensus.v1.ReviewSetListRequest
+	33, // 65: metacensus.v1.RunRoutes.CreateReviewSet:input_type -> metacensus.v1.ReviewSetCreateRequest
+	34, // 66: metacensus.v1.RunRoutes.ListJudgments:input_type -> metacensus.v1.JudgmentListRequest
+	36, // 67: metacensus.v1.RunRoutes.CreateJudgment:input_type -> metacensus.v1.JudgmentCreateRequest
+	37, // 68: metacensus.v1.RunRoutes.GetApprovedRun:input_type -> metacensus.v1.ApprovedRunGetRequest
+	38, // 69: metacensus.v1.RunRoutes.UpdateApprovedRun:input_type -> metacensus.v1.ApprovedRunUpdateRequest
+	21, // 70: metacensus.v1.RunRoutes.ListRuns:output_type -> metacensus.v1.RunList
+	3,  // 71: metacensus.v1.RunRoutes.GetRun:output_type -> metacensus.v1.Run
+	3,  // 72: metacensus.v1.RunRoutes.CreateRun:output_type -> metacensus.v1.Run
+	25, // 73: metacensus.v1.RunRoutes.ListResults:output_type -> metacensus.v1.ResultList
+	9,  // 74: metacensus.v1.RunRoutes.GetResult:output_type -> metacensus.v1.Result
+	9,  // 75: metacensus.v1.RunRoutes.CreateResult:output_type -> metacensus.v1.Result
+	29, // 76: metacensus.v1.RunRoutes.ListVocabularies:output_type -> metacensus.v1.VocabularyList
+	14, // 77: metacensus.v1.RunRoutes.CreateVocabulary:output_type -> metacensus.v1.Vocabulary
+	32, // 78: metacensus.v1.RunRoutes.ListReviewSets:output_type -> metacensus.v1.ReviewSetList
+	16, // 79: metacensus.v1.RunRoutes.CreateReviewSet:output_type -> metacensus.v1.ReviewSet
+	35, // 80: metacensus.v1.RunRoutes.ListJudgments:output_type -> metacensus.v1.JudgmentList
+	18, // 81: metacensus.v1.RunRoutes.CreateJudgment:output_type -> metacensus.v1.Judgment
+	19, // 82: metacensus.v1.RunRoutes.GetApprovedRun:output_type -> metacensus.v1.ApprovedRun
+	19, // 83: metacensus.v1.RunRoutes.UpdateApprovedRun:output_type -> metacensus.v1.ApprovedRun
+	70, // [70:84] is the sub-list for method output_type
+	56, // [56:70] is the sub-list for method input_type
+	56, // [56:56] is the sub-list for extension type_name
+	56, // [56:56] is the sub-list for extension extendee
+	0,  // [0:56] is the sub-list for field type_name
 }
 
 func init() { file_metacensus_v1_run_proto_init() }
@@ -4207,7 +4281,7 @@ func file_metacensus_v1_run_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_metacensus_v1_run_proto_rawDesc), len(file_metacensus_v1_run_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   45,
+			NumMessages:   46,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

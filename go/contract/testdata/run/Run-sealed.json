@@ -215,7 +215,7 @@
         {
           "contentType": "metacensus.v1.Result",
           "id": "result:019b1ba4-6f10-7a2e-9d35-1c8e4b7f0a92",
-          "sha256": "sha256:10fba6658ad693d03258abea251a8202419c056bc03a40cf442836f9f36de254"
+          "sha256": "sha256:e36d00e8bc91a8adb3caab5a4d5c2c64333632b63aeb56ed58eb1ae991f9efc5"
         },
         {
           "contentType": "metacensus.v1.ReviewSet",
@@ -243,8 +243,8 @@
       "time": "2026-12-14T17:09:40.512344Z",
       "assertion": {
         "authenticatorData": "p8PzPgOM-FH4OY388T2RGHMEDi0jaxj0YMpb2etxuWkBAAAAAA",
-        "clientDataJson": "eyJ0eXBlIjoibWV0YWNlbnN1cy5zZWFsIiwiY2hhbGxlbmdlIjoiZnNaNWZDWkg4bGh0eEhJSmNIZV96YVhaNnp5SnFhOWxGTXl6VUpxYmdPWSJ9",
-        "signature": "MEYCIQD5CkbbigB8ZDwvzvZiOcb4RzgY1EbMFXzjV8tGaK8Z3AIhAKxtoVf3xI-Mmtg5Jbx2FboVjwzuC1aSiHyHCoaokIJO"
+        "clientDataJson": "eyJ0eXBlIjoibWV0YWNlbnN1cy5zZWFsIiwiY2hhbGxlbmdlIjoieUNYS0l4QmlMeml3T1RhREJJN1FWOTdNdlFQZzRTd2EzNU9HcUZzMVVtSSJ9",
+        "signature": "MEYCIQDb4VyiHL1lVSpRWrlBgUhV1Wf3qZpFW73BQ-OXTMdAcgIhAPtGeI5TISsVxdRSS3NSgEOMXkGguAkvtkAGNT8KzxgD"
       }
     }
   }

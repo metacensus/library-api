@@ -26,9 +26,10 @@
 // something only inside the run that wrote them. Every `sha256` but a seal
 // entry's is the engine's digest of the bytes it names.
 //
-// Revisit: the formal layer (readings, routes, rules, conflicts and the
-// certificate) is pinned by digest, not typed. Only the review items a
-// person acts on are typed.
+// Revisit: the formal layer (readings, routes, conflicts and the
+// certificate) is pinned by digest, not typed. Typed are the review
+// items a person acts on and, on each cell, the rules behind a value, the
+// columns they used and the schema change that set it.
 //
 // Revisit: these shapes were drawn from the engine's code and its public,
 // synthetic bundle (`f4-ir-v1`), as no output of a real run on the current
@@ -103,12 +104,14 @@ service RunRoutes {
   // `not_recorder` when the caller is not the run's recorder; 409
   // `already_exists` when the run holds the paper's result, and 409
   // `finished` once the run is complete. 400 `run_invalid` for an evidence
-  // key given twice, a cell citing a key the result does not hold, a row
-  // whose parent comes after it or is not a row of the parent entity, two
-  // rows of one key or two cells of one field, or a value without its kind's
-  // field or with another kind's. 422 `invalid_content` for a paper the run
-  // did not extract, a schema version the run has no frame of, an entity,
-  // field or vocabulary that frame does not hold, a row key another result
+  // key given twice, a cell or a derivation citing a key the result does not
+  // hold, a derivation without a rule, a cell holding a migration and
+  // evidence keys, a row whose parent comes after it or is not a row of the
+  // parent entity, two rows of one key or two cells of one field, or a value
+  // without its kind's field or with another kind's. 422 `invalid_content`
+  // for a paper the run did not extract, a schema version or a migration's
+  // version the run has no frame of, an entity, field, a field a derivation
+  // names or vocabulary that frame does not hold, a row key another result
   // of the run holds, or a `Missing` value whose reason is not among its
   // field's.
   //
@@ -562,6 +565,17 @@ message ResultCell {
   // confirmed them. Empty when the engine names none.
   repeated Derivation derivations = 4;
 
+  // Set when a change to the run's columns set the values and the run
+  // records no passage for them; `evidence_keys` is then empty. Unset does
+  // not say no change reached them.
+  Migration migration = 5;
+
+  // The change to the run's columns that set the values.
+  message Migration {
+    // The `RunFrame.version` the change moved the row to.
+    string version = 1;
+  }
+
   // One rule's part in the values.
   message Derivation {
     // The engine's id for the rule, and the rule's version.
@@ -571,6 +585,10 @@ message ResultCell {
     // The evidence the rule used, as `ResultEvidence.key`; empty when the
     // engine names none.
     repeated string evidence_keys = 3;
+
+    // The other fields of the row's entity the rule used, as
+    // `ResultCell.field`; empty when the engine names none.
+    repeated string fields = 4;
   }
 }
 

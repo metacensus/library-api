@@ -468,7 +468,10 @@ func (h *Handlers) papersAreTheTopics(ctx context.Context, r *v1.Run) *server.Er
 }
 
 // resultShaped is an error for a result whose content no result can hold,
-// read without its run.
+// read without its run: evidence, rows and cells given twice or out of order,
+// a cell or derivation citing evidence the result lacks, a derivation without
+// a rule, a cell holding a migration and evidence keys, and a value that does
+// not fit its kind.
 func resultShaped(r *v1.Result) error {
 	evidence := map[string]bool{}
 	for _, e := range r.GetEvidence() {
@@ -496,6 +499,9 @@ func resultShaped(r *v1.Result) error {
 				if !evidence[key] {
 					return fmt.Errorf("row %q cites evidence %q the result does not hold", row.GetKey(), key)
 				}
+			}
+			if cell.GetMigration() != nil && len(cell.GetEvidenceKeys()) > 0 {
+				return fmt.Errorf("row %q holds a migration and evidence keys", row.GetKey())
 			}
 			for _, d := range cell.GetDerivations() {
 				if d.GetRule() == "" {
@@ -543,7 +549,8 @@ func valueShaped(v *v1.Value) bool {
 // a frame of its schema version holding each of its rows' entities, fields
 // and vocabularies, each row's parent is of its entity's parent, no other
 // result of the run holds one of its row keys, and each Missing value gives
-// one of its field's reasons. A shapeError is the posted content's own fault.
+// one of its field's reasons, each derivation names only fields of its row's
+// entity, and each migration's version is one of the run's frames. A shapeError is the posted content's own fault.
 func resultFits(run *v1.Run, held []*v1.Result, r *v1.Result) error {
 	if !extracted(run, r.GetPaperId()) {
 		return errors.New("the run did not extract the result's paper")
@@ -584,6 +591,16 @@ func resultFits(run *v1.Run, held []*v1.Result, r *v1.Result) error {
 				return fmt.Errorf("entity %q holds no field %q", row.GetEntity(), cell.GetField())
 			}
 			field := entity.GetFields()[k]
+			if m := cell.GetMigration(); m != nil && !slices.ContainsFunc(run.GetFrames(), func(f *v1.RunFrame) bool { return f.GetVersion() == m.GetVersion() }) {
+				return fmt.Errorf("the run has no frame of migration version %q", m.GetVersion())
+			}
+			for _, d := range cell.GetDerivations() {
+				for _, name := range d.GetFields() {
+					if !slices.ContainsFunc(entity.GetFields(), func(f *v1.RunFrame_Field) bool { return f.GetName() == name }) {
+						return fmt.Errorf("entity %q holds no field %q, which a derivation names", row.GetEntity(), name)
+					}
+				}
+			}
 			for _, v := range cell.GetValues() {
 				if term := v.GetTerm(); term != nil && !slices.Contains(vocabulariesNamed(frame), term.GetVocabulary()) {
 					return fmt.Errorf("the frame holds no vocabulary %q", term.GetVocabulary())
