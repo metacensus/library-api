@@ -230,3 +230,38 @@ func TestListHitsRefuses(t *testing.T) {
 		})
 	}
 }
+
+// A provider's record naming none of the ids asked is neither held nor
+// answered.
+func TestListHitsRefusesARecordWithoutTheAskedID(t *testing.T) {
+	answers := NewMemoryAnswers()
+	s := &misfetchingSearcher{fakeSearcher: fakeSearcher{works: []*v1.Publication{ugt}}, record: dpyd}
+	c := answering(t, s, answers)
+
+	if items := c.hits(c.topic(), "ugt").GetItems(); len(items) != 0 {
+		t.Errorf("hits = %v, want none", items)
+	}
+	ctx := t.Context()
+	held, err := answers.Records(ctx, []string{"pmid:" + pmidOf(ugt), "pmid:" + pmidOf(dpyd), "doi:" + doiOf(dpyd)})
+	if err != nil {
+		t.Fatalf("Answers.Records: %v", err)
+	}
+	if len(held) != 0 {
+		t.Errorf("Answers holds %v, want nothing of the refused record", held)
+	}
+	term, err := answers.Term(ctx, "ugt")
+	if err != nil || term == nil || len(term.IDs) != 0 {
+		t.Errorf("Answers term = %v, %v, want an answer with no ids", term, err)
+	}
+}
+
+// misfetchingSearcher fetches record whatever ids it is asked for.
+type misfetchingSearcher struct {
+	fakeSearcher
+	record *v1.Publication
+}
+
+func (m *misfetchingSearcher) Fetch(_ context.Context, ids []string) ([]*v1.Publication, error) {
+	m.fetched = append(m.fetched, ids)
+	return []*v1.Publication{m.record}, nil
+}

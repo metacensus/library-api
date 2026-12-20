@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"slices"
 	"strings"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
@@ -116,8 +117,8 @@ func (h *Handlers) freshTerm(ctx context.Context, term string) (*TermAnswer, err
 // hitPublications answers ids in order, each from the first that holds it:
 // the stored publication, a fresh held record, one fetch of the rest. A
 // fetched or held record is answered as the stored publication holding its
-// other id, if one does. An id with no record is left out of both answered
-// and pubs.
+// other id, if one does. An id with no record, or whose fetched record names
+// none of the ids asked, is left out of both answered and pubs.
 func (h *Handlers) hitPublications(ctx context.Context, u store.Unsigned, ids []string) (answered []string, pubs []*v1.Publication, _ error) {
 	byID := make(map[string]*v1.Publication, len(ids))
 	var unstored []string
@@ -148,6 +149,7 @@ func (h *Handlers) hitPublications(ctx context.Context, u store.Unsigned, ids []
 		if err != nil {
 			return nil, nil, unavailable("the bibliographic provider is unavailable", err)
 		}
+		fetched = askedRecords(fetched, unheld)
 		if err := h.holdRecords(ctx, fetched); err != nil {
 			return nil, nil, err
 		}
@@ -178,6 +180,20 @@ func (h *Handlers) hitPublications(ctx context.Context, u store.Unsigned, ids []
 		}
 	}
 	return answered, pubs, nil
+}
+
+// askedRecords keeps the records known by an id of asked, so a provider's
+// answer is held and served only under the ids that were asked.
+func askedRecords(pubs []*v1.Publication, asked []string) []*v1.Publication {
+	var ids []*v1.Identifier
+	for _, key := range asked {
+		if id := keyID(key); id != nil {
+			ids = append(ids, id)
+		}
+	}
+	return slices.DeleteFunc(slices.Clone(pubs), func(pub *v1.Publication) bool {
+		return !slices.ContainsFunc(ids, func(id *v1.Identifier) bool { return holds(pub, id) })
+	})
 }
 
 // storedUnder is the stored publication holding id ("doi:…", "pmid:…"), or nil.
