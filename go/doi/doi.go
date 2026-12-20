@@ -67,7 +67,8 @@ func New(cfg Config) *Client {
 }
 
 // Resolve implements service.Resolver. doi.org knows DOIs only, so any other
-// scheme is service.ErrUnresolved, as is a DOI doi.org answers 404 for.
+// scheme is service.ErrUnresolved, as is a DOI doi.org answers 404 for and one
+// whose answer names another DOI. The Publication holds the DOI asked alone.
 func (c *Client) Resolve(ctx context.Context, id *v1.Identifier) (*v1.Publication, error) {
 	if id.GetScheme() != v1.Identifier_Doi {
 		return nil, service.ErrUnresolved
@@ -114,6 +115,9 @@ func (c *Client) Resolve(ctx context.Context, id *v1.Identifier) (*v1.Publicatio
 	if err := json.Unmarshal(body, &rec); err != nil {
 		return nil, fmt.Errorf("doi: %s: %w", doi, err)
 	}
+	if got := strings.ToLower(strings.TrimSpace(rec.DOI)); got != "" && got != doi {
+		return nil, service.ErrUnresolved
+	}
 	return rec.publication(doi), nil
 }
 
@@ -134,21 +138,15 @@ type record struct {
 	} `json:"author"`
 }
 
-// publication is the record as a Publication, asked for as asked.
+// publication is the record as a Publication known by the DOI asked, which
+// Resolve has checked the record does not contradict.
 func (r record) publication(asked string) *v1.Publication {
-	doi := strings.ToLower(strings.TrimSpace(r.DOI))
-	if doi == "" {
-		doi = asked
-	}
 	pub := &v1.Publication{
 		Title:       text(r.Title),
 		Journal:     r.journal(),
 		Published:   r.published(),
 		Abstract:    abstract(r.Abstract),
-		Identifiers: []*v1.Identifier{{Scheme: v1.Identifier_Doi, Value: doi}},
-	}
-	if asked != doi {
-		pub.Identifiers = append(pub.Identifiers, &v1.Identifier{Scheme: v1.Identifier_Doi, Value: asked})
+		Identifiers: []*v1.Identifier{{Scheme: v1.Identifier_Doi, Value: asked}},
 	}
 	for _, a := range r.Author {
 		name := &v1.Author{Family: strings.TrimSpace(a.Family), Given: strings.TrimSpace(a.Given)}

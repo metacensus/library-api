@@ -123,6 +123,28 @@ func (c *client) paper(topicID, publicationID string) *v1.PaperSigned {
 	return &rec
 }
 
+// TestCreatePublication_UnresolvedLeavesStoredPublications: a DOI the provider
+// refuses as unresolved, as go/doi does for an answer naming another DOI,
+// creates nothing and leaves the publication held under that other DOI as it
+// was.
+func TestCreatePublication_UnresolvedLeavesStoredPublications(t *testing.T) {
+	c := signedUp(t, &fakeResolver{works: []*v1.Publication{dpyd}})
+	held := c.publication(doiID(doiOf(dpyd)))
+
+	rec := c.do("POST", "/publication", &v1.PublicationCreateRequest{Identifier: doiID("10.1000/other")})
+	if rec.Code != http.StatusNotFound || errorCode(t, rec) != "not_found" {
+		t.Fatalf("status %d, body %s, want 404 not_found", rec.Code, rec.Body.String())
+	}
+	var got v1.Publication
+	decode(t, c.do("GET", "/publication/"+held.GetId(), nil), &got)
+	if !proto.Equal(&got, held) {
+		t.Errorf("stored publication = %v, want %v", &got, held)
+	}
+	if again := c.publication(doiID(doiOf(dpyd))); again.GetId() != held.GetId() {
+		t.Errorf("publication of %s = %s, want %s", doiOf(dpyd), again.GetId(), held.GetId())
+	}
+}
+
 // TestCreatePaperRefusesServerOwnedFields posts signed content that sets each
 // field the server owns: 422, and no paper.
 func TestCreatePaperRefusesServerOwnedFields(t *testing.T) {
