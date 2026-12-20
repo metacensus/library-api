@@ -90,6 +90,7 @@ func TestResolve(t *testing.T) {
 }
 
 func TestResolve_DOIOfTheAnswer(t *testing.T) {
+	const asked = "10.1000/old"
 	for _, tt := range []struct {
 		name    string
 		body    string
@@ -100,16 +101,16 @@ func TestResolve_DOIOfTheAnswer(t *testing.T) {
 		{name: "success - an answer with no DOI", body: `{"title": "T"}`},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			srv, _ := doiOrg(t, "/10.1000/old", tt.body, http.StatusOK)
-			pub, err := New(Config{BaseURL: srv.URL}).Resolve(context.Background(), &v1.Identifier{Scheme: v1.Identifier_Doi, Value: "10.1000/old"})
+			srv, _ := doiOrg(t, "/"+asked, tt.body, http.StatusOK)
+			pub, err := New(Config{BaseURL: srv.URL}).Resolve(context.Background(), &v1.Identifier{Scheme: v1.Identifier_Doi, Value: asked})
 			if !errors.Is(err, tt.wantErr) {
 				t.Fatalf("Resolve error = %v, want %v", err, tt.wantErr)
 			}
 			if tt.wantErr != nil {
 				return
 			}
-			if ids := pub.GetIdentifiers(); len(ids) != 1 || ids[0].GetValue() != "10.1000/old" {
-				t.Errorf("Resolve identifiers = %v, want the DOI %q alone", ids, "10.1000/old")
+			if ids := pub.GetIdentifiers(); len(ids) != 1 || ids[0].GetValue() != asked {
+				t.Errorf("Resolve identifiers = %v, want the DOI %q alone", ids, asked)
 			}
 		})
 	}

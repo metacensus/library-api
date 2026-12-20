@@ -493,3 +493,26 @@ func TestUnsignedConfigOverridesAStoreThatIsOne(t *testing.T) {
 		t.Errorf("Store.GetPublication = %v, want NotFound", err)
 	}
 }
+
+// TestCreatePublication_CachedRecordWithoutTheAskedIDIsRefused: a record Answers holds under an id it does not hold is a 422, and Answers holds nothing new.
+func TestCreatePublication_CachedRecordWithoutTheAskedIDIsRefused(t *testing.T) {
+	answers := NewMemoryAnswers()
+	asked := doiID("10.1000/other")
+	if err := answers.PutRecords(t.Context(), map[string]*ProviderRecord{idKey(asked): {Publication: dpyd, Fetched: testNow}}); err != nil {
+		t.Fatalf("Answers.PutRecords: %v", err)
+	}
+	res := &fakeResolver{works: []*v1.Publication{dpyd}}
+	c := signedUpWith(t, Config{Resolver: res, Answers: answers})
+
+	rec := c.do("POST", "/publication", &v1.PublicationCreateRequest{Identifier: asked})
+	if rec.Code != http.StatusUnprocessableEntity || errorCode(t, rec) != "invalid_content" {
+		t.Fatalf("status %d, body %s, want 422 invalid_content", rec.Code, rec.Body.String())
+	}
+	held, err := answers.Records(t.Context(), []string{idKey(asked), idKey(doiID(doiOf(dpyd)))})
+	if err != nil {
+		t.Fatalf("Answers.Records: %v", err)
+	}
+	if len(held) != 1 {
+		t.Errorf("Answers holds %v, want only the record seeded", held)
+	}
+}
