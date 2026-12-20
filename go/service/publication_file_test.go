@@ -178,6 +178,39 @@ func TestCreatePublicationFileRefuses(t *testing.T) {
 	}
 }
 
+// TestCreatePublicationFileRefusesServerOwnedFields uploads signed content that
+// sets each field the server owns: 422, and no file.
+func TestCreatePublicationFileRefusesServerOwnedFields(t *testing.T) {
+	_, c, pub := withFiles(t)
+	v := c.postVersion(pub.GetId(), &v1.PublicationVersionCreateRequest{Stage: v1.PublicationVersion_Proof})
+	for _, tt := range []struct {
+		name string
+		set  func(*v1.PublicationFile)
+	}{
+		{"error - id", func(f *v1.PublicationFile) { f.Id = store.NewID(store.PublicationFileID) }},
+		{"error - recorded", func(f *v1.PublicationFile) { f.Recorded = timestamppb.Now() }},
+		{"error - author_id", func(f *v1.PublicationFile) { f.AuthorId = "user:someone-else" }},
+		{"error - seal", func(f *v1.PublicationFile) { f.Seal = &v1.Seal{} }},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			content := &v1.PublicationFile{PublicationVersionId: v.GetId(), Sha256: digestOf(aPDF)}
+			tt.set(content)
+			interp, sig := c.sign(content)
+			rec := c.do("POST", "/publication-version/"+v.GetId()+"/file", &v1.PublicationFileCreateRequest{
+				PublicationVersionId: v.GetId(), Content: content, Interpretation: interp, UserSignature: sig, Bytes: aPDF,
+			})
+			if rec.Code != http.StatusUnprocessableEntity || errorCode(t, rec) != "invalid_content" {
+				t.Fatalf("status %d, want 422 invalid_content: %s", rec.Code, rec.Body.String())
+			}
+		})
+	}
+	var files v1.PublicationFileList
+	decode(t, c.do("GET", "/publication/"+pub.GetId()+"/file", nil), &files)
+	if len(files.GetItems()) != 0 {
+		t.Errorf("a refused upload left files: %v", files.GetItems())
+	}
+}
+
 // Without Config.Bytes, uploading and reading a file answer 503; listing
 // needs no bytes.
 func TestFilesWithoutABytesStore(t *testing.T) {

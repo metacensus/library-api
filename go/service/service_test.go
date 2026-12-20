@@ -266,6 +266,9 @@ func TestJourney(t *testing.T) {
 	if topicRec.GetRecorded() == nil {
 		t.Fatal("create topic returned no recorded timestamp")
 	}
+	if topicRec.GetAuthorId() != id {
+		t.Fatalf("topic author_id = %q, want the caller %q", topicRec.GetAuthorId(), id)
+	}
 
 	// Create a prop under the topic.
 	prop := &v1.Prop{TopicId: topicID, Description: "ranked choice"}

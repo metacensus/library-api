@@ -30,8 +30,9 @@ func (h *Handlers) GetTopic(ctx context.Context, req *v1.TopicGetRequest) (*v1.T
 	return topic, nil
 }
 
-// CreateTopic mints the id and recorded time, wraps the client's content and
-// signature into the record, persists it, and echoes it back.
+// CreateTopic mints the id and recorded time, sets its author to the caller,
+// wraps the client's content and signature into the record, persists it, and
+// echoes it back.
 func (h *Handlers) CreateTopic(ctx context.Context, req *v1.TopicCreateRequest) (*v1.TopicSigned, error) {
 	id, cerr := h.caller(ctx)
 	if cerr != nil {
@@ -40,6 +41,7 @@ func (h *Handlers) CreateTopic(ctx context.Context, req *v1.TopicCreateRequest) 
 	record := &v1.TopicSigned{
 		Id:             store.NewID(store.TopicID),
 		Recorded:       timestamppb.New(h.now()),
+		AuthorId:       id,
 		Content:        req.GetContent(),
 		Interpretation: req.GetInterpretation(),
 		UserSignature:  req.GetUserSignature(),

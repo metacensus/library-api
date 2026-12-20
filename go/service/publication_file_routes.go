@@ -113,11 +113,15 @@ func (h *Handlers) ListPublicationFiles(ctx context.Context, req *v1.Publication
 // naming them, so a record never names bytes that are not held. A version
 // already holding those bytes answers with its existing file; the store
 // refuses the duplicate only after the signature stands, as CreatePaper's
-// does.
+// does. Content that sets a field the server owns is refused, so a member
+// cannot sign one into a file.
 func (h *Handlers) CreatePublicationFile(ctx context.Context, req *v1.PublicationFileCreateRequest) (*v1.PublicationFileSigned, error) {
 	id, cerr := h.caller(ctx)
 	if cerr != nil {
 		return nil, cerr
+	}
+	if c := req.GetContent(); c.GetId() != "" || c.GetRecorded() != nil || c.GetAuthorId() != "" || c.GetSeal() != nil {
+		return nil, invalidContent("content sets id, recorded, author_id or seal, which the server owns")
 	}
 	b, berr := h.bytesStore()
 	if berr != nil {

@@ -451,14 +451,27 @@ func TestUnsetPropSubjectAddsNothingToTheSignedBytes(t *testing.T) {
 	}
 }
 
-// A file signed before PublicationFile had a name keeps its signature: an
-// unset name is no key in the signed form, so the form is what it was.
-func TestCanonicalPublicationFileWithoutNameIsUnchanged(t *testing.T) {
+// A paper's signed form carries `id` and `authorId` as empty strings while
+// CreatePaper takes signed content, and an unset `recorded` is no key in it.
+func TestCanonicalPaper(t *testing.T) {
+	got, err := Canonical(&v1.Paper{TopicId: "t", PublicationId: "p"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := `{"authorId":"","id":"","publicationId":"p","topicId":"t"}`; string(got) != want {
+		t.Fatalf("Canonical = %s, want %s", got, want)
+	}
+}
+
+// A file's signed form carries `id` and `authorId` as empty strings while
+// CreatePublicationFile takes signed content, and an unset name, `recorded`
+// or `seal` is no key in it.
+func TestCanonicalPublicationFileWithoutName(t *testing.T) {
 	got, err := Canonical(&v1.PublicationFile{PublicationVersionId: "pv", Sha256: "ab"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := `{"publicationVersionId":"pv","sha256":"ab"}`; string(got) != want {
+	if want := `{"authorId":"","id":"","publicationVersionId":"pv","sha256":"ab"}`; string(got) != want {
 		t.Fatalf("Canonical = %s, want %s", got, want)
 	}
 }

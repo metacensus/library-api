@@ -22,10 +22,12 @@
 // It never verifies a signature — that happens inside the store boundary (see
 // go/store). It fails fast only on checks that are O(1), state-independent, and
 // re-enforced authoritatively below: that a caller is present, and that a vote's
-// user_id equals the session caller. It sets a prop's author_id from the caller;
-// holding the caller to the owner the author signature's key_id resolves to
-// needs the key history, so it is the store's, below the seam; no record carries
-// a verification key for the edge to shortcut with.
+// user_id equals the session caller. It sets a topic's and a prop's author_id
+// from the caller; holding the caller to the owner the author signature's key_id
+// resolves to needs the key history, so it is the store's, below the seam; no
+// record carries a verification key for the edge to shortcut with. It refuses a
+// paper's or a file's content that sets a field the server owns, which no store
+// checks.
 package service
 
 import (
