@@ -337,7 +337,7 @@ message RunPaper {
   // As `ListPapers`'s ids.
   string paper_id = 1;
 
-  // The file the engine's input was made from, as `PublicationFileSigned.id`;
+  // The file the engine's input was made from, as `PublicationFile.id`;
   // empty where the run did not record it.
   string publication_file_id = 2;
 

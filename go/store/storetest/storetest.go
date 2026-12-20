@@ -1,5 +1,5 @@
 // Package storetest is the conformance suite for store.Store, store.Unsigned,
-// store.Bytes, store.Protocols, store.Reviews, store.Analyses, store.Runs, store.RunChats and
+// store.Files, store.Bytes, store.Protocols, store.Reviews, store.Analyses, store.Runs, store.RunChats and
 // store.DeviceLinks: every
 // implementation runs it to prove it honours go/store's doc comments.
 //
@@ -11,6 +11,9 @@
 //		})
 //		storetest.RunUnsigned(t, storetest.UnsignedHarness{
 //			Open: func(t *testing.T) store.Unsigned { return myUnsigned(t) },
+//		})
+//		storetest.RunFiles(t, storetest.FilesHarness{
+//			Open: func(t *testing.T) store.Files { return myFiles(t) },
 //		})
 //		storetest.RunBytes(t, storetest.BytesHarness{
 //			Open: func(t *testing.T) store.Bytes { return myBytes(t) },
@@ -135,7 +138,9 @@ func (h Harness) unsigned(t *testing.T, s store.Store) store.Unsigned {
 
 type UnsignedHarness struct {
 	// Open returns the unsigned store one case runs against, as Harness.Open
-	// does.
+	// does. The cases of its paper methods put their topics in it, so what it
+	// returns is also a store.Store, one that shares its topics with the papers
+	// it holds.
 	Open func(t *testing.T) store.Unsigned
 }
 
@@ -177,6 +182,33 @@ func RunUnsigned(t *testing.T, h UnsignedHarness) {
 		t.Run(method, func(t *testing.T) {
 			for _, c := range unsignedSuite[method] {
 				t.Run(c.title(), func(t *testing.T) { c.runUnsigned(t, h) })
+			}
+		})
+	}
+}
+
+type FilesHarness struct {
+	// Open returns the files store one case runs against, as Harness.Open
+	// does.
+	Open func(t *testing.T) store.Files
+
+	// Unsigned returns the unsigned store the files' publications and versions
+	// are created in, called once per case after Open. Optional: without it
+	// they are created in Open's store, which must then be a store.Unsigned.
+	Unsigned func(t *testing.T) store.Unsigned
+}
+
+// RunFiles runs every conformance case of store.Files against the files store
+// h opens.
+func RunFiles(t *testing.T, h FilesHarness) {
+	t.Helper()
+	if h.Open == nil {
+		t.Fatal("storetest: FilesHarness.Open is nil")
+	}
+	for _, method := range filesMethods() {
+		t.Run(method, func(t *testing.T) {
+			for _, c := range filesSuite[method] {
+				t.Run(c.title(), func(t *testing.T) { c.runFiles(t, h) })
 			}
 		})
 	}
@@ -396,14 +428,6 @@ var suite = map[string][]storeCase{
 	"SetVote":          setVoteCases,
 	"ListVotes":        append(listVotesCases, failsOnTamperedVote...),
 	"ListTopicVotes":   append(listTopicVotesCases, failsOnTamperedTopicVote...),
-	"CreatePaper":      createPaperCases,
-	"GetPaper":         append(getPaperCases, failsOnTamperedPaper...),
-	"ListPapers":       listPapersCases,
-	"FindPaper":        findPaperCases,
-
-	"CreatePublicationFile": createPublicationFileCases,
-	"GetPublicationFile":    append(getPublicationFileCases, failsOnTamperedFile...),
-	"ListPublicationFiles":  append(listPublicationFilesCases, failsOnTamperedListedFile...),
 
 	"RemoveContent": slices.Concat(removeContentCases, removeAgainCases),
 }
@@ -418,6 +442,19 @@ var unsignedSuite = map[string][]storeCase{
 	"CreatePublicationVersion": createPublicationVersionCases,
 	"GetPublicationVersion":    getPublicationVersionCases,
 	"ListPublicationVersions":  listPublicationVersionsCases,
+
+	"CreatePaper": withTopics(createPaperCases),
+	"GetPaper":    withTopics(getPaperCases),
+	"ListPapers":  withTopics(listPapersCases),
+	"FindPaper":   withTopics(findPaperCases),
+}
+
+// filesSuite is every case of RunFiles, keyed by the store.Files method it
+// covers.
+var filesSuite = map[string][]storeCase{
+	"CreatePublicationFile": createPublicationFileCases,
+	"GetPublicationFile":    getPublicationFileCases,
+	"ListPublicationFiles":  listPublicationFilesCases,
 }
 
 // bytesSuite is every case of RunBytes, keyed by the store.Bytes method it
@@ -518,6 +555,9 @@ func storeMethods() []string {
 
 // unsignedMethods is every method of store.Unsigned.
 func unsignedMethods() []string { return methodsOf(reflect.TypeFor[store.Unsigned]()) }
+
+// filesMethods is every method of store.Files.
+func filesMethods() []string { return methodsOf(reflect.TypeFor[store.Files]()) }
 
 // bytesMethods is every method of store.Bytes.
 func bytesMethods() []string { return methodsOf(reflect.TypeFor[store.Bytes]()) }

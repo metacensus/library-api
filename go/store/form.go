@@ -51,10 +51,6 @@ type Remover interface {
 	// first removal is kept. record may be as a read returned it after removal,
 	// or as originally written.
 	//
-	// A removed paper stays a record: FindPaper still returns a removed paper,
-	// with removal set. CreatePaper still refuses the (topic, publication) pair
-	// of a removed paper.
-	//
 	// InvalidContent if the record's form is not Anchored. NotFound if the
 	// store does not hold the record as given.
 	RemoveContent(ctx context.Context, record proto.Message, removal *v1.Removal) error

@@ -149,8 +149,7 @@ type Store interface {
 	//   - any other type with target set;
 	//   - a PaperScreen, PaperEligible, PaperExtractionComplete or
 	//     PaperIncludeMetaAnalysis whose subject is unset or has an empty
-	//     paper_id, or names no paper of content.topic_id (a paper whose
-	//     content is removed is still one);
+	//     paper_id, or names no paper of content.topic_id;
 	//   - any other type with subject set.
 	//
 	// AlreadyExists on id collision. SignatureInvalid if the signature does not
@@ -189,45 +188,4 @@ type Store interface {
 	// userID is set, only that user's: one per prop they voted on.
 	// NotFound if the topic does not exist.
 	ListTopicVotes(ctx context.Context, topicID, userID string) ([]*v1.VoteSigned, error)
-
-	// CreatePaper persists a new paper under its content.topic_id; the record
-	// is fully minted.
-	//
-	// InvalidContent if topic_id or publication_id is absent or names a record
-	// that does not exist, or if the id is not a paper id. Unauthenticated if
-	// callerID is not the author. AlreadyExists on id collision, or if the
-	// topic already includes the publication. SignatureInvalid if the
-	// signature does not stand.
-	CreatePaper(ctx context.Context, callerID string, record *v1.PaperSigned) error
-
-	// GetPaper returns one paper, addressed by the (topic, paper) tuple as
-	// GetProp is. NotFound if absent.
-	GetPaper(ctx context.Context, topicID, paperID string) (*v1.PaperSigned, error)
-
-	// ListPapers returns every paper in one topic.
-	ListPapers(ctx context.Context, topicID string) ([]*v1.PaperSigned, error)
-
-	// FindPaper returns the paper by which a topic includes a publication.
-	// NotFound if the topic does not include it.
-	FindPaper(ctx context.Context, topicID, publicationID string) (*v1.PaperSigned, error)
-
-	// CreatePublicationFile persists a new file of the version its
-	// content.publication_version_id names; the record is fully minted. Its
-	// bytes are not the store's: they go through Bytes, by content.sha256.
-	//
-	// InvalidContent if the id is not a file id, if publication_version_id
-	// names no version, or if sha256 is not 64 lowercase hex characters.
-	// Unauthenticated if callerID is not the author. AlreadyExists on id
-	// collision, or if the version already holds a file of that sha256.
-	// SignatureInvalid if the signature does not stand.
-	CreatePublicationFile(ctx context.Context, callerID string, record *v1.PublicationFileSigned) error
-
-	// GetPublicationFile returns one file, addressed by the publication its
-	// version belongs to and its own id. NotFound if absent, or if it is a
-	// file of none of that publication's versions.
-	GetPublicationFile(ctx context.Context, publicationID, fileID string) (*v1.PublicationFileSigned, error)
-
-	// ListPublicationFiles returns every file of every version of one
-	// publication. NotFound for an unknown publication.
-	ListPublicationFiles(ctx context.Context, publicationID string) ([]*v1.PublicationFileSigned, error)
 }

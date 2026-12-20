@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { decodeBase64, encodeBase64 } from "../dist/src/base64.js";
-import { Client } from "../dist/src/client.js";
+import { UnsignedClient } from "../dist/src/client.js";
 
 // fn may be async: the methods stay deleted until its promise settles.
 async function withoutNative(fn) {
@@ -52,15 +52,13 @@ test("an upload sends its bytes where the runtime has no toBase64", async () => 
   const calls = [];
   const fetch = async (url, init) => {
     calls.push(init.body);
-    return { status: 200, text: async () => JSON.stringify({ id: "f1", content: { publicationVersionId: "v1", sha256: "ab" } }) };
+    return { status: 200, text: async () => JSON.stringify({ id: "f1", publicationVersionId: "v1", sha256: "ab" }) };
   };
-  const signer = async () => ({ interpretation: {}, signature: {} });
-  const client = new Client({ baseUrl: "https://api.test", fetch, signer });
+  const client = new UnsignedClient({ baseUrl: "https://api.test", fetch });
 
   await withoutNative(() =>
     client.createPublicationFile({
       publicationVersionId: "v1",
-      content: { publicationVersionId: "v1", sha256: "ab" },
       bytes: new TextEncoder().encode("%PDF-1.7"),
     }),
   );

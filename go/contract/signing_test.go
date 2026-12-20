@@ -34,14 +34,16 @@ var unsignedWrites = map[string]string{
 	"POST /metacensus/api/v1/login":                                                       "moves no content; its assertion signs a login challenge, which is no record's digest",
 	"POST /metacensus/api/v1/refresh":                                                     "moves no content; it exchanges a refresh token for a fresh access token",
 	"POST /metacensus/api/v1/logout":                                                      "moves no content; it surrenders a token",
-	"POST /metacensus/api/v1/publication/{publicationId}/version":                         "moves no content a member authors: a version is named by its stage and identifiers, unsigned and correctable like its Publication, and the member signs the PublicationFile that copies it",
-	"POST /metacensus/api/v1/publication":                                                 "moves no content a member authors: the server fills the publication in from the provider, and the member signs the Paper that takes it up",
+	"POST /metacensus/api/v1/publication/{publicationId}/version":                         "moves no content a member authors: a version is named by its stage and identifiers, unsigned and correctable like its Publication, and MetaCensus seals the PublicationFile that copies it",
+	"POST /metacensus/api/v1/publication":                                                 "moves no content a member authors: the server fills the publication in from the provider, and a topic takes it up as an unsigned Paper",
+	"POST /metacensus/api/v1/topic/{topicId}/paper":                                       "a paper is Unsigned (library-api#410): a member takes a publication up for a topic and nobody signs it, so an import prompts no passkey",
+	"POST /metacensus/api/v1/publication-version/{publicationVersionId}/file":             "a file is Sealed (library-api#410): a member uploads the bytes, and the server hashes them and seals the record",
 	"POST /metacensus/api/v1/topic/{topicId}/protocol":                                    "the draft is Unsigned: a topic's member writes it, and nobody signs it; its registration is the signed write",
 	"POST /metacensus/api/v1/topic/{topicId}/protocol/{protocolId}":                       "as creating a protocol",
-	"POST /metacensus/api/v1/topic/{topicId}/question/{questionId}/hold":                  "a hold is Unsigned until the review's forms are decided (strategy#1044): a member claims or leaves a question, and nobody signs it",
+	"POST /metacensus/api/v1/topic/{topicId}/question/{questionId}/hold":                  "a hold is Unsigned until the review's forms are decided: a member claims or leaves a question, and nobody signs it",
 	"POST /metacensus/api/v1/topic/{topicId}/question/{questionId}/answer":                "as a hold: a member's answer to one criterion",
 	"POST /metacensus/api/v1/topic/{topicId}/question/{questionId}/grade":                 "as a hold: a member's overall answer, and its submission",
-	"POST /metacensus/api/v1/topic/{topicId}/analysis-spec":                               "an analysis spec is Unsigned (library-api#280, strategy#1052): a member or the agent acting for them revises it, and nobody signs it",
+	"POST /metacensus/api/v1/topic/{topicId}/analysis-spec":                               "an analysis spec is Unsigned (library-api#280): a member or the agent acting for them revises it, and nobody signs it",
 	"POST /metacensus/api/v1/topic/{topicId}/analysis-spec/{analysisSpecId}":              "as creating a spec",
 	"POST /metacensus/api/v1/topic/{topicId}/analysis-spec/{analysisSpecId}/confirmation": "as a spec: a member's confirmation of one revision",
 	"POST /metacensus/api/v1/topic/{topicId}/analysis":                                    "an analysis is Unsigned (library-api#280): a member starts it, and nobody signs it",
@@ -215,13 +217,6 @@ func TestSignedRecordsReserveTheNextField(t *testing.T) {
 // server then has to overwrite or trust.
 var serverOwnedFields = []string{"id", "recorded", "authorId"}
 
-// contentOwningServerFields lists content messages that declare server-owned
-// fields, each with its reason; TestContentHasNoServerOwnedFields skips them.
-var contentOwningServerFields = map[protoreflect.FullName]string{
-	"metacensus.v1.Paper":           "still the content CreatePaper posts, which refuses it with any server-owned field set; it becomes an unsigned record when that route switches (library-api#410)",
-	"metacensus.v1.PublicationFile": "still the content CreatePublicationFile posts, which refuses it with any server-owned field set; it becomes a sealed record when that route switches (library-api#410)",
-}
-
 func serverOwnedIn(content protoreflect.MessageDescriptor) []string {
 	var owned []string
 	for _, name := range serverOwnedFields {
@@ -291,9 +286,6 @@ func TestContentHasNoServerOwnedFields(t *testing.T) {
 			continue
 		}
 		checked++
-		if _, ok := contentOwningServerFields[content.Message().FullName()]; ok {
-			continue
-		}
 		for _, name := range serverOwnedIn(content.Message()) {
 			t.Errorf("%s %s posts %s, which declares %q. The server owns that "+
 				"field: it belongs on %sSigned, beside the signature, not in the "+
@@ -303,5 +295,42 @@ func TestContentHasNoServerOwnedFields(t *testing.T) {
 	}
 	if checked == 0 {
 		t.Fatal("no write route posts a content message")
+	}
+}
+
+// signedRecordsWithoutAnAuthor lists the records carrying a user signature that
+// need no `authorId`, each with its reason.
+var signedRecordsWithoutAnAuthor = map[protoreflect.FullName]string{
+	"metacensus.v1.VoteSigned": "its content names its voter, `Vote.user_id`, which the store holds to the signer",
+	"metacensus.v1.KeySigned":  "its content names the account it enrols a key for, `Key.user_id`",
+	"metacensus.v1.UserSigned": "it is the signer's own user record, so its `id` is the signer",
+}
+
+// Every record a route answers with that carries a `userSignature` names its
+// signer: `authorId`, set by the server to the owner the signature's key
+// resolves to, outside every signature, unless its content names them.
+func TestSignedRecordsNameTheirSigner(t *testing.T) {
+	seen := map[protoreflect.FullName]bool{}
+	for _, r := range routes.Routes {
+		md, ok := recordOf(t, r)
+		if !ok || seen[md.FullName()] || md.Fields().ByJSONName(signatureField) == nil {
+			continue
+		}
+		seen[md.FullName()] = true
+		_, exempt := signedRecordsWithoutAnAuthor[md.FullName()]
+		switch has := md.Fields().ByJSONName("authorId") != nil; {
+		case !has && !exempt:
+			t.Errorf("%s carries a %s and no authorId. The server sets it to the owner "+
+				"the signature's key resolves to, so a reader can ask whose keys to check "+
+				"the signature against; or add it to signedRecordsWithoutAnAuthor with the "+
+				"reason its content names the signer.", md.FullName(), signatureField)
+		case has && exempt:
+			t.Errorf("%s is listed in signedRecordsWithoutAnAuthor and carries an authorId; strike it off.", md.FullName())
+		}
+	}
+	for _, name := range slices.Sorted(maps.Keys(signedRecordsWithoutAnAuthor)) {
+		if !seen[name] {
+			t.Errorf("%s is listed in signedRecordsWithoutAnAuthor and no route answers with a signed record of it; strike it off.", name)
+		}
 	}
 }

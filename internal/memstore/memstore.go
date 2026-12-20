@@ -1,7 +1,7 @@
 // Package memstore is an in-memory store.Store, store.Remover,
-// store.Unsigned, store.Bytes, store.Protocols, store.Reviews,
+// store.Unsigned, store.Files, store.Bytes, store.Protocols, store.Reviews,
 // store.Analyses, store.Runs, store.RunChats and store.DeviceLinks; it passes
-// storetest's Run under both Soft and Hard, its RunUnsigned, its RunBytes, its
+// storetest's Run under both Soft and Hard, its RunUnsigned, its RunFiles, its RunBytes, its
 // RunProtocols, its RunReviews, its RunAnalyses, its RunRuns, its RunRunChats
 // and its RunDeviceLinks under both.
 //
@@ -24,7 +24,7 @@ import (
 	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
-// Store is the in-memory store.Store, and its store.Unsigned, store.Bytes,
+// Store is the in-memory store.Store, and its store.Unsigned, store.Files, store.Bytes,
 // store.Protocols, store.Reviews, store.Analyses, store.Runs, store.RunChats and
 // store.DeviceLinks. It is not safe for concurrent use.
 type Store struct {
@@ -38,12 +38,11 @@ type Store struct {
 	votes     map[string]map[string]map[string]*v1.VoteSigned // topicID -> propID -> userID -> vote
 
 	publications map[string]*v1.Publication
-	papers       map[string]map[string]*v1.PaperSigned // topicID -> paperID -> paper
-	paperByPub   map[string]map[string]string          // topicID -> publicationID -> paperID
+	papers       map[string]map[string]*v1.Paper // topicID -> paperID -> paper
+	paperByPub   map[string]map[string]string    // topicID -> publicationID -> paperID
 
 	versions map[string]*v1.PublicationVersion
-	files    map[string]*v1.PublicationFileSigned
-	filePub  map[string]string // fileID -> publicationID, kept apart from content a removal clears
+	files    map[string]*v1.PublicationFile
 	bytes    map[string][]byte // sha256 -> body
 
 	protocols map[string]*v1.Protocol // topicID -> protocol
@@ -81,12 +80,11 @@ func New(verify *signing.Policy) *Store {
 		votes:     map[string]map[string]map[string]*v1.VoteSigned{},
 
 		publications: map[string]*v1.Publication{},
-		papers:       map[string]map[string]*v1.PaperSigned{},
+		papers:       map[string]map[string]*v1.Paper{},
 		paperByPub:   map[string]map[string]string{},
 
 		versions: map[string]*v1.PublicationVersion{},
-		files:    map[string]*v1.PublicationFileSigned{},
-		filePub:  map[string]string{},
+		files:    map[string]*v1.PublicationFile{},
 		bytes:    map[string][]byte{},
 
 		protocols: map[string]*v1.Protocol{},
@@ -104,6 +102,7 @@ var (
 	_ store.Store    = (*Store)(nil)
 	_ store.Remover  = (*Store)(nil)
 	_ store.Unsigned = (*Store)(nil)
+	_ store.Files    = (*Store)(nil)
 	_ store.Bytes    = (*Store)(nil)
 
 	_ store.Protocols = (*Store)(nil)
@@ -536,14 +535,11 @@ func (s *Store) FindPublicationByIdentifiers(ctx context.Context, ids []*v1.Iden
 	return nil, store.NotFound
 }
 
-func (s *Store) CreatePaper(_ context.Context, callerID string, record *v1.PaperSigned) error {
-	if err := s.authorize(callerID, record.GetContent(), record.GetInterpretation(), record.GetUserSignature()); err != nil {
-		return err
-	}
+func (s *Store) CreatePaper(_ context.Context, record *v1.Paper) error {
 	if _, err := store.ParseID(store.PaperID, record.GetId()); err != nil {
 		return err
 	}
-	topicID, pubID := record.GetContent().GetTopicId(), record.GetContent().GetPublicationId()
+	topicID, pubID := record.GetTopicId(), record.GetPublicationId()
 	if _, ok := s.topics[topicID]; !ok {
 		return store.InvalidContent
 	}
@@ -551,7 +547,7 @@ func (s *Store) CreatePaper(_ context.Context, callerID string, record *v1.Paper
 		return store.InvalidContent
 	}
 	if s.papers[topicID] == nil {
-		s.papers[topicID] = map[string]*v1.PaperSigned{}
+		s.papers[topicID] = map[string]*v1.Paper{}
 		s.paperByPub[topicID] = map[string]string{}
 	}
 	if _, taken := s.papers[topicID][record.GetId()]; taken {
@@ -560,27 +556,28 @@ func (s *Store) CreatePaper(_ context.Context, callerID string, record *v1.Paper
 	if _, taken := s.paperByPub[topicID][pubID]; taken {
 		return store.AlreadyExists
 	}
-	if err := admit(record); err != nil {
-		return err
-	}
 	s.papers[topicID][record.GetId()] = clone(record)
 	s.paperByPub[topicID][pubID] = record.GetId()
 	return nil
 }
 
-func (s *Store) GetPaper(_ context.Context, topicID, paperID string) (*v1.PaperSigned, error) {
+func (s *Store) GetPaper(_ context.Context, topicID, paperID string) (*v1.Paper, error) {
 	p, ok := s.papers[topicID][paperID]
 	if !ok {
 		return nil, store.NotFound
 	}
-	return read(p)
+	return clone(p), nil
 }
 
-func (s *Store) ListPapers(_ context.Context, topicID string) ([]*v1.PaperSigned, error) {
-	return readAll(s.papers[topicID])
+func (s *Store) ListPapers(_ context.Context, topicID string) ([]*v1.Paper, error) {
+	out := make([]*v1.Paper, 0, len(s.papers[topicID]))
+	for _, p := range s.papers[topicID] {
+		out = append(out, clone(p))
+	}
+	return out, nil
 }
 
-func (s *Store) FindPaper(ctx context.Context, topicID, publicationID string) (*v1.PaperSigned, error) {
+func (s *Store) FindPaper(ctx context.Context, topicID, publicationID string) (*v1.Paper, error) {
 	id, ok := s.paperByPub[topicID][publicationID]
 	if !ok {
 		return nil, store.NotFound
@@ -672,59 +669,48 @@ func (s *Store) ListPublicationVersions(_ context.Context, publicationID string)
 
 var sha256Shape = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
-func (s *Store) CreatePublicationFile(_ context.Context, callerID string, record *v1.PublicationFileSigned) error {
-	if err := s.authorize(callerID, record.GetContent(), record.GetInterpretation(), record.GetUserSignature()); err != nil {
-		return err
-	}
+func (s *Store) CreatePublicationFile(_ context.Context, record *v1.PublicationFile) error {
 	if _, err := store.ParseID(store.PublicationFileID, record.GetId()); err != nil {
 		return err
 	}
-	c := record.GetContent()
-	version, ok := s.versions[c.GetPublicationVersionId()]
-	if !ok {
+	if _, ok := s.versions[record.GetPublicationVersionId()]; !ok {
 		return store.InvalidContent
 	}
-	if !sha256Shape.MatchString(c.GetSha256()) {
+	if !sha256Shape.MatchString(record.GetSha256()) {
 		return store.InvalidContent
+	}
+	if err := store.CheckFileSeal(record); err != nil {
+		return err
 	}
 	if _, taken := s.files[record.GetId()]; taken {
 		return store.AlreadyExists
 	}
 	for _, f := range s.files {
-		if f.GetContent().GetPublicationVersionId() == c.GetPublicationVersionId() && f.GetContent().GetSha256() == c.GetSha256() {
+		if f.GetPublicationVersionId() == record.GetPublicationVersionId() && f.GetSha256() == record.GetSha256() {
 			return store.AlreadyExists
 		}
 	}
-	if err := admit(record); err != nil {
-		return err
-	}
 	s.files[record.GetId()] = clone(record)
-	s.filePub[record.GetId()] = version.GetPublicationId()
 	return nil
 }
 
-func (s *Store) GetPublicationFile(_ context.Context, publicationID, fileID string) (*v1.PublicationFileSigned, error) {
+func (s *Store) GetPublicationFile(_ context.Context, publicationID, fileID string) (*v1.PublicationFile, error) {
 	f, ok := s.files[fileID]
-	if !ok || s.filePub[fileID] != publicationID {
+	if !ok || s.versions[f.GetPublicationVersionId()].GetPublicationId() != publicationID {
 		return nil, store.NotFound
 	}
-	return read(f)
+	return clone(f), nil
 }
 
-func (s *Store) ListPublicationFiles(_ context.Context, publicationID string) ([]*v1.PublicationFileSigned, error) {
+func (s *Store) ListPublicationFiles(_ context.Context, publicationID string) ([]*v1.PublicationFile, error) {
 	if _, ok := s.publications[publicationID]; !ok {
 		return nil, store.NotFound
 	}
-	out := []*v1.PublicationFileSigned{}
-	for id, f := range s.files {
-		if s.filePub[id] != publicationID {
-			continue
+	out := []*v1.PublicationFile{}
+	for _, f := range s.files {
+		if s.versions[f.GetPublicationVersionId()].GetPublicationId() == publicationID {
+			out = append(out, clone(f))
 		}
-		r, err := read(f)
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, r)
 	}
 	return out, nil
 }
@@ -854,16 +840,6 @@ func (s *Store) held(record proto.Message) proto.Message {
 			if held, ok := props[r.GetId()]; ok {
 				return held
 			}
-		}
-	case *v1.PaperSigned:
-		for _, papers := range s.papers {
-			if held, ok := papers[r.GetId()]; ok {
-				return held
-			}
-		}
-	case *v1.PublicationFileSigned:
-		if held, ok := s.files[r.GetId()]; ok {
-			return held
 		}
 	case *v1.VoteSigned:
 		for _, props := range s.votes {

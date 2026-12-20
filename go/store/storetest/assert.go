@@ -21,6 +21,7 @@ type storeCase struct {
 	promise string // the clause of store.go/errors.go/doc.go this enforces, verbatim
 	hard    bool   // runs only against a Hard store
 	remover bool   // runs only against a store.Remover
+	topics  bool   // runs against a store that holds the case's topics too, which is a store.Store: RunUnsigned's paper cases
 	tamper  bool   // runs only against a store whose Harness sets Tamper
 	alter   bool   // runs only against a store whose Harness sets Alter
 
@@ -48,6 +49,7 @@ type scene struct {
 	ctx    context.Context
 	s      store.Store
 	u      store.Unsigned
+	f      store.Files
 	tamper func(*testing.T, store.Store, proto.Message) func()
 	emails *emails
 	c      *storeCase
@@ -68,10 +70,10 @@ type scene struct {
 	secondVote                                  *v1.VoteSigned
 
 	publication, storedPublication, otherPublication *v1.Publication
-	paper, storedPaper, secondPaper                  *v1.PaperSigned
+	paper, storedPaper, secondPaper                  *v1.Paper
 
 	version, storedVersion, secondVersion, otherVersion *v1.PublicationVersion
-	file, storedFile, secondFile                        *v1.PublicationFileSigned
+	file, storedFile, secondFile                        *v1.PublicationFile
 
 	// The bytes store a RunBytes case runs against, and the body it puts.
 	b      store.Bytes
@@ -149,7 +151,25 @@ func (c *storeCase) run(t *testing.T, h Harness, emails *emails) {
 }
 
 func (c *storeCase) runUnsigned(t *testing.T, h UnsignedHarness) {
-	c.play(&scene{t: t, ctx: t.Context(), u: h.Open(t), c: c})
+	sc := &scene{t: t, ctx: t.Context(), u: h.Open(t), c: c}
+	if c.topics {
+		var ok bool
+		if sc.s, ok = sc.u.(store.Store); !ok {
+			t.Fatal("setup: the case needs a topic for its papers, but the store UnsignedHarness.Open returns is no store.Store")
+		}
+		sc.emails = newEmails()
+	}
+	c.play(sc)
+}
+
+func (c *storeCase) runFiles(t *testing.T, h FilesHarness) {
+	sc := &scene{t: t, ctx: t.Context(), f: h.Open(t), emails: newEmails(), c: c}
+	if h.Unsigned != nil {
+		sc.u = h.Unsigned(t)
+	} else {
+		sc.u, _ = sc.f.(store.Unsigned)
+	}
+	c.play(sc)
 }
 
 func (c *storeCase) runBytes(t *testing.T, h BytesHarness) {
@@ -201,6 +221,15 @@ func (sc *scene) unsigned() store.Unsigned {
 		sc.t.Fatal("setup: the case needs a publication, but Harness.Unsigned is nil and Open's store is no store.Unsigned")
 	}
 	return sc.u
+}
+
+// withTopics marks cases as holding topics in the store they run against.
+func withTopics(cases []storeCase) []storeCase {
+	out := slices.Clone(cases)
+	for i := range out {
+		out[i].topics = true
+	}
+	return out
 }
 
 func (sc *scene) must(err error, what string) {

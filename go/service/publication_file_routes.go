@@ -5,10 +5,12 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"net/http"
 	"slices"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/server"
+	"github.com/metacensus/library-api/go/signing"
 	"github.com/metacensus/library-api/go/store"
 	"google.golang.org/genproto/googleapis/api/httpbody"
 	"google.golang.org/protobuf/proto"
@@ -102,26 +104,34 @@ func (h *Handlers) CreatePublicationVersion(ctx context.Context, req *v1.Publica
 }
 
 func (h *Handlers) ListPublicationFiles(ctx context.Context, req *v1.PublicationFileListRequest) (*v1.PublicationFileList, error) {
-	files, err := h.store.ListPublicationFiles(ctx, req.GetPublicationId())
+	fs, ferr := h.fileStore()
+	if ferr != nil {
+		return nil, ferr
+	}
+	files, err := fs.ListPublicationFiles(ctx, req.GetPublicationId())
 	if err != nil {
 		return nil, mapErr(err)
 	}
 	return &v1.PublicationFileList{Items: files}, nil
 }
 
-// CreatePublicationFile holds the posted bytes, then records the signed file
-// naming them, so a record never names bytes that are not held. A version
-// already holding those bytes answers with its existing file; the store
-// refuses the duplicate only after the signature stands, as CreatePaper's
-// does. Content that sets a field the server owns is refused, so a member
-// cannot sign one into a file.
-func (h *Handlers) CreatePublicationFile(ctx context.Context, req *v1.PublicationFileCreateRequest) (*v1.PublicationFileSigned, error) {
+// CreatePublicationFile holds the posted bytes, then records the file naming
+// them and seals the record with the institution key, so a record never names
+// bytes that are not held. The digest is the server's own, of the bytes it
+// holds, and the record's author the caller. A version already holding those
+// bytes answers with its existing file, which keeps the name and the member
+// of the first upload.
+func (h *Handlers) CreatePublicationFile(ctx context.Context, req *v1.PublicationFileCreateRequest) (*v1.PublicationFile, error) {
 	id, cerr := h.caller(ctx)
 	if cerr != nil {
 		return nil, cerr
 	}
-	if c := req.GetContent(); c.GetId() != "" || c.GetRecorded() != nil || c.GetAuthorId() != "" || c.GetSeal() != nil {
-		return nil, invalidContent("content sets id, recorded, author_id or seal, which the server owns")
+	if h.institution == nil {
+		return nil, &server.Error{Status: http.StatusNotImplemented, Code: "unimplemented", Message: "the service holds no institution key to seal the file with"}
+	}
+	fs, ferr := h.fileStore()
+	if ferr != nil {
+		return nil, ferr
 	}
 	b, berr := h.bytesStore()
 	if berr != nil {
@@ -131,11 +141,6 @@ func (h *Handlers) CreatePublicationFile(ctx context.Context, req *v1.Publicatio
 	if uerr != nil {
 		return nil, uerr
 	}
-	sum := sha256.Sum256(req.GetBytes())
-	digest := hex.EncodeToString(sum[:])
-	if digest != req.GetContent().GetSha256() {
-		return nil, badRequest("sha256_mismatch", "the bytes' SHA-256 differs from content.sha256")
-	}
 	if !bytes.HasPrefix(req.GetBytes(), pdfMagic) {
 		return nil, badRequest("not_pdf", "the bytes are not a PDF")
 	}
@@ -143,27 +148,34 @@ func (h *Handlers) CreatePublicationFile(ctx context.Context, req *v1.Publicatio
 	if err != nil {
 		return nil, mapErr(err)
 	}
+	sum := sha256.Sum256(req.GetBytes())
+	digest := hex.EncodeToString(sum[:])
 	if err := b.PutBytes(ctx, digest, req.GetBytes()); err != nil {
 		return nil, mapErr(err)
 	}
-	record := &v1.PublicationFileSigned{
-		Id:             store.NewID(store.PublicationFileID),
-		Recorded:       timestamppb.New(h.now()),
-		Content:        req.GetContent(),
-		Interpretation: req.GetInterpretation(),
-		UserSignature:  req.GetUserSignature(),
-		AuthorId:       id,
+	record := &v1.PublicationFile{
+		PublicationVersionId: version.GetId(),
+		Sha256:               digest,
+		Name:                 req.GetName(),
+		Id:                   store.NewID(store.PublicationFileID),
+		Recorded:             timestamppb.New(h.now()),
+		AuthorId:             id,
 	}
-	err = h.store.CreatePublicationFile(ctx, id, record)
+	content, err := store.FileSealSet(record)
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	if record.Seal, err = signing.Seal(h.institution, h.rpID, content, record.GetRecorded().AsTime()); err != nil {
+		return nil, mapErr(err)
+	}
+	err = fs.CreatePublicationFile(ctx, record)
 	if store.KindOf(err) == store.AlreadyExists {
-		// A list fails whole when any file in it no longer yields its
-		// signature's challenge; that failure is the answer, not the 409.
-		files, lerr := h.store.ListPublicationFiles(ctx, version.GetPublicationId())
+		files, lerr := fs.ListPublicationFiles(ctx, version.GetPublicationId())
 		if lerr != nil {
 			return nil, mapErr(lerr)
 		}
 		for _, f := range files {
-			if f.GetContent().GetPublicationVersionId() == version.GetId() && f.GetContent().GetSha256() == digest {
+			if f.GetPublicationVersionId() == version.GetId() && f.GetSha256() == digest {
 				return f, nil
 			}
 		}
@@ -174,21 +186,21 @@ func (h *Handlers) CreatePublicationFile(ctx context.Context, req *v1.Publicatio
 	return record, nil
 }
 
-// GetPublicationFile answers the file's bytes as a PDF. A removed file names
-// no bytes, so it answers 404.
+// GetPublicationFile answers the file's bytes as a PDF.
 func (h *Handlers) GetPublicationFile(ctx context.Context, req *v1.PublicationFileGetRequest) (*httpbody.HttpBody, error) {
 	b, berr := h.bytesStore()
 	if berr != nil {
 		return nil, berr
 	}
-	file, err := h.store.GetPublicationFile(ctx, req.GetPublicationId(), req.GetPublicationFileId())
+	fs, ferr := h.fileStore()
+	if ferr != nil {
+		return nil, ferr
+	}
+	file, err := fs.GetPublicationFile(ctx, req.GetPublicationId(), req.GetPublicationFileId())
 	if err != nil {
 		return nil, mapErr(err)
 	}
-	if file.GetContent() == nil {
-		return nil, mapErr(store.NotFound)
-	}
-	body, err := b.GetBytes(ctx, file.GetContent().GetSha256())
+	body, err := b.GetBytes(ctx, file.GetSha256())
 	if store.KindOf(err) == store.NotFound {
 		// The bytes are held before the record names them, so their absence is
 		// the server's fault and not the client's.
@@ -198,6 +210,14 @@ func (h *Handlers) GetPublicationFile(ctx context.Context, req *v1.PublicationFi
 		return nil, mapErr(err)
 	}
 	return &httpbody.HttpBody{ContentType: "application/pdf", Data: body}, nil
+}
+
+// fileStore is the backend holding files' records, or a 503 if none does.
+func (h *Handlers) fileStore() (store.Files, *server.Error) {
+	if h.files == nil {
+		return nil, unavailable("no store for files' records is configured", nil)
+	}
+	return h.files, nil
 }
 
 // bytesStore is the backend holding files' bytes, or a 503 if none does.

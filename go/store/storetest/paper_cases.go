@@ -10,34 +10,17 @@ import (
 var createPaperCases = []storeCase{
 	{
 		name:    "persists the paper under its topic",
-		promise: "CreatePaper persists a new paper under its content.topic_id; the record is fully minted.",
+		promise: "CreatePaper persists a new paper under its topic_id; the record is fully minted",
 		given:   []step{adaEnrolled, adasTopicExists, publicationExists, adaDraftsPaper},
 		call:    adaSubmitsPaper,
 		then:    []step{paperReadsBack},
 	},
 	{
 		name:    "persists one publication in two topics",
-		promise: "CreatePaper persists a new paper under its content.topic_id; the record is fully minted.",
+		promise: "CreatePaper persists a new paper under its topic_id; the record is fully minted",
 		given:   []step{adaEnrolled, adasTopicExists, publicationExists, adasPaperExists, adasOtherTopicExists, adaDraftsPaperInOtherTopic},
 		call:    adaSubmitsPaper,
 		then:    []step{paperReadsBack, storedPaperUnchanged},
-	},
-	{
-		name:    "caller is not the author",
-		promise: "Unauthenticated if callerID is not the author",
-		given:   []step{adaEnrolled, bobEnrolled, adasTopicExists, publicationExists, adaDraftsPaper},
-		call:    bobSubmitsPaper,
-		want:    store.Unauthenticated,
-		then:    []step{paperUnknown},
-	},
-	{
-		name:    "content altered after signing",
-		promise: "SignatureInvalid if the signature does not stand",
-		hard:    true,
-		given:   []step{adaEnrolled, adasTopicExists, publicationExists, otherPublicationExists, adaDraftsPaper, paperAltered},
-		call:    adaSubmitsPaper,
-		want:    store.SignatureInvalid,
-		then:    []step{paperUnknown},
 	},
 	{
 		name:    "topic_id absent",
@@ -148,10 +131,12 @@ var findPaperCases = []storeCase{
 	},
 }
 
-func (sc *scene) paperBy(p *participant, content *v1.Paper) *v1.PaperSigned {
+// paperBy drafts a fully-minted paper for content's topic and publication, by
+// the member p took the publication up as.
+func (sc *scene) paperBy(p *participant, content *v1.Paper) *v1.Paper {
 	sc.t.Helper()
-	interp, sig := sc.sign(p.key, p.keyID, content)
-	return &v1.PaperSigned{Id: store.NewID(store.PaperID), Recorded: timestamppb.New(recordedAt), Content: content, Interpretation: interp, UserSignature: sig}
+	content.Id, content.Recorded, content.AuthorId = store.NewID(store.PaperID), timestamppb.New(recordedAt), p.account
+	return content
 }
 
 func aPaper(topic *v1.TopicSigned, publication *v1.Publication) *v1.Paper {
@@ -186,19 +171,15 @@ func adasPaperExists(sc *scene) {
 
 func adasSecondPaperExists(sc *scene) {
 	sc.secondPaper = sc.paperBy(sc.ada, aPaper(sc.storedTopic, sc.otherPublication))
-	sc.must(sc.s.CreatePaper(sc.ctx, sc.ada.user.GetId(), sc.secondPaper), "create Ada's second paper")
+	sc.must(sc.u.CreatePaper(sc.ctx, sc.secondPaper), "create Ada's second paper")
 }
 
 // adasPaperElsewhereExists stores Ada's paper in her other topic, as sc.paper.
 func adasPaperElsewhereExists(sc *scene) {
 	adasOtherTopicExists(sc)
 	adaDraftsPaperInOtherTopic(sc)
-	sc.must(sc.s.CreatePaper(sc.ctx, sc.ada.user.GetId(), sc.paper), "create a paper in Ada's other topic")
+	sc.must(sc.u.CreatePaper(sc.ctx, sc.paper), "create a paper in Ada's other topic")
 }
-
-// paperAltered points the signed paper at another publication that exists, so
-// only the signature is wrong.
-func paperAltered(sc *scene) { sc.paper.Content.PublicationId = sc.otherPublication.GetId() }
 
 func paperIDIsAPropID(sc *scene) { sc.paper.Id = store.NewID(store.PropID) }
 
@@ -208,36 +189,32 @@ func adaRedraftsPaperUnderSameID(sc *scene) {
 }
 
 func adaSubmitsPaper(sc *scene) error {
-	return sc.s.CreatePaper(sc.ctx, sc.ada.user.GetId(), sc.paper)
-}
-
-func bobSubmitsPaper(sc *scene) error {
-	return sc.s.CreatePaper(sc.ctx, sc.bob.user.GetId(), sc.paper)
+	return sc.u.CreatePaper(sc.ctx, sc.paper)
 }
 
 func getPaper(sc *scene) (err error) {
-	sc.got, err = sc.s.GetPaper(sc.ctx, sc.paper.GetContent().GetTopicId(), sc.paper.GetId())
+	sc.got, err = sc.u.GetPaper(sc.ctx, sc.paper.GetTopicId(), sc.paper.GetId())
 	return err
 }
 
 func getPaperUnderOtherTopic(sc *scene) (err error) {
-	sc.got, err = sc.s.GetPaper(sc.ctx, sc.otherTopic.GetId(), sc.storedPaper.GetId())
+	sc.got, err = sc.u.GetPaper(sc.ctx, sc.otherTopic.GetId(), sc.storedPaper.GetId())
 	return err
 }
 
 func listPapers(sc *scene) error {
-	list, err := sc.s.ListPapers(sc.ctx, sc.storedTopic.GetId())
+	list, err := sc.u.ListPapers(sc.ctx, sc.storedTopic.GetId())
 	sc.gotList = messages(list)
 	return err
 }
 
 func findStoredPaper(sc *scene) (err error) {
-	sc.got, err = sc.s.FindPaper(sc.ctx, sc.storedTopic.GetId(), sc.storedPublication.GetId())
+	sc.got, err = sc.u.FindPaper(sc.ctx, sc.storedTopic.GetId(), sc.storedPublication.GetId())
 	return err
 }
 
 func findStoredPaperInOtherTopic(sc *scene) (err error) {
-	sc.got, err = sc.s.FindPaper(sc.ctx, sc.otherTopic.GetId(), sc.storedPublication.GetId())
+	sc.got, err = sc.u.FindPaper(sc.ctx, sc.otherTopic.GetId(), sc.storedPublication.GetId())
 	return err
 }
 
@@ -253,7 +230,7 @@ func paperReadsBack(sc *scene) {
 
 func paperUnknown(sc *scene) {
 	sc.t.Helper()
-	_, err := sc.s.GetPaper(sc.ctx, sc.paper.GetContent().GetTopicId(), sc.paper.GetId())
+	_, err := sc.u.GetPaper(sc.ctx, sc.paper.GetTopicId(), sc.paper.GetId())
 	if store.KindOf(err) != store.NotFound {
 		sc.t.Fatalf("the refused paper is readable: got %v\n  promise: %s", err, atomicity)
 	}
@@ -261,7 +238,7 @@ func paperUnknown(sc *scene) {
 
 func storedPaperUnchanged(sc *scene) {
 	sc.t.Helper()
-	got, err := sc.s.GetPaper(sc.ctx, sc.storedTopic.GetId(), sc.storedPaper.GetId())
+	got, err := sc.u.GetPaper(sc.ctx, sc.storedTopic.GetId(), sc.storedPaper.GetId())
 	sc.must(err, "read the stored paper back")
 	if !proto.Equal(got, sc.storedPaper) {
 		sc.t.Fatalf("a refused paper overwrote the stored one\n  got:  %v\n  want: %v\n  promise: %s", got, sc.storedPaper, atomicity)

@@ -49,7 +49,8 @@ func refOf(md protoreflect.MessageDescriptor) tsRef {
 
 // rejectBytes refuses a message tree with a bytes field: ts-proto types bytes
 // as Uint8Array, which JSON.stringify/parse cannot round-trip as protojson's
-// base64. upload, when set, is the one a write encodes itself (see m_write).
+// base64. upload, when set, is the one a write or post encodes itself (see
+// m_write and m_post).
 func rejectBytes(md protoreflect.MessageDescriptor, upload protoreflect.FieldDescriptor, seen map[protoreflect.FullName]bool) error {
 	if seen[md.FullName()] {
 		return nil
@@ -209,7 +210,7 @@ type clientMethod struct {
 	CType    string // contentType a write signs under
 	PathExpr string // the rendered path expression
 	BodyArg  string // the body argument for a raw method
-	Upload   string // the bytes field a write sends in base64, by JSON name
+	Upload   string // the bytes field a write or post sends in base64, by JSON name
 }
 
 // surface is one client class: the routes it serves, and the machinery those
@@ -288,10 +289,10 @@ func describeSurface(pkg model.Package, routes []model.Route, records *[]recordT
 	return []surface{unsigned, client}, true, nil
 }
 
-// uploadField is the bytes field a signed write carries its file in, the one
+// uploadField is the bytes field a write carries its file in, the one
 // model.Route.BytesGoField names, or nil.
 func uploadField(r model.Route) protoreflect.FieldDescriptor {
-	if r.BytesGoField == "" || !r.Signed {
+	if r.BytesGoField == "" {
 		return nil
 	}
 	fields := r.Descriptor.Input().Fields()
@@ -409,6 +410,9 @@ func classify(r model.Route, addRecord func(recordType), refs *[]tsRef) []client
 		m.Kind, m.List, m.Return = "list", out.Name, elemRef.Name+"[]"
 	} else if r.Body == "*" {
 		m.Kind = "post"
+		if f := uploadField(r); f != nil {
+			m.Upload = f.JSONName()
+		}
 	} else {
 		m.Kind, m.BodyArg = "raw", "undefined"
 	}

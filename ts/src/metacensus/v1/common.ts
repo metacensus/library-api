@@ -157,23 +157,23 @@ export enum Form_Kind {
    */
   Anchored = "Anchored",
   /**
-   * Sealed - The institution seals it, with the rest of its run, in one signature
-   * over the digests of every record the run produced (`Seal`). Nobody
+   * Sealed - The institution seals it: one signature (`Seal`) over the digests of
+   * the records it covers, a finished run's or one uploaded file's. Nobody
    * else attests it, and it is never removed.
    */
   Sealed = "Sealed",
 }
 
 /**
- * MetaCensus's signature over a finished run: one assertion that commits to
- * the digest of each record the run produced. A reader recomputes each
- * record's digest with go/signing's `Leaf`, finds it in `content`, and
- * verifies `institutional_signature` against `content` and `interpretation`
- * with `SealPolicy`. Changing any sealed record changes its digest and no
- * longer matches its entry. A field added to a sealed record changes its
- * digest, since every field is written in the canonical JSON, so seals taken
- * before the field stop verifying; a reseed seals them again. See README.md,
- * "The signing chain".
+ * MetaCensus's signature over a finished run or one uploaded file: one
+ * assertion that commits to the digest of each record it covers. A reader
+ * recomputes each record's digest with go/signing's `Leaf`, finds it in
+ * `content`, and verifies `institutional_signature` against `content` and
+ * `interpretation` with `SealPolicy`. Changing any sealed record changes its
+ * digest and no longer matches its entry. A field added to a sealed record
+ * changes its digest, since every field is written in the canonical JSON, so
+ * seals taken before the field stop verifying; a reseed seals them again. See
+ * README.md, "The signing chain".
  */
 export interface Seal {
   /** What the signature commits to. */
@@ -427,7 +427,7 @@ export interface Anchor {
    */
   publicationVersionId: string;
   /**
-   * The file its quads were measured on, as `PublicationFileSigned.id`: a
+   * The file its quads were measured on, as `PublicationFile.id`: a
    * file of `publication_version_id`, set exactly when `quads` is.
    */
   publicationFileId: string;

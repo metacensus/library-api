@@ -41,8 +41,8 @@ const (
 	// can be removed; the digest and both signatures stay, and a read says
 	// so through `removal`.
 	Form_Anchored Form_Kind = 3
-	// The institution seals it, with the rest of its run, in one signature
-	// over the digests of every record the run produced (`Seal`). Nobody
+	// The institution seals it: one signature (`Seal`) over the digests of
+	// the records it covers, a finished run's or one uploaded file's. Nobody
 	// else attests it, and it is never removed.
 	Form_Sealed Form_Kind = 4
 )
@@ -606,15 +606,15 @@ func (*Form) Descriptor() ([]byte, []int) {
 	return file_metacensus_v1_common_proto_rawDescGZIP(), []int{6}
 }
 
-// MetaCensus's signature over a finished run: one assertion that commits to
-// the digest of each record the run produced. A reader recomputes each
-// record's digest with go/signing's `Leaf`, finds it in `content`, and
-// verifies `institutional_signature` against `content` and `interpretation`
-// with `SealPolicy`. Changing any sealed record changes its digest and no
-// longer matches its entry. A field added to a sealed record changes its
-// digest, since every field is written in the canonical JSON, so seals taken
-// before the field stop verifying; a reseed seals them again. See README.md,
-// "The signing chain".
+// MetaCensus's signature over a finished run or one uploaded file: one
+// assertion that commits to the digest of each record it covers. A reader
+// recomputes each record's digest with go/signing's `Leaf`, finds it in
+// `content`, and verifies `institutional_signature` against `content` and
+// `interpretation` with `SealPolicy`. Changing any sealed record changes its
+// digest and no longer matches its entry. A field added to a sealed record
+// changes its digest, since every field is written in the canonical JSON, so
+// seals taken before the field stop verifying; a reseed seals them again. See
+// README.md, "The signing chain".
 type Seal struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// What the signature commits to.
@@ -1416,7 +1416,7 @@ type Anchor struct {
 	// The version it lies in, as `PublicationVersion.id`: a version of the
 	// publication of the paper the datum belongs to.
 	PublicationVersionId string `protobuf:"bytes,1,opt,name=publication_version_id,json=publicationVersionId,proto3" json:"publication_version_id,omitempty"`
-	// The file its quads were measured on, as `PublicationFileSigned.id`: a
+	// The file its quads were measured on, as `PublicationFile.id`: a
 	// file of `publication_version_id`, set exactly when `quads` is.
 	PublicationFileId string `protobuf:"bytes,9,opt,name=publication_file_id,json=publicationFileId,proto3" json:"publication_file_id,omitempty"`
 	// 1-based.

@@ -17,16 +17,16 @@ service PaperRoutes {
   }
 
   // Answers 401 `unauthenticated`, 404 `not_found` and 503 `unavailable`.
-  rpc GetPaper(PaperGetRequest) returns (PaperSigned) {
+  rpc GetPaper(PaperGetRequest) returns (Paper) {
     option (google.api.http) = {get: "/topic/{topic_id}/paper/{paper_id}"};
   }
 
   // Answers with the topic's existing paper if it already includes the
   // publication.
   //
-  // Answers 400 `signature_invalid`, 401 `unauthenticated`, 409 `already_exists`,
-  // 422 `invalid_content` and 503 `unavailable`.
-  rpc CreatePaper(PaperCreateRequest) returns (PaperSigned) {
+  // Answers 401 `unauthenticated`, 409 `already_exists`, 422 `invalid_content`
+  // and 503 `unavailable`.
+  rpc CreatePaper(PaperCreateRequest) returns (Paper) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/paper"
       body: "*"
@@ -34,8 +34,8 @@ service PaperRoutes {
   }
 }
 
-// A publication taken up by one topic, as a signed record. A topic includes a
-// publication at most once.
+// No route answers it; it is kept while service-api-chain's code compiles
+// against it, and library-api#413 deletes it.
 message PaperSigned {
   option (form) = Anchored;
 
@@ -70,26 +70,29 @@ message PaperSigned {
   Publication publication = 9;
 }
 
-// What the member signs: this topic takes up this publication. Never the
-// provider's metadata, which stays on the Publication.
-//
-// `id`, `recorded` and `author_id` are unset: CreatePaper refuses content that
-// sets any of them, and `PaperSigned` carries the paper's id and recorded
-// time. They hold the server's values once a paper is an unsigned record
-// (library-api#410).
+// A publication taken up by one topic. A topic includes a publication at most
+// once.
 message Paper {
+  option (form) = Unsigned;
+
   string topic_id = 1;
   string publication_id = 2;
 
-  // Unset; the paper's id is `PaperSigned.id`.
+  // Minted by the server.
   string id = 3;
 
-  // Unset; the paper's recorded time is `PaperSigned.recorded`.
+  // Server's observation.
   google.protobuf.Timestamp recorded = 4;
 
-  // Unset; the member who took the publication up is the owner
-  // `PaperSigned.user_signature.key_id` resolves to.
+  // Set by the server to the member who took the publication up. A topic that
+  // already includes the publication answers its existing paper, which keeps
+  // the member who first took it up.
   string author_id = 5;
+
+  // The publication `publication_id` names, as `GetPublication` answers it,
+  // filled by the server on a read, and on a create unless that read of the
+  // publication fails.
+  Publication publication = 6;
 }
 
 message PaperListRequest {
@@ -97,7 +100,7 @@ message PaperListRequest {
 }
 
 message PaperList {
-  repeated PaperSigned items = 1;
+  repeated Paper items = 1;
 }
 
 message PaperGetRequest {
@@ -105,11 +108,11 @@ message PaperGetRequest {
   string paper_id = 2;
 }
 
-// `topic_id` is bound by the path and re-signed inside `content`; the two must
-// agree (see PropCreateRequest).
 message PaperCreateRequest {
   string topic_id = 1;
-  Paper content = 2;
-  Interpretation interpretation = 3;
-  Signature user_signature = 4;
+
+  reserved 2, 3, 4;
+  reserved "content", "interpretation", "user_signature";
+
+  string publication_id = 5;
 }

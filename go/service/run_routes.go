@@ -437,8 +437,12 @@ func runShaped(r *v1.Run) error {
 // papersAreTheTopics is a 422 unless each of the run's papers is the topic's,
 // and each file it names is one of that paper's publication.
 func (h *Handlers) papersAreTheTopics(ctx context.Context, r *v1.Run) *server.Error {
+	us, uerr := h.unsignedStore()
+	if uerr != nil {
+		return uerr
+	}
 	for _, p := range r.GetPapers() {
-		paper, err := h.store.GetPaper(ctx, r.GetTopicId(), p.GetPaperId())
+		paper, err := us.GetPaper(ctx, r.GetTopicId(), p.GetPaperId())
 		if store.KindOf(err) == store.NotFound {
 			return invalidContent("a paper of the run is not the topic's")
 		}
@@ -448,7 +452,11 @@ func (h *Handlers) papersAreTheTopics(ctx context.Context, r *v1.Run) *server.Er
 		if p.GetPublicationFileId() == "" {
 			continue
 		}
-		_, err = h.store.GetPublicationFile(ctx, paper.GetContent().GetPublicationId(), p.GetPublicationFileId())
+		fs, ferr := h.fileStore()
+		if ferr != nil {
+			return ferr
+		}
+		_, err = fs.GetPublicationFile(ctx, paper.GetPublicationId(), p.GetPublicationFileId())
 		if store.KindOf(err) == store.NotFound {
 			return invalidContent("a file of the run is not its paper's")
 		}

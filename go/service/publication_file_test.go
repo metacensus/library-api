@@ -1,16 +1,21 @@
 package service
 
 import (
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
+	"github.com/metacensus/library-api/go/signing"
 	"github.com/metacensus/library-api/go/store"
 	"github.com/metacensus/library-api/internal/memstore"
-	"google.golang.org/protobuf/types/known/timestamppb"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/wrapperspb"
 )
 
@@ -21,12 +26,25 @@ func digestOf(body []byte) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// withFiles mounts a service whose one memstore holds records and bytes, and
-// returns it with a client signed up on it and a stored publication.
+// institution is the key the files of these tests are sealed with.
+var institution = func() *ecdsa.PrivateKey {
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		panic(err)
+	}
+	return key
+}()
+
+// withFiles mounts a service whose one memstore holds records and bytes, sealed
+// with institution, and returns it with a client signed up on it and a stored
+// publication.
 func withFiles(t *testing.T) (*memstore.Store, *client, *v1.Publication) {
 	t.Helper()
 	mem := memstore.New(nil)
-	c := signedUpWith(t, Config{Store: mem, Bytes: mem, Resolver: &fakeResolver{works: []*v1.Publication{dpyd, ugt}}})
+	c := signedUpWith(t, Config{
+		Store: mem, Files: mem, Bytes: mem, Resolver: &fakeResolver{works: []*v1.Publication{dpyd, ugt}},
+		InstitutionKey: institution, InstitutionRPID: "example.test",
+	})
 	return mem, c, c.publication(doiID(doiOf(dpyd)))
 }
 
@@ -38,23 +56,17 @@ func (c *client) postVersion(publicationID string, req *v1.PublicationVersionCre
 	return &v
 }
 
-func (c *client) upload(versionID string, body []byte, sha string) *httptest.ResponseRecorder {
+func (c *client) upload(versionID string, body []byte) *httptest.ResponseRecorder {
 	c.t.Helper()
-	content := &v1.PublicationFile{PublicationVersionId: versionID, Sha256: sha}
-	interp, sig := c.sign(content)
 	return c.do("POST", "/publication-version/"+versionID+"/file", &v1.PublicationFileCreateRequest{
-		PublicationVersionId: versionID, Content: content, Interpretation: interp, UserSignature: sig, Bytes: body,
+		PublicationVersionId: versionID, Bytes: body, Name: wrapperspb.String("paper.pdf"),
 	})
 }
 
-func (c *client) file(versionID string, body []byte) *v1.PublicationFileSigned {
+func (c *client) file(versionID string, body []byte) *v1.PublicationFile {
 	c.t.Helper()
-	content := &v1.PublicationFile{PublicationVersionId: versionID, Sha256: digestOf(body), Name: wrapperspb.String("paper.pdf")}
-	interp, sig := c.sign(content)
-	var f v1.PublicationFileSigned
-	decode(c.t, c.do("POST", "/publication-version/"+versionID+"/file", &v1.PublicationFileCreateRequest{
-		PublicationVersionId: versionID, Content: content, Interpretation: interp, UserSignature: sig, Bytes: body,
-	}), &f)
+	var f v1.PublicationFile
+	decode(c.t, c.upload(versionID, body), &f)
 	return &f
 }
 
@@ -88,8 +100,15 @@ func TestPublicationFileJourney(t *testing.T) {
 	if again := c.file(v.GetId(), aPDF); again.GetId() != f.GetId() {
 		t.Fatalf("uploading the bytes twice made a second file: %s, want %s", again.GetId(), f.GetId())
 	}
-	if f.GetAuthorId() == "" || f.GetContent().GetName().GetValue() != "paper.pdf" {
-		t.Fatalf("file = author %q, name %v, want its uploader and \"paper.pdf\"", f.GetAuthorId(), f.GetContent().GetName())
+	if f.GetAuthorId() != c.self() || f.GetName().GetValue() != "paper.pdf" || f.GetSha256() != digestOf(aPDF) {
+		t.Fatalf("file = author %q, name %v, sha256 %q, want its uploader, \"paper.pdf\" and the bytes' digest", f.GetAuthorId(), f.GetName(), f.GetSha256())
+	}
+	if err := store.CheckFileSeal(f); err != nil {
+		t.Fatalf("the file's seal does not commit to it: %v", err)
+	}
+	pubKey := institution.PublicKey
+	if err := signing.VerifyUser(&pubKey, f.GetSeal().GetContent(), f.GetSeal().GetInterpretation(), f.GetSeal().GetInstitutionalSignature(), signing.SealPolicy()); err != nil {
+		t.Fatalf("the file's seal does not verify under the institution key: %v", err)
 	}
 	var files v1.PublicationFileList
 	decode(t, c.do("GET", "/publication/"+pub.GetId()+"/file", nil), &files)
@@ -156,16 +175,14 @@ func TestCreatePublicationFileRefuses(t *testing.T) {
 		name      string
 		versionID string
 		body      []byte
-		sha       string
 		status    int
 		code      string
 	}{
-		{"error - SHA-256 differs", v.GetId(), aPDF, digestOf(notPDF), http.StatusBadRequest, "sha256_mismatch"},
-		{"error - not a PDF", v.GetId(), notPDF, digestOf(notPDF), http.StatusBadRequest, "not_pdf"},
-		{"error - unknown version", store.NewID(store.PublicationVersionID), aPDF, digestOf(aPDF), http.StatusNotFound, "not_found"},
+		{"error - not a PDF", v.GetId(), notPDF, http.StatusBadRequest, "not_pdf"},
+		{"error - unknown version", store.NewID(store.PublicationVersionID), aPDF, http.StatusNotFound, "not_found"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			rec := c.upload(tt.versionID, tt.body, tt.sha)
+			rec := c.upload(tt.versionID, tt.body)
 			if rec.Code != tt.status || errorCode(t, rec) != tt.code {
 				t.Fatalf("status %d, want %d %s: %s", rec.Code, tt.status, tt.code, rec.Body.String())
 			}
@@ -178,31 +195,43 @@ func TestCreatePublicationFileRefuses(t *testing.T) {
 	}
 }
 
-// TestCreatePublicationFileRefusesServerOwnedFields uploads signed content that
-// sets each field the server owns: 422, and no file.
-func TestCreatePublicationFileRefusesServerOwnedFields(t *testing.T) {
-	_, c, pub := withFiles(t)
+// A repeat upload of the same bytes answers the first file, which keeps its
+// name and its uploader, whoever uploads and whatever name they give.
+func TestCreatePublicationFileKeepsTheFirstUpload(t *testing.T) {
+	mem := memstore.New(nil)
+	h := New(Config{
+		Store: mem, Files: mem, Bytes: mem, Now: func() time.Time { return testNow },
+		Resolver:       &fakeResolver{works: []*v1.Publication{dpyd}},
+		InstitutionKey: institution, InstitutionRPID: "example.test",
+	})
+	ada := signedUpOn(t, mount(h), "ada@example.com")
+	bob := signedUpOn(t, mount(h), "bob@example.com")
+	pub := ada.publication(doiID(doiOf(dpyd)))
+	v := ada.postVersion(pub.GetId(), &v1.PublicationVersionCreateRequest{Stage: v1.PublicationVersion_Proof})
+
+	first := ada.file(v.GetId(), aPDF)
+	var again v1.PublicationFile
+	decode(t, bob.do("POST", "/publication-version/"+v.GetId()+"/file", &v1.PublicationFileCreateRequest{
+		PublicationVersionId: v.GetId(), Bytes: aPDF, Name: wrapperspb.String("another.pdf"),
+	}), &again)
+	if !proto.Equal(&again, first) {
+		t.Errorf("a repeat upload answered %v, want the first file %v", &again, first)
+	}
+	if first.GetAuthorId() != ada.self() {
+		t.Errorf("author_id = %q, want the first uploader %q", first.GetAuthorId(), ada.self())
+	}
+}
+
+// A file is sealed with the institution key; a service holding none answers 501
+// and holds no file.
+func TestCreatePublicationFileWithoutAnInstitutionKey(t *testing.T) {
+	mem := memstore.New(nil)
+	c := signedUpWith(t, Config{Store: mem, Files: mem, Bytes: mem, Resolver: &fakeResolver{works: []*v1.Publication{dpyd}}})
+	pub := c.publication(doiID(doiOf(dpyd)))
 	v := c.postVersion(pub.GetId(), &v1.PublicationVersionCreateRequest{Stage: v1.PublicationVersion_Proof})
-	for _, tt := range []struct {
-		name string
-		set  func(*v1.PublicationFile)
-	}{
-		{"error - id", func(f *v1.PublicationFile) { f.Id = store.NewID(store.PublicationFileID) }},
-		{"error - recorded", func(f *v1.PublicationFile) { f.Recorded = timestamppb.Now() }},
-		{"error - author_id", func(f *v1.PublicationFile) { f.AuthorId = "user:someone-else" }},
-		{"error - seal", func(f *v1.PublicationFile) { f.Seal = &v1.Seal{} }},
-	} {
-		t.Run(tt.name, func(t *testing.T) {
-			content := &v1.PublicationFile{PublicationVersionId: v.GetId(), Sha256: digestOf(aPDF)}
-			tt.set(content)
-			interp, sig := c.sign(content)
-			rec := c.do("POST", "/publication-version/"+v.GetId()+"/file", &v1.PublicationFileCreateRequest{
-				PublicationVersionId: v.GetId(), Content: content, Interpretation: interp, UserSignature: sig, Bytes: aPDF,
-			})
-			if rec.Code != http.StatusUnprocessableEntity || errorCode(t, rec) != "invalid_content" {
-				t.Fatalf("status %d, want 422 invalid_content: %s", rec.Code, rec.Body.String())
-			}
-		})
+
+	if rec := c.upload(v.GetId(), aPDF); rec.Code != http.StatusNotImplemented || errorCode(t, rec) != "unimplemented" {
+		t.Fatalf("status %d, want 501 unimplemented: %s", rec.Code, rec.Body.String())
 	}
 	var files v1.PublicationFileList
 	decode(t, c.do("GET", "/publication/"+pub.GetId()+"/file", nil), &files)
@@ -215,11 +244,11 @@ func TestCreatePublicationFileRefusesServerOwnedFields(t *testing.T) {
 // needs no bytes.
 func TestFilesWithoutABytesStore(t *testing.T) {
 	mem := memstore.New(nil)
-	c := signedUpWith(t, Config{Store: mem, Resolver: &fakeResolver{works: []*v1.Publication{dpyd}}})
+	c := signedUpWith(t, Config{Store: mem, Files: mem, Resolver: &fakeResolver{works: []*v1.Publication{dpyd}}, InstitutionKey: institution, InstitutionRPID: "example.test"})
 	pub := c.publication(doiID(doiOf(dpyd)))
 	v := c.postVersion(pub.GetId(), &v1.PublicationVersionCreateRequest{Stage: v1.PublicationVersion_Proof})
 
-	if rec := c.upload(v.GetId(), aPDF, digestOf(aPDF)); rec.Code != http.StatusServiceUnavailable {
+	if rec := c.upload(v.GetId(), aPDF); rec.Code != http.StatusServiceUnavailable {
 		t.Errorf("upload: status %d, want 503", rec.Code)
 	}
 	if rec := c.do("GET", "/publication/"+pub.GetId()+"/file/"+store.NewID(store.PublicationFileID), nil); rec.Code != http.StatusServiceUnavailable {
@@ -227,19 +256,5 @@ func TestFilesWithoutABytesStore(t *testing.T) {
 	}
 	if rec := c.do("GET", "/publication/"+pub.GetId()+"/file", nil); rec.Code != http.StatusOK {
 		t.Errorf("list: status %d, want 200", rec.Code)
-	}
-}
-
-// A file whose content was removed names no bytes, and reading it answers
-// 404.
-func TestGetPublicationFileRemoved(t *testing.T) {
-	mem, c, pub := withFiles(t)
-	v := c.postVersion(pub.GetId(), &v1.PublicationVersionCreateRequest{Stage: v1.PublicationVersion_Proof})
-	f := c.file(v.GetId(), aPDF)
-	if err := mem.RemoveContent(t.Context(), f, &v1.Removal{UserId: "user:x", Recorded: timestamppb.Now()}); err != nil {
-		t.Fatal(err)
-	}
-	if rec := c.do("GET", "/publication/"+pub.GetId()+"/file/"+f.GetId(), nil); rec.Code != http.StatusNotFound {
-		t.Errorf("status %d, want 404", rec.Code)
 	}
 }

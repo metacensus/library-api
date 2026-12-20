@@ -36,24 +36,6 @@ var (
 	failsOnTamperedMemberTopic = failsOnTampered("a topic read by member", []step{adaEnrolled, adasTopicExists},
 		func(sc *scene) proto.Message { return sc.storedTopic },
 		func(sc *scene) error { _, err := sc.s.ListMemberTopics(sc.ctx, sc.ada.user.GetId()); return err })
-	failsOnTamperedPaper = failsOnTampered("a paper", []step{adaEnrolled, adasTopicExists, publicationExists, adasPaperExists},
-		func(sc *scene) proto.Message { return sc.storedPaper },
-		func(sc *scene) error {
-			_, err := sc.s.GetPaper(sc.ctx, sc.storedTopic.GetId(), sc.storedPaper.GetId())
-			return err
-		})
-	failsOnTamperedFile = failsOnTampered("a file", []step{adaEnrolled, publicationExists, versionExists, adasFileExists},
-		func(sc *scene) proto.Message { return sc.storedFile },
-		func(sc *scene) error {
-			_, err := sc.s.GetPublicationFile(sc.ctx, sc.storedPublication.GetId(), sc.storedFile.GetId())
-			return err
-		})
-	failsOnTamperedListedFile = failsOnTampered("a listed file", []step{adaEnrolled, publicationExists, versionExists, adasFileExists},
-		func(sc *scene) proto.Message { return sc.storedFile },
-		func(sc *scene) error {
-			_, err := sc.s.ListPublicationFiles(sc.ctx, sc.storedPublication.GetId())
-			return err
-		})
 )
 
 // failsOnTampered is the cases for one anchored record: target names it as

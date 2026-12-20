@@ -164,14 +164,14 @@ func (h *Handlers) anchorsLieInThePapers(ctx context.Context, q *v1.Question, re
 	}
 	var publicationIDs []string
 	for _, id := range paperIDs {
-		paper, err := h.store.GetPaper(ctx, req.GetTopicId(), id)
+		paper, err := us.GetPaper(ctx, req.GetTopicId(), id)
 		if store.KindOf(err) == store.NotFound {
 			return invalidContent("the answer's paper is none of the question's")
 		}
 		if err != nil {
 			return mapErr(err)
 		}
-		publicationIDs = append(publicationIDs, paper.GetContent().GetPublicationId())
+		publicationIDs = append(publicationIDs, paper.GetPublicationId())
 	}
 	for _, a := range req.GetAnchors() {
 		version, err := us.GetPublicationVersion(ctx, a.GetPublicationVersionId())
@@ -184,11 +184,15 @@ func (h *Handlers) anchorsLieInThePapers(ctx context.Context, q *v1.Question, re
 		if a.GetPublicationFileId() == "" {
 			continue
 		}
-		file, err := h.store.GetPublicationFile(ctx, version.GetPublicationId(), a.GetPublicationFileId())
+		fs, ferr := h.fileStore()
+		if ferr != nil {
+			return ferr
+		}
+		file, err := fs.GetPublicationFile(ctx, version.GetPublicationId(), a.GetPublicationFileId())
 		if err != nil && store.KindOf(err) != store.NotFound {
 			return mapErr(err)
 		}
-		if err != nil || file.GetContent().GetPublicationVersionId() != version.GetId() {
+		if err != nil || file.GetPublicationVersionId() != version.GetId() {
 			return invalidContent("an anchor names a file that is none of its version's")
 		}
 	}

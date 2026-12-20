@@ -80,16 +80,13 @@ func (h *Handlers) ListHits(ctx context.Context, req *v1.HitListRequest) (*v1.Hi
 		}
 	}
 
-	papers, err := h.store.ListPapers(ctx, req.GetTopicId())
+	papers, err := u.ListPapers(ctx, req.GetTopicId())
 	if err != nil {
 		return nil, mapErr(err)
 	}
 	paperOf := make(map[string]string, len(papers))
 	for _, p := range papers {
-		if p.GetRemoval() != nil {
-			continue
-		}
-		paperOf[p.GetContent().GetPublicationId()] = p.GetId()
+		paperOf[p.GetPublicationId()] = p.GetId()
 	}
 	hits := make([]*v1.Hit, 0, len(pubs))
 	for _, pub := range pubs {

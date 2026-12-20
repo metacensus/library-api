@@ -20,9 +20,9 @@ type fakePublications struct {
 	got *v1.PublicationFileCreateRequest
 }
 
-func (f *fakePublications) CreatePublicationFile(_ context.Context, req *v1.PublicationFileCreateRequest) (*v1.PublicationFileSigned, error) {
+func (f *fakePublications) CreatePublicationFile(_ context.Context, req *v1.PublicationFileCreateRequest) (*v1.PublicationFile, error) {
 	f.got = req
-	return &v1.PublicationFileSigned{Id: "file", Content: req.Content, UserSignature: req.UserSignature}, nil
+	return &v1.PublicationFile{Id: "file", PublicationVersionId: req.PublicationVersionId, Name: req.Name}, nil
 }
 
 func (f *fakePublications) GetPublicationFile(_ context.Context, req *v1.PublicationFileGetRequest) (*httpbody.HttpBody, error) {
@@ -36,7 +36,7 @@ func publicationsMux(rt *server.Runtime, impl server.PublicationRoutes) *http.Se
 }
 
 func uploadBody(file []byte) string {
-	return `{"content":{"publicationVersionId":"v1","sha256":"x"},"userSignature":{},"bytes":"` +
+	return `{"publicationVersionId":"v1","bytes":"` +
 		base64.StdEncoding.EncodeToString(file) + `"}`
 }
 
