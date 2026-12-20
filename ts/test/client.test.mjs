@@ -24,12 +24,12 @@ const json = (body) => ({ status: 200, body: JSON.stringify(body) });
 
 // --- reads: flat view vs signed envelope --------------------------------
 
-test("a read flattens the envelope to {id, recorded, ...content}", async () => {
-  const env = { id: "t1", recorded: "2023-01-01T00:00:00Z", content: { name: "N", description: "d" }, userSignature: { signerId: "u1" } };
+test("a read flattens the envelope to {id, recorded, authorId, ...content}", async () => {
+  const env = { id: "t1", recorded: "2023-01-01T00:00:00Z", authorId: "u1", content: { name: "N", description: "d" }, userSignature: { signerId: "u1" } };
   const { calls, fetch } = fetcher(json(env));
   const topic = await new Client({ baseUrl: BASE, fetch }).getTopic({ topicId: "t1" });
 
-  assert.deepEqual(topic, { id: "t1", recorded: "2023-01-01T00:00:00Z", name: "N", description: "d" });
+  assert.deepEqual(topic, { id: "t1", recorded: "2023-01-01T00:00:00Z", authorId: "u1", name: "N", description: "d" });
   assert.equal("userSignature" in topic, false);
   assert.equal("content" in topic, false);
   assert.equal(calls[0].method, "GET");
@@ -37,12 +37,12 @@ test("a read flattens the envelope to {id, recorded, ...content}", async () => {
   assert.equal(calls[0].body, undefined);
 });
 
-test("a read of removed content flattens to {id, recorded, removal}", async () => {
+test("a read of removed content flattens to {id, recorded, authorId, removal}", async () => {
   const removal = { userId: "u1", recorded: "2023-02-01T00:00:00Z" };
-  const env = { id: "t1", recorded: "2023-01-01T00:00:00Z", removal, userSignature: { keyId: "k1" } };
+  const env = { id: "t1", recorded: "2023-01-01T00:00:00Z", authorId: "u1", removal, userSignature: { keyId: "k1" } };
   const topic = await new Client({ baseUrl: BASE, fetch: fetcher(json(env)).fetch }).getTopic({ topicId: "t1" });
 
-  assert.deepEqual(topic, { id: "t1", recorded: "2023-01-01T00:00:00Z", removal });
+  assert.deepEqual(topic, { id: "t1", recorded: "2023-01-01T00:00:00Z", authorId: "u1", removal });
 });
 
 test("the getXSigned variant returns the raw envelope, unchanged", async () => {
@@ -76,13 +76,13 @@ test("getMember returns the record unchanged", async () => {
 
 test("a list flattens per item; the signed list keeps the envelopes", async () => {
   const items = [
-    { id: "t1", recorded: "r1", content: { name: "A", description: "" }, userSignature: {} },
-    { id: "t2", recorded: "r2", content: { name: "B", description: "" }, userSignature: {} },
+    { id: "t1", recorded: "r1", authorId: "u1", content: { name: "A", description: "" }, userSignature: {} },
+    { id: "t2", recorded: "r2", authorId: "u1", content: { name: "B", description: "" }, userSignature: {} },
   ];
   const c = new Client({ baseUrl: BASE, fetch: fetcher(json({ items })).fetch });
   assert.deepEqual(await c.listTopics({}), [
-    { id: "t1", recorded: "r1", name: "A", description: "" },
-    { id: "t2", recorded: "r2", name: "B", description: "" },
+    { id: "t1", recorded: "r1", authorId: "u1", name: "A", description: "" },
+    { id: "t2", recorded: "r2", authorId: "u1", name: "B", description: "" },
   ]);
   assert.deepEqual(await c.listTopicsSigned({}), items);
 });
@@ -122,7 +122,7 @@ test("createTopic signs under its contentType, sends the envelope, returns the f
     signedWith = { content, contentType };
     return (await fakeSigner()(content, contentType));
   };
-  const created = { id: "t9", recorded: "r", content: { name: "N", description: "" }, userSignature: {} };
+  const created = { id: "t9", recorded: "r", authorId: "u1", content: { name: "N", description: "" }, userSignature: {} };
   const { calls, fetch } = fetcher(json(created));
 
   const view = await new Client({ baseUrl: BASE, fetch, signer }).createTopic({ content: { name: "N", description: "" } });
@@ -133,7 +133,7 @@ test("createTopic signs under its contentType, sends the envelope, returns the f
   assert.deepEqual(body.interpretation, { spec: "metacensus.sig/2", contentType: "metacensus.v1.Topic" });
   assert.equal(body.userSignature.keyId, "k1");
   assert.equal(calls[0].url, `${BASE}/metacensus/api/v1/topic`);
-  assert.deepEqual(view, { id: "t9", recorded: "r", name: "N", description: "" });
+  assert.deepEqual(view, { id: "t9", recorded: "r", authorId: "u1", name: "N", description: "" });
 });
 
 test("createProp keeps the path id out of the body and signs under Prop", async () => {
@@ -183,7 +183,7 @@ test("createPublicationFile signs the file and sends its bytes in base64 beside 
     contentType = ct;
     return fakeSigner()(c, ct);
   };
-  const content = { publicationVersionId: "v1", sha256: "ab", name: "paper.pdf" };
+  const content = { publicationVersionId: "v1", sha256: "ab", name: "paper.pdf", id: "", authorId: "" };
   const { calls, fetch } = fetcher(json({ id: "f1", recorded: "r", authorId: "u1", content, userSignature: {} }));
 
   const view = await new Client({ baseUrl: BASE, fetch, signer }).createPublicationFile({
@@ -197,7 +197,8 @@ test("createPublicationFile signs the file and sends its bytes in base64 beside 
   const body = JSON.parse(calls[0].body);
   assert.equal(body.bytes, "JVBERi0xLjc=");
   assert.deepEqual(body.content, content);
-  assert.deepEqual(view, { id: "f1", recorded: "r", authorId: "u1", ...content });
+  // The envelope's id and authorId win over the empty ones the content signs.
+  assert.deepEqual(view, { ...content, id: "f1", recorded: "r", authorId: "u1" });
 });
 
 test("a route that serves bytes answers its URL and fetches nothing", () => {

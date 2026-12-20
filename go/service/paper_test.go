@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/store"
@@ -141,6 +142,39 @@ func TestCreatePublication_UnresolvedLeavesStoredPublications(t *testing.T) {
 	}
 	if again := c.publication(doiID(doiOf(dpyd))); again.GetId() != held.GetId() {
 		t.Errorf("publication of %s = %s, want %s", doiOf(dpyd), again.GetId(), held.GetId())
+	}
+}
+
+// TestCreatePaperRefusesServerOwnedFields posts signed content that sets each
+// field the server owns: 422, and no paper.
+func TestCreatePaperRefusesServerOwnedFields(t *testing.T) {
+	c := signedUp(t, &fakeResolver{works: []*v1.Publication{dpyd}})
+	pub := c.publication(doiID(doiOf(dpyd)))
+	topicID := c.topic()
+	for _, tt := range []struct {
+		name string
+		set  func(*v1.Paper)
+	}{
+		{"error - id", func(p *v1.Paper) { p.Id = store.NewID(store.PaperID) }},
+		{"error - recorded", func(p *v1.Paper) { p.Recorded = timestamppb.New(testNow) }},
+		{"error - author_id", func(p *v1.Paper) { p.AuthorId = "user:someone-else" }},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			content := &v1.Paper{TopicId: topicID, PublicationId: pub.GetId()}
+			tt.set(content)
+			interp, sig := c.sign(content)
+			rec := c.do("POST", "/topic/"+topicID+"/paper", &v1.PaperCreateRequest{
+				TopicId: topicID, Content: content, Interpretation: interp, UserSignature: sig,
+			})
+			if rec.Code != http.StatusUnprocessableEntity || errorCode(t, rec) != "invalid_content" {
+				t.Fatalf("status %d, want 422 invalid_content: %s", rec.Code, rec.Body.String())
+			}
+		})
+	}
+	var list v1.PaperList
+	decode(t, c.do("GET", "/topic/"+topicID+"/paper", nil), &list)
+	if len(list.GetItems()) != 0 {
+		t.Errorf("a refused paper was stored: %v", list.GetItems())
 	}
 }
 

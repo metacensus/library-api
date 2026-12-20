@@ -5,7 +5,7 @@
 // source: metacensus/v1/publication.proto
 
 /* eslint-disable */
-import type { Interpretation, Removal, Signature } from "./common.js";
+import type { Interpretation, Removal, Seal, Signature } from "./common.js";
 
 export const protobufPackage = "metacensus.v1";
 
@@ -153,7 +153,14 @@ export interface PublicationFileSigned {
   authorId: string;
 }
 
-/** What the member signs: these bytes are a copy of this version. */
+/**
+ * What the member signs: these bytes are a copy of this version.
+ *
+ * `id`, `recorded`, `author_id` and `seal` are unset: CreatePublicationFile
+ * refuses content that sets any of them, and `PublicationFileSigned` carries
+ * the file's id, recorded time and uploader. They hold the server's values
+ * once MetaCensus seals a file as it stores the bytes (library-api#410).
+ */
 export interface PublicationFile {
   publicationVersionId: string;
   /**
@@ -176,7 +183,22 @@ export interface PublicationFile {
    * where it is accepted, and decide whether a display form differs from the
    * stored one.
    */
-  name?: string | undefined;
+  name?:
+    | string
+    | undefined;
+  /** Unset; the file's id is `PublicationFileSigned.id`. */
+  id: string;
+  /** Unset; the file's recorded time is `PublicationFileSigned.recorded`. */
+  recorded?:
+    | string
+    | undefined;
+  /** Unset; the file's uploader is `PublicationFileSigned.author_id`. */
+  authorId: string;
+  /**
+   * Unset; the member's `PublicationFileSigned.user_signature` vouches for the
+   * file.
+   */
+  seal?: Seal | undefined;
 }
 
 /**

@@ -255,6 +255,11 @@ message PublicationFileSigned {
 }
 
 // What the member signs: these bytes are a copy of this version.
+//
+// `id`, `recorded`, `author_id` and `seal` are unset: CreatePublicationFile
+// refuses content that sets any of them, and `PublicationFileSigned` carries
+// the file's id, recorded time and uploader. They hold the server's values
+// once MetaCensus seals a file as it stores the bytes (library-api#410).
 message PublicationFile {
   string publication_version_id = 1;
 
@@ -276,6 +281,19 @@ message PublicationFile {
   // where it is accepted, and decide whether a display form differs from the
   // stored one.
   google.protobuf.StringValue name = 3;
+
+  // Unset; the file's id is `PublicationFileSigned.id`.
+  string id = 4;
+
+  // Unset; the file's recorded time is `PublicationFileSigned.recorded`.
+  google.protobuf.Timestamp recorded = 5;
+
+  // Unset; the file's uploader is `PublicationFileSigned.author_id`.
+  string author_id = 6;
+
+  // Unset; the member's `PublicationFileSigned.user_signature` vouches for the
+  // file.
+  Seal seal = 7;
 }
 
 // A name as its parts, after CSL-JSON's name model, the one citation tools use

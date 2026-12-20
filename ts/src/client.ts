@@ -118,40 +118,40 @@ export type PaperRecord = Pick<PaperSigned, "id" | "recorded" | "publication" | 
 export type PropRecord = Pick<PropSigned, "id" | "recorded" | "authorId" | "removal"> & Prop;
 export type ProtocolRegistrationRecord = Pick<ProtocolRegistrationSigned, "id" | "recorded" | "authorId" | "removal"> & ProtocolRegistration;
 export type PublicationFileRecord = Pick<PublicationFileSigned, "id" | "recorded" | "authorId" | "removal"> & PublicationFile;
-export type TopicRecord = Pick<TopicSigned, "id" | "recorded" | "removal"> & Topic;
+export type TopicRecord = Pick<TopicSigned, "id" | "recorded" | "authorId" | "removal"> & Topic;
 export type UserRecord = Pick<UserSigned, "id" | "recorded" | "removal"> & User;
 export type VoteRecord = Pick<VoteSigned, "recorded" | "removal"> & Vote;
 
 function flattenKey(r: KeySigned): KeyRecord {
-  return { id: r.id, recorded: r.recorded, ...(r.removal && { removal: r.removal }), ...(r.content as Key) };
+  return { ...(r.content as Key), id: r.id, recorded: r.recorded, ...(r.removal && { removal: r.removal }) };
 }
 
 function flattenPaper(r: PaperSigned): PaperRecord {
-  return { id: r.id, recorded: r.recorded, publication: r.publication, ...(r.removal && { removal: r.removal }), ...(r.content as Paper) };
+  return { ...(r.content as Paper), id: r.id, recorded: r.recorded, publication: r.publication, ...(r.removal && { removal: r.removal }) };
 }
 
 function flattenProp(r: PropSigned): PropRecord {
-  return { id: r.id, recorded: r.recorded, authorId: r.authorId, ...(r.removal && { removal: r.removal }), ...(r.content as Prop) };
+  return { ...(r.content as Prop), id: r.id, recorded: r.recorded, authorId: r.authorId, ...(r.removal && { removal: r.removal }) };
 }
 
 function flattenProtocolRegistration(r: ProtocolRegistrationSigned): ProtocolRegistrationRecord {
-  return { id: r.id, recorded: r.recorded, authorId: r.authorId, ...(r.removal && { removal: r.removal }), ...(r.content as ProtocolRegistration) };
+  return { ...(r.content as ProtocolRegistration), id: r.id, recorded: r.recorded, authorId: r.authorId, ...(r.removal && { removal: r.removal }) };
 }
 
 function flattenPublicationFile(r: PublicationFileSigned): PublicationFileRecord {
-  return { id: r.id, recorded: r.recorded, authorId: r.authorId, ...(r.removal && { removal: r.removal }), ...(r.content as PublicationFile) };
+  return { ...(r.content as PublicationFile), id: r.id, recorded: r.recorded, authorId: r.authorId, ...(r.removal && { removal: r.removal }) };
 }
 
 function flattenTopic(r: TopicSigned): TopicRecord {
-  return { id: r.id, recorded: r.recorded, ...(r.removal && { removal: r.removal }), ...(r.content as Topic) };
+  return { ...(r.content as Topic), id: r.id, recorded: r.recorded, authorId: r.authorId, ...(r.removal && { removal: r.removal }) };
 }
 
 function flattenUser(r: UserSigned): UserRecord {
-  return { id: r.id, recorded: r.recorded, ...(r.removal && { removal: r.removal }), ...(r.content as User) };
+  return { ...(r.content as User), id: r.id, recorded: r.recorded, ...(r.removal && { removal: r.removal }) };
 }
 
 function flattenVote(r: VoteSigned): VoteRecord {
-  return { recorded: r.recorded, ...(r.removal && { removal: r.removal }), ...(r.content as Vote) };
+  return { ...(r.content as Vote), recorded: r.recorded, ...(r.removal && { removal: r.removal }) };
 }
 
 export interface UnsignedClientOptions {
