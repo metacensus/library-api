@@ -79,3 +79,40 @@ func CheckSeal(seal *v1.Seal, run *v1.Run, results []*v1.Result, vocabularies []
 	}
 	return nil
 }
+
+// FileSealSet is the set a file's seal commits to: one entry, the file's leaf.
+// A caller signs the set it returns (signing.Seal) and a backend compares it
+// with the seal on the record it is given (CheckFileSeal).
+func FileSealSet(file *v1.PublicationFile) (*v1.SealSet, error) {
+	leaf, err := signing.Leaf(file)
+	if err != nil {
+		return nil, err
+	}
+	return &v1.SealSet{Entries: []*v1.SealSet_Entry{{
+		ContentType: string(file.ProtoReflect().Descriptor().FullName()),
+		Id:          file.GetId(),
+		Sha256:      leaf,
+	}}}, nil
+}
+
+// CheckFileSeal is InvalidContent unless file's seal commits to exactly the set
+// FileSealSet gives for it: this record, with none changed and none beside it.
+// It reads no signature, as CheckSeal does not, and holds the seal's
+// interpretation to signing.Interpretation of the set.
+func CheckFileSeal(file *v1.PublicationFile) error {
+	seal := file.GetSeal()
+	if seal.GetContent() == nil || seal.GetInstitutionalSignature() == nil {
+		return fmt.Errorf("%w: the seal holds no content or no signature", InvalidContent)
+	}
+	want, err := FileSealSet(file)
+	if err != nil {
+		return err
+	}
+	if !proto.Equal(seal.GetInterpretation(), signing.Interpretation(want)) {
+		return fmt.Errorf("%w: the seal's interpretation is not this package's reading of a SealSet", InvalidContent)
+	}
+	if !proto.Equal(seal.GetContent(), want) {
+		return fmt.Errorf("%w: the seal does not commit to exactly this file", InvalidContent)
+	}
+	return nil
+}

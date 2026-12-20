@@ -232,7 +232,7 @@ export class {{.Class}} {
 {{define "m_post"}}
   // {{.Service}}.{{.RPC}}: {{.HTTP}} {{.Path}}
   {{.Name}}(req: {{.Req}}): Promise<{{.Return}}> {
-    return this.#request<{{.Return}}>({{printf "%q" .HTTP}}, {{.PathExpr}}, JSON.stringify(req));
+    return this.#request<{{.Return}}>({{printf "%q" .HTTP}}, {{.PathExpr}}, JSON.stringify({{if .Upload}}{ ...req, {{.Upload}}: encodeBase64(req.{{.Upload}}) }{{else}}req{{end}}));
   }
 {{end}}
 {{define "m_login"}}

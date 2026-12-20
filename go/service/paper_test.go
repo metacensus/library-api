@@ -10,9 +10,9 @@ import (
 	"time"
 
 	"google.golang.org/protobuf/proto"
-	"google.golang.org/protobuf/types/known/timestamppb"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
+	"github.com/metacensus/library-api/go/server"
 	"github.com/metacensus/library-api/go/store"
 	"github.com/metacensus/library-api/internal/memstore"
 )
@@ -84,9 +84,14 @@ func signedUpWith(t *testing.T, cfg Config) *client {
 		cfg.Store = memstore.New(nil)
 	}
 	cfg.Now = func() time.Time { return testNow }
-	h := New(cfg)
-	c := newClient(t, mount(h))
-	user := &v1.User{Name: "Ada", Email: "ada@example.com", Country: "GB"}
+	return signedUpOn(t, mount(New(cfg)), "ada@example.com")
+}
+
+// signedUpOn returns a client signed up on mux as the member of email.
+func signedUpOn(t *testing.T, mux http.Handler, email string) *client {
+	t.Helper()
+	c := newClient(t, mux)
+	user := &v1.User{Name: "Ada", Email: email, Country: "GB"}
 	interp, sig := c.sign(user)
 	var session v1.Session
 	decode(t, c.do("POST", "/signup", &v1.SignUpRequest{
@@ -112,14 +117,10 @@ func (c *client) topic() string {
 	return rec.GetId()
 }
 
-func (c *client) paper(topicID, publicationID string) *v1.PaperSigned {
+func (c *client) paper(topicID, publicationID string) *v1.Paper {
 	c.t.Helper()
-	content := &v1.Paper{TopicId: topicID, PublicationId: publicationID}
-	interp, sig := c.sign(content)
-	var rec v1.PaperSigned
-	decode(c.t, c.do("POST", "/topic/"+topicID+"/paper", &v1.PaperCreateRequest{
-		TopicId: topicID, Content: content, Interpretation: interp, UserSignature: sig,
-	}), &rec)
+	var rec v1.Paper
+	decode(c.t, c.do("POST", "/topic/"+topicID+"/paper", &v1.PaperCreateRequest{TopicId: topicID, PublicationId: publicationID}), &rec)
 	return &rec
 }
 
@@ -159,36 +160,49 @@ func TestCreatePublication_AnswerWithoutTheAskedIDIsNotCached(t *testing.T) {
 	}
 }
 
-// TestCreatePaperRefusesServerOwnedFields posts signed content that sets each
-// field the server owns: 422, and no paper.
-func TestCreatePaperRefusesServerOwnedFields(t *testing.T) {
+// TestCreatePaperNamesItsAuthor: a paper's author is the member who added it,
+// and a second member adding the same publication gets the
+// existing paper, which keeps the first.
+func TestCreatePaperNamesItsAuthor(t *testing.T) {
+	m := memstore.New(nil)
+	h := New(Config{Store: m, Now: func() time.Time { return testNow }, Resolver: &fakeResolver{works: []*v1.Publication{dpyd}}})
+	ada := signedUpOn(t, mount(h), "ada@example.com")
+	bob := signedUpOn(t, mount(h), "bob@example.com")
+	pub := ada.publication(doiID(doiOf(dpyd)))
+	topicID := ada.topic()
+
+	first := ada.paper(topicID, pub.GetId())
+	if first.GetAuthorId() != ada.self() {
+		t.Fatalf("paper author_id = %q, want the caller %q", first.GetAuthorId(), ada.self())
+	}
+	if first.GetRecorded().AsTime() != testNow {
+		t.Errorf("paper recorded = %v, want %v", first.GetRecorded().AsTime(), testNow)
+	}
+	if again := bob.paper(topicID, pub.GetId()); again.GetId() != first.GetId() || again.GetAuthorId() != ada.self() {
+		t.Fatalf("a second member's add = paper %s by %q, want %s by %q", again.GetId(), again.GetAuthorId(), first.GetId(), ada.self())
+	}
+
+}
+
+// A paper of a publication or a topic that does not exist is 422, and
+// stores nothing.
+func TestCreatePaperRefusesWhatDoesNotExist(t *testing.T) {
 	c := signedUp(t, &fakeResolver{works: []*v1.Publication{dpyd}})
 	pub := c.publication(doiID(doiOf(dpyd)))
 	topicID := c.topic()
 	for _, tt := range []struct {
-		name string
-		set  func(*v1.Paper)
+		name                   string
+		topicID, publicationID string
 	}{
-		{"error - id", func(p *v1.Paper) { p.Id = store.NewID(store.PaperID) }},
-		{"error - recorded", func(p *v1.Paper) { p.Recorded = timestamppb.New(testNow) }},
-		{"error - author_id", func(p *v1.Paper) { p.AuthorId = "user:someone-else" }},
+		{"error - unknown publication", topicID, store.NewID(store.PublicationID)},
+		{"error - unknown topic", store.NewID(store.TopicID), pub.GetId()},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			content := &v1.Paper{TopicId: topicID, PublicationId: pub.GetId()}
-			tt.set(content)
-			interp, sig := c.sign(content)
-			rec := c.do("POST", "/topic/"+topicID+"/paper", &v1.PaperCreateRequest{
-				TopicId: topicID, Content: content, Interpretation: interp, UserSignature: sig,
-			})
+			rec := c.do("POST", "/topic/"+tt.topicID+"/paper", &v1.PaperCreateRequest{TopicId: tt.topicID, PublicationId: tt.publicationID})
 			if rec.Code != http.StatusUnprocessableEntity || errorCode(t, rec) != "invalid_content" {
 				t.Fatalf("status %d, want 422 invalid_content: %s", rec.Code, rec.Body.String())
 			}
 		})
-	}
-	var list v1.PaperList
-	decode(t, c.do("GET", "/topic/"+topicID+"/paper", nil), &list)
-	if len(list.GetItems()) != 0 {
-		t.Errorf("a refused paper was stored: %v", list.GetItems())
 	}
 }
 
@@ -240,7 +254,7 @@ func TestPaperJourney(t *testing.T) {
 	if got := list.GetItems()[0].GetPublication(); got.GetId() != pub.GetId() || got.GetTitle() != dpyd.GetTitle() || len(got.GetIdentifiers()) == 0 {
 		t.Fatalf("listed paper's publication = %v, want GetPublication's answer for %s", got, pub.GetId())
 	}
-	var gotPaper v1.PaperSigned
+	var gotPaper v1.Paper
 	decode(t, c.do("GET", "/topic/"+topicID+"/paper/"+paper.GetId(), nil), &gotPaper)
 	if gotPaper.GetId() != paper.GetId() {
 		t.Fatalf("GET /topic/%s/paper/%s = %s", topicID, paper.GetId(), gotPaper.GetId())
@@ -251,8 +265,8 @@ func TestPaperJourney(t *testing.T) {
 }
 
 // TestPaperPublicationIsOutsideTheStoredRecord: the publication is filled on
-// the answer only, so the record the store holds stays as signed, and a
-// service with no unsigned store answers the paper without one.
+// the answer only, so the record the store holds stays as written, and a
+// service with no unsigned store answers 503.
 func TestPaperPublicationIsOutsideTheStoredRecord(t *testing.T) {
 	m := memstore.New(nil)
 	c := signedUpWith(t, Config{Store: m, Resolver: &fakeResolver{works: []*v1.Publication{dpyd}}})
@@ -272,12 +286,9 @@ func TestPaperPublicationIsOutsideTheStoredRecord(t *testing.T) {
 		store.Store
 		store.Remover
 	}{m, m}})
-	got, err := bare.GetPaper(t.Context(), &v1.PaperGetRequest{TopicId: topicID, PaperId: paper.GetId()})
-	if err != nil {
-		t.Fatalf("GetPaper: %v", err)
-	}
-	if got.GetPublication() != nil {
-		t.Errorf("a service with no unsigned store answered a publication: %v", got.GetPublication())
+	_, err = bare.GetPaper(t.Context(), &v1.PaperGetRequest{TopicId: topicID, PaperId: paper.GetId()})
+	if se, ok := err.(*server.Error); !ok || se.Status != http.StatusServiceUnavailable {
+		t.Errorf("GetPaper without an unsigned store = %v, want 503", err)
 	}
 }
 

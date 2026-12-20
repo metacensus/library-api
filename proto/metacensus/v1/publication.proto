@@ -78,25 +78,24 @@ service PublicationRoutes {
     option (google.api.http) = {get: "/publication/{publication_id}/file"};
   }
 
-  // Stores `bytes` as a file of the version, or answers the version's
-  // existing file when it already holds those bytes. 400 when the bytes' SHA-256
-  // differs from `content.sha256` or they are not a PDF; 404 for an unknown
-  // version; 413 past the server's file cap, 32 MiB by default; 503 when the
-  // server holds no files' bytes.
+  // Stores `bytes` as a file of the version and seals its record, or answers
+  // the version's existing file when it already holds those bytes. 400 when
+  // they are not a PDF; 404 for an unknown version; 413 past the server's file
+  // cap, 32 MiB by default; 501 where the service holds no institution key;
+  // 503 when the server holds no files' bytes.
   //
-  // Answers 400 `sha256_mismatch`, 400 `not_pdf`, 400 `signature_invalid`, 401
-  // `unauthenticated`, 404 `not_found`, 409 `already_exists`, 422
-  // `invalid_content` and 503 `unavailable`.
-  rpc CreatePublicationFile(PublicationFileCreateRequest) returns (PublicationFileSigned) {
+  // Answers 400 `not_pdf`, 401 `unauthenticated`, 404 `not_found`, 409
+  // `already_exists`, 422 `invalid_content`, 501 `unimplemented` and 503
+  // `unavailable`.
+  rpc CreatePublicationFile(PublicationFileCreateRequest) returns (PublicationFile) {
     option (google.api.http) = {
       post: "/publication-version/{publication_version_id}/file"
       body: "*"
     };
   }
 
-  // The file's bytes, as `application/pdf`. 404 for an unknown publication,
-  // a file of none of its versions, or a file whose content was removed; 503
-  // when the server holds no files' bytes.
+  // The file's bytes, as `application/pdf`. 404 for an unknown publication or
+  // a file of none of its versions; 503 when the server holds no files' bytes.
   //
   // Answers 401 `unauthenticated`, 404 `not_found` and 503 `unavailable`.
   rpc GetPublicationFile(PublicationFileGetRequest) returns (google.api.HttpBody) {
@@ -105,9 +104,9 @@ service PublicationRoutes {
 }
 
 // One work, shared by every topic. Nobody signs it: the server fills it in
-// from the provider (PubMed), so its metadata stays correctable; what a member
-// signs is the Paper that takes it up. It is known by its `identifiers`, and
-// each identifier is held by one publication or version at most.
+// from the provider (PubMed), so its metadata stays correctable, and a topic
+// takes it up as a Paper. It is known by its `identifiers`, and each
+// identifier is held by one publication or version at most.
 message Publication {
   option (form) = Unsigned;
 
@@ -215,8 +214,8 @@ message PublicationVersion {
   string published = 6;
 }
 
-// One copy of a version that a member uploaded, as a signed record. Its bytes
-// travel apart from this record.
+// The signed shape of a file, which no route answers: it stays until the code
+// written against it goes.
 message PublicationFileSigned {
   option (form) = Anchored;
 
@@ -254,27 +253,23 @@ message PublicationFileSigned {
   string author_id = 9;
 }
 
-// What the member signs: these bytes are a copy of this version.
-//
-// `id`, `recorded`, `author_id` and `seal` are unset: CreatePublicationFile
-// refuses content that sets any of them, and `PublicationFileSigned` carries
-// the file's id, recorded time and uploader. They hold the server's values
-// once MetaCensus seals a file as it stores the bytes (library-api#410).
+// One copy of a version that a member uploaded. Its bytes travel apart from
+// this record. MetaCensus seals the record as it stores the bytes, so a reader
+// checks the record against `seal` and the bytes against `sha256`.
 message PublicationFile {
+  option (form) = Sealed;
+
   string publication_version_id = 1;
 
-  // Lowercase hex SHA-256 of the bytes. It checks the stored bytes are
-  // intact and names nothing; the server refuses bytes whose digest differs,
-  // and answers the existing file when this version already holds them.
+  // Lowercase hex SHA-256 of the bytes, which the server computes as it stores
+  // them. It checks the bytes are intact and names nothing; the server answers
+  // the existing file when this version already holds them.
   string sha256 = 2;
 
   // The file's own name as the uploader's device gave it, such as
-  // "Smith 2021 accepted.pdf"; the server reads none from the request, so the
-  // uploader signs it. It names this upload: the existing file keeps the name
-  // of the first when the same bytes are uploaded again.
-  //
-  // A message, so a file signed before the field existed keeps its signature:
-  // an absent name is left out of the signed form, an empty string is not.
+  // "Smith 2021 accepted.pdf", or unset when the upload named none. It names
+  // the first upload: the existing file keeps it when the same bytes are
+  // uploaded again.
   //
   // Revisit: the name is the uploader's, untrusted. Bound its length and
   // characters (no path separators, no control or bidirectional characters)
@@ -282,17 +277,22 @@ message PublicationFile {
   // stored one.
   google.protobuf.StringValue name = 3;
 
-  // Unset; the file's id is `PublicationFileSigned.id`.
+  // Minted by the server.
   string id = 4;
 
-  // Unset; the file's recorded time is `PublicationFileSigned.recorded`.
+  // Server's observation.
   google.protobuf.Timestamp recorded = 5;
 
-  // Unset; the file's uploader is `PublicationFileSigned.author_id`.
+  // Set by the server to the member who first uploaded these bytes to the
+  // version. A later upload of the same bytes answers the existing file, so it
+  // keeps its uploader.
+  //
+  // Revisit: a list of uploads, each with a name, an uploader and a time, if
+  // the app needs more than the first.
   string author_id = 6;
 
-  // Unset; the member's `PublicationFileSigned.user_signature` vouches for the
-  // file.
+  // MetaCensus's seal over this record, set by the server as it stores the
+  // bytes. Its one entry is this record's digest, taken with this field unset.
   Seal seal = 7;
 }
 
@@ -337,22 +337,22 @@ message PublicationFileListRequest {
 }
 
 message PublicationFileList {
-  repeated PublicationFileSigned items = 1;
+  repeated PublicationFile items = 1;
 }
 
-// A signed `PublicationFile` and the bytes it names.
+// A file's bytes, and the name the uploader's device gives them.
 message PublicationFileCreateRequest {
   string publication_version_id = 1;
 
-  PublicationFile content = 2;
-
-  Interpretation interpretation = 3;
-
-  Signature user_signature = 4;
+  reserved 2, 3, 4;
+  reserved "content", "interpretation", "user_signature";
 
   // The PDF, up to the server's file cap, 32 MiB by default; base64 on the
   // wire, as protojson writes bytes.
   bytes bytes = 5;
+
+  // As `PublicationFile.name`.
+  google.protobuf.StringValue name = 6;
 }
 
 message PublicationFileGetRequest {

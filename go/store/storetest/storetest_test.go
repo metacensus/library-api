@@ -99,6 +99,26 @@ func TestRunUnsigned_Memstore(t *testing.T) {
 	}
 }
 
+func TestRunFiles_Memstore(t *testing.T) {
+	for _, tt := range []struct {
+		name   string
+		shared bool
+	}{
+		{name: "fresh per case"},
+		{name: "one shared store", shared: true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			shared := memstore.New(nil)
+			RunFiles(t, FilesHarness{Open: func(*testing.T) store.Files {
+				if tt.shared {
+					return shared
+				}
+				return memstore.New(nil)
+			}})
+		})
+	}
+}
+
 func TestRunBytes_Memstore(t *testing.T) {
 	for _, tt := range []struct {
 		name   string
@@ -325,6 +345,7 @@ func TestSuiteCoversEveryStoreMethod(t *testing.T) {
 	}{
 		{name: "Run", methods: storeMethods(), suite: suite},
 		{name: "RunUnsigned", methods: unsignedMethods(), suite: unsignedSuite},
+		{name: "RunFiles", methods: filesMethods(), suite: filesSuite},
 		{name: "RunBytes", methods: bytesMethods(), suite: bytesSuite},
 		{name: "RunProtocols", methods: protocolsMethods(), suite: protocolsSuite},
 		{name: "RunReviews", methods: reviewsMethods(), suite: reviewsSuite},
@@ -350,7 +371,7 @@ func TestSuiteCoversEveryStoreMethod(t *testing.T) {
 
 func TestEveryPromiseIsQuoted(t *testing.T) {
 	var doc strings.Builder
-	for _, f := range []string{"doc.go", "store.go", "unsigned.go", "bytes.go", "protocols.go", "reviews.go", "analyses.go", "runs.go", "run_chats.go", "device_links.go", "errors.go", "form.go"} {
+	for _, f := range []string{"doc.go", "store.go", "unsigned.go", "files.go", "bytes.go", "protocols.go", "reviews.go", "analyses.go", "runs.go", "run_chats.go", "device_links.go", "errors.go", "form.go"} {
 		b, err := os.ReadFile(filepath.Join("..", f))
 		if err != nil {
 			t.Fatal(err)
@@ -364,7 +385,7 @@ func TestEveryPromiseIsQuoted(t *testing.T) {
 	quoted := normalize(doc.String())
 
 	var promises []string
-	for _, s := range []map[string][]storeCase{suite, unsignedSuite, bytesSuite, protocolsSuite, reviewsSuite, analysesSuite, runsSuite, runChatsSuite, deviceLinksSuite} {
+	for _, s := range []map[string][]storeCase{suite, unsignedSuite, filesSuite, bytesSuite, protocolsSuite, reviewsSuite, analysesSuite, runsSuite, runChatsSuite, deviceLinksSuite} {
 		for _, cases := range s {
 			for _, c := range cases {
 				promises = append(promises, c.promise)

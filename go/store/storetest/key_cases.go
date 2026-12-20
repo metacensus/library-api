@@ -234,6 +234,7 @@ func (sc *scene) keyBy(voucher, device *participant, userID string, recorded tim
 	_, possession := sc.sign(device.key, device.keyID, content)
 	sc.key = &v1.KeySigned{Id: store.NewID(store.KeyID), Recorded: timestamppb.New(recorded), Content: content, Interpretation: interp, UserSignature: sig}
 	sc.possession = possession
+	device.account = userID
 }
 
 func (sc *scene) redraft(content *v1.Key) {

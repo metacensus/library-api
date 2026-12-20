@@ -515,7 +515,7 @@ type RunPaper struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// As `ListPapers`'s ids.
 	PaperId string `protobuf:"bytes,1,opt,name=paper_id,json=paperId,proto3" json:"paper_id,omitempty"`
-	// The file the engine's input was made from, as `PublicationFileSigned.id`;
+	// The file the engine's input was made from, as `PublicationFile.id`;
 	// empty where the run did not record it.
 	PublicationFileId string `protobuf:"bytes,2,opt,name=publication_file_id,json=publicationFileId,proto3" json:"publication_file_id,omitempty"`
 	// The digest of the input the engine read for this paper: for Comparanda,

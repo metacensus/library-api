@@ -205,11 +205,6 @@ func (f filler) fill(m protoreflect.Message) {
 		m.Clear(fields.ByName("guideline"))
 	}
 
-	// A removed paper names no publication, so none is filled beside it.
-	if md.FullName() == "metacensus.v1.PaperSigned" && f.second {
-		m.Clear(fields.ByName("publication"))
-	}
-
 	// A prop list is filtered by a paper type, so `paperId` has subjects to match.
 	if md.FullName() == "metacensus.v1.PropListRequest" {
 		name := protoreflect.Name("PaperScreen")

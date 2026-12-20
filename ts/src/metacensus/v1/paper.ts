@@ -15,8 +15,8 @@ export const protobufFileName = "metacensus/v1/paper.proto";
 /** Papers: a topic taking up a publication (publication.proto) for screening. */
 
 /**
- * A publication taken up by one topic, as a signed record. A topic includes a
- * publication at most once.
+ * The signed shape of a paper, which no route answers: it stays until the
+ * code written against it goes.
  */
 export interface PaperSigned {
   /** Minted by the server, outside every signature. */
@@ -52,28 +52,29 @@ export interface PaperSigned {
 }
 
 /**
- * What the member signs: this topic takes up this publication. Never the
- * provider's metadata, which stays on the Publication.
- *
- * `id`, `recorded` and `author_id` are unset: CreatePaper refuses content that
- * sets any of them, and `PaperSigned` carries the paper's id and recorded
- * time. They hold the server's values once a paper is an unsigned record
- * (library-api#410).
+ * A publication taken up by one topic. A topic includes a publication at most
+ * once.
  */
 export interface Paper {
   topicId: string;
   publicationId: string;
-  /** Unset; the paper's id is `PaperSigned.id`. */
+  /** Minted by the server. */
   id: string;
-  /** Unset; the paper's recorded time is `PaperSigned.recorded`. */
+  /** Server's observation. */
   recorded?:
     | string
     | undefined;
   /**
-   * Unset; the member who took the publication up is the owner
-   * `PaperSigned.user_signature.key_id` resolves to.
+   * Set by the server to the member who took the publication up. A topic that
+   * already includes the publication answers its existing paper, which keeps
+   * the member who first took it up.
    */
   authorId: string;
+  /**
+   * The publication `publication_id` names, as `GetPublication` answers it,
+   * filled by the server on every answer.
+   */
+  publication?: Publication | undefined;
 }
 
 export interface PaperListRequest {
@@ -81,7 +82,7 @@ export interface PaperListRequest {
 }
 
 export interface PaperList {
-  items: PaperSigned[];
+  items: Paper[];
 }
 
 export interface PaperGetRequest {
@@ -89,13 +90,7 @@ export interface PaperGetRequest {
   paperId: string;
 }
 
-/**
- * `topic_id` is bound by the path and re-signed inside `content`; the two must
- * agree (see PropCreateRequest).
- */
 export interface PaperCreateRequest {
   topicId: string;
-  content?: Paper | undefined;
-  interpretation?: Interpretation | undefined;
-  userSignature?: Signature | undefined;
+  publicationId: string;
 }

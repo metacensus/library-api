@@ -1,7 +1,7 @@
 // Package service is the middle of the MetaCensus API: it implements the
 // generated handler interfaces (go/server) in terms of the persistence ports
-// (go/store's Store, Unsigned, Protocols, Reviews, Analyses, Runs, RunChats, DeviceLinks
-// and Bytes) and the session port (go/auth). A backend supplies only its own stores and sessions, and either serves the handlers
+// (go/store's Store, Unsigned, Files, Protocols, Reviews, Analyses, Runs, RunChats,
+// DeviceLinks and Bytes) and the session port (go/auth). A backend supplies only its own stores and sessions, and either serves the handlers
 // (Serve) or mounts them on its own mux (Register).
 //
 // Its job is everything that is neither routing nor persistence:
@@ -25,9 +25,9 @@
 // user_id equals the session caller. It sets a topic's and a prop's author_id
 // from the caller; holding the caller to the owner the author signature's key_id
 // resolves to needs the key history, so it is the store's, below the seam; no
-// record carries a verification key for the edge to shortcut with. It refuses a
-// paper's or a file's content that sets a field the server owns, which no store
-// checks.
+// record carries a verification key for the edge to shortcut with. A paper's and
+// a file's author_id is the caller too, though nobody signs a paper, and the
+// institution key seals a file's record as it stores the bytes.
 package service
 
 import (
@@ -51,6 +51,10 @@ type Config struct {
 	// them if it is a store.Unsigned, and otherwise the publication routes,
 	// and a search's lookup of what is held, answer 503.
 	Unsigned store.Unsigned
+
+	// Files holds files' records, which the service seals with InstitutionKey.
+	// Optional: without it, the file routes answer 503.
+	Files store.Files
 
 	// Bytes holds files' bytes. Optional: without it, uploading and reading a
 	// file answer 503.
@@ -96,12 +100,13 @@ type Config struct {
 	// do a message about a cell and the save of a spec or a proposal, which are checked against their run.
 	Runs store.Runs
 
-	// InstitutionKey is MetaCensus's signing key: the key a finished run is
-	// sealed with, whose public half ListInstitutionKeys serves. A deployed
-	// backend always passes one: the key mounted from its environment's secret
-	// store, or else a P-256 key it makes at start and logs as such. Only a
-	// service given none answers 501 to the run-wide review set, which seals
-	// the run, and to ListInstitutionKeys. A key's seals verify while its
+	// InstitutionKey is MetaCensus's signing key: the key a finished run and
+	// each uploaded file are sealed with, whose public half
+	// ListInstitutionKeys serves. A deployed backend always passes one: the key
+	// mounted from its environment's secret store, or else a P-256 key it makes
+	// at start and logs as such. Only a service given none answers 501 to the
+	// run-wide review set, which seals the run, to a file's upload, and to
+	// ListInstitutionKeys. A key's seals verify while its
 	// public half is served, so a generated key's stop at the next start. New
 	// panics if it is not P-256.
 	InstitutionKey *ecdsa.PrivateKey
@@ -191,6 +196,7 @@ type Handlers struct {
 
 	store        store.Store
 	unsigned     store.Unsigned    // nil if no backend holds unsigned records
+	files        store.Files       // nil if no backend holds files' records
 	bytes        store.Bytes       // nil if no backend holds files' bytes
 	protocols    store.Protocols   // nil if no backend holds protocols
 	reviews      store.Reviews     // nil if no backend holds reviews
@@ -200,7 +206,7 @@ type Handlers struct {
 	worker       string            // the caller ReplyAnalysisChatMessage admits; empty admits none
 	runChats     store.RunChats    // nil if no backend holds run conversations
 	runWorker    string            // the caller ReplyRunChatMessage admits; empty admits none
-	institution  *ecdsa.PrivateKey // seals finished runs; nil if the service holds no key
+	institution  *ecdsa.PrivateKey // seals finished runs and files; nil if the service holds no key
 	rpID         string            // the rpId a seal binds
 	resolver     Resolver
 	searcher     Searcher
@@ -269,6 +275,7 @@ func New(cfg Config) *Handlers {
 	return &Handlers{
 		store:          cfg.Store,
 		unsigned:       unsigned,
+		files:          cfg.Files,
 		bytes:          cfg.Bytes,
 		protocols:      cfg.Protocols,
 		reviews:        cfg.Reviews,

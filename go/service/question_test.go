@@ -66,7 +66,7 @@ func reviewing(t *testing.T) *rig {
 		dpyd, ugt, work("10.1000/third", "33333333", "A third work"),
 	}
 	r := &rig{m: m}
-	r.ada = signedUpWith(t, Config{Store: s, Reviews: m, Bytes: m, Resolver: &fakeResolver{works: works}})
+	r.ada = signedUpWith(t, Config{Store: s, Reviews: m, Files: m, Bytes: m, Resolver: &fakeResolver{works: works}, InstitutionKey: institution, InstitutionRPID: "example.test"})
 	r.bob, r.eve, r.cat = newClient(t, r.ada.mux), newClient(t, r.ada.mux), newClient(t, r.ada.mux)
 	signUpAs(t, r.bob, "Bob", "bob@example.com")
 	signUpAs(t, r.eve, "Eve", "eve@example.com")

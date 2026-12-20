@@ -27,6 +27,11 @@ type participant struct {
 	keyID     string
 	publicKey string // as SignUpRequest.public_key carries it
 	user      *v1.UserSigned
+
+	// account is the user id the key signs for: its own user's, until a key
+	// record enrols it under another's (keyBy). A record the key signs names
+	// it as its author.
+	account string
 }
 
 func (sc *scene) newParticipant(name string) *participant {
@@ -42,6 +47,7 @@ func (sc *scene) newParticipant(name string) *participant {
 	content := &v1.User{Name: name, Email: sc.emails.next(), Country: "GB"}
 	interp, sig := sc.sign(p.key, p.keyID, content)
 	p.user = &v1.UserSigned{Id: store.NewID(store.UserID), Recorded: timestamppb.New(recordedAt), Content: content, Interpretation: interp, UserSignature: sig}
+	p.account = p.user.GetId()
 	return p
 }
 
@@ -78,13 +84,13 @@ func (sc *scene) login(p *participant, challenge []byte, origin string, flags by
 func (sc *scene) topicBy(p *participant, content *v1.Topic) *v1.TopicSigned {
 	sc.t.Helper()
 	interp, sig := sc.sign(p.key, p.keyID, content)
-	return &v1.TopicSigned{Id: store.NewID(store.TopicID), Recorded: timestamppb.New(recordedAt), AuthorId: p.user.GetId(), Content: content, Interpretation: interp, UserSignature: sig}
+	return &v1.TopicSigned{Id: store.NewID(store.TopicID), Recorded: timestamppb.New(recordedAt), AuthorId: p.account, Content: content, Interpretation: interp, UserSignature: sig}
 }
 
 func (sc *scene) propBy(p *participant, content *v1.Prop) *v1.PropSigned {
 	sc.t.Helper()
 	interp, sig := sc.sign(p.key, p.keyID, content)
-	return &v1.PropSigned{Id: store.NewID(store.PropID), Recorded: timestamppb.New(recordedAt), AuthorId: p.user.GetId(), Content: content, Interpretation: interp, UserSignature: sig}
+	return &v1.PropSigned{Id: store.NewID(store.PropID), Recorded: timestamppb.New(recordedAt), AuthorId: p.account, Content: content, Interpretation: interp, UserSignature: sig}
 }
 
 func (sc *scene) voteBy(p *participant, content *v1.Vote) *v1.VoteSigned {

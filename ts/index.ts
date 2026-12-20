@@ -36,11 +36,9 @@ export {
   type UnsignedClientOptions,
   type Signer,
   type TopicRecord,
-  type PaperRecord,
   type PropRecord,
   type VoteRecord,
   type UserRecord,
   type KeyRecord,
-  type PublicationFileRecord,
   type ProtocolRegistrationRecord,
 } from "./src/client.js";

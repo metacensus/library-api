@@ -9,10 +9,10 @@ import type { Failure, HealthcheckRequest, HealthcheckResponse, Interpretation, 
 import type { DeviceLink, DeviceLinkClaim, DeviceLinkClaimCreateRequest, DeviceLinkCreateRequest, DeviceLinkGetRequest, DeviceLinkLookupRequest, DeviceLinkPossession, DeviceLinkPossessionCreateRequest } from "./metacensus/v1/device_link.js";
 import type { InstitutionKey, InstitutionKeyList, InstitutionKeyListRequest } from "./metacensus/v1/institution.js";
 import type { Methodology, MethodologyGetRequest, MethodologyList, MethodologyListRequest } from "./metacensus/v1/methodology.js";
-import type { Paper, PaperCreateRequest, PaperGetRequest, PaperList, PaperListRequest, PaperSigned } from "./metacensus/v1/paper.js";
+import type { Paper, PaperCreateRequest, PaperGetRequest, PaperList, PaperListRequest } from "./metacensus/v1/paper.js";
 import type { Prop, PropCreateRequest, PropGetRequest, PropList, PropListRequest, PropSigned, TopicVoteListRequest, Vote, VoteList, VoteListRequest, VoteSetRequest, VoteSigned } from "./metacensus/v1/prop.js";
 import type { Protocol, ProtocolCreateRequest, ProtocolGetRequest, ProtocolRegistration, ProtocolRegistrationCreateRequest, ProtocolRegistrationList, ProtocolRegistrationListRequest, ProtocolRegistrationSigned, ProtocolUpdateRequest } from "./metacensus/v1/protocol.js";
-import type { HitList, HitListRequest, Publication, PublicationCreateRequest, PublicationFile, PublicationFileCreateRequest, PublicationFileGetRequest, PublicationFileList, PublicationFileListRequest, PublicationFileSigned, PublicationGetRequest, PublicationVersion, PublicationVersionCreateRequest, PublicationVersionList, PublicationVersionListRequest } from "./metacensus/v1/publication.js";
+import type { HitList, HitListRequest, Publication, PublicationCreateRequest, PublicationFile, PublicationFileCreateRequest, PublicationFileGetRequest, PublicationFileList, PublicationFileListRequest, PublicationGetRequest, PublicationVersion, PublicationVersionCreateRequest, PublicationVersionList, PublicationVersionListRequest } from "./metacensus/v1/publication.js";
 import type { Answer, AnswerList, AnswerListRequest, AnswerSetRequest, Grade, GradeList, GradeListRequest, GradeSetRequest, Hold, HoldSetRequest, Question, QuestionGetRequest, QuestionList, QuestionListRequest } from "./metacensus/v1/question.js";
 import type { ApprovedRun, ApprovedRunGetRequest, ApprovedRunUpdateRequest, Judgment, JudgmentCreateRequest, JudgmentList, JudgmentListRequest, Result, ResultCreateRequest, ResultGetRequest, ResultList, ResultListRequest, ResultSummary, ReviewSet, ReviewSetCreateRequest, ReviewSetList, ReviewSetListRequest, Run, RunCreateRequest, RunGetRequest, RunList, RunListRequest, Vocabulary, VocabularyCreateRequest, VocabularyList, VocabularyListRequest } from "./metacensus/v1/run.js";
 import type { RunChatMessage, RunChatMessageList, RunChatMessageListRequest, RunChatMessageReplyRequest, RunChatMessageSendRequest } from "./metacensus/v1/run_chat.js";
@@ -114,10 +114,8 @@ async function request<T>(
 }
 
 export type KeyRecord = Pick<KeySigned, "id" | "recorded" | "removal"> & Key;
-export type PaperRecord = Pick<PaperSigned, "id" | "recorded" | "publication" | "removal"> & Paper;
 export type PropRecord = Pick<PropSigned, "id" | "recorded" | "authorId" | "removal"> & Prop;
 export type ProtocolRegistrationRecord = Pick<ProtocolRegistrationSigned, "id" | "recorded" | "authorId" | "removal"> & ProtocolRegistration;
-export type PublicationFileRecord = Pick<PublicationFileSigned, "id" | "recorded" | "authorId" | "removal"> & PublicationFile;
 export type TopicRecord = Pick<TopicSigned, "id" | "recorded" | "authorId" | "removal"> & Topic;
 export type UserRecord = Pick<UserSigned, "id" | "recorded" | "removal"> & User;
 export type VoteRecord = Pick<VoteSigned, "recorded" | "removal"> & Vote;
@@ -126,20 +124,12 @@ function flattenKey(r: KeySigned): KeyRecord {
   return { ...(r.content as Key), id: r.id, recorded: r.recorded, ...(r.removal && { removal: r.removal }) };
 }
 
-function flattenPaper(r: PaperSigned): PaperRecord {
-  return { ...(r.content as Paper), id: r.id, recorded: r.recorded, publication: r.publication, ...(r.removal && { removal: r.removal }) };
-}
-
 function flattenProp(r: PropSigned): PropRecord {
   return { ...(r.content as Prop), id: r.id, recorded: r.recorded, authorId: r.authorId, ...(r.removal && { removal: r.removal }) };
 }
 
 function flattenProtocolRegistration(r: ProtocolRegistrationSigned): ProtocolRegistrationRecord {
   return { ...(r.content as ProtocolRegistration), id: r.id, recorded: r.recorded, authorId: r.authorId, ...(r.removal && { removal: r.removal }) };
-}
-
-function flattenPublicationFile(r: PublicationFileSigned): PublicationFileRecord {
-  return { ...(r.content as PublicationFile), id: r.id, recorded: r.recorded, authorId: r.authorId, ...(r.removal && { removal: r.removal }) };
 }
 
 function flattenTopic(r: TopicSigned): TopicRecord {
@@ -307,6 +297,21 @@ export class UnsignedClient {
     return this.#request<Methodology>("GET", `/methodology/${param(req.methodologyId)}`, undefined);
   }
 
+  // PaperRoutes.ListPapers: GET /topic/{topicId}/paper
+  listPapers(req: PaperListRequest): Promise<Paper[]> {
+    return this.#request<PaperList>("GET", `/topic/${param(req.topicId)}/paper`, undefined).then((r) => r.items);
+  }
+
+  // PaperRoutes.GetPaper: GET /topic/{topicId}/paper/{paperId}
+  getPaper(req: PaperGetRequest): Promise<Paper> {
+    return this.#request<Paper>("GET", `/topic/${param(req.topicId)}/paper/${param(req.paperId)}`, undefined);
+  }
+
+  // PaperRoutes.CreatePaper: POST /topic/{topicId}/paper
+  createPaper(req: PaperCreateRequest): Promise<Paper> {
+    return this.#request<Paper>("POST", `/topic/${param(req.topicId)}/paper`, JSON.stringify(req));
+  }
+
   // ProtocolRoutes.GetProtocol: GET /topic/{topicId}/protocol
   getProtocol(req: ProtocolGetRequest): Promise<Protocol> {
     return this.#request<Protocol>("GET", `/topic/${param(req.topicId)}/protocol`, undefined);
@@ -345,6 +350,16 @@ export class UnsignedClient {
   // PublicationRoutes.CreatePublicationVersion: POST /publication/{publicationId}/version
   createPublicationVersion(req: PublicationVersionCreateRequest): Promise<PublicationVersion> {
     return this.#request<PublicationVersion>("POST", `/publication/${param(req.publicationId)}/version`, JSON.stringify(req));
+  }
+
+  // PublicationRoutes.ListPublicationFiles: GET /publication/{publicationId}/file
+  listPublicationFiles(req: PublicationFileListRequest): Promise<PublicationFile[]> {
+    return this.#request<PublicationFileList>("GET", `/publication/${param(req.publicationId)}/file`, undefined).then((r) => r.items);
+  }
+
+  // PublicationRoutes.CreatePublicationFile: POST /publication-version/{publicationVersionId}/file
+  createPublicationFile(req: PublicationFileCreateRequest): Promise<PublicationFile> {
+    return this.#request<PublicationFile>("POST", `/publication-version/${param(req.publicationVersionId)}/file`, JSON.stringify({ ...req, bytes: encodeBase64(req.bytes) }));
   }
 
   // QuestionRoutes.ListQuestions: GET /topic/{topicId}/question
@@ -540,33 +555,6 @@ export class Client {
     return this.#request<HealthcheckResponse>("GET", "/healthcheck", undefined);
   }
 
-  // PaperRoutes.ListPapers: GET /topic/{topicId}/paper
-  listPapers(req: PaperListRequest): Promise<PaperRecord[]> {
-    return this.#request<PaperList>("GET", `/topic/${param(req.topicId)}/paper`, undefined).then((r) => r.items.map(flattenPaper));
-  }
-
-  // PaperRoutes.ListPapers: GET /topic/{topicId}/paper
-  listPapersSigned(req: PaperListRequest): Promise<PaperSigned[]> {
-    return this.#request<PaperList>("GET", `/topic/${param(req.topicId)}/paper`, undefined).then((r) => r.items);
-  }
-
-  // PaperRoutes.GetPaper: GET /topic/{topicId}/paper/{paperId}
-  getPaper(req: PaperGetRequest): Promise<PaperRecord> {
-    return this.#request<PaperSigned>("GET", `/topic/${param(req.topicId)}/paper/${param(req.paperId)}`, undefined).then(flattenPaper);
-  }
-
-  // PaperRoutes.GetPaper: GET /topic/{topicId}/paper/{paperId}
-  getPaperSigned(req: PaperGetRequest): Promise<PaperSigned> {
-    return this.#request<PaperSigned>("GET", `/topic/${param(req.topicId)}/paper/${param(req.paperId)}`, undefined);
-  }
-
-  // PaperRoutes.CreatePaper: POST /topic/{topicId}/paper
-  async createPaper(req: Omit<PaperCreateRequest, "userSignature" | "interpretation" | "publicKey">): Promise<PaperRecord> {
-    const { topicId, ...rest } = req;
-    const { interpretation, signature } = await this.#sign(rest.content, "metacensus.v1.Paper");
-    return flattenPaper(await this.#request<PaperSigned>("POST", `/topic/${param(topicId)}/paper`, JSON.stringify({ ...rest, interpretation, userSignature: signature })));
-  }
-
   // PropRoutes.ListProps: GET /topic/{topicId}/prop
   listProps(req: Omit<PropListRequest, "type" | "paperId"> & Partial<Pick<PropListRequest, "type" | "paperId">>): Promise<PropRecord[]> {
     return this.#request<PropList>("GET", `/topic/${param(req.topicId)}/prop` + query({ type: req.type, paperId: req.paperId }), undefined).then((r) => r.items.map(flattenProp));
@@ -636,23 +624,6 @@ export class Client {
   // ProtocolRoutes.ListProtocolRegistrations: GET /topic/{topicId}/protocol/{protocolId}/registration
   listProtocolRegistrationsSigned(req: ProtocolRegistrationListRequest): Promise<ProtocolRegistrationSigned[]> {
     return this.#request<ProtocolRegistrationList>("GET", `/topic/${param(req.topicId)}/protocol/${param(req.protocolId)}/registration`, undefined).then((r) => r.items);
-  }
-
-  // PublicationRoutes.ListPublicationFiles: GET /publication/{publicationId}/file
-  listPublicationFiles(req: PublicationFileListRequest): Promise<PublicationFileRecord[]> {
-    return this.#request<PublicationFileList>("GET", `/publication/${param(req.publicationId)}/file`, undefined).then((r) => r.items.map(flattenPublicationFile));
-  }
-
-  // PublicationRoutes.ListPublicationFiles: GET /publication/{publicationId}/file
-  listPublicationFilesSigned(req: PublicationFileListRequest): Promise<PublicationFileSigned[]> {
-    return this.#request<PublicationFileList>("GET", `/publication/${param(req.publicationId)}/file`, undefined).then((r) => r.items);
-  }
-
-  // PublicationRoutes.CreatePublicationFile: POST /publication-version/{publicationVersionId}/file
-  async createPublicationFile(req: Omit<PublicationFileCreateRequest, "userSignature" | "interpretation" | "publicKey">): Promise<PublicationFileRecord> {
-    const { publicationVersionId, ...rest } = req;
-    const { interpretation, signature } = await this.#sign(rest.content, "metacensus.v1.PublicationFile");
-    return flattenPublicationFile(await this.#request<PublicationFileSigned>("POST", `/publication-version/${param(publicationVersionId)}/file`, JSON.stringify({ ...rest, bytes: encodeBase64(rest.bytes), interpretation, userSignature: signature })));
   }
 
   // PublicationRoutes.GetPublicationFile: GET /publication/{publicationId}/file/{publicationFileId}

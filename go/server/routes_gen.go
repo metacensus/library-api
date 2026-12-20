@@ -764,9 +764,9 @@ type PaperRoutes interface {
 	// GET /topic/{topicId}/paper
 	ListPapers(context.Context, *v1.PaperListRequest) (*v1.PaperList, error)
 	// GET /topic/{topicId}/paper/{paperId}
-	GetPaper(context.Context, *v1.PaperGetRequest) (*v1.PaperSigned, error)
+	GetPaper(context.Context, *v1.PaperGetRequest) (*v1.Paper, error)
 	// POST /topic/{topicId}/paper
-	CreatePaper(context.Context, *v1.PaperCreateRequest) (*v1.PaperSigned, error)
+	CreatePaper(context.Context, *v1.PaperCreateRequest) (*v1.Paper, error)
 }
 
 // UnimplementedPaperRoutes answers every PaperRoutes route with 501. Embed it to
@@ -777,11 +777,11 @@ func (UnimplementedPaperRoutes) ListPapers(context.Context, *v1.PaperListRequest
 	return nil, errNotImplemented("PaperRoutes.ListPapers")
 }
 
-func (UnimplementedPaperRoutes) GetPaper(context.Context, *v1.PaperGetRequest) (*v1.PaperSigned, error) {
+func (UnimplementedPaperRoutes) GetPaper(context.Context, *v1.PaperGetRequest) (*v1.Paper, error) {
 	return nil, errNotImplemented("PaperRoutes.GetPaper")
 }
 
-func (UnimplementedPaperRoutes) CreatePaper(context.Context, *v1.PaperCreateRequest) (*v1.PaperSigned, error) {
+func (UnimplementedPaperRoutes) CreatePaper(context.Context, *v1.PaperCreateRequest) (*v1.Paper, error) {
 	return nil, errNotImplemented("PaperRoutes.CreatePaper")
 }
 
@@ -839,21 +839,6 @@ func RegisterPaperRoutes(mux Mux, rt *Runtime, impl PaperRoutes) {
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
-			return
-		}
-		// Signed route: both halves present, each path id matching its
-		// signed copy. Neither validates the signature — that is persistence's.
-		// See requireField and contentParam.
-		if err := requireField(req.Content, "content"); err != nil {
-			rt.writeError(w, err)
-			return
-		}
-		if err := requireField(req.UserSignature, "userSignature"); err != nil {
-			rt.writeError(w, err)
-			return
-		}
-		if err := contentParam("topicId", req.TopicId, req.Content.TopicId); err != nil {
 			rt.writeError(w, err)
 			return
 		}
@@ -1252,7 +1237,7 @@ type PublicationRoutes interface {
 	// GET /publication/{publicationId}/file
 	ListPublicationFiles(context.Context, *v1.PublicationFileListRequest) (*v1.PublicationFileList, error)
 	// POST /publication-version/{publicationVersionId}/file
-	CreatePublicationFile(context.Context, *v1.PublicationFileCreateRequest) (*v1.PublicationFileSigned, error)
+	CreatePublicationFile(context.Context, *v1.PublicationFileCreateRequest) (*v1.PublicationFile, error)
 	// GET /publication/{publicationId}/file/{publicationFileId}
 	GetPublicationFile(context.Context, *v1.PublicationFileGetRequest) (*httpbody.HttpBody, error)
 }
@@ -1285,7 +1270,7 @@ func (UnimplementedPublicationRoutes) ListPublicationFiles(context.Context, *v1.
 	return nil, errNotImplemented("PublicationRoutes.ListPublicationFiles")
 }
 
-func (UnimplementedPublicationRoutes) CreatePublicationFile(context.Context, *v1.PublicationFileCreateRequest) (*v1.PublicationFileSigned, error) {
+func (UnimplementedPublicationRoutes) CreatePublicationFile(context.Context, *v1.PublicationFileCreateRequest) (*v1.PublicationFile, error) {
 	return nil, errNotImplemented("PublicationRoutes.CreatePublicationFile")
 }
 
@@ -1415,21 +1400,6 @@ func RegisterPublicationRoutes(mux Mux, rt *Runtime, impl PublicationRoutes) {
 			return
 		}
 		if req.PublicationVersionId, err = rt.pathParam(r, "publicationVersionId", req.PublicationVersionId); err != nil {
-			rt.writeError(w, err)
-			return
-		}
-		// Signed route: both halves present, each path id matching its
-		// signed copy. Neither validates the signature — that is persistence's.
-		// See requireField and contentParam.
-		if err := requireField(req.Content, "content"); err != nil {
-			rt.writeError(w, err)
-			return
-		}
-		if err := requireField(req.UserSignature, "userSignature"); err != nil {
-			rt.writeError(w, err)
-			return
-		}
-		if err := contentParam("publicationVersionId", req.PublicationVersionId, req.Content.PublicationVersionId); err != nil {
 			rt.writeError(w, err)
 			return
 		}

@@ -177,28 +177,22 @@ test("setVote binds both path ids and signs under Vote", async () => {
   assert.equal(view.position, "Against");
 });
 
-test("createPublicationFile signs the file and sends its bytes in base64 beside it", async () => {
-  let contentType;
-  const signer = async (c, ct) => {
-    contentType = ct;
-    return fakeSigner()(c, ct);
-  };
-  const content = { publicationVersionId: "v1", sha256: "ab", name: "paper.pdf", id: "", authorId: "" };
-  const { calls, fetch } = fetcher(json({ id: "f1", recorded: "r", authorId: "u1", content, userSignature: {} }));
+test("createPublicationFile sends the bytes in base64 and signs nothing", async () => {
+  const file = { publicationVersionId: "v1", sha256: "ab", name: "paper.pdf", id: "f1", recorded: "r", authorId: "u1", seal: {} };
+  const { calls, fetch } = fetcher(json(file));
 
-  const view = await new Client({ baseUrl: BASE, fetch, signer }).createPublicationFile({
+  const view = await new UnsignedClient({ baseUrl: BASE, fetch }).createPublicationFile({
     publicationVersionId: "v1",
-    content,
     bytes: new TextEncoder().encode("%PDF-1.7"),
+    name: "paper.pdf",
   });
 
-  assert.equal(contentType, "metacensus.v1.PublicationFile");
   assert.equal(calls[0].url, `${BASE}/metacensus/api/v1/publication-version/v1/file`);
   const body = JSON.parse(calls[0].body);
   assert.equal(body.bytes, "JVBERi0xLjc=");
-  assert.deepEqual(body.content, content);
-  // The envelope's id and authorId win over the empty ones the content signs.
-  assert.deepEqual(view, { ...content, id: "f1", recorded: "r", authorId: "u1" });
+  assert.equal(body.name, "paper.pdf");
+  assert.equal("userSignature" in body, false);
+  assert.deepEqual(view, file);
 });
 
 test("a route that serves bytes answers its URL and fetches nothing", () => {

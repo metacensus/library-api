@@ -137,7 +137,7 @@ export interface RunPaper {
   /** As `ListPapers`'s ids. */
   paperId: string;
   /**
-   * The file the engine's input was made from, as `PublicationFileSigned.id`;
+   * The file the engine's input was made from, as `PublicationFile.id`;
    * empty where the run did not record it.
    */
   publicationFileId: string;

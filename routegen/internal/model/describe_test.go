@@ -224,14 +224,14 @@ func TestDescribeAccepts(t *testing.T) {
 			params: []string{"publicationId", "publicationFileId"}, raw: true,
 		},
 		{
-			name: "a file uploaded beside signed content",
-			rpc: rpc("CreateFile", "PublicationFileCreateRequest", "PublicationFileSigned", &annotations.HttpRule{
+			name: "a file uploaded with nothing to sign",
+			rpc: rpc("CreateFile", "PublicationFileCreateRequest", "PublicationFile", &annotations.HttpRule{
 				Pattern: &annotations.HttpRule_Post{Post: "/publication-version/{publication_version_id}/file"},
 				Body:    "*",
 			}),
 			path:   "/publication-version/{publicationVersionId}/file",
 			params: []string{"publicationVersionId"}, body: "*",
-			signed: true, contentParams: []string{"publicationVersionId"}, bytesField: "Bytes", form: "Anchored",
+			bytesField: "Bytes", form: "Sealed",
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -407,22 +407,6 @@ func method(t *testing.T, m *descriptorpb.MethodDescriptorProto) protoreflect.Me
 		t.Fatalf("building the synthetic file: %v", err)
 	}
 	return fd.Services().Get(0).Methods().Get(0)
-}
-
-// No contract message carries a file without signed content, so the refusal
-// is held on its own.
-func TestRefuseUnsignedUpload(t *testing.T) {
-	if err := refuseUnsignedUpload("Bytes", false); err == nil || !strings.Contains(err.Error(), "signed write") {
-		t.Errorf("an unsigned upload: error %v, want a refusal naming the signed write", err)
-	}
-	for _, tc := range []struct {
-		field  string
-		signed bool
-	}{{"Bytes", true}, {"", false}, {"", true}} {
-		if err := refuseUnsignedUpload(tc.field, tc.signed); err != nil {
-			t.Errorf("field %q signed %v: %v", tc.field, tc.signed, err)
-		}
-	}
 }
 
 // A signed write's form is the form of the one formed record holding its

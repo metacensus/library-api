@@ -18,9 +18,9 @@ export const protobufFileName = "metacensus/v1/publication.proto";
 
 /**
  * One work, shared by every topic. Nobody signs it: the server fills it in
- * from the provider (PubMed), so its metadata stays correctable; what a member
- * signs is the Paper that takes it up. It is known by its `identifiers`, and
- * each identifier is held by one publication or version at most.
+ * from the provider (PubMed), so its metadata stays correctable, and a topic
+ * takes it up as a Paper. It is known by its `identifiers`, and each
+ * identifier is held by one publication or version at most.
  */
 export interface Publication {
   /** Minted by the server. */
@@ -114,8 +114,8 @@ export enum PublicationVersion_Stage {
 }
 
 /**
- * One copy of a version that a member uploaded, as a signed record. Its bytes
- * travel apart from this record.
+ * The signed shape of a file, which no route answers: it stays until the code
+ * written against it goes.
  */
 export interface PublicationFileSigned {
   /** Minted by the server, outside every signature. */
@@ -154,29 +154,23 @@ export interface PublicationFileSigned {
 }
 
 /**
- * What the member signs: these bytes are a copy of this version.
- *
- * `id`, `recorded`, `author_id` and `seal` are unset: CreatePublicationFile
- * refuses content that sets any of them, and `PublicationFileSigned` carries
- * the file's id, recorded time and uploader. They hold the server's values
- * once MetaCensus seals a file as it stores the bytes (library-api#410).
+ * One copy of a version that a member uploaded. Its bytes travel apart from
+ * this record. MetaCensus seals the record as it stores the bytes, so a reader
+ * checks the record against `seal` and the bytes against `sha256`.
  */
 export interface PublicationFile {
   publicationVersionId: string;
   /**
-   * Lowercase hex SHA-256 of the bytes. It checks the stored bytes are
-   * intact and names nothing; the server refuses bytes whose digest differs,
-   * and answers the existing file when this version already holds them.
+   * Lowercase hex SHA-256 of the bytes, which the server computes as it stores
+   * them. It checks the bytes are intact and names nothing; the server answers
+   * the existing file when this version already holds them.
    */
   sha256: string;
   /**
    * The file's own name as the uploader's device gave it, such as
-   * "Smith 2021 accepted.pdf"; the server reads none from the request, so the
-   * uploader signs it. It names this upload: the existing file keeps the name
-   * of the first when the same bytes are uploaded again.
-   *
-   * A message, so a file signed before the field existed keeps its signature:
-   * an absent name is left out of the signed form, an empty string is not.
+   * "Smith 2021 accepted.pdf", or unset when the upload named none. It names
+   * the first upload: the existing file keeps it when the same bytes are
+   * uploaded again.
    *
    * Revisit: the name is the uploader's, untrusted. Bound its length and
    * characters (no path separators, no control or bidirectional characters)
@@ -186,17 +180,24 @@ export interface PublicationFile {
   name?:
     | string
     | undefined;
-  /** Unset; the file's id is `PublicationFileSigned.id`. */
+  /** Minted by the server. */
   id: string;
-  /** Unset; the file's recorded time is `PublicationFileSigned.recorded`. */
+  /** Server's observation. */
   recorded?:
     | string
     | undefined;
-  /** Unset; the file's uploader is `PublicationFileSigned.author_id`. */
+  /**
+   * Set by the server to the member who first uploaded these bytes to the
+   * version. A later upload of the same bytes answers the existing file, so it
+   * keeps its uploader.
+   *
+   * Revisit: a list of uploads, each with a name, an uploader and a time, if
+   * the app needs more than the first.
+   */
   authorId: string;
   /**
-   * Unset; the member's `PublicationFileSigned.user_signature` vouches for the
-   * file.
+   * MetaCensus's seal over this record, set by the server as it stores the
+   * bytes. Its one entry is this record's digest, taken with this field unset.
    */
   seal?: Seal | undefined;
 }
@@ -240,22 +241,19 @@ export interface PublicationFileListRequest {
 }
 
 export interface PublicationFileList {
-  items: PublicationFileSigned[];
+  items: PublicationFile[];
 }
 
-/** A signed `PublicationFile` and the bytes it names. */
+/** A file's bytes, and the name the uploader's device gives them. */
 export interface PublicationFileCreateRequest {
   publicationVersionId: string;
-  content?: PublicationFile | undefined;
-  interpretation?: Interpretation | undefined;
-  userSignature?:
-    | Signature
-    | undefined;
   /**
    * The PDF, up to the server's file cap, 32 MiB by default; base64 on the
    * wire, as protojson writes bytes.
    */
   bytes: Uint8Array;
+  /** As `PublicationFile.name`. */
+  name?: string | undefined;
 }
 
 export interface PublicationFileGetRequest {

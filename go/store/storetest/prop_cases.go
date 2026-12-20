@@ -189,14 +189,6 @@ var createPropCases = []storeCase{
 		then:    []step{propReadsBack},
 	},
 	{
-		name:    "a PaperScreen naming a removed paper of its topic",
-		promise: "a paper whose content is removed is still one",
-		remover: true,
-		given:   []step{adaEnrolled, adasTopicExists, publicationExists, adasPaperExists, adasPaperRemoved, adaDraftsPropAbout(v1.Prop_PaperScreen, herPaper)},
-		call:    adaSubmitsProp,
-		then:    []step{propReadsBack},
-	},
-	{
 		name:    "a Statement with a subject",
 		promise: "any other type with subject set",
 		given:   []step{adaEnrolled, adasTopicExists, publicationExists, adasPaperExists, adaDraftsPropAbout(v1.Prop_Statement, herPaper)},

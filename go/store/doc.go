@@ -1,7 +1,7 @@
 // Package store is the persistence seam of the MetaCensus API: the Go
 // interfaces the shared server layer calls and every persistence backend
 // implements — Store for signed and anchored records, Unsigned for unsigned
-// ones. Every implementation runs go/store/storetest to prove it honours this
+// ones, Files for the sealed files. Every implementation runs go/store/storetest to prove it honours this
 // contract.
 //
 // The seam lives here, in metacensus/library-api, beside go/server and go/signing,

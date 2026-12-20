@@ -20,6 +20,14 @@ var formlessRecords = map[protoreflect.FullName]string{
 	"metacensus.v1.Member":         "derived from its topic's record; never written",
 }
 
+// unansweredRecords lists the messages that declare a form though no route
+// answers with them, each with its reason; TestEveryRecordNamesAForm fails if
+// either side drifts.
+var unansweredRecords = map[protoreflect.FullName]string{
+	"metacensus.v1.PaperSigned":           "the shape a paper had before it became Unsigned (library-api#410); a backend's code written against it compiles until it drops that code, and the message goes with it",
+	"metacensus.v1.PublicationFileSigned": "the shape a file had before it became Sealed (library-api#410); held as PaperSigned is",
+}
+
 const removalType = "metacensus.v1.Removal"
 
 func formOf(md protoreflect.MessageDescriptor) v1.Form_Kind {
@@ -78,12 +86,26 @@ func TestEveryRecordNamesAForm(t *testing.T) {
 			t.Errorf("%s is listed in formlessRecords and no route answers with it; strike it off.", name)
 		}
 	}
+	answered := map[protoreflect.FullName]bool{}
 	forEachContractMessage(t, func(md protoreflect.MessageDescriptor) {
-		if formOf(md) != v1.Form_Unspecified && !records[md.FullName()] {
+		_, unanswered := unansweredRecords[md.FullName()]
+		switch {
+		case formOf(md) == v1.Form_Unspecified:
+		case unanswered && records[md.FullName()]:
+			t.Errorf("%s is listed in unansweredRecords and a route answers with it now; strike it off.", md.FullName())
+		case unanswered:
+			answered[md.FullName()] = true
+		case !records[md.FullName()]:
 			t.Errorf("%s declares a form and no route answers with it. A form is a "+
-				"record's: declare it on the message a route returns.", md.FullName())
+				"record's: declare it on the message a route returns, or add it to "+
+				"unansweredRecords with the reason it has none.", md.FullName())
 		}
 	})
+	for _, name := range slices.Sorted(maps.Keys(unansweredRecords)) {
+		if !answered[name] {
+			t.Errorf("%s is listed in unansweredRecords and declares no form, or is gone; strike it off.", name)
+		}
+	}
 }
 
 // A Get sits beneath its List: a GET List* route at path P and a GET Get*
