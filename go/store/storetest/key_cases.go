@@ -234,7 +234,6 @@ func (sc *scene) keyBy(voucher, device *participant, userID string, recorded tim
 	_, possession := sc.sign(device.key, device.keyID, content)
 	sc.key = &v1.KeySigned{Id: store.NewID(store.KeyID), Recorded: timestamppb.New(recorded), Content: content, Interpretation: interp, UserSignature: sig}
 	sc.possession = possession
-	device.account = userID
 }
 
 func (sc *scene) redraft(content *v1.Key) {
@@ -302,12 +301,18 @@ func bobIsTheDevice(sc *scene) { sc.dev = sc.bob }
 
 func adaIsTheDevice(sc *scene) { sc.dev = sc.ada }
 
-func adaEnrolsDevice(sc *scene) error {
-	return sc.s.EnrollKey(sc.ctx, sc.ada.user.GetId(), sc.key, sc.possession)
-}
+func adaEnrolsDevice(sc *scene) error { return sc.enrol(sc.ada) }
 
-func bobEnrolsDevice(sc *scene) error {
-	return sc.s.EnrollKey(sc.ctx, sc.bob.user.GetId(), sc.key, sc.possession)
+func bobEnrolsDevice(sc *scene) error { return sc.enrol(sc.bob) }
+
+// enrol enrols sc.key as caller. A device speaks for an account only once its
+// enrolment succeeds.
+func (sc *scene) enrol(caller *participant) error {
+	err := sc.s.EnrollKey(sc.ctx, caller.user.GetId(), sc.key, sc.possession)
+	if err == nil {
+		sc.dev.account = sc.key.GetContent().GetUserId()
+	}
+	return err
 }
 
 func deviceKeyEnrolled(sc *scene) {

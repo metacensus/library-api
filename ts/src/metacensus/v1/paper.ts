@@ -5,7 +5,6 @@
 // source: metacensus/v1/paper.proto
 
 /* eslint-disable */
-import type { Interpretation, Removal, Signature } from "./common.js";
 import type { Publication } from "./publication.js";
 
 export const protobufPackage = "metacensus.v1";
@@ -13,43 +12,6 @@ export const protobufPackage = "metacensus.v1";
 export const protobufFileName = "metacensus/v1/paper.proto";
 
 /** Papers: a topic taking up a publication (publication.proto) for screening. */
-
-/**
- * No route answers it; it is kept while service-api-chain's code compiles
- * against it, and library-api#413 deletes it.
- */
-export interface PaperSigned {
-  /** Minted by the server, outside every signature. */
-  id: string;
-  /** Server's observation; see Signature.time for the author's claim. */
-  recorded?: string | undefined;
-  content?:
-    | Paper
-    | undefined;
-  /** How to read this record; sealed by both signatures below. */
-  interpretation?:
-    | Interpretation
-    | undefined;
-  /** The participant vouches for `content`. */
-  userSignature?:
-    | Signature
-    | undefined;
-  /** The institution vouches for `user_signature`; see UserSigned. */
-  institutionalSignature?:
-    | Signature
-    | undefined;
-  /** Set once the content is removed, which leaves `content` unset. */
-  removal?:
-    | Removal
-    | undefined;
-  /**
-   * The publication `content.publication_id` names, as `GetPublication`
-   * answers it. Filled by the server on every answer whose content names its
-   * publication, outside every signature, beside `id` and `recorded`; a
-   * removed paper names none.
-   */
-  publication?: Publication | undefined;
-}
 
 /**
  * A publication taken up by one topic. A topic includes a publication at most

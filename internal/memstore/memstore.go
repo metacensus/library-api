@@ -300,6 +300,9 @@ func (s *Store) CreateTopic(_ context.Context, callerID string, record *v1.Topic
 	if err := s.authorize(callerID, record.GetContent(), record.GetInterpretation(), record.GetUserSignature()); err != nil {
 		return err
 	}
+	if record.GetAuthorId() != callerID {
+		return store.InvalidContent
+	}
 	if _, err := store.ParseID(store.TopicID, record.GetId()); err != nil {
 		return err
 	}

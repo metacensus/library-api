@@ -34,42 +34,6 @@ service PaperRoutes {
   }
 }
 
-// No route answers it; it is kept while service-api-chain's code compiles
-// against it, and library-api#413 deletes it.
-message PaperSigned {
-  option (form) = Anchored;
-
-  // Minted by the server, outside every signature.
-  string id = 1;
-
-  // Server's observation; see Signature.time for the author's claim.
-  google.protobuf.Timestamp recorded = 2;
-
-  Paper content = 3;
-
-  // How to read this record; sealed by both signatures below.
-  Interpretation interpretation = 4;
-
-  // The participant vouches for `content`.
-  Signature user_signature = 5;
-
-  // The institution vouches for `user_signature`; see UserSigned.
-  Signature institutional_signature = 6;
-
-  // Held for the next signature layer — see the reserve-the-next-field rule in
-  // go/contract/signing_test.go.
-  reserved 7;
-
-  // Set once the content is removed, which leaves `content` unset.
-  Removal removal = 8;
-
-  // The publication `content.publication_id` names, as `GetPublication`
-  // answers it. Filled by the server on every answer whose content names its
-  // publication, outside every signature, beside `id` and `recorded`; a
-  // removed paper names none.
-  Publication publication = 9;
-}
-
 // A publication taken up by one topic. A topic includes a publication at most
 // once.
 message Paper {
