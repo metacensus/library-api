@@ -109,6 +109,38 @@
         "clientDataJson": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiWVZCZ1RiN3JFOGx2YW5UQnNIRVZwV2VZZFRLTXJfUGhCcTQ5N0FCTGg5OCIsIm9yaWdpbiI6Imh0dHBzOi8vY29uZm9ybWFuY2UuaW52YWxpZCJ9",
         "signature": "MIFFAiBhiSLIlqhSXXpueEeG49FnrC9T2T9bKiPx3fOzawAjYQIhAIH1kn5AJdYfgej--QXbDGdAdQw7iqgOIl_LwlXl3Wac"
       }
+    },
+    {
+      "name": "a zero-length integer",
+      "assertion": {
+        "authenticatorData": "kYcvRy8hkJ_W44GLyHB189FGwI3mt3COzUx-bU8QidkFAAAAAA",
+        "clientDataJson": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiWVZCZ1RiN3JFOGx2YW5UQnNIRVZwV2VZZFRLTXJfUGhCcTQ5N0FCTGg5OCIsIm9yaWdpbiI6Imh0dHBzOi8vY29uZm9ybWFuY2UuaW52YWxpZCJ9",
+        "signature": "MCUCAAIhAIH1kn5AJdYfgej--QXbDGdAdQw7iqgOIl_LwlXl3Wac"
+      }
+    },
+    {
+      "name": "a wrong tag on r",
+      "assertion": {
+        "authenticatorData": "kYcvRy8hkJ_W44GLyHB189FGwI3mt3COzUx-bU8QidkFAAAAAA",
+        "clientDataJson": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiWVZCZ1RiN3JFOGx2YW5UQnNIRVZwV2VZZFRLTXJfUGhCcTQ5N0FCTGg5OCIsIm9yaWdpbiI6Imh0dHBzOi8vY29uZm9ybWFuY2UuaW52YWxpZCJ9",
+        "signature": "MEUDIGGJIsiWqFJdem54R4bj0WesL1PZP1sqI_Hd87NrACNhAiEAgfWSfkAl1h-B6P75BdsMZ0B1DDuKqA4iX8vCVeXdZpw"
+      }
+    },
+    {
+      "name": "an integer length that overruns the sequence",
+      "assertion": {
+        "authenticatorData": "kYcvRy8hkJ_W44GLyHB189FGwI3mt3COzUx-bU8QidkFAAAAAA",
+        "clientDataJson": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiWVZCZ1RiN3JFOGx2YW5UQnNIRVZwV2VZZFRLTXJfUGhCcTQ5N0FCTGg5OCIsIm9yaWdpbiI6Imh0dHBzOi8vY29uZm9ybWFuY2UuaW52YWxpZCJ9",
+        "signature": "MEUCf2GJIsiWqFJdem54R4bj0WesL1PZP1sqI_Hd87NrACNhAiEAgfWSfkAl1h-B6P75BdsMZ0B1DDuKqA4iX8vCVeXdZpw"
+      }
+    },
+    {
+      "name": "a sequence length that disagrees with its contents",
+      "assertion": {
+        "authenticatorData": "kYcvRy8hkJ_W44GLyHB189FGwI3mt3COzUx-bU8QidkFAAAAAA",
+        "clientDataJson": "eyJ0eXBlIjoid2ViYXV0aG4uZ2V0IiwiY2hhbGxlbmdlIjoiWVZCZ1RiN3JFOGx2YW5UQnNIRVZwV2VZZFRLTXJfUGhCcTQ5N0FCTGg5OCIsIm9yaWdpbiI6Imh0dHBzOi8vY29uZm9ybWFuY2UuaW52YWxpZCJ9",
+        "signature": "MEQCIGGJIsiWqFJdem54R4bj0WesL1PZP1sqI_Hd87NrACNhAiEAgfWSfkAl1h-B6P75BdsMZ0B1DDuKqA4iX8vCVeXdZpw"
+      }
     }
   ]
 }
