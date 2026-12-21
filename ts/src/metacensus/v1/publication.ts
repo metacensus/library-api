@@ -17,17 +17,17 @@ export const protobufFileName = "metacensus/v1/publication.proto";
  */
 
 /**
- * The date a publication carries, in the parts its provider prints; a part the
+ * The date a publication carries, in the parts PubMed prints; a part the
  * provider omits is empty.
  */
 export interface PublicationDate {
-  /** As printed, such as "2019". */
+  /** Such as "2019". */
   year: string;
-  /** As printed, such as "Mar" or "03". */
+  /** Such as "Mar" or "03". */
   month: string;
-  /** As printed, such as "4". */
+  /** Such as "4". */
   day: string;
-  /** As printed, such as "Spring". */
+  /** Such as "Spring". */
   season: string;
   /**
    * The provider's free-text date, such as "2021 Mar-Apr", when it gives no
