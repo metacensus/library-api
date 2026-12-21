@@ -141,8 +141,6 @@ message Publication {
 
   string title = 5;
 
-  // Was `repeated string authors`, names already formatted; `authors` (10)
-  // keeps their parts, so each topic can format them its own way.
   reserved 6;
 
   string journal = 7;
