@@ -31,6 +31,8 @@
 // items a person acts on and, on each cell, the rules behind a value, the
 // columns they used and the schema change that set it.
 //
+// A run holds objective data only, for now; nothing enforces it.
+//
 // Revisit: these shapes were drawn from the engine's code and its public,
 // synthetic bundle (`f4-ir-v1`), as no output of a real run on the current
 // format can be published. Check them against a real run's output on the
@@ -1560,10 +1562,8 @@ type ReviewItem struct {
 	// The engine's: "atom", "reading", "rule", "value", "vocabEntry",
 	// "conflict", "low_confidence".
 	Kind string `protobuf:"bytes,2,opt,name=kind,proto3" json:"kind,omitempty"`
-	// True when a paper's certificate chose it for the smallest set of
-	// judgments that covers every value; the others are candidates no
-	// certificate chose. Which paper chose a run-wide item is in that paper's
-	// pinned certificate.
+	// What the run wrote: true for an item it marked selected. Nothing
+	// decides from it what a person checks.
 	Selected bool `protobuf:"varint,3,opt,name=selected,proto3" json:"selected,omitempty"`
 	// The digest of what is judged, by content, which another run can share.
 	// Revisit: empty until the engine emits one, and until then a judgment
@@ -3185,11 +3185,11 @@ type RunFrame_Field struct {
 	Type string `protobuf:"bytes,2,opt,name=type,proto3" json:"type,omitempty"`
 	// What the field holds, in the engine's words.
 	Description string `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`
-	// Where the field's value comes from, in the engine's words: "free",
-	// the extractor's choice; "stated", printed in the paper; "read", a
-	// reading of the paper's words; "computed", derived by a rule. Whether
-	// a value is reported or derived is read here, or from `computed` when
-	// it is set.
+	// Where the field's value comes from, in the engine's words: "free", a
+	// sourced value carried for review until a rule can express it;
+	// "stated", printed, and checked by a rule; "read", mapped from a
+	// reading; "computed", made by a rule. Whether a value is reported or
+	// derived is read here, or from `computed` when it is set.
 	Mode     string `protobuf:"bytes,4,opt,name=mode,proto3" json:"mode,omitempty"`
 	Required bool   `protobuf:"varint,5,opt,name=required,proto3" json:"required,omitempty"`
 	// A `Vocabulary.name` of the run whose entries the field's values are;

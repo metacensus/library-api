@@ -45,6 +45,8 @@ export const protobufFileName = "metacensus/v1/run.proto";
  * items a person acts on and, on each cell, the rules behind a value, the
  * columns they used and the schema change that set it.
  *
+ * A run holds objective data only, for now; nothing enforces it.
+ *
  * Revisit: these shapes were drawn from the engine's code and its public,
  * synthetic bundle (`f4-ir-v1`), as no output of a real run on the current
  * format can be published. Check them against a real run's output on the
@@ -229,11 +231,11 @@ export interface RunFrame_Field {
   /** What the field holds, in the engine's words. */
   description: string;
   /**
-   * Where the field's value comes from, in the engine's words: "free",
-   * the extractor's choice; "stated", printed in the paper; "read", a
-   * reading of the paper's words; "computed", derived by a rule. Whether
-   * a value is reported or derived is read here, or from `computed` when
-   * it is set.
+   * Where the field's value comes from, in the engine's words: "free", a
+   * sourced value carried for review until a rule can express it;
+   * "stated", printed, and checked by a rule; "read", mapped from a
+   * reading; "computed", made by a rule. Whether a value is reported or
+   * derived is read here, or from `computed` when it is set.
    */
   mode: string;
   required: boolean;
@@ -544,10 +546,8 @@ export interface ReviewItem {
    */
   kind: string;
   /**
-   * True when a paper's certificate chose it for the smallest set of
-   * judgments that covers every value; the others are candidates no
-   * certificate chose. Which paper chose a run-wide item is in that paper's
-   * pinned certificate.
+   * What the run wrote: true for an item it marked selected. Nothing
+   * decides from it what a person checks.
    */
   selected: boolean;
   /**
