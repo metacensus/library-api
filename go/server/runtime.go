@@ -35,6 +35,14 @@ type Runtime struct {
 	// EscapedPathValue). Register<Service> panics if unset on any Mux but
 	// StdMux.
 	PathValue PathValueFunc
+
+	// OnError, if set, is called for the error behind every 5xx a generated
+	// route answers, before the response is written, with the route's name
+	// as "Service.Method" (the manifest's service and RPC). It receives the
+	// *Error the response is written from; its Err is the cause the handler
+	// returned. It never sees the request or its body, and is not called for
+	// a 4xx. Unset, nothing is reported.
+	OnError func(route string, err error)
 }
 
 // checkPathValue panics at registration time if PathValue is unset on

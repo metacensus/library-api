@@ -40,30 +40,31 @@ func Register{{.Name}}(mux Mux, rt *Runtime, impl {{.Name}}) {
 	rt.checkPathValue(mux)
 {{end}}
 {{define "registerRoute"}}	mux.Method({{printf "%q" .Method}}, rt.Prefix+{{printf "%q" .Path}}, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = {{printf "%q" .ServiceRPC}}
 		req := new({{.Alias}}.{{.GoRequest}})
 {{if .NeedsErrVar}}		var err error
 {{end -}}
 {{if eq .Body "*"}}		raw, err := rt.readBody(w, r, {{if .BytesGoField}}rt.maxUploadBody(){{else}}rt.maxBody(){{end}})
 		if err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.decodeBody(raw, req); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 {{end -}}
 {{if .BytesGoField}}		if err := rt.checkFile(req.{{.BytesGoField}}); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 {{end -}}
 		if err := rt.bindQuery(r, req, {{goSlice .Query}}); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 {{range .PathFields}}		if req.{{.GoField}}, err = rt.pathParam(r, {{printf "%q" .JSONName}}, req.{{.GoField}}); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 {{end -}}
@@ -71,21 +72,21 @@ func Register{{.Name}}(mux Mux, rt *Runtime, impl {{.Name}}) {
 		// signed copy. Neither validates the signature — that is persistence's.
 		// See requireField and contentParam.
 		if err := requireField(req.{{.ContentGoField}}, "content"); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := requireField(req.{{.SignatureGoField}}, "userSignature"); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 {{range .ContentParams}}		if err := contentParam({{printf "%q" .JSONName}}, req.{{.PathGoField}}, req.{{$.ContentGoField}}.{{.ContentGoField}}); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 {{end -}}
 {{end -}}
 		resp, err := impl.{{.RPC}}(r.Context(), req)
-		rt.{{if .Raw}}respondBytes{{else}}respond{{end}}(w, resp, err)
+		rt.{{if .Raw}}respondBytes{{else}}respond{{end}}(w, route, resp, err)
 	}))
 {{end}}
 {{define "registerClose"}}}

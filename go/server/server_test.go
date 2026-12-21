@@ -399,3 +399,63 @@ func TestErrorWithNoUsableStatusIs500(t *testing.T) {
 		})
 	}
 }
+
+// OnError hears the error behind every 5xx with the route's name, whether the
+// handler returned it or the server made it, and hears nothing of a 4xx or a
+// 200.
+func TestOnErrorHearsEach5xxAndNoOther(t *testing.T) {
+	type heard struct {
+		route string
+		err   error
+	}
+	var got []heard
+	rt := &server.Runtime{Prefix: routes.Prefix, OnError: func(route string, err error) {
+		got = append(got, heard{route, err})
+	}}
+	topics := &fakeTopics{}
+	mux := registerAll(t, rt, topics, &fakeProps{})
+
+	cause := errors.New("db down")
+	for _, tc := range []struct {
+		name string
+		err  error
+		code int
+		want bool
+	}{
+		{"handler 500 with cause", &server.Error{Status: 500, Code: "x", Message: "m", Err: cause}, 500, true},
+		{"plain error", cause, 500, true},
+		{"503", server.Errorf(503, "unavailable", "m"), 503, true},
+		{"404", server.Errorf(404, "not_found", "m"), 404, false},
+		{"429", server.Errorf(429, "slow_down", "m"), 429, false},
+		{"ok", nil, 200, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got = nil
+			topics.err = tc.err
+			if rec := do(t, mux, "GET", "/topic/x", ""); rec.Code != tc.code {
+				t.Fatalf("status %d, want %d", rec.Code, tc.code)
+			}
+			if !tc.want {
+				if len(got) != 0 {
+					t.Fatalf("OnError called: %v", got)
+				}
+				return
+			}
+			if len(got) != 1 || got[0].route != "TopicRoutes.GetTopic" {
+				t.Fatalf("OnError heard %v, want one call for TopicRoutes.GetTopic", got)
+			}
+			if !errors.Is(got[0].err, tc.err) && !strings.Contains(got[0].err.Error(), tc.err.Error()) {
+				t.Errorf("OnError err %v does not carry %v", got[0].err, tc.err)
+			}
+		})
+	}
+
+	t.Run("bad request body is a 4xx", func(t *testing.T) {
+		got = nil
+		topics.err = nil
+		do(t, mux, "POST", "/topic", "{")
+		if len(got) != 0 {
+			t.Fatalf("OnError called: %v", got)
+		}
+	})
+}
