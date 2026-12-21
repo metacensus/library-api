@@ -233,8 +233,8 @@ message PublicationVersion {
   // name its version of record.
   repeated Identifier identifiers = 5;
 
-  // As its publisher or repository dates it, like `Publication.published`;
-  // it tells apart two versions at one stage, such as two corrections.
+  // The date a member typed for this version, as entered; it tells apart two
+  // versions at one stage, such as two corrections.
   string published = 6;
 }
 

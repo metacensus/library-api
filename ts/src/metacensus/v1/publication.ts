@@ -115,8 +115,8 @@ export interface PublicationVersion {
    */
   identifiers: Identifier[];
   /**
-   * As its publisher or repository dates it, like `Publication.published`;
-   * it tells apart two versions at one stage, such as two corrections.
+   * The date a member typed for this version, as entered; it tells apart two
+   * versions at one stage, such as two corrections.
    */
   published: string;
 }

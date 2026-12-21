@@ -429,8 +429,8 @@ type PublicationVersion struct {
 	// arXiv id with its suffix; empty when the publication's name it, as they
 	// name its version of record.
 	Identifiers []*Identifier `protobuf:"bytes,5,rep,name=identifiers,proto3" json:"identifiers,omitempty"`
-	// As its publisher or repository dates it, like `Publication.published`;
-	// it tells apart two versions at one stage, such as two corrections.
+	// The date a member typed for this version, as entered; it tells apart two
+	// versions at one stage, such as two corrections.
 	Published     string `protobuf:"bytes,6,opt,name=published,proto3" json:"published,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
