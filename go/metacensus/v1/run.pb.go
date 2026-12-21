@@ -1562,8 +1562,11 @@ type ReviewItem struct {
 	// The engine's: "atom", "reading", "rule", "value", "vocabEntry",
 	// "conflict", "low_confidence".
 	Kind string `protobuf:"bytes,2,opt,name=kind,proto3" json:"kind,omitempty"`
-	// What the run wrote: true for an item it marked selected. Nothing
-	// decides from it what a person checks.
+	// True when a paper's certificate chose it for the smallest set of
+	// judgments that covers every value; the others are candidates no
+	// certificate chose. Which paper chose a run-wide item is in that paper's
+	// pinned certificate. A record of the run only: nothing decides from it
+	// what a person checks.
 	Selected bool `protobuf:"varint,3,opt,name=selected,proto3" json:"selected,omitempty"`
 	// The digest of what is judged, by content, which another run can share.
 	// Revisit: empty until the engine emits one, and until then a judgment

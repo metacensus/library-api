@@ -546,8 +546,11 @@ export interface ReviewItem {
    */
   kind: string;
   /**
-   * What the run wrote: true for an item it marked selected. Nothing
-   * decides from it what a person checks.
+   * True when a paper's certificate chose it for the smallest set of
+   * judgments that covers every value; the others are candidates no
+   * certificate chose. Which paper chose a run-wide item is in that paper's
+   * pinned certificate. A record of the run only: nothing decides from it
+   * what a person checks.
    */
   selected: boolean;
   /**
