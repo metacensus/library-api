@@ -208,7 +208,7 @@ func aPublication() *v1.Publication {
 		Title:     "A publication the conformance suite drafted",
 		Authors:   []*v1.Author{{Family: "Lovelace", Given: "Ada"}, {Literal: "Analytical Society"}},
 		Journal:   "Conformance",
-		Published: "2023 Nov 14",
+		Published: &v1.PublicationDate{Year: "2023", Month: "Nov", Day: "14"},
 		Abstract:  "Nothing at all.",
 	}
 }
