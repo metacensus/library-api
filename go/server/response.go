@@ -11,18 +11,18 @@ import (
 )
 
 // respond writes resp as the contract's JSON, or err through the error model.
-func (rt *Runtime) respond(w http.ResponseWriter, resp proto.Message, err error) {
+func (rt *Runtime) respond(w http.ResponseWriter, route string, resp proto.Message, err error) {
 	if err != nil {
-		rt.writeError(w, err)
+		rt.writeError(w, route, err)
 		return
 	}
 	if resp == nil || !resp.ProtoReflect().IsValid() {
-		rt.writeError(w, errors.New("handler returned neither a response nor an error"))
+		rt.writeError(w, route, errors.New("handler returned neither a response nor an error"))
 		return
 	}
 	body, err := contract.Marshal(resp)
 	if err != nil {
-		rt.writeError(w, &Error{Status: http.StatusInternalServerError, Code: "encode_failed",
+		rt.writeError(w, route, &Error{Status: http.StatusInternalServerError, Code: "encode_failed",
 			Message: "could not encode response", Err: err})
 		return
 	}
@@ -33,17 +33,17 @@ func (rt *Runtime) respond(w http.ResponseWriter, resp proto.Message, err error)
 
 // respondBytes writes a route's bytes as they are, under their content type,
 // or err through the error model.
-func (rt *Runtime) respondBytes(w http.ResponseWriter, resp *httpbody.HttpBody, err error) {
+func (rt *Runtime) respondBytes(w http.ResponseWriter, route string, resp *httpbody.HttpBody, err error) {
 	if err != nil {
-		rt.writeError(w, err)
+		rt.writeError(w, route, err)
 		return
 	}
 	if resp == nil {
-		rt.writeError(w, errors.New("handler returned neither a response nor an error"))
+		rt.writeError(w, route, errors.New("handler returned neither a response nor an error"))
 		return
 	}
 	if resp.GetContentType() == "" {
-		rt.writeError(w, errors.New("handler returned bytes without a content type"))
+		rt.writeError(w, route, errors.New("handler returned bytes without a content type"))
 		return
 	}
 	w.Header().Set("Content-Type", resp.GetContentType())
@@ -59,11 +59,20 @@ func (rt *Runtime) respondBytes(w http.ResponseWriter, resp *httpbody.HttpBody, 
 // turns a failed session into a 401 this way; inside a handler the error is
 // returned, and respond routes it here. The error's Header is written with it.
 func WriteError(w http.ResponseWriter, err error) {
+	writeError(w, asError(err))
+}
+
+// asError is err as the *Error the response is written from.
+func asError(err error) *Error {
 	var e *Error
 	// A typed-nil *Error in a non-nil error interface reaches here as ok-and-nil.
 	if !errors.As(err, &e) || e == nil {
 		e = &Error{Status: http.StatusInternalServerError, Code: "internal", Message: "internal error", Err: err}
 	}
+	return e
+}
+
+func writeError(w http.ResponseWriter, e *Error) {
 	status := e.status()
 	body, serr := contract.Marshal(&v1.Failure{Error: e.Message, Code: e.Code})
 	if serr != nil {
@@ -80,4 +89,12 @@ func WriteError(w http.ResponseWriter, err error) {
 	_, _ = w.Write(body)
 }
 
-func (rt *Runtime) writeError(w http.ResponseWriter, err error) { WriteError(w, err) }
+// writeError writes err as WriteError does, and first hands a 5xx's error to
+// rt.OnError with the route's name.
+func (rt *Runtime) writeError(w http.ResponseWriter, route string, err error) {
+	e := asError(err)
+	if rt.OnError != nil && e.status() >= 500 {
+		rt.OnError(route, e)
+	}
+	writeError(w, e)
+}

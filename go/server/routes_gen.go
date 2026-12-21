@@ -99,260 +99,272 @@ func (UnimplementedAnalysisRoutes) ListAnalysisChatMessages(context.Context, *v1
 func RegisterAnalysisRoutes(mux Mux, rt *Runtime, impl AnalysisRoutes) {
 	rt.checkPathValue(mux)
 	mux.Method("GET", rt.Prefix+"/topic/{topicId}/analysis-spec", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "AnalysisRoutes.ListAnalysisSpecs"
 		req := new(v1.AnalysisSpecListRequest)
 		var err error
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.ListAnalysisSpecs(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("GET", rt.Prefix+"/topic/{topicId}/analysis-spec/{analysisSpecId}", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "AnalysisRoutes.GetAnalysisSpec"
 		req := new(v1.AnalysisSpecGetRequest)
 		var err error
 		if err := rt.bindQuery(r, req, []string{"revision"}); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.AnalysisSpecId, err = rt.pathParam(r, "analysisSpecId", req.AnalysisSpecId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.GetAnalysisSpec(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("POST", rt.Prefix+"/topic/{topicId}/analysis-spec", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "AnalysisRoutes.CreateAnalysisSpec"
 		req := new(v1.AnalysisSpecCreateRequest)
 		raw, err := rt.readBody(w, r, rt.maxBody())
 		if err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.decodeBody(raw, req); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.CreateAnalysisSpec(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("POST", rt.Prefix+"/topic/{topicId}/analysis-spec/{analysisSpecId}", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "AnalysisRoutes.UpdateAnalysisSpec"
 		req := new(v1.AnalysisSpecUpdateRequest)
 		raw, err := rt.readBody(w, r, rt.maxBody())
 		if err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.decodeBody(raw, req); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.AnalysisSpecId, err = rt.pathParam(r, "analysisSpecId", req.AnalysisSpecId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.UpdateAnalysisSpec(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("POST", rt.Prefix+"/topic/{topicId}/analysis-spec/{analysisSpecId}/confirmation", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "AnalysisRoutes.SetAnalysisConfirmation"
 		req := new(v1.AnalysisConfirmationSetRequest)
 		raw, err := rt.readBody(w, r, rt.maxBody())
 		if err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.decodeBody(raw, req); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.AnalysisSpecId, err = rt.pathParam(r, "analysisSpecId", req.AnalysisSpecId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.SetAnalysisConfirmation(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("GET", rt.Prefix+"/topic/{topicId}/analysis", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "AnalysisRoutes.ListAnalyses"
 		req := new(v1.AnalysisListRequest)
 		var err error
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.ListAnalyses(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("GET", rt.Prefix+"/topic/{topicId}/analysis/{analysisId}", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "AnalysisRoutes.GetAnalysis"
 		req := new(v1.AnalysisGetRequest)
 		var err error
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.AnalysisId, err = rt.pathParam(r, "analysisId", req.AnalysisId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.GetAnalysis(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("POST", rt.Prefix+"/topic/{topicId}/analysis", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "AnalysisRoutes.CreateAnalysis"
 		req := new(v1.AnalysisCreateRequest)
 		raw, err := rt.readBody(w, r, rt.maxBody())
 		if err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.decodeBody(raw, req); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.CreateAnalysis(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("POST", rt.Prefix+"/topic/{topicId}/analysis/{analysisId}", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "AnalysisRoutes.UpdateAnalysis"
 		req := new(v1.AnalysisUpdateRequest)
 		raw, err := rt.readBody(w, r, rt.maxBody())
 		if err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.decodeBody(raw, req); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.AnalysisId, err = rt.pathParam(r, "analysisId", req.AnalysisId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.UpdateAnalysis(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("POST", rt.Prefix+"/topic/{topicId}/analysis-spec/{analysisSpecId}/message", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "AnalysisRoutes.SendAnalysisChatMessage"
 		req := new(v1.AnalysisChatMessageSendRequest)
 		raw, err := rt.readBody(w, r, rt.maxBody())
 		if err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.decodeBody(raw, req); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.AnalysisSpecId, err = rt.pathParam(r, "analysisSpecId", req.AnalysisSpecId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.SendAnalysisChatMessage(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("POST", rt.Prefix+"/topic/{topicId}/analysis-spec/{analysisSpecId}/reply", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "AnalysisRoutes.ReplyAnalysisChatMessage"
 		req := new(v1.AnalysisChatMessageReplyRequest)
 		raw, err := rt.readBody(w, r, rt.maxBody())
 		if err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.decodeBody(raw, req); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.AnalysisSpecId, err = rt.pathParam(r, "analysisSpecId", req.AnalysisSpecId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.ReplyAnalysisChatMessage(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("GET", rt.Prefix+"/topic/{topicId}/analysis-spec/{analysisSpecId}/message", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "AnalysisRoutes.ListAnalysisChatMessages"
 		req := new(v1.AnalysisChatMessageListRequest)
 		var err error
 		if err := rt.bindQuery(r, req, []string{"after"}); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.AnalysisSpecId, err = rt.pathParam(r, "analysisSpecId", req.AnalysisSpecId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.ListAnalysisChatMessages(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 }
 
@@ -403,105 +415,110 @@ func (UnimplementedAuthRoutes) Logout(context.Context, *v1.LogoutRequest) (*v1.L
 func RegisterAuthRoutes(mux Mux, rt *Runtime, impl AuthRoutes) {
 	rt.checkPathValue(mux)
 	mux.Method("POST", rt.Prefix+"/login-challenge", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "AuthRoutes.CreateLoginChallenge"
 		req := new(v1.LoginChallengeCreateRequest)
 		raw, err := rt.readBody(w, r, rt.maxBody())
 		if err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.decodeBody(raw, req); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.CreateLoginChallenge(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("POST", rt.Prefix+"/login", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "AuthRoutes.Login"
 		req := new(v1.LoginRequest)
 		raw, err := rt.readBody(w, r, rt.maxBody())
 		if err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.decodeBody(raw, req); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.Login(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("POST", rt.Prefix+"/signup", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "AuthRoutes.SignUp"
 		req := new(v1.SignUpRequest)
 		raw, err := rt.readBody(w, r, rt.maxBody())
 		if err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.decodeBody(raw, req); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		// Signed route: both halves present, each path id matching its
 		// signed copy. Neither validates the signature — that is persistence's.
 		// See requireField and contentParam.
 		if err := requireField(req.Content, "content"); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := requireField(req.UserSignature, "userSignature"); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.SignUp(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("POST", rt.Prefix+"/refresh", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "AuthRoutes.Refresh"
 		req := new(v1.RefreshRequest)
 		raw, err := rt.readBody(w, r, rt.maxBody())
 		if err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.decodeBody(raw, req); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.Refresh(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("POST", rt.Prefix+"/logout", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "AuthRoutes.Logout"
 		req := new(v1.LogoutRequest)
 		raw, err := rt.readBody(w, r, rt.maxBody())
 		if err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.decodeBody(raw, req); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.Logout(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 }
 
@@ -528,13 +545,14 @@ func (UnimplementedHealthRoutes) Healthcheck(context.Context, *v1.HealthcheckReq
 func RegisterHealthRoutes(mux Mux, rt *Runtime, impl HealthRoutes) {
 	rt.checkPathValue(mux)
 	mux.Method("GET", rt.Prefix+"/healthcheck", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "HealthRoutes.Healthcheck"
 		req := new(v1.HealthcheckRequest)
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.Healthcheck(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 }
 
@@ -585,89 +603,94 @@ func (UnimplementedDeviceLinkRoutes) CreateDeviceLinkPossession(context.Context,
 func RegisterDeviceLinkRoutes(mux Mux, rt *Runtime, impl DeviceLinkRoutes) {
 	rt.checkPathValue(mux)
 	mux.Method("POST", rt.Prefix+"/device-link", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "DeviceLinkRoutes.CreateDeviceLink"
 		req := new(v1.DeviceLinkCreateRequest)
 		raw, err := rt.readBody(w, r, rt.maxBody())
 		if err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.decodeBody(raw, req); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.CreateDeviceLink(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("GET", rt.Prefix+"/device-link/{deviceLinkId}", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "DeviceLinkRoutes.GetDeviceLink"
 		req := new(v1.DeviceLinkGetRequest)
 		var err error
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.DeviceLinkId, err = rt.pathParam(r, "deviceLinkId", req.DeviceLinkId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.GetDeviceLink(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("GET", rt.Prefix+"/device-link", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "DeviceLinkRoutes.LookupDeviceLink"
 		req := new(v1.DeviceLinkLookupRequest)
 		if err := rt.bindQuery(r, req, []string{"code"}); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.LookupDeviceLink(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("POST", rt.Prefix+"/device-link/{deviceLinkId}/claim", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "DeviceLinkRoutes.CreateDeviceLinkClaim"
 		req := new(v1.DeviceLinkClaimCreateRequest)
 		raw, err := rt.readBody(w, r, rt.maxBody())
 		if err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.decodeBody(raw, req); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.DeviceLinkId, err = rt.pathParam(r, "deviceLinkId", req.DeviceLinkId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.CreateDeviceLinkClaim(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("POST", rt.Prefix+"/device-link/{deviceLinkId}/possession", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "DeviceLinkRoutes.CreateDeviceLinkPossession"
 		req := new(v1.DeviceLinkPossessionCreateRequest)
 		raw, err := rt.readBody(w, r, rt.maxBody())
 		if err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.decodeBody(raw, req); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.DeviceLinkId, err = rt.pathParam(r, "deviceLinkId", req.DeviceLinkId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.CreateDeviceLinkPossession(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 }
 
@@ -694,13 +717,14 @@ func (UnimplementedInstitutionRoutes) ListInstitutionKeys(context.Context, *v1.I
 func RegisterInstitutionRoutes(mux Mux, rt *Runtime, impl InstitutionRoutes) {
 	rt.checkPathValue(mux)
 	mux.Method("GET", rt.Prefix+"/institution/key", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "InstitutionRoutes.ListInstitutionKeys"
 		req := new(v1.InstitutionKeyListRequest)
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.ListInstitutionKeys(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 }
 
@@ -733,27 +757,29 @@ func (UnimplementedMethodologyRoutes) GetMethodology(context.Context, *v1.Method
 func RegisterMethodologyRoutes(mux Mux, rt *Runtime, impl MethodologyRoutes) {
 	rt.checkPathValue(mux)
 	mux.Method("GET", rt.Prefix+"/methodology", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "MethodologyRoutes.ListMethodologies"
 		req := new(v1.MethodologyListRequest)
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.ListMethodologies(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("GET", rt.Prefix+"/methodology/{methodologyId}", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "MethodologyRoutes.GetMethodology"
 		req := new(v1.MethodologyGetRequest)
 		var err error
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.MethodologyId, err = rt.pathParam(r, "methodologyId", req.MethodologyId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.GetMethodology(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 }
 
@@ -792,58 +818,61 @@ func (UnimplementedPaperRoutes) CreatePaper(context.Context, *v1.PaperCreateRequ
 func RegisterPaperRoutes(mux Mux, rt *Runtime, impl PaperRoutes) {
 	rt.checkPathValue(mux)
 	mux.Method("GET", rt.Prefix+"/topic/{topicId}/paper", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "PaperRoutes.ListPapers"
 		req := new(v1.PaperListRequest)
 		var err error
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.ListPapers(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("GET", rt.Prefix+"/topic/{topicId}/paper/{paperId}", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "PaperRoutes.GetPaper"
 		req := new(v1.PaperGetRequest)
 		var err error
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.PaperId, err = rt.pathParam(r, "paperId", req.PaperId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.GetPaper(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("POST", rt.Prefix+"/topic/{topicId}/paper", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "PaperRoutes.CreatePaper"
 		req := new(v1.PaperCreateRequest)
 		raw, err := rt.readBody(w, r, rt.maxBody())
 		if err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.decodeBody(raw, req); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.CreatePaper(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 }
 
@@ -900,150 +929,156 @@ func (UnimplementedPropRoutes) SetVote(context.Context, *v1.VoteSetRequest) (*v1
 func RegisterPropRoutes(mux Mux, rt *Runtime, impl PropRoutes) {
 	rt.checkPathValue(mux)
 	mux.Method("GET", rt.Prefix+"/topic/{topicId}/prop", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "PropRoutes.ListProps"
 		req := new(v1.PropListRequest)
 		var err error
 		if err := rt.bindQuery(r, req, []string{"type", "paperId"}); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.ListProps(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("GET", rt.Prefix+"/topic/{topicId}/prop/{propId}", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "PropRoutes.GetProp"
 		req := new(v1.PropGetRequest)
 		var err error
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.PropId, err = rt.pathParam(r, "propId", req.PropId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.GetProp(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("POST", rt.Prefix+"/topic/{topicId}/prop", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "PropRoutes.CreateProp"
 		req := new(v1.PropCreateRequest)
 		raw, err := rt.readBody(w, r, rt.maxBody())
 		if err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.decodeBody(raw, req); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		// Signed route: both halves present, each path id matching its
 		// signed copy. Neither validates the signature — that is persistence's.
 		// See requireField and contentParam.
 		if err := requireField(req.Content, "content"); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := requireField(req.UserSignature, "userSignature"); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := contentParam("topicId", req.TopicId, req.Content.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.CreateProp(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("GET", rt.Prefix+"/topic/{topicId}/prop/{propId}/vote", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "PropRoutes.ListVotes"
 		req := new(v1.VoteListRequest)
 		var err error
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.PropId, err = rt.pathParam(r, "propId", req.PropId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.ListVotes(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("GET", rt.Prefix+"/topic/{topicId}/vote", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "PropRoutes.ListTopicVotes"
 		req := new(v1.TopicVoteListRequest)
 		var err error
 		if err := rt.bindQuery(r, req, []string{"userId"}); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.ListTopicVotes(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("POST", rt.Prefix+"/topic/{topicId}/prop/{propId}/vote", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "PropRoutes.SetVote"
 		req := new(v1.VoteSetRequest)
 		raw, err := rt.readBody(w, r, rt.maxBody())
 		if err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.decodeBody(raw, req); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.PropId, err = rt.pathParam(r, "propId", req.PropId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		// Signed route: both halves present, each path id matching its
 		// signed copy. Neither validates the signature — that is persistence's.
 		// See requireField and contentParam.
 		if err := requireField(req.Content, "content"); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := requireField(req.UserSignature, "userSignature"); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := contentParam("topicId", req.TopicId, req.Content.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := contentParam("propId", req.PropId, req.Content.PropId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.SetVote(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 }
 
@@ -1094,129 +1129,134 @@ func (UnimplementedProtocolRoutes) ListProtocolRegistrations(context.Context, *v
 func RegisterProtocolRoutes(mux Mux, rt *Runtime, impl ProtocolRoutes) {
 	rt.checkPathValue(mux)
 	mux.Method("GET", rt.Prefix+"/topic/{topicId}/protocol", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "ProtocolRoutes.GetProtocol"
 		req := new(v1.ProtocolGetRequest)
 		var err error
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.GetProtocol(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("POST", rt.Prefix+"/topic/{topicId}/protocol", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "ProtocolRoutes.CreateProtocol"
 		req := new(v1.ProtocolCreateRequest)
 		raw, err := rt.readBody(w, r, rt.maxBody())
 		if err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.decodeBody(raw, req); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.CreateProtocol(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("POST", rt.Prefix+"/topic/{topicId}/protocol/{protocolId}", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "ProtocolRoutes.UpdateProtocol"
 		req := new(v1.ProtocolUpdateRequest)
 		raw, err := rt.readBody(w, r, rt.maxBody())
 		if err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.decodeBody(raw, req); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.ProtocolId, err = rt.pathParam(r, "protocolId", req.ProtocolId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.UpdateProtocol(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("POST", rt.Prefix+"/topic/{topicId}/protocol/{protocolId}/registration", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "ProtocolRoutes.CreateProtocolRegistration"
 		req := new(v1.ProtocolRegistrationCreateRequest)
 		raw, err := rt.readBody(w, r, rt.maxBody())
 		if err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.decodeBody(raw, req); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.ProtocolId, err = rt.pathParam(r, "protocolId", req.ProtocolId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		// Signed route: both halves present, each path id matching its
 		// signed copy. Neither validates the signature — that is persistence's.
 		// See requireField and contentParam.
 		if err := requireField(req.Content, "content"); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := requireField(req.UserSignature, "userSignature"); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := contentParam("topicId", req.TopicId, req.Content.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := contentParam("protocolId", req.ProtocolId, req.Content.ProtocolId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.CreateProtocolRegistration(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("GET", rt.Prefix+"/topic/{topicId}/protocol/{protocolId}/registration", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "ProtocolRoutes.ListProtocolRegistrations"
 		req := new(v1.ProtocolRegistrationListRequest)
 		var err error
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.ProtocolId, err = rt.pathParam(r, "protocolId", req.ProtocolId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.ListProtocolRegistrations(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 }
 
@@ -1285,144 +1325,152 @@ func (UnimplementedPublicationRoutes) GetPublicationFile(context.Context, *v1.Pu
 func RegisterPublicationRoutes(mux Mux, rt *Runtime, impl PublicationRoutes) {
 	rt.checkPathValue(mux)
 	mux.Method("GET", rt.Prefix+"/publication/{publicationId}", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "PublicationRoutes.GetPublication"
 		req := new(v1.PublicationGetRequest)
 		var err error
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.PublicationId, err = rt.pathParam(r, "publicationId", req.PublicationId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.GetPublication(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("POST", rt.Prefix+"/publication", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "PublicationRoutes.CreatePublication"
 		req := new(v1.PublicationCreateRequest)
 		raw, err := rt.readBody(w, r, rt.maxBody())
 		if err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.decodeBody(raw, req); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.CreatePublication(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("GET", rt.Prefix+"/topic/{topicId}/hit", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "PublicationRoutes.ListHits"
 		req := new(v1.HitListRequest)
 		var err error
 		if err := rt.bindQuery(r, req, []string{"term"}); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.ListHits(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("GET", rt.Prefix+"/publication/{publicationId}/version", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "PublicationRoutes.ListPublicationVersions"
 		req := new(v1.PublicationVersionListRequest)
 		var err error
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.PublicationId, err = rt.pathParam(r, "publicationId", req.PublicationId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.ListPublicationVersions(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("POST", rt.Prefix+"/publication/{publicationId}/version", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "PublicationRoutes.CreatePublicationVersion"
 		req := new(v1.PublicationVersionCreateRequest)
 		raw, err := rt.readBody(w, r, rt.maxBody())
 		if err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.decodeBody(raw, req); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.PublicationId, err = rt.pathParam(r, "publicationId", req.PublicationId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.CreatePublicationVersion(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("GET", rt.Prefix+"/publication/{publicationId}/file", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "PublicationRoutes.ListPublicationFiles"
 		req := new(v1.PublicationFileListRequest)
 		var err error
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.PublicationId, err = rt.pathParam(r, "publicationId", req.PublicationId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.ListPublicationFiles(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("POST", rt.Prefix+"/publication-version/{publicationVersionId}/file", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "PublicationRoutes.CreatePublicationFile"
 		req := new(v1.PublicationFileCreateRequest)
 		raw, err := rt.readBody(w, r, rt.maxUploadBody())
 		if err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.decodeBody(raw, req); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.checkFile(req.Bytes); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.PublicationVersionId, err = rt.pathParam(r, "publicationVersionId", req.PublicationVersionId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.CreatePublicationFile(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("GET", rt.Prefix+"/publication/{publicationId}/file/{publicationFileId}", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "PublicationRoutes.GetPublicationFile"
 		req := new(v1.PublicationFileGetRequest)
 		var err error
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.PublicationId, err = rt.pathParam(r, "publicationId", req.PublicationId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.PublicationFileId, err = rt.pathParam(r, "publicationFileId", req.PublicationFileId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.GetPublicationFile(r.Context(), req)
-		rt.respondBytes(w, resp, err)
+		rt.respondBytes(w, route, resp, err)
 	}))
 }
 
@@ -1485,150 +1533,157 @@ func (UnimplementedQuestionRoutes) SetGrade(context.Context, *v1.GradeSetRequest
 func RegisterQuestionRoutes(mux Mux, rt *Runtime, impl QuestionRoutes) {
 	rt.checkPathValue(mux)
 	mux.Method("GET", rt.Prefix+"/topic/{topicId}/question", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "QuestionRoutes.ListQuestions"
 		req := new(v1.QuestionListRequest)
 		var err error
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.ListQuestions(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("GET", rt.Prefix+"/topic/{topicId}/question/{questionId}", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "QuestionRoutes.GetQuestion"
 		req := new(v1.QuestionGetRequest)
 		var err error
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.QuestionId, err = rt.pathParam(r, "questionId", req.QuestionId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.GetQuestion(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("POST", rt.Prefix+"/topic/{topicId}/question/{questionId}/hold", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "QuestionRoutes.SetHold"
 		req := new(v1.HoldSetRequest)
 		raw, err := rt.readBody(w, r, rt.maxBody())
 		if err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.decodeBody(raw, req); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.QuestionId, err = rt.pathParam(r, "questionId", req.QuestionId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.SetHold(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("GET", rt.Prefix+"/topic/{topicId}/question/{questionId}/answer", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "QuestionRoutes.ListAnswers"
 		req := new(v1.AnswerListRequest)
 		var err error
 		if err := rt.bindQuery(r, req, []string{"paperId", "userId"}); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.QuestionId, err = rt.pathParam(r, "questionId", req.QuestionId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.ListAnswers(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("POST", rt.Prefix+"/topic/{topicId}/question/{questionId}/answer", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "QuestionRoutes.SetAnswer"
 		req := new(v1.AnswerSetRequest)
 		raw, err := rt.readBody(w, r, rt.maxBody())
 		if err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.decodeBody(raw, req); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.QuestionId, err = rt.pathParam(r, "questionId", req.QuestionId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.SetAnswer(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("GET", rt.Prefix+"/topic/{topicId}/question/{questionId}/grade", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "QuestionRoutes.ListGrades"
 		req := new(v1.GradeListRequest)
 		var err error
 		if err := rt.bindQuery(r, req, []string{"userId"}); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.QuestionId, err = rt.pathParam(r, "questionId", req.QuestionId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.ListGrades(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("POST", rt.Prefix+"/topic/{topicId}/question/{questionId}/grade", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "QuestionRoutes.SetGrade"
 		req := new(v1.GradeSetRequest)
 		raw, err := rt.readBody(w, r, rt.maxBody())
 		if err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.decodeBody(raw, req); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.QuestionId, err = rt.pathParam(r, "questionId", req.QuestionId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.SetGrade(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 }
 
@@ -1733,300 +1788,314 @@ func (UnimplementedRunRoutes) UpdateApprovedRun(context.Context, *v1.ApprovedRun
 func RegisterRunRoutes(mux Mux, rt *Runtime, impl RunRoutes) {
 	rt.checkPathValue(mux)
 	mux.Method("GET", rt.Prefix+"/topic/{topicId}/run", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "RunRoutes.ListRuns"
 		req := new(v1.RunListRequest)
 		var err error
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.ListRuns(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("GET", rt.Prefix+"/topic/{topicId}/run/{runId}", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "RunRoutes.GetRun"
 		req := new(v1.RunGetRequest)
 		var err error
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.RunId, err = rt.pathParam(r, "runId", req.RunId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.GetRun(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("POST", rt.Prefix+"/topic/{topicId}/run", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "RunRoutes.CreateRun"
 		req := new(v1.RunCreateRequest)
 		raw, err := rt.readBody(w, r, rt.maxBody())
 		if err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.decodeBody(raw, req); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.CreateRun(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("GET", rt.Prefix+"/topic/{topicId}/run/{runId}/result", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "RunRoutes.ListResults"
 		req := new(v1.ResultListRequest)
 		var err error
 		if err := rt.bindQuery(r, req, []string{"paperId"}); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.RunId, err = rt.pathParam(r, "runId", req.RunId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.ListResults(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("GET", rt.Prefix+"/topic/{topicId}/run/{runId}/result/{resultId}", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "RunRoutes.GetResult"
 		req := new(v1.ResultGetRequest)
 		var err error
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.RunId, err = rt.pathParam(r, "runId", req.RunId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.ResultId, err = rt.pathParam(r, "resultId", req.ResultId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.GetResult(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("POST", rt.Prefix+"/topic/{topicId}/run/{runId}/result", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "RunRoutes.CreateResult"
 		req := new(v1.ResultCreateRequest)
 		raw, err := rt.readBody(w, r, rt.maxBody())
 		if err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.decodeBody(raw, req); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.RunId, err = rt.pathParam(r, "runId", req.RunId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.CreateResult(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("GET", rt.Prefix+"/topic/{topicId}/run/{runId}/vocabulary", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "RunRoutes.ListVocabularies"
 		req := new(v1.VocabularyListRequest)
 		var err error
 		if err := rt.bindQuery(r, req, []string{"name"}); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.RunId, err = rt.pathParam(r, "runId", req.RunId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.ListVocabularies(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("POST", rt.Prefix+"/topic/{topicId}/run/{runId}/vocabulary", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "RunRoutes.CreateVocabulary"
 		req := new(v1.VocabularyCreateRequest)
 		raw, err := rt.readBody(w, r, rt.maxBody())
 		if err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.decodeBody(raw, req); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.RunId, err = rt.pathParam(r, "runId", req.RunId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.CreateVocabulary(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("GET", rt.Prefix+"/topic/{topicId}/run/{runId}/review-set", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "RunRoutes.ListReviewSets"
 		req := new(v1.ReviewSetListRequest)
 		var err error
 		if err := rt.bindQuery(r, req, []string{"paperId"}); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.RunId, err = rt.pathParam(r, "runId", req.RunId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.ListReviewSets(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("POST", rt.Prefix+"/topic/{topicId}/run/{runId}/review-set", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "RunRoutes.CreateReviewSet"
 		req := new(v1.ReviewSetCreateRequest)
 		raw, err := rt.readBody(w, r, rt.maxBody())
 		if err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.decodeBody(raw, req); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.RunId, err = rt.pathParam(r, "runId", req.RunId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.CreateReviewSet(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("GET", rt.Prefix+"/topic/{topicId}/run/{runId}/judgment", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "RunRoutes.ListJudgments"
 		req := new(v1.JudgmentListRequest)
 		var err error
 		if err := rt.bindQuery(r, req, []string{"userId", "itemKey"}); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.RunId, err = rt.pathParam(r, "runId", req.RunId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.ListJudgments(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("POST", rt.Prefix+"/topic/{topicId}/run/{runId}/judgment", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "RunRoutes.CreateJudgment"
 		req := new(v1.JudgmentCreateRequest)
 		raw, err := rt.readBody(w, r, rt.maxBody())
 		if err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.decodeBody(raw, req); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.RunId, err = rt.pathParam(r, "runId", req.RunId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.CreateJudgment(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("GET", rt.Prefix+"/topic/{topicId}/run/{runId}/approved-run", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "RunRoutes.GetApprovedRun"
 		req := new(v1.ApprovedRunGetRequest)
 		var err error
 		if err := rt.bindQuery(r, req, []string{"revision"}); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.RunId, err = rt.pathParam(r, "runId", req.RunId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.GetApprovedRun(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("POST", rt.Prefix+"/topic/{topicId}/run/{runId}/approved-run", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "RunRoutes.UpdateApprovedRun"
 		req := new(v1.ApprovedRunUpdateRequest)
 		raw, err := rt.readBody(w, r, rt.maxBody())
 		if err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.decodeBody(raw, req); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.RunId, err = rt.pathParam(r, "runId", req.RunId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.UpdateApprovedRun(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 }
 
@@ -2065,74 +2134,77 @@ func (UnimplementedRunChatRoutes) ListRunChatMessages(context.Context, *v1.RunCh
 func RegisterRunChatRoutes(mux Mux, rt *Runtime, impl RunChatRoutes) {
 	rt.checkPathValue(mux)
 	mux.Method("POST", rt.Prefix+"/topic/{topicId}/run/{runId}/message", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "RunChatRoutes.SendRunChatMessage"
 		req := new(v1.RunChatMessageSendRequest)
 		raw, err := rt.readBody(w, r, rt.maxBody())
 		if err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.decodeBody(raw, req); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.RunId, err = rt.pathParam(r, "runId", req.RunId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.SendRunChatMessage(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("POST", rt.Prefix+"/topic/{topicId}/run/{runId}/reply", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "RunChatRoutes.ReplyRunChatMessage"
 		req := new(v1.RunChatMessageReplyRequest)
 		raw, err := rt.readBody(w, r, rt.maxBody())
 		if err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.decodeBody(raw, req); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.RunId, err = rt.pathParam(r, "runId", req.RunId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.ReplyRunChatMessage(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("GET", rt.Prefix+"/topic/{topicId}/run/{runId}/message", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "RunChatRoutes.ListRunChatMessages"
 		req := new(v1.RunChatMessageListRequest)
 		var err error
 		if err := rt.bindQuery(r, req, []string{"after", "userId"}); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.RunId, err = rt.pathParam(r, "runId", req.RunId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.ListRunChatMessages(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 }
 
@@ -2183,88 +2255,93 @@ func (UnimplementedTopicRoutes) GetMember(context.Context, *v1.MemberGetRequest)
 func RegisterTopicRoutes(mux Mux, rt *Runtime, impl TopicRoutes) {
 	rt.checkPathValue(mux)
 	mux.Method("GET", rt.Prefix+"/topic", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "TopicRoutes.ListTopics"
 		req := new(v1.TopicListRequest)
 		if err := rt.bindQuery(r, req, []string{"memberId"}); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.ListTopics(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("GET", rt.Prefix+"/topic/{topicId}", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "TopicRoutes.GetTopic"
 		req := new(v1.TopicGetRequest)
 		var err error
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.GetTopic(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("POST", rt.Prefix+"/topic", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "TopicRoutes.CreateTopic"
 		req := new(v1.TopicCreateRequest)
 		raw, err := rt.readBody(w, r, rt.maxBody())
 		if err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.decodeBody(raw, req); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		// Signed route: both halves present, each path id matching its
 		// signed copy. Neither validates the signature — that is persistence's.
 		// See requireField and contentParam.
 		if err := requireField(req.Content, "content"); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := requireField(req.UserSignature, "userSignature"); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.CreateTopic(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("GET", rt.Prefix+"/topic/{topicId}/member", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "TopicRoutes.ListMembers"
 		req := new(v1.MemberListRequest)
 		var err error
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.ListMembers(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("GET", rt.Prefix+"/topic/{topicId}/member/{userId}", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "TopicRoutes.GetMember"
 		req := new(v1.MemberGetRequest)
 		var err error
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.UserId, err = rt.pathParam(r, "userId", req.UserId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.GetMember(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 }
 
@@ -2321,87 +2398,93 @@ func (UnimplementedUserRoutes) ListUserKeys(context.Context, *v1.UserKeyListRequ
 func RegisterUserRoutes(mux Mux, rt *Runtime, impl UserRoutes) {
 	rt.checkPathValue(mux)
 	mux.Method("GET", rt.Prefix+"/user", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "UserRoutes.ListUsers"
 		req := new(v1.UserListRequest)
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.ListUsers(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("GET", rt.Prefix+"/user/{userId}", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "UserRoutes.GetUser"
 		req := new(v1.UserGetRequest)
 		var err error
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.UserId, err = rt.pathParam(r, "userId", req.UserId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.GetUser(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("GET", rt.Prefix+"/self", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "UserRoutes.GetSelf"
 		req := new(v1.SelfGetRequest)
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.GetSelf(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("POST", rt.Prefix+"/self/key", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "UserRoutes.CreateKey"
 		req := new(v1.KeyCreateRequest)
 		raw, err := rt.readBody(w, r, rt.maxBody())
 		if err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.decodeBody(raw, req); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		// Signed route: both halves present, each path id matching its
 		// signed copy. Neither validates the signature — that is persistence's.
 		// See requireField and contentParam.
 		if err := requireField(req.Content, "content"); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if err := requireField(req.UserSignature, "userSignature"); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.CreateKey(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("GET", rt.Prefix+"/self/key", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "UserRoutes.ListKeys"
 		req := new(v1.KeyListRequest)
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.ListKeys(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("GET", rt.Prefix+"/user/{userId}/key", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "UserRoutes.ListUserKeys"
 		req := new(v1.UserKeyListRequest)
 		var err error
 		if err := rt.bindQuery(r, req, nil); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		if req.UserId, err = rt.pathParam(r, "userId", req.UserId); err != nil {
-			rt.writeError(w, err)
+			rt.writeError(w, route, err)
 			return
 		}
 		resp, err := impl.ListUserKeys(r.Context(), req)
-		rt.respond(w, resp, err)
+		rt.respond(w, route, resp, err)
 	}))
 }

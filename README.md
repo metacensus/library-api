@@ -142,6 +142,7 @@ From a fresh clone nothing has to be installed first — `gen` and `check` build
 `routegen` writes `go/server/routes_gen.go` per service: a handler interface with one method per rpc (path, query and body already bound), an `Unimplemented<Service>` answering 501, and a `Register<Service>` that binds and dispatches. **`go/server`'s own comments are the account of itself** — `runtime.go` for the package, `Mux`'s doc comment for what it leaves to the router. `Unimplemented<Service>` is the whole default; persistence is entirely the implementer's. Two facts decide how you mount:
 
 - **`Runtime.Prefix` is literal, and `""` means no prefix.** A router already mounted at the contract's prefix wants the zero value; one at the origin root wants `routes.Prefix`.
+- **`Runtime.OnError` is how a service sees the error behind a 5xx.** Set, it is called for every 5xx a generated route answers with the route's name (`"TopicRoutes.GetTopic"`) and the error, never the request or its body, and not for a 4xx; unset, nothing is reported.
 - **Any `Mux` that is not a `StdMux` must set `PathValue`**, and a `chi.Router` wants `server.EscapedPathValue` — `ServeMux` percent-decodes a segment, chi does not, and the client percent-encodes every one. `Register<Service>` panics until it's set.
 
 ```go
