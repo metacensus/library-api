@@ -35,7 +35,7 @@ const crossref = `{
 var want = &v1.Publication{
 	Title:     "DPYD genotyping and fluoropyrimidine toxicity",
 	Journal:   "Journal of Clinical Oncology",
-	Published: "2018 Nov 4",
+	Published: &v1.PublicationDate{Year: "2018", Month: "Nov", Day: "4"},
 	Abstract:  "Abstract\n\nPurpose\n\nTo test <5% toxicity with DPYD*2A.\n\nSecond paragraph.",
 	Authors: []*v1.Author{
 		{Family: "Henricks", Given: "Linda M", Orcid: "0000-0002-1825-0097"},
@@ -117,21 +117,21 @@ func TestResolve_DOIOfTheAnswer(t *testing.T) {
 }
 
 func TestPublished(t *testing.T) {
-	for in, want := range map[string]string{
-		`[[2018, 11, 4]]`: "2018 Nov 4",
-		`[[2018, 11]]`:    "2018 Nov",
-		`[[2018]]`:        "2018",
-		`[[2018, null]]`:  "2018",
-		`[[null]]`:        "",
-		`[]`:              "",
-		`[[2018, 13, 4]]`: "2018",
+	for in, want := range map[string]*v1.PublicationDate{
+		`[[2018, 11, 4]]`: {Year: "2018", Month: "Nov", Day: "4"},
+		`[[2018, 11]]`:    {Year: "2018", Month: "Nov"},
+		`[[2018]]`:        {Year: "2018"},
+		`[[2018, null]]`:  {Year: "2018"},
+		`[[null]]`:        {},
+		`[]`:              {},
+		`[[2018, 13, 4]]`: {Year: "2018"},
 	} {
 		var r record
 		if err := json.Unmarshal([]byte(`{"issued": {"date-parts": `+in+`}}`), &r); err != nil {
 			t.Fatal(err)
 		}
-		if got := r.published(); got != want {
-			t.Errorf("date-parts %s = %q, want %q", in, got, want)
+		if got := r.published(); !proto.Equal(got, want) {
+			t.Errorf("date-parts %s = %v, want %v", in, got, want)
 		}
 	}
 }

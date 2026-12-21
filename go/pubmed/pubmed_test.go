@@ -77,7 +77,7 @@ var resolved = &v1.Publication{
 		{Literal: "Sleep Study Group"},
 	},
 	Journal:   "Nature",
-	Published: "2021 Mar 4",
+	Published: &v1.PublicationDate{Year: "2021", Month: "Mar", Day: "4"},
 	Abstract:  "BACKGROUND: Sleep is 1hard.\n\nRESULTS: It helped.",
 	Identifiers: []*v1.Identifier{
 		{Scheme: v1.Identifier_Doi, Value: "10.1038/s41586-021-0001-x"},
@@ -306,6 +306,32 @@ func TestFetch(t *testing.T) {
 	}
 	if len(n.got) != 1 {
 		t.Errorf("Fetch made %d requests, want 1: %v", len(n.got), n.got)
+	}
+}
+
+// TestFetchKeepsPubDateParts fetches a record dated by a MedlineDate and one
+// dated by a Season; each part lands in its own field, and nothing is parsed.
+func TestFetchKeepsPubDateParts(t *testing.T) {
+	seasonal := strings.Replace(record, "<PubDate><Year>2021</Year><Month>Mar</Month><Day>4</Day></PubDate>",
+		"<PubDate><Year> 2019 </Year><Season>Spring</Season></PubDate>", 1)
+	for _, tc := range []struct {
+		name, xml, pmid string
+		want            *v1.PublicationDate
+	}{
+		{"a MedlineDate", erratum, "39999999", &v1.PublicationDate{MedlineDate: "2021 Mar-Apr"}},
+		{"a Season", seasonal, "31452104", &v1.PublicationDate{Year: "2019", Season: "Spring"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			srv := httptest.NewServer(&ncbi{fetch: map[string]string{tc.pmid: tc.xml}})
+			defer srv.Close()
+			got, err := New(Config{BaseURL: srv.URL}).Fetch(context.Background(), []string{"pmid:" + tc.pmid})
+			if err != nil || len(got) != 1 {
+				t.Fatalf("Fetch = %v, %v", got, err)
+			}
+			if !proto.Equal(got[0].GetPublished(), tc.want) {
+				t.Errorf("published = %v, want %v", got[0].GetPublished(), tc.want)
+			}
+		})
 	}
 }
 

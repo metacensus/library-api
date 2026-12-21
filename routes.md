@@ -5904,7 +5904,13 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "recorded": "2026-12-14T16:00:00Z",
         "title": "DPYD genotype-guided dosing of fluoropyrimidines",
         "journal": "Journal of Clinical Oncology",
-        "published": "2021 Mar 4",
+        "published": {
+          "year": "2021",
+          "month": "Mar",
+          "day": "4",
+          "season": "<season>",
+          "medlineDate": "<medline_date>"
+        },
         "abstract": "A prospective study of genotype-guided fluoropyrimidine dosing.",
         "authors": [
           {
@@ -5942,7 +5948,13 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "recorded": "2026-12-14T16:00:00Z",
         "title": "DPYD genotype-guided dosing of fluoropyrimidines",
         "journal": "Journal of Clinical Oncology",
-        "published": "2021 Mar 4",
+        "published": {
+          "year": "2021",
+          "month": "Mar",
+          "day": "4",
+          "season": "<season>",
+          "medlineDate": "<medline_date>"
+        },
         "abstract": "A prospective study of genotype-guided fluoropyrimidine dosing.",
         "authors": [
           {
@@ -6000,7 +6012,13 @@ Session and health routes carry no record, and a route serving bytes answers wit
     "recorded": "2026-12-14T16:00:00Z",
     "title": "DPYD genotype-guided dosing of fluoropyrimidines",
     "journal": "Journal of Clinical Oncology",
-    "published": "2021 Mar 4",
+    "published": {
+      "year": "2021",
+      "month": "Mar",
+      "day": "4",
+      "season": "<season>",
+      "medlineDate": "<medline_date>"
+    },
     "abstract": "A prospective study of genotype-guided fluoropyrimidine dosing.",
     "authors": [
       {
@@ -6034,7 +6052,13 @@ Session and health routes carry no record, and a route serving bytes answers wit
     "recorded": "2026-12-14T16:00:00Z",
     "title": "DPYD genotype-guided dosing of fluoropyrimidines",
     "journal": "Journal of Clinical Oncology",
-    "published": "2021 Mar 4",
+    "published": {
+      "year": "2021",
+      "month": "Mar",
+      "day": "4",
+      "season": "<season>",
+      "medlineDate": "<medline_date>"
+    },
     "abstract": "A prospective study of genotype-guided fluoropyrimidine dosing.",
     "authors": [
       {
@@ -6312,7 +6336,13 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "recorded": "2026-12-14T16:00:00Z",
   "title": "DPYD genotype-guided dosing of fluoropyrimidines",
   "journal": "Journal of Clinical Oncology",
-  "published": "2021 Mar 4",
+  "published": {
+    "year": "2021",
+    "month": "Mar",
+    "day": "4",
+    "season": "<season>",
+    "medlineDate": "<medline_date>"
+  },
   "abstract": "A prospective study of genotype-guided fluoropyrimidine dosing.",
   "authors": [
     {
@@ -6339,7 +6369,13 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "recorded": "2026-12-14T16:00:00Z",
   "title": "DPYD genotype-guided dosing of fluoropyrimidines",
   "journal": "Journal of Clinical Oncology",
-  "published": "2021 Mar 4",
+  "published": {
+    "year": "2021",
+    "month": "Mar",
+    "day": "4",
+    "season": "<season>",
+    "medlineDate": "<medline_date>"
+  },
   "abstract": "A prospective study of genotype-guided fluoropyrimidine dosing.",
   "authors": [
     {
@@ -6415,7 +6451,13 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "recorded": "2026-12-14T16:00:00Z",
         "title": "DPYD genotype-guided dosing of fluoropyrimidines",
         "journal": "Journal of Clinical Oncology",
-        "published": "2021 Mar 4",
+        "published": {
+          "year": "2021",
+          "month": "Mar",
+          "day": "4",
+          "season": "<season>",
+          "medlineDate": "<medline_date>"
+        },
         "abstract": "A prospective study of genotype-guided fluoropyrimidine dosing.",
         "authors": [
           {
@@ -6450,7 +6492,13 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "recorded": "2026-12-14T16:00:00Z",
         "title": "DPYD genotype-guided dosing of fluoropyrimidines",
         "journal": "Journal of Clinical Oncology",
-        "published": "2021 Mar 4",
+        "published": {
+          "year": "2021",
+          "month": "Mar",
+          "day": "4",
+          "season": "<season>",
+          "medlineDate": "<medline_date>"
+        },
         "abstract": "A prospective study of genotype-guided fluoropyrimidine dosing.",
         "authors": [
           {

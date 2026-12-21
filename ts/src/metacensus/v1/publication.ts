@@ -17,6 +17,26 @@ export const protobufFileName = "metacensus/v1/publication.proto";
  */
 
 /**
+ * The date a publication carries, in the parts its provider prints; a part the
+ * provider omits is empty.
+ */
+export interface PublicationDate {
+  /** As printed, such as "2019". */
+  year: string;
+  /** As printed, such as "Mar" or "03". */
+  month: string;
+  /** As printed, such as "4". */
+  day: string;
+  /** As printed, such as "Spring". */
+  season: string;
+  /**
+   * The provider's free-text date, such as "2021 Mar-Apr", when it gives no
+   * parts.
+   */
+  medlineDate: string;
+}
+
+/**
  * One work, shared by every topic. Nobody signs it: the server fills it in
  * from the provider (PubMed), so its metadata stays correctable, and a topic
  * takes it up as a Paper. It is known by its `identifiers`, and each
@@ -30,10 +50,10 @@ export interface Publication {
   title: string;
   journal: string;
   /**
-   * As the provider gives it ("2021 Mar 4", "2021"); not a timestamp, because
-   * most publication dates are not one.
+   * The provider's date parts, each as it prints them. Not a timestamp,
+   * because most publication dates are not one.
    */
-  published: string;
+  published?: PublicationDate | undefined;
   abstract: string;
   /** As the provider lists them, in order. */
   authors: Author[];

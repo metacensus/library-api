@@ -95,7 +95,7 @@ func (x Identifier_Scheme) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Identifier_Scheme.Descriptor instead.
 func (Identifier_Scheme) EnumDescriptor() ([]byte, []int) {
-	return file_metacensus_v1_publication_proto_rawDescGZIP(), []int{1, 0}
+	return file_metacensus_v1_publication_proto_rawDescGZIP(), []int{2, 0}
 }
 
 // The article's status, never its bytes, as JAV defines each.
@@ -160,7 +160,91 @@ func (x PublicationVersion_Stage) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use PublicationVersion_Stage.Descriptor instead.
 func (PublicationVersion_Stage) EnumDescriptor() ([]byte, []int) {
-	return file_metacensus_v1_publication_proto_rawDescGZIP(), []int{2, 0}
+	return file_metacensus_v1_publication_proto_rawDescGZIP(), []int{3, 0}
+}
+
+// The date a publication carries, in the parts its provider prints; a part the
+// provider omits is empty.
+type PublicationDate struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// As printed, such as "2019".
+	Year string `protobuf:"bytes,1,opt,name=year,proto3" json:"year,omitempty"`
+	// As printed, such as "Mar" or "03".
+	Month string `protobuf:"bytes,2,opt,name=month,proto3" json:"month,omitempty"`
+	// As printed, such as "4".
+	Day string `protobuf:"bytes,3,opt,name=day,proto3" json:"day,omitempty"`
+	// As printed, such as "Spring".
+	Season string `protobuf:"bytes,4,opt,name=season,proto3" json:"season,omitempty"`
+	// The provider's free-text date, such as "2021 Mar-Apr", when it gives no
+	// parts.
+	MedlineDate   string `protobuf:"bytes,5,opt,name=medline_date,json=medlineDate,proto3" json:"medline_date,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PublicationDate) Reset() {
+	*x = PublicationDate{}
+	mi := &file_metacensus_v1_publication_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PublicationDate) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PublicationDate) ProtoMessage() {}
+
+func (x *PublicationDate) ProtoReflect() protoreflect.Message {
+	mi := &file_metacensus_v1_publication_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PublicationDate.ProtoReflect.Descriptor instead.
+func (*PublicationDate) Descriptor() ([]byte, []int) {
+	return file_metacensus_v1_publication_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *PublicationDate) GetYear() string {
+	if x != nil {
+		return x.Year
+	}
+	return ""
+}
+
+func (x *PublicationDate) GetMonth() string {
+	if x != nil {
+		return x.Month
+	}
+	return ""
+}
+
+func (x *PublicationDate) GetDay() string {
+	if x != nil {
+		return x.Day
+	}
+	return ""
+}
+
+func (x *PublicationDate) GetSeason() string {
+	if x != nil {
+		return x.Season
+	}
+	return ""
+}
+
+func (x *PublicationDate) GetMedlineDate() string {
+	if x != nil {
+		return x.MedlineDate
+	}
+	return ""
 }
 
 // One work, shared by every topic. Nobody signs it: the server fills it in
@@ -175,10 +259,10 @@ type Publication struct {
 	Recorded *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=recorded,proto3" json:"recorded,omitempty"`
 	Title    string                 `protobuf:"bytes,5,opt,name=title,proto3" json:"title,omitempty"`
 	Journal  string                 `protobuf:"bytes,7,opt,name=journal,proto3" json:"journal,omitempty"`
-	// As the provider gives it ("2021 Mar 4", "2021"); not a timestamp, because
-	// most publication dates are not one.
-	Published string `protobuf:"bytes,8,opt,name=published,proto3" json:"published,omitempty"`
-	Abstract  string `protobuf:"bytes,9,opt,name=abstract,proto3" json:"abstract,omitempty"`
+	// The provider's date parts, each as it prints them. Not a timestamp,
+	// because most publication dates are not one.
+	Published *PublicationDate `protobuf:"bytes,12,opt,name=published,proto3" json:"published,omitempty"`
+	Abstract  string           `protobuf:"bytes,9,opt,name=abstract,proto3" json:"abstract,omitempty"`
 	// As the provider lists them, in order.
 	Authors []*Author `protobuf:"bytes,10,rep,name=authors,proto3" json:"authors,omitempty"`
 	// Every identifier the work is known by, as the provider resolves them.
@@ -189,7 +273,7 @@ type Publication struct {
 
 func (x *Publication) Reset() {
 	*x = Publication{}
-	mi := &file_metacensus_v1_publication_proto_msgTypes[0]
+	mi := &file_metacensus_v1_publication_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -201,7 +285,7 @@ func (x *Publication) String() string {
 func (*Publication) ProtoMessage() {}
 
 func (x *Publication) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_publication_proto_msgTypes[0]
+	mi := &file_metacensus_v1_publication_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -214,7 +298,7 @@ func (x *Publication) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Publication.ProtoReflect.Descriptor instead.
 func (*Publication) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_publication_proto_rawDescGZIP(), []int{0}
+	return file_metacensus_v1_publication_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *Publication) GetId() string {
@@ -245,11 +329,11 @@ func (x *Publication) GetJournal() string {
 	return ""
 }
 
-func (x *Publication) GetPublished() string {
+func (x *Publication) GetPublished() *PublicationDate {
 	if x != nil {
 		return x.Published
 	}
-	return ""
+	return nil
 }
 
 func (x *Publication) GetAbstract() string {
@@ -285,7 +369,7 @@ type Identifier struct {
 
 func (x *Identifier) Reset() {
 	*x = Identifier{}
-	mi := &file_metacensus_v1_publication_proto_msgTypes[1]
+	mi := &file_metacensus_v1_publication_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -297,7 +381,7 @@ func (x *Identifier) String() string {
 func (*Identifier) ProtoMessage() {}
 
 func (x *Identifier) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_publication_proto_msgTypes[1]
+	mi := &file_metacensus_v1_publication_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -310,7 +394,7 @@ func (x *Identifier) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Identifier.ProtoReflect.Descriptor instead.
 func (*Identifier) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_publication_proto_rawDescGZIP(), []int{1}
+	return file_metacensus_v1_publication_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *Identifier) GetScheme() Identifier_Scheme {
@@ -354,7 +438,7 @@ type PublicationVersion struct {
 
 func (x *PublicationVersion) Reset() {
 	*x = PublicationVersion{}
-	mi := &file_metacensus_v1_publication_proto_msgTypes[2]
+	mi := &file_metacensus_v1_publication_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -366,7 +450,7 @@ func (x *PublicationVersion) String() string {
 func (*PublicationVersion) ProtoMessage() {}
 
 func (x *PublicationVersion) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_publication_proto_msgTypes[2]
+	mi := &file_metacensus_v1_publication_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -379,7 +463,7 @@ func (x *PublicationVersion) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PublicationVersion.ProtoReflect.Descriptor instead.
 func (*PublicationVersion) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_publication_proto_rawDescGZIP(), []int{2}
+	return file_metacensus_v1_publication_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *PublicationVersion) GetId() string {
@@ -464,7 +548,7 @@ type PublicationFile struct {
 
 func (x *PublicationFile) Reset() {
 	*x = PublicationFile{}
-	mi := &file_metacensus_v1_publication_proto_msgTypes[3]
+	mi := &file_metacensus_v1_publication_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -476,7 +560,7 @@ func (x *PublicationFile) String() string {
 func (*PublicationFile) ProtoMessage() {}
 
 func (x *PublicationFile) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_publication_proto_msgTypes[3]
+	mi := &file_metacensus_v1_publication_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -489,7 +573,7 @@ func (x *PublicationFile) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PublicationFile.ProtoReflect.Descriptor instead.
 func (*PublicationFile) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_publication_proto_rawDescGZIP(), []int{3}
+	return file_metacensus_v1_publication_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *PublicationFile) GetPublicationVersionId() string {
@@ -560,7 +644,7 @@ type Author struct {
 
 func (x *Author) Reset() {
 	*x = Author{}
-	mi := &file_metacensus_v1_publication_proto_msgTypes[4]
+	mi := &file_metacensus_v1_publication_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -572,7 +656,7 @@ func (x *Author) String() string {
 func (*Author) ProtoMessage() {}
 
 func (x *Author) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_publication_proto_msgTypes[4]
+	mi := &file_metacensus_v1_publication_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -585,7 +669,7 @@ func (x *Author) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Author.ProtoReflect.Descriptor instead.
 func (*Author) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_publication_proto_rawDescGZIP(), []int{4}
+	return file_metacensus_v1_publication_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *Author) GetFamily() string {
@@ -625,7 +709,7 @@ type PublicationVersionListRequest struct {
 
 func (x *PublicationVersionListRequest) Reset() {
 	*x = PublicationVersionListRequest{}
-	mi := &file_metacensus_v1_publication_proto_msgTypes[5]
+	mi := &file_metacensus_v1_publication_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -637,7 +721,7 @@ func (x *PublicationVersionListRequest) String() string {
 func (*PublicationVersionListRequest) ProtoMessage() {}
 
 func (x *PublicationVersionListRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_publication_proto_msgTypes[5]
+	mi := &file_metacensus_v1_publication_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -650,7 +734,7 @@ func (x *PublicationVersionListRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PublicationVersionListRequest.ProtoReflect.Descriptor instead.
 func (*PublicationVersionListRequest) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_publication_proto_rawDescGZIP(), []int{5}
+	return file_metacensus_v1_publication_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *PublicationVersionListRequest) GetPublicationId() string {
@@ -669,7 +753,7 @@ type PublicationVersionList struct {
 
 func (x *PublicationVersionList) Reset() {
 	*x = PublicationVersionList{}
-	mi := &file_metacensus_v1_publication_proto_msgTypes[6]
+	mi := &file_metacensus_v1_publication_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -681,7 +765,7 @@ func (x *PublicationVersionList) String() string {
 func (*PublicationVersionList) ProtoMessage() {}
 
 func (x *PublicationVersionList) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_publication_proto_msgTypes[6]
+	mi := &file_metacensus_v1_publication_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -694,7 +778,7 @@ func (x *PublicationVersionList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PublicationVersionList.ProtoReflect.Descriptor instead.
 func (*PublicationVersionList) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_publication_proto_rawDescGZIP(), []int{6}
+	return file_metacensus_v1_publication_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *PublicationVersionList) GetItems() []*PublicationVersion {
@@ -717,7 +801,7 @@ type PublicationVersionCreateRequest struct {
 
 func (x *PublicationVersionCreateRequest) Reset() {
 	*x = PublicationVersionCreateRequest{}
-	mi := &file_metacensus_v1_publication_proto_msgTypes[7]
+	mi := &file_metacensus_v1_publication_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -729,7 +813,7 @@ func (x *PublicationVersionCreateRequest) String() string {
 func (*PublicationVersionCreateRequest) ProtoMessage() {}
 
 func (x *PublicationVersionCreateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_publication_proto_msgTypes[7]
+	mi := &file_metacensus_v1_publication_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -742,7 +826,7 @@ func (x *PublicationVersionCreateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PublicationVersionCreateRequest.ProtoReflect.Descriptor instead.
 func (*PublicationVersionCreateRequest) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_publication_proto_rawDescGZIP(), []int{7}
+	return file_metacensus_v1_publication_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *PublicationVersionCreateRequest) GetPublicationId() string {
@@ -782,7 +866,7 @@ type PublicationFileListRequest struct {
 
 func (x *PublicationFileListRequest) Reset() {
 	*x = PublicationFileListRequest{}
-	mi := &file_metacensus_v1_publication_proto_msgTypes[8]
+	mi := &file_metacensus_v1_publication_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -794,7 +878,7 @@ func (x *PublicationFileListRequest) String() string {
 func (*PublicationFileListRequest) ProtoMessage() {}
 
 func (x *PublicationFileListRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_publication_proto_msgTypes[8]
+	mi := &file_metacensus_v1_publication_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -807,7 +891,7 @@ func (x *PublicationFileListRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PublicationFileListRequest.ProtoReflect.Descriptor instead.
 func (*PublicationFileListRequest) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_publication_proto_rawDescGZIP(), []int{8}
+	return file_metacensus_v1_publication_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *PublicationFileListRequest) GetPublicationId() string {
@@ -826,7 +910,7 @@ type PublicationFileList struct {
 
 func (x *PublicationFileList) Reset() {
 	*x = PublicationFileList{}
-	mi := &file_metacensus_v1_publication_proto_msgTypes[9]
+	mi := &file_metacensus_v1_publication_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -838,7 +922,7 @@ func (x *PublicationFileList) String() string {
 func (*PublicationFileList) ProtoMessage() {}
 
 func (x *PublicationFileList) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_publication_proto_msgTypes[9]
+	mi := &file_metacensus_v1_publication_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -851,7 +935,7 @@ func (x *PublicationFileList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PublicationFileList.ProtoReflect.Descriptor instead.
 func (*PublicationFileList) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_publication_proto_rawDescGZIP(), []int{9}
+	return file_metacensus_v1_publication_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *PublicationFileList) GetItems() []*PublicationFile {
@@ -876,7 +960,7 @@ type PublicationFileCreateRequest struct {
 
 func (x *PublicationFileCreateRequest) Reset() {
 	*x = PublicationFileCreateRequest{}
-	mi := &file_metacensus_v1_publication_proto_msgTypes[10]
+	mi := &file_metacensus_v1_publication_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -888,7 +972,7 @@ func (x *PublicationFileCreateRequest) String() string {
 func (*PublicationFileCreateRequest) ProtoMessage() {}
 
 func (x *PublicationFileCreateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_publication_proto_msgTypes[10]
+	mi := &file_metacensus_v1_publication_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -901,7 +985,7 @@ func (x *PublicationFileCreateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PublicationFileCreateRequest.ProtoReflect.Descriptor instead.
 func (*PublicationFileCreateRequest) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_publication_proto_rawDescGZIP(), []int{10}
+	return file_metacensus_v1_publication_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *PublicationFileCreateRequest) GetPublicationVersionId() string {
@@ -935,7 +1019,7 @@ type PublicationFileGetRequest struct {
 
 func (x *PublicationFileGetRequest) Reset() {
 	*x = PublicationFileGetRequest{}
-	mi := &file_metacensus_v1_publication_proto_msgTypes[11]
+	mi := &file_metacensus_v1_publication_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -947,7 +1031,7 @@ func (x *PublicationFileGetRequest) String() string {
 func (*PublicationFileGetRequest) ProtoMessage() {}
 
 func (x *PublicationFileGetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_publication_proto_msgTypes[11]
+	mi := &file_metacensus_v1_publication_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -960,7 +1044,7 @@ func (x *PublicationFileGetRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PublicationFileGetRequest.ProtoReflect.Descriptor instead.
 func (*PublicationFileGetRequest) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_publication_proto_rawDescGZIP(), []int{11}
+	return file_metacensus_v1_publication_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *PublicationFileGetRequest) GetPublicationId() string {
@@ -986,7 +1070,7 @@ type PublicationGetRequest struct {
 
 func (x *PublicationGetRequest) Reset() {
 	*x = PublicationGetRequest{}
-	mi := &file_metacensus_v1_publication_proto_msgTypes[12]
+	mi := &file_metacensus_v1_publication_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -998,7 +1082,7 @@ func (x *PublicationGetRequest) String() string {
 func (*PublicationGetRequest) ProtoMessage() {}
 
 func (x *PublicationGetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_publication_proto_msgTypes[12]
+	mi := &file_metacensus_v1_publication_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1011,7 +1095,7 @@ func (x *PublicationGetRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PublicationGetRequest.ProtoReflect.Descriptor instead.
 func (*PublicationGetRequest) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_publication_proto_rawDescGZIP(), []int{12}
+	return file_metacensus_v1_publication_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *PublicationGetRequest) GetPublicationId() string {
@@ -1031,7 +1115,7 @@ type PublicationCreateRequest struct {
 
 func (x *PublicationCreateRequest) Reset() {
 	*x = PublicationCreateRequest{}
-	mi := &file_metacensus_v1_publication_proto_msgTypes[13]
+	mi := &file_metacensus_v1_publication_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1043,7 +1127,7 @@ func (x *PublicationCreateRequest) String() string {
 func (*PublicationCreateRequest) ProtoMessage() {}
 
 func (x *PublicationCreateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_publication_proto_msgTypes[13]
+	mi := &file_metacensus_v1_publication_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1056,7 +1140,7 @@ func (x *PublicationCreateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PublicationCreateRequest.ProtoReflect.Descriptor instead.
 func (*PublicationCreateRequest) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_publication_proto_rawDescGZIP(), []int{13}
+	return file_metacensus_v1_publication_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *PublicationCreateRequest) GetIdentifier() *Identifier {
@@ -1078,7 +1162,7 @@ type HitListRequest struct {
 
 func (x *HitListRequest) Reset() {
 	*x = HitListRequest{}
-	mi := &file_metacensus_v1_publication_proto_msgTypes[14]
+	mi := &file_metacensus_v1_publication_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1090,7 +1174,7 @@ func (x *HitListRequest) String() string {
 func (*HitListRequest) ProtoMessage() {}
 
 func (x *HitListRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_publication_proto_msgTypes[14]
+	mi := &file_metacensus_v1_publication_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1103,7 +1187,7 @@ func (x *HitListRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HitListRequest.ProtoReflect.Descriptor instead.
 func (*HitListRequest) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_publication_proto_rawDescGZIP(), []int{14}
+	return file_metacensus_v1_publication_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *HitListRequest) GetTopicId() string {
@@ -1131,7 +1215,7 @@ type HitList struct {
 
 func (x *HitList) Reset() {
 	*x = HitList{}
-	mi := &file_metacensus_v1_publication_proto_msgTypes[15]
+	mi := &file_metacensus_v1_publication_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1143,7 +1227,7 @@ func (x *HitList) String() string {
 func (*HitList) ProtoMessage() {}
 
 func (x *HitList) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_publication_proto_msgTypes[15]
+	mi := &file_metacensus_v1_publication_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1156,7 +1240,7 @@ func (x *HitList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HitList.ProtoReflect.Descriptor instead.
 func (*HitList) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_publication_proto_rawDescGZIP(), []int{15}
+	return file_metacensus_v1_publication_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *HitList) GetItems() []*Hit {
@@ -1190,7 +1274,7 @@ type Hit struct {
 
 func (x *Hit) Reset() {
 	*x = Hit{}
-	mi := &file_metacensus_v1_publication_proto_msgTypes[16]
+	mi := &file_metacensus_v1_publication_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1202,7 +1286,7 @@ func (x *Hit) String() string {
 func (*Hit) ProtoMessage() {}
 
 func (x *Hit) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_publication_proto_msgTypes[16]
+	mi := &file_metacensus_v1_publication_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1215,7 +1299,7 @@ func (x *Hit) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Hit.ProtoReflect.Descriptor instead.
 func (*Hit) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_publication_proto_rawDescGZIP(), []int{16}
+	return file_metacensus_v1_publication_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *Hit) GetPublication() *Publication {
@@ -1236,17 +1320,23 @@ var File_metacensus_v1_publication_proto protoreflect.FileDescriptor
 
 const file_metacensus_v1_publication_proto_rawDesc = "" +
 	"\n" +
-	"\x1fmetacensus/v1/publication.proto\x12\rmetacensus.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x19google/api/httpbody.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1egoogle/protobuf/wrappers.proto\x1a\x1ametacensus/v1/common.proto\"\xd0\x02\n" +
+	"\x1fmetacensus/v1/publication.proto\x12\rmetacensus.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x19google/api/httpbody.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1egoogle/protobuf/wrappers.proto\x1a\x1ametacensus/v1/common.proto\"\x88\x01\n" +
+	"\x0fPublicationDate\x12\x12\n" +
+	"\x04year\x18\x01 \x01(\tR\x04year\x12\x14\n" +
+	"\x05month\x18\x02 \x01(\tR\x05month\x12\x10\n" +
+	"\x03day\x18\x03 \x01(\tR\x03day\x12\x16\n" +
+	"\x06season\x18\x04 \x01(\tR\x06season\x12!\n" +
+	"\fmedline_date\x18\x05 \x01(\tR\vmedlineDate\"\xf6\x02\n" +
 	"\vPublication\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x126\n" +
 	"\brecorded\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\brecorded\x12\x14\n" +
 	"\x05title\x18\x05 \x01(\tR\x05title\x12\x18\n" +
-	"\ajournal\x18\a \x01(\tR\ajournal\x12\x1c\n" +
-	"\tpublished\x18\b \x01(\tR\tpublished\x12\x1a\n" +
+	"\ajournal\x18\a \x01(\tR\ajournal\x12<\n" +
+	"\tpublished\x18\f \x01(\v2\x1e.metacensus.v1.PublicationDateR\tpublished\x12\x1a\n" +
 	"\babstract\x18\t \x01(\tR\babstract\x12/\n" +
 	"\aauthors\x18\n" +
 	" \x03(\v2\x15.metacensus.v1.AuthorR\aauthors\x12;\n" +
-	"\videntifiers\x18\v \x03(\v2\x19.metacensus.v1.IdentifierR\videntifiers:\x04\x80\xb5\x18\x01J\x04\b\x03\x10\x04J\x04\b\x04\x10\x05J\x04\b\x06\x10\aR\x03doiR\x04pmid\"\xb6\x01\n" +
+	"\videntifiers\x18\v \x03(\v2\x19.metacensus.v1.IdentifierR\videntifiers:\x04\x80\xb5\x18\x01J\x04\b\x03\x10\x04J\x04\b\x04\x10\x05J\x04\b\x06\x10\aJ\x04\b\b\x10\tR\x03doiR\x04pmid\"\xb6\x01\n" +
 	"\n" +
 	"Identifier\x128\n" +
 	"\x06scheme\x18\x01 \x01(\x0e2 .metacensus.v1.Identifier.SchemeR\x06scheme\x12\x14\n" +
@@ -1347,73 +1437,75 @@ func file_metacensus_v1_publication_proto_rawDescGZIP() []byte {
 }
 
 var file_metacensus_v1_publication_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_metacensus_v1_publication_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
+var file_metacensus_v1_publication_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
 var file_metacensus_v1_publication_proto_goTypes = []any{
 	(Identifier_Scheme)(0),                  // 0: metacensus.v1.Identifier.Scheme
 	(PublicationVersion_Stage)(0),           // 1: metacensus.v1.PublicationVersion.Stage
-	(*Publication)(nil),                     // 2: metacensus.v1.Publication
-	(*Identifier)(nil),                      // 3: metacensus.v1.Identifier
-	(*PublicationVersion)(nil),              // 4: metacensus.v1.PublicationVersion
-	(*PublicationFile)(nil),                 // 5: metacensus.v1.PublicationFile
-	(*Author)(nil),                          // 6: metacensus.v1.Author
-	(*PublicationVersionListRequest)(nil),   // 7: metacensus.v1.PublicationVersionListRequest
-	(*PublicationVersionList)(nil),          // 8: metacensus.v1.PublicationVersionList
-	(*PublicationVersionCreateRequest)(nil), // 9: metacensus.v1.PublicationVersionCreateRequest
-	(*PublicationFileListRequest)(nil),      // 10: metacensus.v1.PublicationFileListRequest
-	(*PublicationFileList)(nil),             // 11: metacensus.v1.PublicationFileList
-	(*PublicationFileCreateRequest)(nil),    // 12: metacensus.v1.PublicationFileCreateRequest
-	(*PublicationFileGetRequest)(nil),       // 13: metacensus.v1.PublicationFileGetRequest
-	(*PublicationGetRequest)(nil),           // 14: metacensus.v1.PublicationGetRequest
-	(*PublicationCreateRequest)(nil),        // 15: metacensus.v1.PublicationCreateRequest
-	(*HitListRequest)(nil),                  // 16: metacensus.v1.HitListRequest
-	(*HitList)(nil),                         // 17: metacensus.v1.HitList
-	(*Hit)(nil),                             // 18: metacensus.v1.Hit
-	(*timestamppb.Timestamp)(nil),           // 19: google.protobuf.Timestamp
-	(*wrapperspb.StringValue)(nil),          // 20: google.protobuf.StringValue
-	(*Seal)(nil),                            // 21: metacensus.v1.Seal
-	(*httpbody.HttpBody)(nil),               // 22: google.api.HttpBody
+	(*PublicationDate)(nil),                 // 2: metacensus.v1.PublicationDate
+	(*Publication)(nil),                     // 3: metacensus.v1.Publication
+	(*Identifier)(nil),                      // 4: metacensus.v1.Identifier
+	(*PublicationVersion)(nil),              // 5: metacensus.v1.PublicationVersion
+	(*PublicationFile)(nil),                 // 6: metacensus.v1.PublicationFile
+	(*Author)(nil),                          // 7: metacensus.v1.Author
+	(*PublicationVersionListRequest)(nil),   // 8: metacensus.v1.PublicationVersionListRequest
+	(*PublicationVersionList)(nil),          // 9: metacensus.v1.PublicationVersionList
+	(*PublicationVersionCreateRequest)(nil), // 10: metacensus.v1.PublicationVersionCreateRequest
+	(*PublicationFileListRequest)(nil),      // 11: metacensus.v1.PublicationFileListRequest
+	(*PublicationFileList)(nil),             // 12: metacensus.v1.PublicationFileList
+	(*PublicationFileCreateRequest)(nil),    // 13: metacensus.v1.PublicationFileCreateRequest
+	(*PublicationFileGetRequest)(nil),       // 14: metacensus.v1.PublicationFileGetRequest
+	(*PublicationGetRequest)(nil),           // 15: metacensus.v1.PublicationGetRequest
+	(*PublicationCreateRequest)(nil),        // 16: metacensus.v1.PublicationCreateRequest
+	(*HitListRequest)(nil),                  // 17: metacensus.v1.HitListRequest
+	(*HitList)(nil),                         // 18: metacensus.v1.HitList
+	(*Hit)(nil),                             // 19: metacensus.v1.Hit
+	(*timestamppb.Timestamp)(nil),           // 20: google.protobuf.Timestamp
+	(*wrapperspb.StringValue)(nil),          // 21: google.protobuf.StringValue
+	(*Seal)(nil),                            // 22: metacensus.v1.Seal
+	(*httpbody.HttpBody)(nil),               // 23: google.api.HttpBody
 }
 var file_metacensus_v1_publication_proto_depIdxs = []int32{
-	19, // 0: metacensus.v1.Publication.recorded:type_name -> google.protobuf.Timestamp
-	6,  // 1: metacensus.v1.Publication.authors:type_name -> metacensus.v1.Author
-	3,  // 2: metacensus.v1.Publication.identifiers:type_name -> metacensus.v1.Identifier
-	0,  // 3: metacensus.v1.Identifier.scheme:type_name -> metacensus.v1.Identifier.Scheme
-	19, // 4: metacensus.v1.PublicationVersion.recorded:type_name -> google.protobuf.Timestamp
-	1,  // 5: metacensus.v1.PublicationVersion.stage:type_name -> metacensus.v1.PublicationVersion.Stage
-	3,  // 6: metacensus.v1.PublicationVersion.identifiers:type_name -> metacensus.v1.Identifier
-	20, // 7: metacensus.v1.PublicationFile.name:type_name -> google.protobuf.StringValue
-	19, // 8: metacensus.v1.PublicationFile.recorded:type_name -> google.protobuf.Timestamp
-	21, // 9: metacensus.v1.PublicationFile.seal:type_name -> metacensus.v1.Seal
-	4,  // 10: metacensus.v1.PublicationVersionList.items:type_name -> metacensus.v1.PublicationVersion
-	1,  // 11: metacensus.v1.PublicationVersionCreateRequest.stage:type_name -> metacensus.v1.PublicationVersion.Stage
-	3,  // 12: metacensus.v1.PublicationVersionCreateRequest.identifiers:type_name -> metacensus.v1.Identifier
-	5,  // 13: metacensus.v1.PublicationFileList.items:type_name -> metacensus.v1.PublicationFile
-	20, // 14: metacensus.v1.PublicationFileCreateRequest.name:type_name -> google.protobuf.StringValue
-	3,  // 15: metacensus.v1.PublicationCreateRequest.identifier:type_name -> metacensus.v1.Identifier
-	18, // 16: metacensus.v1.HitList.items:type_name -> metacensus.v1.Hit
-	19, // 17: metacensus.v1.HitList.searched:type_name -> google.protobuf.Timestamp
-	2,  // 18: metacensus.v1.Hit.publication:type_name -> metacensus.v1.Publication
-	14, // 19: metacensus.v1.PublicationRoutes.GetPublication:input_type -> metacensus.v1.PublicationGetRequest
-	15, // 20: metacensus.v1.PublicationRoutes.CreatePublication:input_type -> metacensus.v1.PublicationCreateRequest
-	16, // 21: metacensus.v1.PublicationRoutes.ListHits:input_type -> metacensus.v1.HitListRequest
-	7,  // 22: metacensus.v1.PublicationRoutes.ListPublicationVersions:input_type -> metacensus.v1.PublicationVersionListRequest
-	9,  // 23: metacensus.v1.PublicationRoutes.CreatePublicationVersion:input_type -> metacensus.v1.PublicationVersionCreateRequest
-	10, // 24: metacensus.v1.PublicationRoutes.ListPublicationFiles:input_type -> metacensus.v1.PublicationFileListRequest
-	12, // 25: metacensus.v1.PublicationRoutes.CreatePublicationFile:input_type -> metacensus.v1.PublicationFileCreateRequest
-	13, // 26: metacensus.v1.PublicationRoutes.GetPublicationFile:input_type -> metacensus.v1.PublicationFileGetRequest
-	2,  // 27: metacensus.v1.PublicationRoutes.GetPublication:output_type -> metacensus.v1.Publication
-	2,  // 28: metacensus.v1.PublicationRoutes.CreatePublication:output_type -> metacensus.v1.Publication
-	17, // 29: metacensus.v1.PublicationRoutes.ListHits:output_type -> metacensus.v1.HitList
-	8,  // 30: metacensus.v1.PublicationRoutes.ListPublicationVersions:output_type -> metacensus.v1.PublicationVersionList
-	4,  // 31: metacensus.v1.PublicationRoutes.CreatePublicationVersion:output_type -> metacensus.v1.PublicationVersion
-	11, // 32: metacensus.v1.PublicationRoutes.ListPublicationFiles:output_type -> metacensus.v1.PublicationFileList
-	5,  // 33: metacensus.v1.PublicationRoutes.CreatePublicationFile:output_type -> metacensus.v1.PublicationFile
-	22, // 34: metacensus.v1.PublicationRoutes.GetPublicationFile:output_type -> google.api.HttpBody
-	27, // [27:35] is the sub-list for method output_type
-	19, // [19:27] is the sub-list for method input_type
-	19, // [19:19] is the sub-list for extension type_name
-	19, // [19:19] is the sub-list for extension extendee
-	0,  // [0:19] is the sub-list for field type_name
+	20, // 0: metacensus.v1.Publication.recorded:type_name -> google.protobuf.Timestamp
+	2,  // 1: metacensus.v1.Publication.published:type_name -> metacensus.v1.PublicationDate
+	7,  // 2: metacensus.v1.Publication.authors:type_name -> metacensus.v1.Author
+	4,  // 3: metacensus.v1.Publication.identifiers:type_name -> metacensus.v1.Identifier
+	0,  // 4: metacensus.v1.Identifier.scheme:type_name -> metacensus.v1.Identifier.Scheme
+	20, // 5: metacensus.v1.PublicationVersion.recorded:type_name -> google.protobuf.Timestamp
+	1,  // 6: metacensus.v1.PublicationVersion.stage:type_name -> metacensus.v1.PublicationVersion.Stage
+	4,  // 7: metacensus.v1.PublicationVersion.identifiers:type_name -> metacensus.v1.Identifier
+	21, // 8: metacensus.v1.PublicationFile.name:type_name -> google.protobuf.StringValue
+	20, // 9: metacensus.v1.PublicationFile.recorded:type_name -> google.protobuf.Timestamp
+	22, // 10: metacensus.v1.PublicationFile.seal:type_name -> metacensus.v1.Seal
+	5,  // 11: metacensus.v1.PublicationVersionList.items:type_name -> metacensus.v1.PublicationVersion
+	1,  // 12: metacensus.v1.PublicationVersionCreateRequest.stage:type_name -> metacensus.v1.PublicationVersion.Stage
+	4,  // 13: metacensus.v1.PublicationVersionCreateRequest.identifiers:type_name -> metacensus.v1.Identifier
+	6,  // 14: metacensus.v1.PublicationFileList.items:type_name -> metacensus.v1.PublicationFile
+	21, // 15: metacensus.v1.PublicationFileCreateRequest.name:type_name -> google.protobuf.StringValue
+	4,  // 16: metacensus.v1.PublicationCreateRequest.identifier:type_name -> metacensus.v1.Identifier
+	19, // 17: metacensus.v1.HitList.items:type_name -> metacensus.v1.Hit
+	20, // 18: metacensus.v1.HitList.searched:type_name -> google.protobuf.Timestamp
+	3,  // 19: metacensus.v1.Hit.publication:type_name -> metacensus.v1.Publication
+	15, // 20: metacensus.v1.PublicationRoutes.GetPublication:input_type -> metacensus.v1.PublicationGetRequest
+	16, // 21: metacensus.v1.PublicationRoutes.CreatePublication:input_type -> metacensus.v1.PublicationCreateRequest
+	17, // 22: metacensus.v1.PublicationRoutes.ListHits:input_type -> metacensus.v1.HitListRequest
+	8,  // 23: metacensus.v1.PublicationRoutes.ListPublicationVersions:input_type -> metacensus.v1.PublicationVersionListRequest
+	10, // 24: metacensus.v1.PublicationRoutes.CreatePublicationVersion:input_type -> metacensus.v1.PublicationVersionCreateRequest
+	11, // 25: metacensus.v1.PublicationRoutes.ListPublicationFiles:input_type -> metacensus.v1.PublicationFileListRequest
+	13, // 26: metacensus.v1.PublicationRoutes.CreatePublicationFile:input_type -> metacensus.v1.PublicationFileCreateRequest
+	14, // 27: metacensus.v1.PublicationRoutes.GetPublicationFile:input_type -> metacensus.v1.PublicationFileGetRequest
+	3,  // 28: metacensus.v1.PublicationRoutes.GetPublication:output_type -> metacensus.v1.Publication
+	3,  // 29: metacensus.v1.PublicationRoutes.CreatePublication:output_type -> metacensus.v1.Publication
+	18, // 30: metacensus.v1.PublicationRoutes.ListHits:output_type -> metacensus.v1.HitList
+	9,  // 31: metacensus.v1.PublicationRoutes.ListPublicationVersions:output_type -> metacensus.v1.PublicationVersionList
+	5,  // 32: metacensus.v1.PublicationRoutes.CreatePublicationVersion:output_type -> metacensus.v1.PublicationVersion
+	12, // 33: metacensus.v1.PublicationRoutes.ListPublicationFiles:output_type -> metacensus.v1.PublicationFileList
+	6,  // 34: metacensus.v1.PublicationRoutes.CreatePublicationFile:output_type -> metacensus.v1.PublicationFile
+	23, // 35: metacensus.v1.PublicationRoutes.GetPublicationFile:output_type -> google.api.HttpBody
+	28, // [28:36] is the sub-list for method output_type
+	20, // [20:28] is the sub-list for method input_type
+	20, // [20:20] is the sub-list for extension type_name
+	20, // [20:20] is the sub-list for extension extendee
+	0,  // [0:20] is the sub-list for field type_name
 }
 
 func init() { file_metacensus_v1_publication_proto_init() }
@@ -1428,7 +1520,7 @@ func file_metacensus_v1_publication_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_metacensus_v1_publication_proto_rawDesc), len(file_metacensus_v1_publication_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   17,
+			NumMessages:   18,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

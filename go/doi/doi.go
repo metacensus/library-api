@@ -178,29 +178,28 @@ func (r record) journal() string {
 
 var months = [...]string{"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"}
 
-// published is the issued date as PubMed writes one: "2018 Nov 4", "2018 Nov"
-// or "2018".
-func (r record) published() string {
+// published is the issued date's parts, the month as PubMed prints it: "Nov".
+func (r record) published() *v1.PublicationDate {
+	d := &v1.PublicationDate{}
 	if len(r.Issued.DateParts) == 0 {
-		return ""
+		return d
 	}
-	var parts []string
 	for i, p := range r.Issued.DateParts[0] {
 		if p == nil {
 			break
 		}
 		switch {
 		case i == 0:
-			parts = append(parts, fmt.Sprint(*p))
+			d.Year = fmt.Sprint(*p)
 		case i == 1 && *p >= 1 && *p <= 12:
-			parts = append(parts, months[*p-1])
+			d.Month = months[*p-1]
 		case i == 2 && *p >= 1:
-			parts = append(parts, fmt.Sprint(*p))
+			d.Day = fmt.Sprint(*p)
 		default:
-			return strings.Join(parts, " ")
+			return d
 		}
 	}
-	return strings.Join(parts, " ")
+	return d
 }
 
 var (

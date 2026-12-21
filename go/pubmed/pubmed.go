@@ -290,6 +290,7 @@ type article struct {
 		Year        string `xml:"Year"`
 		Month       string `xml:"Month"`
 		Day         string `xml:"Day"`
+		Season      string `xml:"Season"`
 		MedlineDate string `xml:"MedlineDate"`
 	} `xml:"MedlineCitation>Article>Journal>JournalIssue>PubDate"`
 	Abstract []abstractText `xml:"MedlineCitation>Article>Abstract>AbstractText"`
@@ -341,8 +342,12 @@ func (a article) publication() *v1.Publication {
 		pub.Authors = append(pub.Authors, name)
 	}
 	d := a.PubDate
-	if pub.Published = strings.Join(strings.Fields(d.Year+" "+d.Month+" "+d.Day), " "); pub.Published == "" {
-		pub.Published = strings.TrimSpace(d.MedlineDate)
+	pub.Published = &v1.PublicationDate{
+		Year:        strings.TrimSpace(d.Year),
+		Month:       strings.TrimSpace(d.Month),
+		Day:         strings.TrimSpace(d.Day),
+		Season:      strings.TrimSpace(d.Season),
+		MedlineDate: strings.TrimSpace(d.MedlineDate),
 	}
 	var paras []string
 	for _, p := range a.Abstract {
