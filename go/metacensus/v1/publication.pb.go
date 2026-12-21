@@ -163,17 +163,17 @@ func (PublicationVersion_Stage) EnumDescriptor() ([]byte, []int) {
 	return file_metacensus_v1_publication_proto_rawDescGZIP(), []int{3, 0}
 }
 
-// The date a publication carries, in the parts its provider prints; a part the
+// The date a publication carries, in the parts PubMed prints; a part the
 // provider omits is empty.
 type PublicationDate struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// As printed, such as "2019".
+	// Such as "2019".
 	Year string `protobuf:"bytes,1,opt,name=year,proto3" json:"year,omitempty"`
-	// As printed, such as "Mar" or "03".
+	// Such as "Mar" or "03".
 	Month string `protobuf:"bytes,2,opt,name=month,proto3" json:"month,omitempty"`
-	// As printed, such as "4".
+	// Such as "4".
 	Day string `protobuf:"bytes,3,opt,name=day,proto3" json:"day,omitempty"`
-	// As printed, such as "Spring".
+	// Such as "Spring".
 	Season string `protobuf:"bytes,4,opt,name=season,proto3" json:"season,omitempty"`
 	// The provider's free-text date, such as "2021 Mar-Apr", when it gives no
 	// parts.

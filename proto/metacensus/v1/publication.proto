@@ -103,19 +103,19 @@ service PublicationRoutes {
   }
 }
 
-// The date a publication carries, in the parts its provider prints; a part the
+// The date a publication carries, in the parts PubMed prints; a part the
 // provider omits is empty.
 message PublicationDate {
-  // As printed, such as "2019".
+  // Such as "2019".
   string year = 1;
 
-  // As printed, such as "Mar" or "03".
+  // Such as "Mar" or "03".
   string month = 2;
 
-  // As printed, such as "4".
+  // Such as "4".
   string day = 3;
 
-  // As printed, such as "Spring".
+  // Such as "Spring".
   string season = 4;
 
   // The provider's free-text date, such as "2021 Mar-Apr", when it gives no
@@ -141,14 +141,10 @@ message Publication {
 
   string title = 5;
 
-  // Was `repeated string authors`, names already formatted; `authors` (10)
-  // keeps their parts, so each topic can format them its own way.
   reserved 6;
 
   string journal = 7;
 
-  // Was a string, the parts joined; `published` (12) keeps the parts, so no
-  // page parses a date.
   reserved 8;
 
   // The provider's date parts, each as it prints them. Not a timestamp,

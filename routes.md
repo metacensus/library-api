@@ -5908,8 +5908,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
           "year": "2021",
           "month": "Mar",
           "day": "4",
-          "season": "<season>",
-          "medlineDate": "<medline_date>"
+          "season": "Spring",
+          "medlineDate": "2021 Mar-Apr"
         },
         "abstract": "A prospective study of genotype-guided fluoropyrimidine dosing.",
         "authors": [
@@ -5952,8 +5952,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
           "year": "2021",
           "month": "Mar",
           "day": "4",
-          "season": "<season>",
-          "medlineDate": "<medline_date>"
+          "season": "Spring",
+          "medlineDate": "2021 Mar-Apr"
         },
         "abstract": "A prospective study of genotype-guided fluoropyrimidine dosing.",
         "authors": [
@@ -6016,8 +6016,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "year": "2021",
       "month": "Mar",
       "day": "4",
-      "season": "<season>",
-      "medlineDate": "<medline_date>"
+      "season": "Spring",
+      "medlineDate": "2021 Mar-Apr"
     },
     "abstract": "A prospective study of genotype-guided fluoropyrimidine dosing.",
     "authors": [
@@ -6056,8 +6056,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "year": "2021",
       "month": "Mar",
       "day": "4",
-      "season": "<season>",
-      "medlineDate": "<medline_date>"
+      "season": "Spring",
+      "medlineDate": "2021 Mar-Apr"
     },
     "abstract": "A prospective study of genotype-guided fluoropyrimidine dosing.",
     "authors": [
@@ -6340,8 +6340,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
     "year": "2021",
     "month": "Mar",
     "day": "4",
-    "season": "<season>",
-    "medlineDate": "<medline_date>"
+    "season": "Spring",
+    "medlineDate": "2021 Mar-Apr"
   },
   "abstract": "A prospective study of genotype-guided fluoropyrimidine dosing.",
   "authors": [
@@ -6373,8 +6373,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
     "year": "2021",
     "month": "Mar",
     "day": "4",
-    "season": "<season>",
-    "medlineDate": "<medline_date>"
+    "season": "Spring",
+    "medlineDate": "2021 Mar-Apr"
   },
   "abstract": "A prospective study of genotype-guided fluoropyrimidine dosing.",
   "authors": [
@@ -6455,8 +6455,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
           "year": "2021",
           "month": "Mar",
           "day": "4",
-          "season": "<season>",
-          "medlineDate": "<medline_date>"
+          "season": "Spring",
+          "medlineDate": "2021 Mar-Apr"
         },
         "abstract": "A prospective study of genotype-guided fluoropyrimidine dosing.",
         "authors": [
@@ -6496,8 +6496,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
           "year": "2021",
           "month": "Mar",
           "day": "4",
-          "season": "<season>",
-          "medlineDate": "<medline_date>"
+          "season": "Spring",
+          "medlineDate": "2021 Mar-Apr"
         },
         "abstract": "A prospective study of genotype-guided fluoropyrimidine dosing.",
         "authors": [
