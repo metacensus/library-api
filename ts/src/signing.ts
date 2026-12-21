@@ -333,7 +333,6 @@ export async function verifyAssertion(
 ): Promise<boolean> {
   const authData = fromBase64Url(assertion.authenticatorData);
   const cdj = fromBase64Url(assertion.clientDataJson);
-  const sig = fromBase64Url(assertion.signature);
   if (authData.length < 37) return false;
 
   let cd: { type?: string; challenge?: string; origin?: string };
@@ -355,7 +354,15 @@ export async function verifyAssertion(
   }
   if (policy.requireUV && (authData[32] & FLAG_UV) === 0) return false;
 
-  return crypto.subtle.verify(ALG, publicKey, derToRaw(sig), await signedMessage(authData, cdj));
+  let r: bigint, s: bigint;
+  try {
+    [r, s] = parseSignature(fromBase64Url(assertion.signature));
+  } catch {
+    return false;
+  }
+  if (r <= 0n || r >= N || s <= 0n || s >= N) return false;
+
+  return crypto.subtle.verify(ALG, publicKey, rawSignature(r, s), await signedMessage(authData, cdj));
 }
 
 /**
@@ -641,27 +648,10 @@ function derInt(coord: Uint8Array): Uint8Array {
   return out;
 }
 
-function derToRaw(der: Uint8Array): Uint8Array<ArrayBuffer> {
-  // SEQUENCE header, then two INTEGERs; left-pad each coordinate to 32 bytes.
-  let p = 2; // skip 0x30, length
-  if (der[p] !== 0x02) throw new Error("signing: malformed DER signature");
-  const rLen = der[p + 1];
-  const r = der.subarray(p + 2, p + 2 + rLen);
-  p = p + 2 + rLen;
-  if (der[p] !== 0x02) throw new Error("signing: malformed DER signature");
-  const sLen = der[p + 1];
-  const s = der.subarray(p + 2, p + 2 + sLen);
+/** r||s as WebCrypto verifies it: each a 32-byte big-endian integer. */
+function rawSignature(r: bigint, s: bigint): Uint8Array<ArrayBuffer> {
   const out = new Uint8Array(64);
-  coordInto(out, 0, r);
-  coordInto(out, 32, s);
+  out.set(fromBigInt(r), 0);
+  out.set(fromBigInt(s), 32);
   return out;
-}
-
-// Right-align a DER INTEGER (which may carry a leading 0x00 or be short) into a
-// 32-byte coordinate slot.
-function coordInto(out: Uint8Array, at: number, v: Uint8Array): void {
-  let i = 0;
-  while (i < v.length - 32) i++; // drop a leading 0x00 pad if present
-  const src = v.subarray(i);
-  out.set(src, at + (32 - src.length));
 }
