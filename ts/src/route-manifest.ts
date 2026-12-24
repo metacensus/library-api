@@ -116,4 +116,7 @@ export const routes: readonly Route[] = [
   { prefix: apiPrefix, service: "UserRoutes", rpc: "CreateKey", method: "POST", path: "/self/key", params: [], query: [], body: "*", signed: true, form: "Anchored", request: "KeyCreateRequest", response: "KeySigned" },
   { prefix: apiPrefix, service: "UserRoutes", rpc: "ListKeys", method: "GET", path: "/self/key", params: [], query: [], body: "", signed: false, form: "Anchored", request: "KeyListRequest", response: "KeyList" },
   { prefix: apiPrefix, service: "UserRoutes", rpc: "ListUserKeys", method: "GET", path: "/user/{userId}/key", params: ["userId"], query: [], body: "", signed: false, form: "Anchored", request: "UserKeyListRequest", response: "KeyList" },
+  { prefix: apiPrefix, service: "UserRoutes", rpc: "CreateKeyRevocation", method: "POST", path: "/self/key-revocation", params: [], query: [], body: "*", signed: true, form: "Anchored", request: "KeyRevocationCreateRequest", response: "KeyRevocationSigned" },
+  { prefix: apiPrefix, service: "UserRoutes", rpc: "ListKeyRevocations", method: "GET", path: "/self/key-revocation", params: [], query: [], body: "", signed: false, form: "Anchored", request: "KeyRevocationListRequest", response: "KeyRevocationList" },
+  { prefix: apiPrefix, service: "UserRoutes", rpc: "ListUserKeyRevocations", method: "GET", path: "/user/{userId}/key-revocation", params: ["userId"], query: [], body: "", signed: false, form: "Anchored", request: "UserKeyRevocationListRequest", response: "KeyRevocationList" },
 ];

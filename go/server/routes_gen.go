@@ -2361,6 +2361,12 @@ type UserRoutes interface {
 	ListKeys(context.Context, *v1.KeyListRequest) (*v1.KeyList, error)
 	// GET /user/{userId}/key
 	ListUserKeys(context.Context, *v1.UserKeyListRequest) (*v1.KeyList, error)
+	// POST /self/key-revocation
+	CreateKeyRevocation(context.Context, *v1.KeyRevocationCreateRequest) (*v1.KeyRevocationSigned, error)
+	// GET /self/key-revocation
+	ListKeyRevocations(context.Context, *v1.KeyRevocationListRequest) (*v1.KeyRevocationList, error)
+	// GET /user/{userId}/key-revocation
+	ListUserKeyRevocations(context.Context, *v1.UserKeyRevocationListRequest) (*v1.KeyRevocationList, error)
 }
 
 // UnimplementedUserRoutes answers every UserRoutes route with 501. Embed it to
@@ -2389,6 +2395,18 @@ func (UnimplementedUserRoutes) ListKeys(context.Context, *v1.KeyListRequest) (*v
 
 func (UnimplementedUserRoutes) ListUserKeys(context.Context, *v1.UserKeyListRequest) (*v1.KeyList, error) {
 	return nil, errNotImplemented("UserRoutes.ListUserKeys")
+}
+
+func (UnimplementedUserRoutes) CreateKeyRevocation(context.Context, *v1.KeyRevocationCreateRequest) (*v1.KeyRevocationSigned, error) {
+	return nil, errNotImplemented("UserRoutes.CreateKeyRevocation")
+}
+
+func (UnimplementedUserRoutes) ListKeyRevocations(context.Context, *v1.KeyRevocationListRequest) (*v1.KeyRevocationList, error) {
+	return nil, errNotImplemented("UserRoutes.ListKeyRevocations")
+}
+
+func (UnimplementedUserRoutes) ListUserKeyRevocations(context.Context, *v1.UserKeyRevocationListRequest) (*v1.KeyRevocationList, error) {
+	return nil, errNotImplemented("UserRoutes.ListUserKeyRevocations")
 }
 
 // RegisterUserRoutes registers every UserRoutes route on mux, under rt.Prefix,
@@ -2485,6 +2503,61 @@ func RegisterUserRoutes(mux Mux, rt *Runtime, impl UserRoutes) {
 			return
 		}
 		resp, err := impl.ListUserKeys(r.Context(), req)
+		rt.respond(w, route, resp, err)
+	}))
+	mux.Method("POST", rt.Prefix+"/self/key-revocation", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "UserRoutes.CreateKeyRevocation"
+		req := new(v1.KeyRevocationCreateRequest)
+		raw, err := rt.readBody(w, r, rt.maxBody())
+		if err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		if err := rt.decodeBody(raw, req); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		// Signed route: both halves present, each path id matching its
+		// signed copy. Neither validates the signature — that is persistence's.
+		// See requireField and contentParam.
+		if err := requireField(req.Content, "content"); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		if err := requireField(req.UserSignature, "userSignature"); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		resp, err := impl.CreateKeyRevocation(r.Context(), req)
+		rt.respond(w, route, resp, err)
+	}))
+	mux.Method("GET", rt.Prefix+"/self/key-revocation", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "UserRoutes.ListKeyRevocations"
+		req := new(v1.KeyRevocationListRequest)
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		resp, err := impl.ListKeyRevocations(r.Context(), req)
+		rt.respond(w, route, resp, err)
+	}))
+	mux.Method("GET", rt.Prefix+"/user/{userId}/key-revocation", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "UserRoutes.ListUserKeyRevocations"
+		req := new(v1.UserKeyRevocationListRequest)
+		var err error
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		if req.UserId, err = rt.pathParam(r, "userId", req.UserId); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		resp, err := impl.ListUserKeyRevocations(r.Context(), req)
 		rt.respond(w, route, resp, err)
 	}))
 }

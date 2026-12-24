@@ -14,10 +14,11 @@ import (
 type IDKind string
 
 const (
-	UserID  IDKind = "user"
-	TopicID IDKind = "topc"
-	PropID  IDKind = "prop"
-	KeyID   IDKind = "key"
+	UserID          IDKind = "user"
+	TopicID         IDKind = "topc"
+	PropID          IDKind = "prop"
+	KeyID           IDKind = "key"
+	KeyRevocationID IDKind = "key-revocation"
 
 	PublicationID        IDKind = "publ"
 	PublicationVersionID IDKind = "version"
@@ -59,6 +60,7 @@ var Kinds = []IDKind{
 	TopicID,
 	PropID,
 	KeyID,
+	KeyRevocationID,
 	PublicationID,
 	PublicationVersionID,
 	PublicationFileID,

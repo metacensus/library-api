@@ -40,5 +40,6 @@ export {
   type VoteRecord,
   type UserRecord,
   type KeyRecord,
+  type KeyRevocationRecord,
   type ProtocolRegistrationRecord,
 } from "./src/client.js";

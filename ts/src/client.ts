@@ -17,7 +17,7 @@ import type { Answer, AnswerList, AnswerListRequest, AnswerSetRequest, Grade, Gr
 import type { ApprovedRun, ApprovedRunGetRequest, ApprovedRunUpdateRequest, Judgment, JudgmentCreateRequest, JudgmentList, JudgmentListRequest, Result, ResultCreateRequest, ResultGetRequest, ResultList, ResultListRequest, ResultSummary, ReviewSet, ReviewSetCreateRequest, ReviewSetList, ReviewSetListRequest, Run, RunCreateRequest, RunGetRequest, RunList, RunListRequest, Vocabulary, VocabularyCreateRequest, VocabularyList, VocabularyListRequest } from "./metacensus/v1/run.js";
 import type { RunChatMessage, RunChatMessageList, RunChatMessageListRequest, RunChatMessageReplyRequest, RunChatMessageSendRequest } from "./metacensus/v1/run_chat.js";
 import type { Member, MemberGetRequest, MemberList, MemberListRequest, Topic, TopicCreateRequest, TopicGetRequest, TopicList, TopicListRequest, TopicSigned } from "./metacensus/v1/topic.js";
-import type { Key, KeyCreateRequest, KeyList, KeyListRequest, KeySigned, SelfGetRequest, UserGetRequest, UserKeyListRequest, UserList, UserListRequest, UserSigned } from "./metacensus/v1/user.js";
+import type { Key, KeyCreateRequest, KeyList, KeyListRequest, KeyRevocation, KeyRevocationCreateRequest, KeyRevocationList, KeyRevocationListRequest, KeyRevocationSigned, KeySigned, SelfGetRequest, UserGetRequest, UserKeyListRequest, UserKeyRevocationListRequest, UserList, UserListRequest, UserSigned } from "./metacensus/v1/user.js";
 import { apiPrefix } from "./route-manifest.js";
 import { encodeBase64 } from "./base64.js";
 
@@ -114,6 +114,7 @@ async function request<T>(
 }
 
 export type KeyRecord = Pick<KeySigned, "id" | "recorded" | "removal"> & Key;
+export type KeyRevocationRecord = Pick<KeyRevocationSigned, "id" | "recorded" | "removal"> & KeyRevocation;
 export type PropRecord = Pick<PropSigned, "id" | "recorded" | "authorId" | "removal"> & Prop;
 export type ProtocolRegistrationRecord = Pick<ProtocolRegistrationSigned, "id" | "recorded" | "authorId" | "removal"> & ProtocolRegistration;
 export type TopicRecord = Pick<TopicSigned, "id" | "recorded" | "authorId" | "removal"> & Topic;
@@ -122,6 +123,10 @@ export type VoteRecord = Pick<VoteSigned, "recorded" | "removal"> & Vote;
 
 function flattenKey(r: KeySigned): KeyRecord {
   return { ...(r.content as Key), id: r.id, recorded: r.recorded, ...(r.removal && { removal: r.removal }) };
+}
+
+function flattenKeyRevocation(r: KeyRevocationSigned): KeyRevocationRecord {
+  return { ...(r.content as KeyRevocation), id: r.id, recorded: r.recorded, ...(r.removal && { removal: r.removal }) };
 }
 
 function flattenProp(r: PropSigned): PropRecord {
@@ -722,6 +727,32 @@ export class Client {
   // UserRoutes.ListUserKeys: GET /user/{userId}/key
   listUserKeysSigned(req: UserKeyListRequest): Promise<KeySigned[]> {
     return this.#request<KeyList>("GET", `/user/${param(req.userId)}/key`, undefined).then((r) => r.items);
+  }
+
+  // UserRoutes.CreateKeyRevocation: POST /self/key-revocation
+  async createKeyRevocation(req: Omit<KeyRevocationCreateRequest, "userSignature" | "interpretation" | "publicKey">): Promise<KeyRevocationRecord> {
+    const { interpretation, signature } = await this.#sign(req.content, "metacensus.v1.KeyRevocation");
+    return flattenKeyRevocation(await this.#request<KeyRevocationSigned>("POST", "/self/key-revocation", JSON.stringify({ ...req, interpretation, userSignature: signature })));
+  }
+
+  // UserRoutes.ListKeyRevocations: GET /self/key-revocation
+  listKeyRevocations(req: KeyRevocationListRequest): Promise<KeyRevocationRecord[]> {
+    return this.#request<KeyRevocationList>("GET", "/self/key-revocation", undefined).then((r) => r.items.map(flattenKeyRevocation));
+  }
+
+  // UserRoutes.ListKeyRevocations: GET /self/key-revocation
+  listKeyRevocationsSigned(req: KeyRevocationListRequest): Promise<KeyRevocationSigned[]> {
+    return this.#request<KeyRevocationList>("GET", "/self/key-revocation", undefined).then((r) => r.items);
+  }
+
+  // UserRoutes.ListUserKeyRevocations: GET /user/{userId}/key-revocation
+  listUserKeyRevocations(req: UserKeyRevocationListRequest): Promise<KeyRevocationRecord[]> {
+    return this.#request<KeyRevocationList>("GET", `/user/${param(req.userId)}/key-revocation`, undefined).then((r) => r.items.map(flattenKeyRevocation));
+  }
+
+  // UserRoutes.ListUserKeyRevocations: GET /user/{userId}/key-revocation
+  listUserKeyRevocationsSigned(req: UserKeyRevocationListRequest): Promise<KeyRevocationSigned[]> {
+    return this.#request<KeyRevocationList>("GET", `/user/${param(req.userId)}/key-revocation`, undefined).then((r) => r.items);
   }
 }
 
