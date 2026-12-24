@@ -6,10 +6,9 @@
 // The agent is the one worker the service binds to every run's conversations.
 // It reads `GetRun`, `ListResults`, `GetResult`, `ListVocabularies`,
 // `ListReviewSets`, `ListJudgments`, `GetApprovedRun` and
-// `ListRunChatMessages`, and writes `ReplyRunChatMessage` alone, which answers
-// 403 `not_runner` to any other caller. Every other route answers 403 `not_member` to a caller who is not the
-// topic's member and is not the agent reading what its binding names, and 404
-// for an unknown topic or run.
+// `ListRunChatMessages`, and writes `ReplyRunChatMessage` alone. Every other
+// route is the topic's members', and the agent's where it reads what its
+// binding names.
 syntax = "proto3";
 
 package metacensus.v1;
@@ -23,15 +22,16 @@ import "metacensus/v1/run.proto";
 option go_package = "github.com/metacensus/library-api/go/metacensus/v1;metacensusv1";
 
 service RunChatRoutes {
-  // A member's message to the run's agent. 400 `message_invalid` for empty
-  // text; 422 `invalid_content` for an `about` the run does not hold; 429
-  // `rate_limited` past the member's budget, counted only for a message that
-  // passes every other check; 503 `unavailable` while no agent is bound,
-  // storing nothing.
+  // A member's message to the run's agent.
   //
-  // Answers 400 `message_invalid`, 401 `unauthenticated`, 403 `not_member`, 404
-  // `not_found`, 422 `invalid_content`, 429 `rate_limited`, 503 `unavailable`
-  // and 501 `unimplemented`.
+  // Refuses:
+  //   - 400 `message_invalid`: an empty text.
+  //   - 403 `not_member`
+  //   - 404 `not_found`
+  //   - 422 `invalid_content`: an `about` the run does not hold.
+  //   - 429 `rate_limited`: a member past their budget, counted only for a
+  //     message that passes every other check.
+  //   - 503 `unavailable`: no agent bound; nothing is stored.
   rpc SendRunChatMessage(RunChatMessageSendRequest) returns (RunChatMessage) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/run/{run_id}/message"
@@ -40,23 +40,24 @@ service RunChatRoutes {
   }
 
   // The agent's reply to the member `user_id`, posted by the worker the
-  // service bound. 400 `message_invalid` for empty text, no `user_id`, a cell
-  // cited twice, a proposal's paper listed twice, a removal without `why`, or,
-  // in a proposal on the run's latest approved revision, a removal that is
-  // neither held there as it is, with its acts, nor exactly one `Produced` act
-  // by `user_id` naming no run: a proposal is the whole list, so it restates
-  // the removals already held. A proposal on an unfinished run is accepted;
-  // applying it answers 422 `incomplete`. 422
-  // `invalid_content` for a cell the run does not hold, a proposal's paper
-  // it did not extract, or an `in_reply_to` that is no member message of the
-  // conversation; 409 `already_exists` when that message already has the
-  // agent's reply; 409 `stale_revision` for a proposal whose
-  // `base_revision` is not the run's latest approved revision, 0 when none is
-  // saved; 404 `not_found` when that member has sent no message on the run.
+  // service bound. A proposal is the whole list, so it restates the removals
+  // already held. A proposal on an unfinished run is accepted; applying it is
+  // refused as `UpdateApprovedRun` refuses a run that is not complete.
   //
-  // Answers 400 `message_invalid`, 401 `unauthenticated`, 403 `not_runner`, 404
-  // `not_found`, 409 `already_exists`, 409 `stale_revision`, 422
-  // `invalid_content`, 503 `unavailable` and 501 `unimplemented`.
+  // Refuses:
+  //   - 400 `message_invalid`: an empty text, no `user_id`, a cell cited twice,
+  //     a proposal's paper listed twice, a removal without `why`, or, in a
+  //     proposal on the run's latest approved revision, a removal that is
+  //     neither held there as it is, with its acts, nor exactly one `Produced`
+  //     act by `user_id` naming no run.
+  //   - 403 `not_runner`
+  //   - 404 `not_found`: a member who has sent no message on the run.
+  //   - 409 `already_exists`: a message that already has the agent's reply.
+  //   - 409 `stale_revision`: a proposal whose `base_revision` is not the run's
+  //     latest approved revision, 0 when none is saved.
+  //   - 422 `invalid_content`: a cell the run does not hold, a proposal's paper
+  //     it did not extract, or an `in_reply_to` that is no member message of
+  //     the conversation.
   rpc ReplyRunChatMessage(RunChatMessageReplyRequest) returns (RunChatMessage) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/run/{run_id}/reply"
@@ -66,13 +67,14 @@ service RunChatRoutes {
 
   // A member's conversation with every message whose `seq` is greater than
   // `after`, as the request standard's incremental read; `after` 0 reads them
-  // all. A member reads their own, naming no `user_id` or their own, and
-  // another's answers 403 `not_member`; the agent reads the conversation of
-  // the `user_id` it names, and 400 `message_invalid` when it names none. A
-  // member with no conversation answers an empty list.
+  // all. A member reads their own, naming no `user_id` or their own; the agent
+  // reads the conversation of the `user_id` it names. A member with no
+  // conversation answers an empty list.
   //
-  // Answers 400 `message_invalid`, 401 `unauthenticated`, 403 `not_member`, 404
-  // `not_found`, 503 `unavailable` and 501 `unimplemented`.
+  // Refuses:
+  //   - 400 `message_invalid`: an agent that names no `user_id`.
+  //   - 403 `not_member`
+  //   - 404 `not_found`
   rpc ListRunChatMessages(RunChatMessageListRequest) returns (RunChatMessageList) {
     option (google.api.http) = {get: "/topic/{topic_id}/run/{run_id}/message"};
   }
@@ -149,9 +151,7 @@ message RunChatMessageReplyRequest {
   repeated AnalysisCell cites = 5;
   RunChatMessage.Proposal proposal = 6;
 
-  // The `seq` of the member's message it answers. One reply per message: a
-  // second answers 409 `already_exists`, and a `seq` that is no member message
-  // of the conversation 422 `invalid_content`, 0 among them, since `seq`
-  // starts at 1.
+  // The `seq` of the member's message it answers, which `seq` starting at 1
+  // leaves never 0. One reply per message.
   uint32 in_reply_to = 7;
 }
