@@ -28,7 +28,7 @@ func conversationUp(t *testing.T) *conversing {
 	t.Helper()
 	m := memstore.New(nil)
 	sessions := auth.NewMemorySessionsWith(auth.MemoryConfig{Now: func() time.Time { return testNow }})
-	cfg := Config{Store: m, Analyses: m, Runs: m, Sessions: sessions}
+	cfg := Config{Store: m, Analyses: m, Runs: m, Sessions: sessions, Now: func() time.Time { return testNow }}
 	member := signedUpWith(t, cfg)
 	worker := newClient(t, member.mux)
 	user := &v1.User{Name: "Agent", Email: "agent@example.com", Country: "GB"}
@@ -42,7 +42,6 @@ func conversationUp(t *testing.T) *conversing {
 	// The service binds the worker at construction, so a second one serves the
 	// sessions the first issued.
 	cfg.Worker = worker.self()
-	cfg.Now = func() time.Time { return testNow }
 	mux := mount(newInMemory(cfg))
 	member.mux, worker.mux = mux, mux
 	cv := &conversing{member: member, worker: worker, topicID: member.topic(), m: m, sessions: sessions}
@@ -296,7 +295,7 @@ func withoutRuns(c *client, m *memstore.Store, sessions auth.Sessions) {
 func TestSendAnalysisChatMessageAboutACellWithoutRuns(t *testing.T) {
 	m := memstore.New(nil)
 	sessions := auth.NewMemorySessionsWith(auth.MemoryConfig{Now: func() time.Time { return testNow }})
-	c := signedUpWith(t, Config{Store: m, Analyses: m, Runs: m, Sessions: sessions})
+	c := signedUpWith(t, Config{Store: m, Analyses: m, Runs: m, Sessions: sessions, Now: func() time.Time { return testNow }})
 	topicID := c.topic()
 	content := specContent(topicID)
 	content.Selection.RunId = holdRun(t, m, topicID).GetId()
