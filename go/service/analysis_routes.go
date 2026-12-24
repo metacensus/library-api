@@ -225,6 +225,24 @@ func (h *Handlers) analyst(ctx context.Context, topicID string) (store.Analyses,
 	return as, caller, nil
 }
 
+// anyRemaining reports whether a study's paper is neither an exclusion's
+// paper nor an overlap's dropped paper.
+func anyRemaining(c *v1.AnalysisComparability) bool {
+	left := map[string]bool{}
+	for _, e := range c.GetExclusions() {
+		left[e.GetPaperId()] = true
+	}
+	for _, o := range c.GetOverlaps() {
+		left[o.GetDroppedPaperId()] = true
+	}
+	for _, s := range c.GetStudies() {
+		if !left[s.GetPaperId()] {
+			return true
+		}
+	}
+	return false
+}
+
 // CheckAnalysisCreate refuses a request CreateAnalysis answers with a 400, 404,
 // 409 or 422, and answers the sandbox the analysis runs in: the revision's,
 // or the request's when the revision names none. A service that starts the
@@ -245,6 +263,12 @@ func CheckAnalysisCreate(ctx context.Context, as store.Analyses, req *v1.Analysi
 	}
 	if len(spec.GetPlan()) == 0 {
 		return 0, badRequest("analysis_invalid", "the revision's plan has no steps")
+	}
+	switch c := spec.GetComparability(); {
+	case len(c.GetStudies()) == 0:
+		return 0, badRequest("analysis_invalid", "the revision names no study")
+	case !anyRemaining(c):
+		return 0, badRequest("analysis_invalid", "every study the revision names is excluded or dropped for an overlap")
 	}
 	sandbox, want := spec.GetSandbox(), req.GetSandbox()
 	switch {
