@@ -18,6 +18,7 @@ var (
 		},
 		forge:   adaEnrolmentAltered,
 		invalid: "SignatureInvalid if the enrolling assertion does not stand",
+		stale:   staleWrite,
 		call:    enrolAda,
 		landed:  []step{adaReadsBack},
 		refused: []step{adaIDUnknown, adaEmailFree},
@@ -29,12 +30,13 @@ var (
 		},
 		forge:   keyAltered,
 		invalid: "SignatureInvalid if either signature does not stand.",
+		stale:   staleWrite,
 		call:    adaEnrolsDevice,
 		landed:  []step{deviceKeyBound, adaListsTheDeviceKey},
 		refused: []step{deviceKeyUnbound, adaHasNoKeys},
 	}), storeCase{
 		name:    "possession signed an hour before recorded",
-		promise: "possession is by the key being enrolled, over the same content and interpretation, and is verified against content.public_key",
+		promise: "possession is checked for possession, not time",
 		given:   []step{adaEnrolled, deviceDrafted, keyDrafted, possessionSignedAnHourEarly},
 		call:    adaEnrolsDevice,
 		then:    []step{deviceKeyBound, adaListsTheDeviceKey},
@@ -46,6 +48,7 @@ var (
 		},
 		forge:   topicAltered,
 		invalid: "SignatureInvalid if the signature does not stand",
+		stale:   staleWrite,
 		call:    adaSubmitsTopic,
 		landed:  []step{topicReadsBack},
 		refused: []step{topicUnknown},
@@ -57,6 +60,7 @@ var (
 		},
 		forge:   propAltered,
 		invalid: "SignatureInvalid if the signature does not stand",
+		stale:   staleWrite,
 		call:    adaSubmitsProp,
 		landed:  []step{propReadsBack},
 		refused: []step{propUnknown},
@@ -68,6 +72,7 @@ var (
 		},
 		forge:   voteAltered,
 		invalid: "SignatureInvalid if the signature does not stand",
+		stale:   staleWrite,
 		call:    adaSubmitsVote,
 		landed:  []step{votesAreTheDraftOnly},
 		refused: []step{noVotes},
@@ -79,6 +84,7 @@ var (
 		},
 		forge:   linkPossessionByAnotherKey,
 		invalid: "SignatureInvalid if it does not verify",
+		stale:   "SignatureStale if it verifies but its time is more than SignatureWindow from its recorded",
 		call:    proveHeldLink,
 		landed:  []step{heldLinkIsProven},
 		refused: []step{heldLinkReadsBack},
@@ -93,13 +99,14 @@ type windowed struct {
 	draft           func(*scene) (recorded, signed *timestamppb.Timestamp)
 	forge           step
 	invalid         string // the method's SignatureInvalid clause
+	stale           string // the method's SignatureStale clause
 	call            func(*scene) error
 	landed, refused []step
 }
 
 const (
-	stale  = "the user signature verifies, but its time is more than SignatureWindow from the record's recorded"
-	timely = "nil at the window itself"
+	staleWrite = "SignatureStale if its time is more than SignatureWindow from recorded"
+	timely     = "nil at the window itself"
 )
 
 func windowCases(w windowed) []storeCase {
@@ -110,8 +117,8 @@ func windowCases(w windowed) []storeCase {
 	return []storeCase{
 		{name: "signed the window before recorded", promise: timely, given: at(-store.SignatureWindow), call: w.call, then: w.landed},
 		{name: "signed the window after recorded", promise: timely, given: at(store.SignatureWindow), call: w.call, then: w.landed},
-		{name: "signed a millisecond more than the window before recorded", promise: stale, given: at(-past), call: w.call, want: store.SignatureStale, then: w.refused},
-		{name: "signed a millisecond more than the window after recorded", promise: stale, given: at(past), call: w.call, want: store.SignatureStale, then: w.refused},
+		{name: "signed a millisecond more than the window before recorded", promise: w.stale, given: at(-past), call: w.call, want: store.SignatureStale, then: w.refused},
+		{name: "signed a millisecond more than the window after recorded", promise: w.stale, given: at(past), call: w.call, want: store.SignatureStale, then: w.refused},
 		{
 			name:    "forged and signed an hour before recorded",
 			promise: w.invalid,

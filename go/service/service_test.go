@@ -137,7 +137,7 @@ func (c *client) publicKey() string {
 func (c *client) sign(content proto.Message) (*v1.Interpretation, *v1.Signature) {
 	c.t.Helper()
 	interp := signing.Interpretation(content)
-	t := timestamppb.New(time.Unix(1_699_000_000, 0).UTC())
+	t := timestamppb.New(testNow)
 	challenge, err := signing.UserChallenge(content, interp, c.keyID(), t)
 	if err != nil {
 		c.t.Fatalf("challenge: %v", err)

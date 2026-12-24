@@ -36,6 +36,8 @@ type DeviceLinks interface {
 	// thumbprint. It is the one Unsigned-form method that checks a proof:
 	// otherwise anyone holding the id could wedge the link with garbage.
 	// NotFound if there is no live link with the id. SignatureInvalid if it
-	// does not verify; InvalidContent while Pending; AlreadyExists once Proven.
+	// does not verify; SignatureStale if it verifies but its time is more than
+	// SignatureWindow from its recorded; InvalidContent while Pending;
+	// AlreadyExists once Proven.
 	ProveDeviceLink(ctx context.Context, id string, possession *v1.DeviceLinkPossession) error
 }
