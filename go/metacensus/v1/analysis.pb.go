@@ -244,11 +244,10 @@ type AnalysisFilter_Operator int32
 
 const (
 	AnalysisFilter_Unspecified AnalysisFilter_Operator = 0
-	// Keeps a row whose value holds one of `values`; a row with no value is
-	// not kept.
+	// Keeps a row whose value holds one of `values`.
 	AnalysisFilter_In AnalysisFilter_Operator = 1
 	// Keeps a row whose value holds none of `values`, a row with no value
-	// among them.
+	// included.
 	AnalysisFilter_NotIn AnalysisFilter_Operator = 2
 )
 
@@ -1144,10 +1143,10 @@ func (x *AnalysisCounts) GetTotal() string {
 }
 
 // Keeps a row by one field of the schema. A row's value for `field` is the
-// vocabulary entries its own cells name for it or, where they name none, those
-// of its nearest ancestor by `ResultRow.parent_key` that names one. A `Missing`
-// value, a pending term and a value of no vocabulary name no entry, so a row
-// whose climb finds none has no value.
+// vocabulary entries its own cells name, else those of its nearest ancestor by
+// `ResultRow.parent_key` that names one; a `Missing` value, a pending term and
+// a value of no vocabulary name none. A row whose key, or a parent key on the
+// way up, the results hold more than once is kept by no filter.
 type AnalysisFilter struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// A field of the frame, as `RunFrame.Field.name`.
