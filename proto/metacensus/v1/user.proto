@@ -63,6 +63,40 @@ service UserRoutes {
   rpc ListUserKeys(UserKeyListRequest) returns (KeyList) {
     option (google.api.http) = {get: "/user/{user_id}/key"};
   }
+
+  // Ends keys of the caller's account. From the revocation's `recorded` on,
+  // each named key signs no write, opens no session and vouches for no key,
+  // and every session of the account ends, this request's included. What a
+  // named key signed before stays, and still verifies. A live key of the
+  // account signs it, a named key included. A revoked key stays bound, so it
+  // is never enrolled again.
+  //
+  // Answers 400 `signature_invalid`, 401 `unauthenticated` when the signing
+  // key is not a live key of the caller's account, 409 `already_exists` when
+  // a named key is already revoked, 422 `invalid_content` (see
+  // KeyRevocation), 501 `unimplemented` where the service cannot end every
+  // session of an account, and 503 `unavailable`.
+  rpc CreateKeyRevocation(KeyRevocationCreateRequest) returns (KeyRevocationSigned) {
+    option (google.api.http) = {
+      post: "/self/key-revocation"
+      body: "*"
+    };
+  }
+
+  // The caller's account's revocations, oldest first.
+  //
+  // Answers 401 `unauthenticated` and 503 `unavailable`.
+  rpc ListKeyRevocations(KeyRevocationListRequest) returns (KeyRevocationList) {
+    option (google.api.http) = {get: "/self/key-revocation"};
+  }
+
+  // A user's revocations, oldest first, so a reader can tell which of their
+  // records a revoked key signed, and which of those are suspect.
+  //
+  // Answers 401 `unauthenticated`, 404 `not_found` and 503 `unavailable`.
+  rpc ListUserKeyRevocations(UserKeyRevocationListRequest) returns (KeyRevocationList) {
+    option (google.api.http) = {get: "/user/{user_id}/key-revocation"};
+  }
 }
 
 // A signed record. Also the key directory, with ListUserKeys' items: the
@@ -183,4 +217,73 @@ message UserKeyListRequest {
 
 message KeyList {
   repeated KeySigned items = 1;
+}
+
+// The end of one or more keys of one account. A record a named key signed
+// is suspect when it was recorded at or after `suspect_since`, or, with that
+// unset, at or after the revocation's `recorded`. Nothing is rewritten.
+message KeyRevocation {
+  // As `Signature.key_id`: keys bound to `user_id`'s account, the sign-up
+  // key among them where named. At least one, none twice, none already
+  // revoked.
+  repeated string key_ids = 1;
+
+  // The account whose keys end; a store refuses a member's revocation
+  // unless it is the caller.
+  string user_id = 2;
+
+  // Unset when the keys are retired. Set, the owner's claim of when a
+  // compromise began: no earlier than the earliest named key's enrolment,
+  // no later than the revocation's `recorded`. Every key a named key
+  // enrolled at or after it is named too.
+  google.protobuf.Timestamp suspect_since = 3;
+}
+
+message KeyRevocationCreateRequest {
+  KeyRevocation content = 1;
+  Interpretation interpretation = 2;
+
+  // By a live key of the caller's account, resolved from persistence.
+  Signature user_signature = 3;
+}
+
+// A signed record: the revocation. Its `recorded` is the moment its keys end.
+message KeyRevocationSigned {
+  option (form) = Anchored;
+
+  // Minted by the server, outside every signature (`key-revocation:<UUIDv7>`).
+  string id = 1;
+
+  // Server's observation; see Signature.time for the author's claim.
+  google.protobuf.Timestamp recorded = 2;
+
+  KeyRevocation content = 3;
+
+  // How to read this record; sealed by both signatures below.
+  Interpretation interpretation = 4;
+
+  // A live key of the account vouches for `content`. Unset on an operator's
+  // revocation, which `institutional_signature` alone signs.
+  Signature user_signature = 5;
+
+  // The institution vouches for `user_signature`; see the Signature type.
+  Signature institutional_signature = 6;
+
+  // Held for the next signature layer. `reserved` (not just a comment) is what
+  // stops the number being reused; see the reserve-the-next-field rule in
+  // go/contract/signing_test.go.
+  reserved 7;
+
+  // Set once the content is removed, which leaves `content` unset.
+  Removal removal = 8;
+}
+
+message KeyRevocationListRequest {}
+
+message UserKeyRevocationListRequest {
+  string user_id = 1;
+}
+
+message KeyRevocationList {
+  repeated KeyRevocationSigned items = 1;
 }

@@ -32,6 +32,7 @@ var idKinds = map[string]store.IDKind{
 	"topic":                store.TopicID,
 	"prop":                 store.PropID,
 	"key":                  store.KeyID,
+	"keyrevocation":        store.KeyRevocationID,
 	"publication":          store.PublicationID,
 	"publicationversion":   store.PublicationVersionID,
 	"publicationfile":      store.PublicationFileID,

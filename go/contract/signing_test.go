@@ -301,9 +301,10 @@ func TestContentHasNoServerOwnedFields(t *testing.T) {
 // signedRecordsWithoutAnAuthor lists the records carrying a user signature that
 // need no `authorId`, each with its reason.
 var signedRecordsWithoutAnAuthor = map[protoreflect.FullName]string{
-	"metacensus.v1.VoteSigned": "its content names its voter, `Vote.user_id`, which the store holds to the signer",
-	"metacensus.v1.KeySigned":  "its content names the account it enrols a key for, `Key.user_id`",
-	"metacensus.v1.UserSigned": "it is the signer's own user record, so its `id` is the signer",
+	"metacensus.v1.VoteSigned":          "its content names its voter, `Vote.user_id`, which the store holds to the signer",
+	"metacensus.v1.KeySigned":           "its content names the account it enrols a key for, `Key.user_id`",
+	"metacensus.v1.KeyRevocationSigned": "its content names the account whose keys end, `KeyRevocation.user_id`",
+	"metacensus.v1.UserSigned":          "it is the signer's own user record, so its `id` is the signer",
 }
 
 // Every record a route answers with that carries a `userSignature` names its

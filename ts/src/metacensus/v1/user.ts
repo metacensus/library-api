@@ -137,3 +137,77 @@ export interface UserKeyListRequest {
 export interface KeyList {
   items: KeySigned[];
 }
+
+/**
+ * The end of one or more keys of one account. A record a named key signed
+ * is suspect when it was recorded at or after `suspect_since`, or, with that
+ * unset, at or after the revocation's `recorded`. Nothing is rewritten.
+ */
+export interface KeyRevocation {
+  /**
+   * As `Signature.key_id`: keys bound to `user_id`'s account, the sign-up
+   * key among them where named. At least one, none twice, none already
+   * revoked.
+   */
+  keyIds: string[];
+  /**
+   * The account whose keys end; a store refuses a member's revocation
+   * unless it is the caller.
+   */
+  userId: string;
+  /**
+   * Unset when the keys are retired. Set, the owner's claim of when a
+   * compromise began: no earlier than the earliest named key's enrolment,
+   * no later than the revocation's `recorded`. Every key a named key
+   * enrolled at or after it is named too.
+   */
+  suspectSince?: string | undefined;
+}
+
+export interface KeyRevocationCreateRequest {
+  content?: KeyRevocation | undefined;
+  interpretation?:
+    | Interpretation
+    | undefined;
+  /** By a live key of the caller's account, resolved from persistence. */
+  userSignature?: Signature | undefined;
+}
+
+/** A signed record: the revocation. Its `recorded` is the moment its keys end. */
+export interface KeyRevocationSigned {
+  /** Minted by the server, outside every signature (`key-revocation:<UUIDv7>`). */
+  id: string;
+  /** Server's observation; see Signature.time for the author's claim. */
+  recorded?: string | undefined;
+  content?:
+    | KeyRevocation
+    | undefined;
+  /** How to read this record; sealed by both signatures below. */
+  interpretation?:
+    | Interpretation
+    | undefined;
+  /**
+   * A live key of the account vouches for `content`. Unset on an operator's
+   * revocation, which `institutional_signature` alone signs.
+   */
+  userSignature?:
+    | Signature
+    | undefined;
+  /** The institution vouches for `user_signature`; see the Signature type. */
+  institutionalSignature?:
+    | Signature
+    | undefined;
+  /** Set once the content is removed, which leaves `content` unset. */
+  removal?: Removal | undefined;
+}
+
+export interface KeyRevocationListRequest {
+}
+
+export interface UserKeyRevocationListRequest {
+  userId: string;
+}
+
+export interface KeyRevocationList {
+  items: KeyRevocationSigned[];
+}
