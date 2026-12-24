@@ -32,7 +32,9 @@ type RunChats interface {
 	// that message already has the agent's reply, so a retried reply that
 	// landed reads AlreadyExists whatever became of its proposal's base. Then,
 	// for a proposal, StaleRevision if its base_revision is not the run's
-	// latest approved revision, 0 when none is saved.
+	// latest approved revision, 0 when none is saved. These checks and the
+	// write are one step: of concurrent replies to one member message, one is
+	// stored and the rest are AlreadyExists.
 	ReplyRunChatMessage(ctx context.Context, record *v1.RunChatMessage) error
 
 	// ListRunChatMessages returns the messages of userID's conversation on the

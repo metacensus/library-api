@@ -437,3 +437,42 @@ func TestReplyAnalysisChatMessageAnswersOneMessage(t *testing.T) {
 		})
 	}
 }
+
+// A reply is read for the message it answers before its proposal's revision:
+// a retried reply that landed answers 409 `already_exists` after the spec
+// gains a revision, and one answering 0 with a stale proposal 422.
+func TestReplyAnalysisChatMessageAnswersBeforeItsProposal(t *testing.T) {
+	cv := conversationUp(t)
+	spec := cv.specIn(v1.AnalysisSandbox_StatsPython)
+	decode(t, cv.send(spec, "Why?", nil), &v1.AnalysisChatMessage{})
+	reply := func(inReplyTo uint32) *v1.AnalysisChatMessageReplyRequest {
+		return &v1.AnalysisChatMessageReplyRequest{
+			TopicId: cv.topicID, AnalysisSpecId: spec.GetId(), Text: "Try this.", InReplyTo: inReplyTo,
+			Proposal: cv.proposal(1, v1.AnalysisSandbox_StatsPython),
+		}
+	}
+	decode(t, cv.worker.do("POST", cv.path(spec, "reply"), reply(1)), &v1.AnalysisChatMessage{})
+	content := cv.content()
+	content.Sandbox = v1.AnalysisSandbox_StatsPython
+	decode(t, cv.member.edit(spec, 1, content), &v1.AnalysisSpec{})
+
+	for _, tt := range []struct {
+		name      string
+		inReplyTo uint32
+		want      int
+		code      string
+	}{
+		{"error - the reply retried once the spec has a later revision", 1, http.StatusConflict, "already_exists"},
+		{"error - a stale proposal answering 0", 0, http.StatusUnprocessableEntity, "invalid_content"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			rec := cv.worker.do("POST", cv.path(spec, "reply"), reply(tt.inReplyTo))
+			if rec.Code != tt.want || errorCode(t, rec) != tt.code {
+				t.Fatalf("reply = %d %s, want %d %q", rec.Code, rec.Body, tt.want, tt.code)
+			}
+			if stored := len(cv.list(cv.member, spec, 0).GetItems()); stored != 2 {
+				t.Errorf("%d messages stored after a refusal, want 2", stored)
+			}
+		})
+	}
+}

@@ -111,6 +111,9 @@ func (h *Handlers) sealVerifies(ctx context.Context, rs store.Runs, run *v1.Run)
 		return invalidContent(refused + strings.TrimPrefix(err.Error(), store.InvalidContent.Error()+": "))
 	}
 	keyID := seal.GetInstitutionalSignature().GetKeyId()
+	if keyID == "" {
+		return invalidContent(refused + "its signature names no key")
+	}
 	i := slices.IndexFunc(h.institutionKeys.GetItems(), func(k *v1.InstitutionKey) bool { return k.GetKeyId() == keyID })
 	if i < 0 {
 		return invalidContent(refused + fmt.Sprintf("its key %s is not one the service serves", keyID))

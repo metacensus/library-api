@@ -93,7 +93,9 @@ type Analyses interface {
 	// already has the agent's reply, so a retried reply that landed reads
 	// AlreadyExists whatever became of its proposal. Then, for a proposal,
 	// StaleRevision if its base_revision is not the spec's latest, and
-	// SandboxChanged if its sandbox is not the session's.
+	// SandboxChanged if its sandbox is not the session's. These checks and the
+	// write are one step: of concurrent replies to one member message, one is
+	// stored and the rest are AlreadyExists.
 	ReplyAnalysisChatMessage(ctx context.Context, record *v1.AnalysisChatMessage) error
 
 	// ListAnalysisChatMessages returns the spec's messages whose seq is greater

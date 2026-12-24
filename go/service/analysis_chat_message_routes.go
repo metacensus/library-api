@@ -165,10 +165,10 @@ func holdsRef(receipt *v1.AnalysisReceipt, ref string) bool {
 	return false
 }
 
-// heldProposal refuses a proposal the store would refuse on write, so that a
-// refusal of the spec's session, revision or sandbox answers before one of the
-// proposal's content: 403 for a spec with no session, 409 for a base_revision
-// that is not the spec's latest or a sandbox that is not the session's.
+// heldProposal refuses a proposal on a spec with no session, 403, before one
+// of the proposal's content. Its base_revision and sandbox are the store's,
+// read after in_reply_to, so a retried reply that landed answers 409
+// `already_exists` whatever became of its proposal.
 func (h *Handlers) heldProposal(ctx context.Context, as store.Analyses, req *v1.AnalysisChatMessageReplyRequest) *server.Error {
 	session, err := as.AnalysisSessionSandbox(ctx, req.GetTopicId(), req.GetAnalysisSpecId())
 	if err != nil {
@@ -176,17 +176,6 @@ func (h *Handlers) heldProposal(ctx context.Context, as store.Analyses, req *v1.
 	}
 	if session == v1.AnalysisSandbox_Unspecified {
 		return mapErr(store.NotRunner)
-	}
-	latest, err := as.GetAnalysisSpec(ctx, req.GetTopicId(), req.GetAnalysisSpecId(), 0)
-	if err != nil {
-		return mapErr(err)
-	}
-	p := req.GetProposal()
-	switch {
-	case p.GetBaseRevision() != latest.GetRevision():
-		return mapErr(store.StaleRevision)
-	case p.GetSandbox() != session:
-		return mapErr(store.SandboxChanged)
 	}
 	return nil
 }
