@@ -54,7 +54,12 @@ func checkFilters(ctx context.Context, rs store.Runs, topicID, runID string, fra
 		name   string
 		filter *v1.AnalysisFilter
 	}
-	clauses := []clause{{"outcome", sel.GetOutcome()}, {"exposure", sel.GetExposure()}, {"comparator", sel.GetComparator()}}
+	var clauses []clause
+	for _, c := range []clause{{"outcome", sel.GetOutcome()}, {"exposure", sel.GetExposure()}, {"comparator", sel.GetComparator()}} {
+		if c.filter != nil {
+			clauses = append(clauses, c)
+		}
+	}
 	for _, f := range sel.GetFilters() {
 		clauses = append(clauses, clause{"filter", f})
 	}
@@ -253,6 +258,8 @@ func selectionRefuses(sel *v1.AnalysisSelection, byKey map[string][]*v1.ResultRo
 	if role != exposedRow {
 		clauses = append(clauses, clause{"comparator", sel.GetComparator()})
 	}
+	// A clause left unset keeps every row.
+	clauses = slices.DeleteFunc(clauses, func(c clause) bool { return c.filter == nil })
 	for _, f := range sel.GetFilters() {
 		clauses = append(clauses, clause{"filter", f})
 	}

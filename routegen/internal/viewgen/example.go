@@ -106,6 +106,7 @@ var opaques = map[string]int{
 	"refresh_token":      32,
 	"key_id":             32,
 	"credential_id":      32,
+	"user_handle":        32,
 	"public_key":         91,
 	"authenticator_data": 37,
 	"client_data_json":   120,

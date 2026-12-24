@@ -134,15 +134,54 @@ func TestAnalysisSpecJourney(t *testing.T) {
 	}
 }
 
+// TestAnalysisSpecDraft saves a spec with no outcome, exposure, comparator or
+// measure, and confirms it only once it holds them.
+func TestAnalysisSpecDraft(t *testing.T) {
+	c, topicID, _ := analysesUp(t)
+	draft := specContent(topicID)
+	draft.Selection.Outcome, draft.Selection.Exposure, draft.Selection.Comparator = nil, nil, nil
+	draft.Selection.Measure = v1.AnalysisMeasure_Unspecified
+	created := c.spec(draft)
+	if created.GetRevision() != 1 || created.GetSelection().GetOutcome() != nil || created.GetSelection().GetMeasure() != v1.AnalysisMeasure_Unspecified {
+		t.Fatalf("draft = %v", created)
+	}
+	for _, fault := range []func(*v1.AnalysisSpecCreateRequest){
+		func(r *v1.AnalysisSpecCreateRequest) { r.Selection.RunId = "" },
+		func(r *v1.AnalysisSpecCreateRequest) { r.Selection.SchemaVersion = "" },
+	} {
+		req := proto.Clone(draft).(*v1.AnalysisSpecCreateRequest)
+		fault(req)
+		if rec := c.do("POST", "/topic/"+topicID+"/analysis-spec", req); rec.Code != http.StatusUnprocessableEntity || errorCode(t, rec) != "invalid_content" {
+			t.Errorf("a draft without its run or schema version = %d %q, want 422 invalid_content", rec.Code, errorCode(t, rec))
+		}
+	}
+	// A filter with a field and no values is still refused in a draft.
+	bad := proto.Clone(draft).(*v1.AnalysisSpecCreateRequest)
+	bad.Selection.Filters[0].Values = nil
+	if rec := c.do("POST", "/topic/"+topicID+"/analysis-spec", bad); rec.Code != http.StatusBadRequest {
+		t.Errorf("a draft with a filter without values = %d, want 400", rec.Code)
+	}
+
+	if rec := c.confirm(created, 2); rec.Code != http.StatusConflict {
+		t.Errorf("confirming a stale revision of a draft = %d, want 409", rec.Code)
+	}
+	if rec := c.confirm(created, 1); rec.Code != http.StatusUnprocessableEntity || errorCode(t, rec) != "incomplete" {
+		t.Errorf("confirming a draft = %d %q, want 422 incomplete", rec.Code, errorCode(t, rec))
+	}
+	var second v1.AnalysisSpec
+	decode(t, c.edit(created, 1, specContent(topicID)), &second)
+	if rec := c.confirm(&second, 2); rec.Code != http.StatusOK {
+		t.Errorf("confirming a complete revision = %d, want 200", rec.Code)
+	}
+}
+
 func TestCreateAnalysisSpecRefuses(t *testing.T) {
 	for _, tt := range []struct {
 		name  string
 		fault func(*v1.AnalysisSpecCreateRequest)
 	}{
-		{"a missing clause", func(r *v1.AnalysisSpecCreateRequest) { r.Selection.Exposure = nil }},
-		{"no selection", func(r *v1.AnalysisSpecCreateRequest) { r.Selection = nil }},
 		{"a sandbox the contract does not name", func(r *v1.AnalysisSpecCreateRequest) { r.Sandbox = v1.AnalysisSandbox_Kind(9) }},
-		{"a missing measure", func(r *v1.AnalysisSpecCreateRequest) { r.Selection.Measure = v1.AnalysisMeasure_Unspecified }},
+		{"a measure the contract does not name", func(r *v1.AnalysisSpecCreateRequest) { r.Selection.Measure = v1.AnalysisMeasure_Kind(99) }},
 		{"an Unspecified operator", func(r *v1.AnalysisSpecCreateRequest) { r.Selection.Filters[0].Operator = v1.AnalysisFilter_Unspecified }},
 		{"an unknown operator", func(r *v1.AnalysisSpecCreateRequest) { r.Selection.Filters[0].Operator = v1.AnalysisFilter_Operator(7) }},
 		{"a filter without values", func(r *v1.AnalysisSpecCreateRequest) { r.Selection.Outcome.Values = nil }},

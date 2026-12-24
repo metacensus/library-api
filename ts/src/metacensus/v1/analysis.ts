@@ -24,18 +24,16 @@ export const protobufFileName = "metacensus/v1/analysis.proto";
  *
  * A worker the service binds reads and writes only what its binding names. One
  * bound to an Analysis reads `GetAnalysis` (its own), `GetAnalysisSpec` (its
- * `spec_revision`) and `ListResults` and `GetResult` (that revision's run),
- * and posts `UpdateAnalysis` once; its reads end when the Analysis leaves
- * `Running`, and then answer 403 `not_member`. One bound to a spec's session reads `GetAnalysis` (that spec's
- * Analyses), `GetAnalysisSpec` (any revision), `ListResults` and `GetResult`
- * (any revision's run) and `ListAnalysisChatMessages`, and posts
+ * `spec_revision`) and `GetRun`, `ListResults` and `GetResult` (that revision's
+ * run), and posts `UpdateAnalysis` once; its reads end when the Analysis leaves
+ * `Running`. One bound to a spec's session reads `GetAnalysis` (that spec's
+ * Analyses), `GetAnalysisSpec` (any revision), `GetRun`, `ListResults` and
+ * `GetResult` (any revision's run) and `ListAnalysisChatMessages`, and posts
  * `ReplyAnalysisChatMessage`.
  *
- * `UpdateAnalysis` and `ReplyAnalysisChatMessage` answer 403 `not_runner` to any
- * caller but their bound worker. Every other route answers 403 `not_member` to
- * a caller who is not the topic's member, except a worker reading what its
- * binding names. Every route answers 404 for an unknown topic, spec, revision
- * or analysis. A member reads every member's specs and analyses.
+ * `UpdateAnalysis` and `ReplyAnalysisChatMessage` are their bound worker's
+ * alone. Every other route is the topic's members', except a worker reading
+ * what its binding names. A member reads every member's specs and analyses.
  */
 
 /**
@@ -83,6 +81,11 @@ export interface AnalysisSpec {
     | undefined;
   /** The sandbox the spec's session and its analyses run in. */
   sandbox: AnalysisSandbox_Kind;
+  /**
+   * The `seq` of the agent's message whose proposal this revision applies,
+   * whole or in part; 0 when a member wrote it.
+   */
+  fromProposal: number;
 }
 
 export enum AnalysisSpec_Part {
@@ -156,17 +159,19 @@ export interface AnalysisSelection {
    * filters read.
    */
   schemaVersion: string;
-  /** The question's required clauses; each always set. */
+  /** The question's required clauses; each set before a revision is confirmed. */
   outcome?: AnalysisFilter | undefined;
   exposure?: AnalysisFilter | undefined;
   comparator?:
     | AnalysisFilter
     | undefined;
-  /** Never Unspecified. */
+  /** Unspecified until the member sets it; set before a revision is confirmed. */
   measure: AnalysisMeasure_Kind;
   /**
-   * False keeps only values the papers report; true also keeps values the
-   * run derived from them.
+   * False leaves out the values of a field the run's frame calls derived:
+   * `RunFrame.Field.mode` "computed" or "read", or `computed` set, in the frame
+   * of `schema_version`. Every other value is kept, whether a rule reworded it
+   * or the run recorded no passage for it. True keeps all.
    */
   includeDerived: boolean;
   /**
@@ -653,6 +658,8 @@ export interface AnalysisSpecUpdateRequest {
   comparability?: AnalysisComparability | undefined;
   plan: AnalysisStep[];
   sandbox: AnalysisSandbox_Kind;
+  /** As `AnalysisSpec.from_proposal`. */
+  fromProposal: number;
 }
 
 export interface AnalysisConfirmationSetRequest {
@@ -712,7 +719,11 @@ export interface AnalysisChatMessage {
     | AnalysisChatMessage_About
     | undefined;
   /** Set on an agent's reply that proposes a change. */
-  proposal?: AnalysisChatMessage_Proposal | undefined;
+  proposal?:
+    | AnalysisChatMessage_Proposal
+    | undefined;
+  /** As `RunChatMessage.in_reply_to`. */
+  inReplyTo: number;
 }
 
 export enum AnalysisChatMessage_Role {
@@ -764,7 +775,11 @@ export interface AnalysisChatMessageReplyRequest {
   analysisSpecId: string;
   text: string;
   about?: AnalysisChatMessage_About | undefined;
-  proposal?: AnalysisChatMessage_Proposal | undefined;
+  proposal?:
+    | AnalysisChatMessage_Proposal
+    | undefined;
+  /** As `RunChatMessageReplyRequest.in_reply_to`. */
+  inReplyTo: number;
 }
 
 export interface AnalysisChatMessageListRequest {

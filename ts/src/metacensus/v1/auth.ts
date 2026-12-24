@@ -62,18 +62,32 @@ export interface SignUpRequest {
     | undefined;
   /**
    * The public half of the key being enrolled: base64url SPKI DER. Carried
-   * here, on sign-up, rather than on every Signature — a
-   * usually-empty key field on every record is a footgun (forge content, key
-   * and signature and it "verifies"). The store checks `user_signature.key_id`
-   * thumbprints this key before binding it. For a passkey this is the public
-   * key the navigator.credentials.create() ceremony yielded.
+   * here, on sign-up, rather than on every Signature — a usually-empty key
+   * field on every record is a footgun (forge content, key and signature and
+   * it "verifies"). The store checks `user_signature.key_id` thumbprints this
+   * key before binding it. For a passkey this is the public key the
+   * navigator.credentials.create() ceremony yielded.
    */
   publicKey: string;
   /**
    * Over `content`, made with the key being enrolled; verified at sign-up
    * against `public_key` (bound by key_id), not against a resolved key.
    */
-  userSignature?: Signature | undefined;
+  userSignature?:
+    | Signature
+    | undefined;
+  /**
+   * As `Key.credential_id`: the passkey holding `public_key`. Taken on trust;
+   * an assertion carries none to check it by.
+   */
+  credentialId: string;
+  /**
+   * The `user.id` the passkey was created with, base64url of 1 to 64 bytes,
+   * minted by the client: the account's user handle, which `ListCredentials`
+   * serves and every later `navigator.credentials.create()` for the account
+   * passes.
+   */
+  userHandle: string;
 }
 
 export interface Session {
@@ -102,7 +116,7 @@ export interface Session {
 
 /**
  * Exchanges a refresh token for a fresh session. Cookie or body delivery is as
- * on `Session.refresh_token`; a request that carries neither is rejected.
+ * on `Session.refresh_token`.
  */
 export interface RefreshRequest {
   refreshToken: string;

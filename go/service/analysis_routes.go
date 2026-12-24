@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
@@ -87,6 +88,7 @@ func (h *Handlers) UpdateAnalysisSpec(ctx context.Context, req *v1.AnalysisSpecU
 		Comparability: req.GetComparability(),
 		Plan:          req.GetPlan(),
 		Sandbox:       req.GetSandbox(),
+		FromProposal:  req.GetFromProposal(),
 	}
 	if err := checkSpec(record); err != nil {
 		return nil, badRequest("spec_invalid", err.Error())
@@ -95,16 +97,73 @@ func (h *Handlers) UpdateAnalysisSpec(ctx context.Context, req *v1.AnalysisSpecU
 		return nil, rerr
 	}
 	record.Changes = changes(held, record)
+	if rerr := h.checkFromProposal(ctx, as, req, held, record); rerr != nil {
+		return nil, rerr
+	}
 	if err := as.UpdateAnalysisSpec(ctx, record); err != nil {
 		return nil, mapErr(err)
 	}
 	return record, nil
 }
 
+// checkFromProposal refuses as UpdateAnalysisSpec's comment says. A part the
+// update changes is compared with the parts the proposal changes from the
+// revision it was made at, which is the revision held, so applying a subset of
+// the proposal passes.
+func (h *Handlers) checkFromProposal(ctx context.Context, as store.Analyses, req *v1.AnalysisSpecUpdateRequest, held, record *v1.AnalysisSpec) *server.Error {
+	seq := req.GetFromProposal()
+	if seq == 0 {
+		return nil
+	}
+	msgs, err := as.ListAnalysisChatMessages(ctx, req.GetTopicId(), req.GetAnalysisSpecId(), seq-1)
+	if err != nil {
+		return mapErr(err)
+	}
+	var proposal *v1.AnalysisChatMessage_Proposal
+	for _, m := range msgs {
+		if m.GetSeq() == seq && m.GetRole() == v1.AnalysisChatMessage_Agent {
+			proposal = m.GetProposal()
+		}
+	}
+	switch {
+	case proposal == nil:
+		return invalidContent("from_proposal names no agent proposal of the spec")
+	case proposal.GetBaseRevision() != req.GetExpectedRevision():
+		return invalidContent("the proposal was made at another revision than expected_revision")
+	}
+	type part struct {
+		part v1.AnalysisSpec_Part
+		key  string
+	}
+	proposed := map[part]bool{}
+	for _, c := range changes(held, &v1.AnalysisSpec{
+		Question: proposal.GetQuestion(), Selection: proposal.GetSelection(), Comparability: proposal.GetComparability(),
+		Plan: proposal.GetPlan(), Sandbox: proposal.GetSandbox(),
+	}) {
+		proposed[part{c.GetPart(), c.GetKey()}] = true
+	}
+	for _, c := range record.GetChanges() {
+		if !proposed[part{c.GetPart(), c.GetKey()}] {
+			return invalidContent(fmt.Sprintf("the update changes a part the proposal does not: %s", c.GetPart()))
+		}
+	}
+	return nil
+}
+
 func (h *Handlers) SetAnalysisConfirmation(ctx context.Context, req *v1.AnalysisConfirmationSetRequest) (*v1.AnalysisConfirmation, error) {
 	as, caller, aerr := h.analyst(ctx, req.GetTopicId())
 	if aerr != nil {
 		return nil, aerr
+	}
+	latest, err := as.GetAnalysisSpec(ctx, req.GetTopicId(), req.GetAnalysisSpecId(), 0)
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	// A stale revision is the store's 409, so only the latest is read here.
+	if req.GetRevision() == latest.GetRevision() {
+		if why := confirmedParts(latest); why != "" {
+			return nil, incomplete(why)
+		}
 	}
 	record := &v1.AnalysisConfirmation{
 		Recorded:       timestamppb.New(h.now()),
@@ -260,6 +319,9 @@ func CheckAnalysisCreate(ctx context.Context, as store.Analyses, req *v1.Analysi
 	}
 	if spec.GetConfirmation() == nil {
 		return 0, mapErr(store.Unconfirmed)
+	}
+	if why := confirmedParts(spec); why != "" {
+		return 0, incomplete(why)
 	}
 	if len(spec.GetPlan()) == 0 {
 		return 0, badRequest("analysis_invalid", "the revision's plan has no steps")

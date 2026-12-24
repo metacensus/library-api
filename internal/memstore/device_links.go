@@ -89,6 +89,9 @@ func (s *Store) ProveDeviceLink(_ context.Context, id string, possession *v1.Dev
 	if !s.possesses(l, possession) {
 		return store.SignatureInvalid
 	}
+	if err := store.Timely(&v1.Signature{Time: possession.GetTime()}, possession.GetRecorded()); err != nil {
+		return err
+	}
 	l.State, l.Possession = v1.DeviceLink_Proven, clone(possession)
 	return nil
 }

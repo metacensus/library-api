@@ -51,7 +51,7 @@ func TestHandler(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			var logs bytes.Buffer
-			h := New(Config{Store: panickingStore{}})
+			h := newInMemory(Config{Store: panickingStore{}})
 			resp := httptest.NewRecorder()
 			h.handler(slog.New(slog.NewJSONHandler(&logs, nil))).
 				ServeHTTP(resp, httptest.NewRequest(tt.method, tt.path, strings.NewReader(signUp)))
@@ -80,7 +80,7 @@ func TestServeDrains(t *testing.T) {
 	}
 
 	st := blockingStore{started: make(chan struct{}), release: make(chan struct{})}
-	h := New(Config{Store: st})
+	h := newInMemory(Config{Store: st})
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 	go func() { done <- h.serve(ctx, l, slog.New(slog.DiscardHandler)) }()

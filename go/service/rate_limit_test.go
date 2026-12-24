@@ -28,7 +28,7 @@ func limitedServer(t *testing.T) (http.Handler, *time.Time) {
 func limitedServerWith(t *testing.T, limits RateLimits) (http.Handler, *time.Time) {
 	t.Helper()
 	now := time.Unix(1_700_000_000, 0).UTC()
-	h := New(Config{Store: memstore.New(nil), Now: func() time.Time { return now }, RateLimits: limits})
+	h := newInMemory(Config{Store: memstore.New(nil), Now: func() time.Time { return now }, RateLimits: limits})
 	return h.handler(slog.New(slog.DiscardHandler)), &now
 }
 

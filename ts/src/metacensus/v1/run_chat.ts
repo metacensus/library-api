@@ -21,10 +21,9 @@ export const protobufFileName = "metacensus/v1/run_chat.proto";
  * The agent is the one worker the service binds to every run's conversations.
  * It reads `GetRun`, `ListResults`, `GetResult`, `ListVocabularies`,
  * `ListReviewSets`, `ListJudgments`, `GetApprovedRun` and
- * `ListRunChatMessages`, and writes `ReplyRunChatMessage` alone, which answers
- * 403 `not_runner` to any other caller. Every other route answers 403 `not_member` to a caller who is not the
- * topic's member and is not the agent reading what its binding names, and 404
- * for an unknown topic or run.
+ * `ListRunChatMessages`, and writes `ReplyRunChatMessage` alone. Every other
+ * route is the topic's members', and the agent's where it reads what its
+ * binding names.
  */
 
 /**
@@ -51,7 +50,11 @@ export interface RunChatMessage {
    */
   cites: AnalysisCell[];
   /** Set on an agent's reply that suggests a change. */
-  proposal?: RunChatMessage_Proposal | undefined;
+  proposal?:
+    | RunChatMessage_Proposal
+    | undefined;
+  /** As `RunChatMessageReplyRequest.in_reply_to`; 0 on a member's message. */
+  inReplyTo: number;
 }
 
 /**
@@ -92,5 +95,12 @@ export interface RunChatMessageReplyRequest {
   userId: string;
   text: string;
   cites: AnalysisCell[];
-  proposal?: RunChatMessage_Proposal | undefined;
+  proposal?:
+    | RunChatMessage_Proposal
+    | undefined;
+  /**
+   * The `seq` of the member's message it answers: a member message of the
+   * conversation, never 0, since `seq` starts at 1. One reply per message.
+   */
+  inReplyTo: number;
 }

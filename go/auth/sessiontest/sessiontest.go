@@ -3,8 +3,7 @@
 //
 //	func TestConformance(t *testing.T) {
 //		sessiontest.Run(t, sessiontest.Harness{
-//			Open:       func(t *testing.T, now func() time.Time) auth.Sessions { return mySessions(t, now) },
-//			RefreshTTL: myRefreshTTL,
+//			Open: func(t *testing.T, now func() time.Time) auth.Sessions { return mySessions(t, now) },
 //		})
 //	}
 //
@@ -20,7 +19,6 @@ package sessiontest
 
 import (
 	"errors"
-	"fmt"
 	"reflect"
 	"testing"
 	"time"
@@ -33,18 +31,11 @@ type Harness struct {
 	// from now. It is called once per case, with that case's t; every call in a
 	// Run gets the same now, so it may return a fresh Sessions or a shared one.
 	Open func(t *testing.T, now func() time.Time) auth.Sessions
-
-	// RefreshTTL is the refresh lifetime the Sessions Open returns is
-	// configured with.
-	RefreshTTL time.Duration
 }
 
 func (h Harness) validate() error {
 	if h.Open == nil {
 		return errors.New("sessiontest: Harness.Open is nil")
-	}
-	if h.RefreshTTL < time.Second {
-		return fmt.Errorf("sessiontest: Harness.RefreshTTL is %v; declare the backend's refresh lifetime, at least 1s", h.RefreshTTL)
 	}
 	return nil
 }
@@ -63,11 +54,10 @@ func Run(t *testing.T, h Harness) {
 			for _, c := range suite[method] {
 				t.Run(c.name, func(t *testing.T) {
 					c.run(&scene{
-						t:          t,
-						s:          h.Open(t, func() time.Time { return now }),
-						now:        &now,
-						refreshTTL: h.RefreshTTL,
-						promise:    c.promise,
+						t:       t,
+						s:       h.Open(t, func() time.Time { return now }),
+						now:     &now,
+						promise: c.promise,
 					})
 				})
 			}

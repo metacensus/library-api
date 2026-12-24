@@ -390,7 +390,9 @@ type RunChatsHarness struct {
 
 	// Concurrent holds the store to numbering atomically under concurrent
 	// calls: concurrent SendRunChatMessage calls on one conversation take
-	// distinct seqs with no gap. Optional, as DeviceLinksHarness.Concurrent is.
+	// distinct seqs with no gap, and of concurrent ReplyRunChatMessage calls
+	// to one member message exactly one is stored. Optional, as
+	// DeviceLinksHarness.Concurrent is.
 	Concurrent bool
 }
 
@@ -409,6 +411,9 @@ func RunRunChats(t *testing.T, h RunChatsHarness) {
 			if method == "SendRunChatMessage" && h.Concurrent {
 				t.Run("success - concurrent sends take distinct seqs with no gap", func(t *testing.T) { concurrentChatSends(t, h) })
 			}
+			if method == "ReplyRunChatMessage" && h.Concurrent {
+				t.Run("success - of concurrent replies to one message, one is stored", func(t *testing.T) { concurrentChatReplies(t, h) })
+			}
 		})
 	}
 }
@@ -416,22 +421,22 @@ func RunRunChats(t *testing.T, h RunChatsHarness) {
 // suite is every case of Run, keyed by the store.Store or store.Remover
 // method it covers.
 var suite = map[string][]storeCase{
-	"CreateUser":       createUserCases,
+	"CreateUser":       append(createUserCases, createUserWindowCases...),
 	"Authenticate":     authenticateCases,
 	"GetUser":          append(getUserCases, failsOnTamperedUser...),
 	"ListUsers":        listUsersCases,
-	"EnrollKey":        enrollKeyCases,
+	"EnrollKey":        append(enrollKeyCases, enrollKeyWindowCases...),
 	"ListKeys":         append(listKeysCases, failsOnTamperedKey...),
-	"CreateTopic":      createTopicCases,
+	"CreateTopic":      append(createTopicCases, createTopicWindowCases...),
 	"GetTopic":         append(getTopicCases, failsOnTamperedTopic...),
 	"ListTopics":       listTopicsCases,
 	"ListMemberTopics": append(listMemberTopicsCases, failsOnTamperedMemberTopic...),
 	"ListMembers":      listMembersCases,
 	"GetMember":        getMemberCases,
-	"CreateProp":       createPropCases,
+	"CreateProp":       append(createPropCases, createPropWindowCases...),
 	"GetProp":          append(getPropCases, failsOnTamperedProp...),
 	"ListProps":        listPropsCases,
-	"SetVote":          setVoteCases,
+	"SetVote":          append(setVoteCases, setVoteWindowCases...),
 	"ListVotes":        append(listVotesCases, failsOnTamperedVote...),
 	"ListTopicVotes":   append(listTopicVotesCases, failsOnTamperedTopicVote...),
 
@@ -466,8 +471,9 @@ var filesSuite = map[string][]storeCase{
 // bytesSuite is every case of RunBytes, keyed by the store.Bytes method it
 // covers.
 var bytesSuite = map[string][]storeCase{
-	"PutBytes": putBytesCases,
-	"GetBytes": getBytesCases,
+	"PutBytes":    putBytesCases,
+	"GetBytes":    getBytesCases,
+	"DeleteBytes": deleteBytesCases,
 }
 
 // protocolsSuite is every case of RunProtocols, keyed by the store.Protocols
@@ -551,7 +557,7 @@ var deviceLinksSuite = map[string][]storeCase{
 	"GetDeviceLink":    getDeviceLinkCases,
 	"LookupDeviceLink": lookupDeviceLinkCases,
 	"ClaimDeviceLink":  claimDeviceLinkCases,
-	"ProveDeviceLink":  proveDeviceLinkCases,
+	"ProveDeviceLink":  append(proveDeviceLinkCases, proveDeviceLinkWindowCases...),
 }
 
 // storeMethods is every method of store.Store, then of store.Remover.

@@ -180,15 +180,23 @@ type SignUpRequest struct {
 	// How the enrolling assertion is to be read; re-stamped onto the UserSigned.
 	Interpretation *Interpretation `protobuf:"bytes,3,opt,name=interpretation,proto3" json:"interpretation,omitempty"`
 	// The public half of the key being enrolled: base64url SPKI DER. Carried
-	// here, on sign-up, rather than on every Signature — a
-	// usually-empty key field on every record is a footgun (forge content, key
-	// and signature and it "verifies"). The store checks `user_signature.key_id`
-	// thumbprints this key before binding it. For a passkey this is the public
-	// key the navigator.credentials.create() ceremony yielded.
+	// here, on sign-up, rather than on every Signature — a usually-empty key
+	// field on every record is a footgun (forge content, key and signature and
+	// it "verifies"). The store checks `user_signature.key_id` thumbprints this
+	// key before binding it. For a passkey this is the public key the
+	// navigator.credentials.create() ceremony yielded.
 	PublicKey string `protobuf:"bytes,4,opt,name=public_key,json=publicKey,proto3" json:"public_key,omitempty"`
 	// Over `content`, made with the key being enrolled; verified at sign-up
 	// against `public_key` (bound by key_id), not against a resolved key.
 	UserSignature *Signature `protobuf:"bytes,5,opt,name=user_signature,json=userSignature,proto3" json:"user_signature,omitempty"`
+	// As `Key.credential_id`: the passkey holding `public_key`. Taken on trust;
+	// an assertion carries none to check it by.
+	CredentialId string `protobuf:"bytes,6,opt,name=credential_id,json=credentialId,proto3" json:"credential_id,omitempty"`
+	// The `user.id` the passkey was created with, base64url of 1 to 64 bytes,
+	// minted by the client: the account's user handle, which `ListCredentials`
+	// serves and every later `navigator.credentials.create()` for the account
+	// passes.
+	UserHandle    string `protobuf:"bytes,7,opt,name=user_handle,json=userHandle,proto3" json:"user_handle,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -249,6 +257,20 @@ func (x *SignUpRequest) GetUserSignature() *Signature {
 		return x.UserSignature
 	}
 	return nil
+}
+
+func (x *SignUpRequest) GetCredentialId() string {
+	if x != nil {
+		return x.CredentialId
+	}
+	return ""
+}
+
+func (x *SignUpRequest) GetUserHandle() string {
+	if x != nil {
+		return x.UserHandle
+	}
+	return ""
 }
 
 type Session struct {
@@ -324,7 +346,7 @@ func (x *Session) GetRefreshToken() string {
 }
 
 // Exchanges a refresh token for a fresh session. Cookie or body delivery is as
-// on `Session.refresh_token`; a request that carries neither is rejected.
+// on `Session.refresh_token`.
 type RefreshRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	RefreshToken  string                 `protobuf:"bytes,1,opt,name=refresh_token,json=refreshToken,proto3" json:"refresh_token,omitempty"`
@@ -462,13 +484,16 @@ const file_metacensus_v1_auth_proto_rawDesc = "" +
 	"\tchallenge\x18\x01 \x01(\tR\tchallenge\x124\n" +
 	"\aexpires\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\aexpires\"m\n" +
 	"\fLoginRequest\x12@\n" +
-	"\tassertion\x18\x03 \x01(\v2\".metacensus.v1.Signature.AssertionR\tassertionJ\x04\b\x01\x10\x02J\x04\b\x02\x10\x03R\x05emailR\bpassword\"\xf5\x01\n" +
+	"\tassertion\x18\x03 \x01(\v2\".metacensus.v1.Signature.AssertionR\tassertionJ\x04\b\x01\x10\x02J\x04\b\x02\x10\x03R\x05emailR\bpassword\"\xbb\x02\n" +
 	"\rSignUpRequest\x12-\n" +
 	"\acontent\x18\x01 \x01(\v2\x13.metacensus.v1.UserR\acontent\x12E\n" +
 	"\x0einterpretation\x18\x03 \x01(\v2\x1d.metacensus.v1.InterpretationR\x0einterpretation\x12\x1d\n" +
 	"\n" +
 	"public_key\x18\x04 \x01(\tR\tpublicKey\x12?\n" +
-	"\x0euser_signature\x18\x05 \x01(\v2\x18.metacensus.v1.SignatureR\ruserSignatureJ\x04\b\x02\x10\x03R\bpassword\"c\n" +
+	"\x0euser_signature\x18\x05 \x01(\v2\x18.metacensus.v1.SignatureR\ruserSignature\x12#\n" +
+	"\rcredential_id\x18\x06 \x01(\tR\fcredentialId\x12\x1f\n" +
+	"\vuser_handle\x18\a \x01(\tR\n" +
+	"userHandleJ\x04\b\x02\x10\x03R\bpassword\"c\n" +
 	"\aSession\x12\x14\n" +
 	"\x05token\x18\x01 \x01(\tR\x05token\x12\x1d\n" +
 	"\n" +

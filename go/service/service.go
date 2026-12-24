@@ -43,7 +43,7 @@ import (
 	"github.com/metacensus/library-api/go/store"
 )
 
-// Config is the composition root's input. Only Store is required.
+// Config is the composition root's input.
 type Config struct {
 	// Store is the persistence backend. Required.
 	Store store.Store
@@ -130,23 +130,18 @@ type Config struct {
 	// routes answer 503.
 	DeviceLinks store.DeviceLinks
 
-	// Sessions resolves a token to a caller. Defaults to
-	// auth.NewMemorySessions — a development placeholder, not a security
-	// boundary (see go/auth).
+	// Sessions resolves a token to a caller. Required, on Now's clock;
+	// auth.NewMemorySessionsWith is the in-memory one.
 	Sessions auth.Sessions
 
-	// Challenges mints and spends login challenges. Defaults to
-	// auth.NewMemoryChallenges — a development placeholder, as Sessions'
-	// default is.
+	// Challenges mints and spends login challenges. Required, on Now's clock;
+	// auth.NewMemoryChallenges is the in-memory one.
 	Challenges auth.Challenges
 
-	// RefreshTTL is how long a refresh token — and the browser cookie that
-	// carries it — lives. Defaults to auth.DefaultRefreshTTL. It sets the cookie
-	// Max-Age and, when Sessions is left to default, the store's refresh lifetime,
-	// so the two cannot drift. A caller supplying its own Sessions must set this
-	// to that backend's refresh TTL, or the cookie and the server-side token will
-	// disagree on how long the session lasts.
-	RefreshTTL time.Duration
+	// Ledger says whether this backend keeps each anchored record's digest on a
+	// ledger; Healthcheck answers it. A backend that does sets it, and the zero
+	// value answers false.
+	Ledger bool
 
 	// Now mints the recorded timestamp. Defaults to time.Now. Injectable so a
 	// test controls the one clock the server stamps records with.
@@ -207,6 +202,7 @@ type Handlers struct {
 	worker       string            // the caller ReplyAnalysisChatMessage admits; empty admits none
 	runChats     store.RunChats    // nil if no backend holds run conversations
 	runWorker    string            // the caller ReplyRunChatMessage admits; empty admits none
+	ledger       bool              // whether anchored records' digests are on a ledger
 	institution  *ecdsa.PrivateKey // seals finished runs and files; nil if the service holds no key
 	rpID         string            // the rpId a seal binds
 	resolver     Resolver
@@ -217,7 +213,6 @@ type Handlers struct {
 	now          func() time.Time
 	cookieName   string
 	cookieSecure bool
-	refreshTTL   time.Duration
 
 	// Each limiter holds one of Config.RateLimits' rates; nil when disabled.
 	runChatUser                                                     *limiter
@@ -229,14 +224,19 @@ type Handlers struct {
 	institutionKeys *v1.InstitutionKeyList
 }
 
-// New builds the handlers, filling defaults. It panics if Store is nil, because
-// a server with no persistence is a programming error, not a runtime condition,
-// if InstitutionKey is set without InstitutionRPID, if InstitutionKey or
-// EarlierInstitutionKeys is not as its field says, and if Worker and RunWorker
-// are the same identity.
+// New builds the handlers, filling defaults. It panics on a programming error:
+// a nil Store, Sessions or Challenges; InstitutionKey without InstitutionRPID;
+// InstitutionKey or EarlierInstitutionKeys not as its field says; Worker equal
+// to RunWorker.
 func New(cfg Config) *Handlers {
 	if cfg.Store == nil {
 		panic("service: Config.Store is required")
+	}
+	if cfg.Sessions == nil {
+		panic("service: Config.Sessions is required")
+	}
+	if cfg.Challenges == nil {
+		panic("service: Config.Challenges is required")
 	}
 	if cfg.InstitutionKey != nil && cfg.InstitutionRPID == "" {
 		panic("service: Config.InstitutionRPID is required with Config.InstitutionKey")
@@ -247,23 +247,6 @@ func New(cfg Config) *Handlers {
 	now := cfg.Now
 	if now == nil {
 		now = time.Now
-	}
-	refreshTTL := cfg.RefreshTTL
-	if refreshTTL == 0 {
-		refreshTTL = auth.DefaultRefreshTTL
-	}
-	sessions := cfg.Sessions
-	if sessions == nil {
-		// Share the service's clock and refresh TTL: expires_in is the access
-		// token's expiry (minted by Sessions) minus now (read here), so the two
-		// must agree, and the cookie Max-Age is this same refreshTTL. A caller
-		// supplying its own Sessions must align it with Config.Now and
-		// Config.RefreshTTL.
-		sessions = auth.NewMemorySessionsWith(auth.MemoryConfig{Now: now, RefreshTTL: refreshTTL})
-	}
-	challenges := cfg.Challenges
-	if challenges == nil {
-		challenges = auth.NewMemoryChallenges(auth.ChallengeConfig{Now: now})
 	}
 	cookieName := cfg.RefreshCookieName
 	if cookieName == "" {
@@ -286,17 +269,17 @@ func New(cfg Config) *Handlers {
 		worker:         cfg.Worker,
 		runChats:       cfg.RunChats,
 		runWorker:      cfg.RunWorker,
+		ledger:         cfg.Ledger,
 		institution:    cfg.InstitutionKey,
 		rpID:           cfg.InstitutionRPID,
 		resolver:       cfg.Resolver,
 		searcher:       cfg.Searcher,
 		answers:        cfg.Answers,
-		sessions:       sessions,
-		challenges:     challenges,
+		sessions:       cfg.Sessions,
+		challenges:     cfg.Challenges,
 		now:            now,
 		cookieName:     cookieName,
 		cookieSecure:   !cfg.InsecureCookies,
-		refreshTTL:     refreshTTL,
 		trustedHops:    cfg.RateLimits.TrustedProxyHops,
 		runChatUser:    cfg.RateLimits.limiterFor(cfg.RateLimits.RunChatPerUser, defaultRates.RunChatPerUser, now),
 		loginIP:        cfg.RateLimits.limiterFor(cfg.RateLimits.LoginPerIP, defaultRates.LoginPerIP, now),
@@ -376,7 +359,6 @@ func (h *Handlers) cookieConfig(rt *server.Runtime) auth.CookieConfig {
 	return auth.CookieConfig{
 		Name:     h.cookieName,
 		Path:     path,
-		MaxAge:   h.refreshTTL,
 		Secure:   h.cookieSecure,
 		SameSite: http.SameSiteStrictMode,
 	}
@@ -465,6 +447,8 @@ func mapErr(err error) *server.Error {
 		return &server.Error{Status: http.StatusUnprocessableEntity, Code: "invalid_content", Message: "the request cannot be satisfied against current state", Err: err}
 	case store.SignatureInvalid:
 		return &server.Error{Status: http.StatusBadRequest, Code: "signature_invalid", Message: "the signature does not verify", Err: err}
+	case store.SignatureStale:
+		return &server.Error{Status: http.StatusBadRequest, Code: "signature_stale", Message: "the signature's time is outside the window around the record's recorded time", Err: err}
 	case store.Unauthenticated:
 		return &server.Error{Status: http.StatusUnauthorized, Code: "unauthenticated", Message: "authentication required", Err: err}
 	case store.Unavailable:

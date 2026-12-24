@@ -35,10 +35,45 @@ func mount(h *Handlers) http.Handler {
 	return mux
 }
 
+func newInMemory(cfg Config) *Handlers {
+	if cfg.Sessions == nil {
+		cfg.Sessions = auth.NewMemorySessionsWith(auth.MemoryConfig{Now: cfg.Now})
+	}
+	if cfg.Challenges == nil {
+		cfg.Challenges = auth.NewMemoryChallenges(auth.ChallengeConfig{Now: cfg.Now})
+	}
+	return New(cfg)
+}
+
+func TestNew_RequiredStores(t *testing.T) {
+	full := Config{Store: memstore.New(nil), Sessions: auth.NewMemorySessions(), Challenges: auth.NewMemoryChallenges(auth.ChallengeConfig{})}
+	tests := []struct {
+		name  string
+		unset func(*Config)
+		want  string
+	}{
+		{name: "error - no Store", unset: func(c *Config) { c.Store = nil }, want: "Config.Store is required"},
+		{name: "error - no Sessions", unset: func(c *Config) { c.Sessions = nil }, want: "Config.Sessions is required"},
+		{name: "error - no Challenges", unset: func(c *Config) { c.Challenges = nil }, want: "Config.Challenges is required"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cfg := full
+			tt.unset(&cfg)
+			defer func() {
+				if got := fmt.Sprint(recover()); !strings.Contains(got, tt.want) {
+					t.Errorf("New panicked with %q, want it to contain %q", got, tt.want)
+				}
+			}()
+			New(cfg)
+		})
+	}
+}
+
 func newTestServer(t *testing.T) (*memstore.Store, http.Handler) {
 	t.Helper()
 	mem := memstore.New(nil)
-	h := New(Config{
+	h := newInMemory(Config{
 		Store: mem,
 		Now:   func() time.Time { return time.Unix(1_700_000_000, 0).UTC() },
 	})
@@ -50,7 +85,7 @@ func newTestServer(t *testing.T) (*memstore.Store, http.Handler) {
 // never 404.
 func TestRegisterMountsEveryRoute(t *testing.T) {
 	mux := http.NewServeMux()
-	New(Config{Store: memstore.New(nil)}).Register(server.StdMux{ServeMux: mux}, &server.Runtime{Prefix: routes.Prefix})
+	newInMemory(Config{Store: memstore.New(nil)}).Register(server.StdMux{ServeMux: mux}, &server.Runtime{Prefix: routes.Prefix})
 	for _, r := range routes.Routes {
 		path := r.Path
 		for _, p := range r.Params {
@@ -63,30 +98,85 @@ func TestRegisterMountsEveryRoute(t *testing.T) {
 	}
 }
 
-// TestRefreshTTLDrivesCookieMaxAge: Config.RefreshTTL sets the refresh cookie's
-// Max-Age, so it cannot fall back to a hardcoded default and drift from the
-// TTL the store actually enforces.
-func TestRefreshTTLDrivesCookieMaxAge(t *testing.T) {
-	const ttl = 3 * time.Hour
-	mem := memstore.New(nil)
-	h := New(Config{
-		Store:      mem,
-		Now:        func() time.Time { return time.Unix(1_700_000_000, 0).UTC() },
-		RefreshTTL: ttl,
-	})
+// fixedExpiry is a MemorySessions whose every pair reports expiry as its
+// RefreshExpiry, whatever the store itself enforces.
+type fixedExpiry struct {
+	*auth.MemorySessions
+	expiry time.Time
+}
 
-	c := newClient(t, mount(h))
-	user := &v1.User{Name: "Ada", Email: "ada@example.com", Country: "GB"}
-	suInterp, suSig := c.sign(user)
-	signup := c.do("POST", "/signup", &v1.SignUpRequest{
-		Content: user, Interpretation: suInterp, PublicKey: c.publicKey(), UserSignature: suSig,
-	})
-	cookie := refreshCookie(signup)
-	if cookie == nil {
-		t.Fatal("sign-up set no refresh cookie")
-	}
-	if want := int(ttl / time.Second); cookie.MaxAge != want {
-		t.Errorf("cookie Max-Age = %d, want %d (Config.RefreshTTL)", cookie.MaxAge, want)
+func (s fixedExpiry) Issue(ctx context.Context, callerID string) (auth.Tokens, error) {
+	t, err := s.MemorySessions.Issue(ctx, callerID)
+	t.RefreshExpiry = s.expiry
+	return t, err
+}
+
+func (s fixedExpiry) Refresh(ctx context.Context, refresh string) (string, auth.Tokens, error) {
+	caller, t, err := s.MemorySessions.Refresh(ctx, refresh)
+	t.RefreshExpiry = s.expiry
+	return caller, t, err
+}
+
+// TestRefreshCookieMaxAgeIsTheTokens: the refresh cookie's Max-Age is the
+// remaining lifetime of the refresh token Sessions minted, on sign-up and on a
+// refresh an hour later, and a token with no RefreshExpiry gets a session
+// cookie.
+func TestRefreshCookieMaxAgeIsTheTokens(t *testing.T) {
+	start := time.Unix(1_700_000_000, 0).UTC()
+	for _, tt := range []struct {
+		name                string
+		sessions            func(clock func() time.Time) auth.Sessions
+		wantSignUp, wantRef int
+	}{
+		{
+			name: "an expiry each rotation slides",
+			sessions: func(clock func() time.Time) auth.Sessions {
+				return auth.NewMemorySessionsWith(auth.MemoryConfig{Now: clock, RefreshTTL: 3 * time.Hour})
+			},
+			wantSignUp: 10800, wantRef: 10800,
+		},
+		{
+			name: "an expiry fixed at the lineage's start",
+			sessions: func(clock func() time.Time) auth.Sessions {
+				return fixedExpiry{auth.NewMemorySessionsWith(auth.MemoryConfig{Now: clock}), start.Add(3 * time.Hour)}
+			},
+			wantSignUp: 10800, wantRef: 7200,
+		},
+		{
+			name: "no expiry is a session cookie",
+			sessions: func(clock func() time.Time) auth.Sessions {
+				return fixedExpiry{MemorySessions: auth.NewMemorySessionsWith(auth.MemoryConfig{Now: clock})}
+			},
+			wantSignUp: 0, wantRef: 0,
+		},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			now := start
+			clock := func() time.Time { return now }
+			mux := mount(newInMemory(Config{Store: memstore.New(nil), Now: clock, Sessions: tt.sessions(clock)}))
+
+			c := newClient(t, mux)
+			user := &v1.User{Name: "Ada", Email: "ada@example.com", Country: "GB"}
+			suInterp, suSig := c.sign(user)
+			cookie := refreshCookie(c.do("POST", "/signup", &v1.SignUpRequest{
+				Content: user, Interpretation: suInterp, PublicKey: c.publicKey(), UserSignature: suSig,
+			}))
+			if cookie == nil {
+				t.Fatal("sign-up set no refresh cookie")
+			}
+			if cookie.MaxAge != tt.wantSignUp {
+				t.Errorf("sign-up cookie Max-Age = %d, want %d", cookie.MaxAge, tt.wantSignUp)
+			}
+
+			now = now.Add(time.Hour)
+			refreshed := refreshCookie(send(t, mux, "POST", "/refresh", "", cookie, &v1.RefreshRequest{}))
+			if refreshed == nil {
+				t.Fatal("refresh set no refresh cookie")
+			}
+			if refreshed.MaxAge != tt.wantRef {
+				t.Errorf("refresh cookie Max-Age = %d, want %d", refreshed.MaxAge, tt.wantRef)
+			}
+		})
 	}
 }
 
@@ -137,7 +227,7 @@ func (c *client) publicKey() string {
 func (c *client) sign(content proto.Message) (*v1.Interpretation, *v1.Signature) {
 	c.t.Helper()
 	interp := signing.Interpretation(content)
-	t := timestamppb.New(time.Unix(1_699_000_000, 0).UTC())
+	t := timestamppb.New(testNow)
 	challenge, err := signing.UserChallenge(content, interp, c.keyID(), t)
 	if err != nil {
 		c.t.Fatalf("challenge: %v", err)
@@ -478,7 +568,7 @@ func TestLogin(t *testing.T) {
 			return &v1.LoginRequest{Assertion: s.ada.assertLogin([]byte("never minted"))}
 		}},
 		{name: "error - a challenge another server minted", login: func(s *loginScene) *v1.LoginRequest {
-			other := newClient(s.t, mount(New(Config{Store: memstore.New(nil)})))
+			other := newClient(s.t, mount(newInMemory(Config{Store: memstore.New(nil)})))
 			return &v1.LoginRequest{Assertion: s.ada.assertLogin(other.challenge())}
 		}},
 		{name: "error - a record's assertion", login: func(s *loginScene) *v1.LoginRequest {
@@ -561,7 +651,7 @@ func TestLogin_StoreFailures(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			c := newClient(t, mount(New(Config{Store: failingAuthenticate{err: tt.err}})))
+			c := newClient(t, mount(newInMemory(Config{Store: failingAuthenticate{err: tt.err}})))
 			rec := c.login()
 			if rec.Code != tt.wantCode || !strings.Contains(rec.Body.String(), `"`+tt.want+`"`) {
 				t.Errorf("status %d body %s, want %d %s", rec.Code, rec.Body.String(), tt.wantCode, tt.want)
@@ -599,7 +689,7 @@ type loginScene struct {
 func newLoginScene(t *testing.T) *loginScene {
 	t.Helper()
 	now := time.Unix(1_700_000_000, 0).UTC()
-	mux := mount(New(Config{Store: memstore.New(nil), Now: func() time.Time { return now }}))
+	mux := mount(newInMemory(Config{Store: memstore.New(nil), Now: func() time.Time { return now }}))
 	s := &loginScene{t: t, now: &now, ada: newClient(t, mux), eve: newClient(t, mux)}
 	user := &v1.User{Name: "Ada", Email: "ada@example.invalid", Country: "GB"}
 	interp, sig := s.ada.sign(user)
@@ -624,6 +714,7 @@ func TestMapErr(t *testing.T) {
 		{store.AlreadyExists, http.StatusConflict, "already_exists"},
 		{store.InvalidContent, http.StatusUnprocessableEntity, "invalid_content"},
 		{store.SignatureInvalid, http.StatusBadRequest, "signature_invalid"},
+		{store.SignatureStale, http.StatusBadRequest, "signature_stale"},
 		{store.Unauthenticated, http.StatusUnauthorized, "unauthenticated"},
 		{store.Unavailable, http.StatusServiceUnavailable, "unavailable"},
 		{store.NotHolder, http.StatusForbidden, "not_holder"},
@@ -669,7 +760,7 @@ func TestListPropsFilters(t *testing.T) {
 		}
 		return &v1.PropSigned{Id: id, Content: p}
 	}
-	h := New(Config{Store: propsStore{props: []*v1.PropSigned{
+	h := newInMemory(Config{Store: propsStore{props: []*v1.PropSigned{
 		prop("a", v1.Prop_PaperScreen, "paper:1"),
 		prop("b", v1.Prop_PaperEligible, "paper:1"),
 		prop("c", v1.Prop_PaperScreen, "paper:2"),

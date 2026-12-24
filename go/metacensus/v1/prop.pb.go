@@ -635,7 +635,7 @@ func (x *VoteSigned) GetRemoval() *Removal {
 }
 
 // What a voter signs. `user_id` duplicates the author `user_signature.key_id`
-// resolves to; a store refuses the two disagreeing (go/store/storetest).
+// resolves to, and the two agree (go/store/storetest).
 type Vote struct {
 	state       protoimpl.MessageState `protogen:"open.v1"`
 	TopicId     string                 `protobuf:"bytes,1,opt,name=topic_id,json=topicId,proto3" json:"topic_id,omitempty"`

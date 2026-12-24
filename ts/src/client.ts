@@ -17,7 +17,7 @@ import type { Answer, AnswerList, AnswerListRequest, AnswerSetRequest, Grade, Gr
 import type { ApprovedRun, ApprovedRunGetRequest, ApprovedRunUpdateRequest, Judgment, JudgmentCreateRequest, JudgmentList, JudgmentListRequest, Result, ResultCreateRequest, ResultGetRequest, ResultList, ResultListRequest, ResultSummary, ReviewSet, ReviewSetCreateRequest, ReviewSetList, ReviewSetListRequest, Run, RunCreateRequest, RunGetRequest, RunList, RunListRequest, Vocabulary, VocabularyCreateRequest, VocabularyList, VocabularyListRequest } from "./metacensus/v1/run.js";
 import type { RunChatMessage, RunChatMessageList, RunChatMessageListRequest, RunChatMessageReplyRequest, RunChatMessageSendRequest } from "./metacensus/v1/run_chat.js";
 import type { Member, MemberGetRequest, MemberList, MemberListRequest, Topic, TopicCreateRequest, TopicGetRequest, TopicList, TopicListRequest, TopicSigned } from "./metacensus/v1/topic.js";
-import type { Key, KeyCreateRequest, KeyList, KeyListRequest, KeyRevocation, KeyRevocationCreateRequest, KeyRevocationList, KeyRevocationListRequest, KeyRevocationSigned, KeySigned, SelfGetRequest, UserGetRequest, UserKeyListRequest, UserKeyRevocationListRequest, UserList, UserListRequest, UserSigned } from "./metacensus/v1/user.js";
+import type { CredentialList, CredentialListRequest, Key, KeyCreateRequest, KeyList, KeyListRequest, KeyRevocation, KeyRevocationCreateRequest, KeyRevocationList, KeyRevocationListRequest, KeyRevocationSigned, KeySigned, SelfGetRequest, UserGetRequest, UserKeyListRequest, UserKeyRevocationListRequest, UserList, UserListRequest, UserSigned } from "./metacensus/v1/user.js";
 import { apiPrefix } from "./route-manifest.js";
 import { encodeBase64 } from "./base64.js";
 
@@ -485,6 +485,11 @@ export class UnsignedClient {
   // RunChatRoutes.ListRunChatMessages: GET /topic/{topicId}/run/{runId}/message
   listRunChatMessages(req: Omit<RunChatMessageListRequest, "after" | "userId"> & Partial<Pick<RunChatMessageListRequest, "after" | "userId">>): Promise<RunChatMessage[]> {
     return this.#request<RunChatMessageList>("GET", `/topic/${param(req.topicId)}/run/${param(req.runId)}/message` + query({ after: req.after, userId: req.userId }), undefined).then((r) => r.items);
+  }
+
+  // UserRoutes.ListCredentials: GET /self/credential
+  listCredentials(req: CredentialListRequest): Promise<CredentialList> {
+    return this.#request<CredentialList>("GET", "/self/credential", undefined);
   }
 }
 

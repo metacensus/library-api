@@ -10,17 +10,18 @@ import "metacensus/v1/common.proto";
 option go_package = "github.com/metacensus/library-api/go/metacensus/v1;metacensusv1";
 
 service UserRoutes {
-  // Answers 401 `unauthenticated` and 503 `unavailable`.
   rpc ListUsers(UserListRequest) returns (UserList) {
     option (google.api.http) = {get: "/user"};
   }
 
-  // Answers 401 `unauthenticated`, 404 `not_found` and 503 `unavailable`.
+  // Refuses:
+  //   - 404 `not_found`
   rpc GetUser(UserGetRequest) returns (UserSigned) {
     option (google.api.http) = {get: "/user/{user_id}"};
   }
 
-  // Answers 401 `unauthenticated`, 404 `not_found` and 503 `unavailable`.
+  // Refuses:
+  //   - 404 `not_found`
   rpc GetSelf(SelfGetRequest) returns (UserSigned) {
     option (google.api.http) = {get: "/self"};
   }
@@ -30,11 +31,13 @@ service UserRoutes {
   // held in `possession`, so neither a session alone nor a public key alone
   // adds one. Every key of an account holds all its power.
   //
-  // Answers 400 `signature_invalid`, 401 `unauthenticated`, 409
-  // `already_exists` when the key is bound to any account, 422
-  // `invalid_content` when `possession.key_id` does not thumbprint
-  // `content.public_key` or `content.user_id` is not the caller, and 503
-  // `unavailable`.
+  // Refuses:
+  //   - 400 `signature_invalid`
+  //   - 400 `signature_stale`: a `user_signature` alone; `possession` is held
+  //     to no window.
+  //   - 409 `already_exists`: a key bound to any account.
+  //   - 422 `invalid_content`: a `possession.key_id` that does not thumbprint
+  //     `content.public_key`, or a `content.user_id` that is not the caller.
   rpc CreateKey(KeyCreateRequest) returns (KeySigned) {
     option (google.api.http) = {
       post: "/self/key"
@@ -45,10 +48,20 @@ service UserRoutes {
   // The keys the caller's account enrolled through CreateKey, oldest first.
   // The key it signed up with is not among them: it is the key that signed
   // GetSelf's `user_signature`.
-  //
-  // Answers 401 `unauthenticated` and 503 `unavailable`.
   rpc ListKeys(KeyListRequest) returns (KeyList) {
     option (google.api.http) = {get: "/self/key"};
+  }
+
+  // The passkey credential of every key the caller's account holds and has
+  // not revoked, its sign-up key's first and then each CreateKey enrolled,
+  // oldest first, with the account's user handle: what
+  // signalAllAcceptedCredentials takes whole. The caller's own: no route
+  // serves another account's user handle or sign-up credential.
+  //
+  // Refuses:
+  //   - 501 `unimplemented`: a service whose store holds no credentials.
+  rpc ListCredentials(CredentialListRequest) returns (CredentialList) {
+    option (google.api.http) = {get: "/self/credential"};
   }
 
   // The keys a user enrolled through CreateKey, oldest first, so a reader can
@@ -59,7 +72,8 @@ service UserRoutes {
   // equals `user_signature.key_id`; a recovered key proves nothing without
   // that match.
   //
-  // Answers 401 `unauthenticated`, 404 `not_found` and 503 `unavailable`.
+  // Refuses:
+  //   - 404 `not_found`
   rpc ListUserKeys(UserKeyListRequest) returns (KeyList) {
     option (google.api.http) = {get: "/user/{user_id}/key"};
   }
@@ -71,11 +85,16 @@ service UserRoutes {
   // account signs it, a named key included. A revoked key stays bound, so it
   // is never enrolled again.
   //
-  // Answers 400 `signature_invalid`, 401 `unauthenticated` when the signing
-  // key is not a live key of the caller's account, 409 `already_exists` when
-  // a named key is already revoked, 422 `invalid_content` (see
-  // KeyRevocation), 501 `unimplemented` where the service cannot end every
-  // session of an account, and 503 `unavailable`.
+  // Refuses:
+  //   - 400 `signature_invalid`
+  //   - 400 `signature_stale`
+  //   - 401 `unauthenticated`: a signing key that is not a live key of the
+  //     caller's account.
+  //   - 409 `already_exists`: a named key already revoked.
+  //   - 422 `invalid_content`: a `key_ids`, `user_id` or `suspect_since` that
+  //     `KeyRevocation` does not hold.
+  //   - 501 `unimplemented`: a service that cannot end every session of an
+  //     account.
   rpc CreateKeyRevocation(KeyRevocationCreateRequest) returns (KeyRevocationSigned) {
     option (google.api.http) = {
       post: "/self/key-revocation"
@@ -84,8 +103,6 @@ service UserRoutes {
   }
 
   // The caller's account's revocations, oldest first.
-  //
-  // Answers 401 `unauthenticated` and 503 `unavailable`.
   rpc ListKeyRevocations(KeyRevocationListRequest) returns (KeyRevocationList) {
     option (google.api.http) = {get: "/self/key-revocation"};
   }
@@ -93,7 +110,8 @@ service UserRoutes {
   // A user's revocations, oldest first, so a reader can tell which of their
   // records a revoked key signed, and which of those are suspect.
   //
-  // Answers 401 `unauthenticated`, 404 `not_found` and 503 `unavailable`.
+  // Refuses:
+  //   - 404 `not_found`
   rpc ListUserKeyRevocations(UserKeyRevocationListRequest) returns (KeyRevocationList) {
     option (google.api.http) = {get: "/user/{user_id}/key-revocation"};
   }
@@ -156,10 +174,11 @@ message Key {
 
   // The WebAuthn credential id of the passkey holding it, base64url. The
   // signers vouch for it; the server cannot check it, since an assertion
-  // carries no credential id. The sign-up key has none.
+  // carries no credential id. The sign-up key's is
+  // `SignUpRequest.credential_id`.
   string credential_id = 2;
 
-  // The account the key joins; a store refuses it unless it is the caller.
+  // The account the key joins: the caller's.
   // Signed by `possession` too, so a possession signature cannot be moved to
   // another account.
   string user_id = 3;
@@ -175,7 +194,9 @@ message KeyCreateRequest {
   // By the key being enrolled, over the same `content` and `interpretation`;
   // its `key_id` must thumbprint `content.public_key`, and it is verified
   // against that key (signing.EnrolledKey), as SignUpRequest.user_signature
-  // is. Checked at the write and not stored.
+  // is. Checked at the write for possession and not time, since a device link's
+  // possession can be as old as the link; `user_signature` holds the write to
+  // the window. Not stored.
   Signature possession = 4;
 }
 
@@ -219,6 +240,26 @@ message KeyList {
   repeated KeySigned items = 1;
 }
 
+message CredentialListRequest {}
+
+message CredentialList {
+  repeated Credential items = 1;
+
+  // As `SignUpRequest.user_handle`.
+  string user_handle = 2;
+}
+
+// One passkey an account holds.
+message Credential {
+  option (form) = Unsigned;
+
+  // As `Key.credential_id`.
+  string credential_id = 1;
+
+  // As `Signature.key_id`: the key the passkey holds.
+  string key_id = 2;
+}
+
 // The end of one or more keys of one account. A record a named key signed
 // is suspect when it was recorded at or after `suspect_since`, or, with that
 // unset, at or after the revocation's `recorded`. Nothing is rewritten.
@@ -228,8 +269,7 @@ message KeyRevocation {
   // revoked.
   repeated string key_ids = 1;
 
-  // The account whose keys end; a store refuses a member's revocation
-  // unless it is the caller.
+  // The account whose keys end: the caller's.
   string user_id = 2;
 
   // Unset when the keys are retired. Set, the owner's claim of when a

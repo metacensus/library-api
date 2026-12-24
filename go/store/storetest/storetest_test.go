@@ -302,6 +302,12 @@ func (l *lockedRunChats) SendRunChatMessage(ctx context.Context, m *v1.RunChatMe
 	return l.RunChatsStore.SendRunChatMessage(ctx, m)
 }
 
+func (l *lockedRunChats) ReplyRunChatMessage(ctx context.Context, m *v1.RunChatMessage) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.RunChatsStore.ReplyRunChatMessage(ctx, m)
+}
+
 func TestRunRuns_Concurrent(t *testing.T) {
 	RunRuns(t, RunsHarness{Concurrent: true, Open: func(*testing.T) store.Runs {
 		return &lockedRunChats{RunChatsStore: memstore.New(nil)}
@@ -372,7 +378,7 @@ func TestSuiteCoversEveryStoreMethod(t *testing.T) {
 
 func TestEveryPromiseIsQuoted(t *testing.T) {
 	var doc strings.Builder
-	for _, f := range []string{"doc.go", "store.go", "unsigned.go", "files.go", "bytes.go", "protocols.go", "reviews.go", "analyses.go", "runs.go", "run_chats.go", "device_links.go", "errors.go", "form.go"} {
+	for _, f := range []string{"doc.go", "store.go", "unsigned.go", "files.go", "bytes.go", "protocols.go", "reviews.go", "analyses.go", "runs.go", "run_chats.go", "device_links.go", "errors.go", "form.go", "window.go"} {
 		b, err := os.ReadFile(filepath.Join("..", f))
 		if err != nil {
 			t.Fatal(err)
