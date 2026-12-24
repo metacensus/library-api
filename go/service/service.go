@@ -148,6 +148,11 @@ type Config struct {
 	// disagree on how long the session lasts.
 	RefreshTTL time.Duration
 
+	// Ledger says whether this backend keeps each anchored record's digest on a
+	// ledger; Healthcheck answers it. A backend that does sets it, and the zero
+	// value answers false.
+	Ledger bool
+
 	// Now mints the recorded timestamp. Defaults to time.Now. Injectable so a
 	// test controls the one clock the server stamps records with.
 	Now func() time.Time
@@ -207,6 +212,7 @@ type Handlers struct {
 	worker       string            // the caller ReplyAnalysisChatMessage admits; empty admits none
 	runChats     store.RunChats    // nil if no backend holds run conversations
 	runWorker    string            // the caller ReplyRunChatMessage admits; empty admits none
+	ledger       bool              // whether anchored records' digests are on a ledger
 	institution  *ecdsa.PrivateKey // seals finished runs and files; nil if the service holds no key
 	rpID         string            // the rpId a seal binds
 	resolver     Resolver
@@ -286,6 +292,7 @@ func New(cfg Config) *Handlers {
 		worker:         cfg.Worker,
 		runChats:       cfg.RunChats,
 		runWorker:      cfg.RunWorker,
+		ledger:         cfg.Ledger,
 		institution:    cfg.InstitutionKey,
 		rpID:           cfg.InstitutionRPID,
 		resolver:       cfg.Resolver,

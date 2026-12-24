@@ -17,7 +17,7 @@ import (
 // Healthcheck answers without touching the store; it reports that the API
 // process is up, not that the backend is.
 func (h *Handlers) Healthcheck(_ context.Context, _ *v1.HealthcheckRequest) (*v1.HealthcheckResponse, error) {
-	return &v1.HealthcheckResponse{Status: "healthy"}, nil
+	return &v1.HealthcheckResponse{Status: "healthy", Ledger: h.ledger}, nil
 }
 
 // CreateLoginChallenge mints the challenge one Login signs. Every attempt

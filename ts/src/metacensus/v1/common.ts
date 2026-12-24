@@ -26,6 +26,11 @@ export interface HealthcheckRequest {
 
 export interface HealthcheckResponse {
   status: string;
+  /**
+   * Whether this server keeps each Anchored record's digest on a ledger.
+   * False: an Anchored record it serves is protected as Signed is.
+   */
+  ledger: boolean;
 }
 
 /**
