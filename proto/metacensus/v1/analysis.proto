@@ -80,11 +80,10 @@ service AnalysisRoutes {
   // when `expected_revision` is not the spec's latest; 409 `sandbox_changed`
   // once the spec has a session and the revision's `sandbox` is `Unspecified`
   // or a named kind other than the session's; 400 `spec_invalid` and
-  // 422 `invalid_content` as `CreateAnalysisSpec`, which also answers 422
-  // `invalid_content` for a `from_proposal` that names no agent proposal of
-  // this spec, one whose `base_revision` is not `expected_revision`, or an
-  // update that changes a part the proposal does not. A create takes none, as
-  // no conversation exists before the spec.
+  // 422 `invalid_content` as `CreateAnalysisSpec`, and for a `from_proposal`
+  // that names no agent proposal of this spec, one whose `base_revision` is
+  // not `expected_revision`, or an update that changes a part the proposal
+  // does not.
   //
   // Answers 400 `spec_invalid`, 401 `unauthenticated`, 403 `not_member`, 404
   // `not_found`, 409 `stale_revision`, 409 `sandbox_changed`, 422
@@ -133,11 +132,13 @@ service AnalysisRoutes {
   // 409 `unconfirmed` for a revision no member has confirmed. The request's
   // `sandbox` is used when the revision names none; 422
   // `invalid_content` when both name one and the request's is a named kind
-  // other than the revision's; 409 `sandbox_required` when neither names one.
+  // other than the revision's; 409 `sandbox_required` when neither names one;
+  // 422 `incomplete` for a revision without its outcome, exposure, comparator
+  // or measure.
   //
   // Answers 400 `analysis_invalid`, 401 `unauthenticated`, 403 `not_member`, 404
   // `not_found`, 409 `unconfirmed`, 409 `sandbox_required`, 422
-  // `invalid_content`, 503 `unavailable` and 501 `unimplemented`.
+  // `incomplete`, 422 `invalid_content`, 503 `unavailable` and 501 `unimplemented`.
   rpc CreateAnalysis(AnalysisCreateRequest) returns (Analysis) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/analysis"

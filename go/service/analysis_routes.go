@@ -106,12 +106,10 @@ func (h *Handlers) UpdateAnalysisSpec(ctx context.Context, req *v1.AnalysisSpecU
 	return record, nil
 }
 
-// checkFromProposal refuses a from_proposal that names no agent proposal of
-// the spec, a proposal made at another revision than the update's
-// expected_revision, or an update that changes a part, or a keyed entry of a
-// part, the proposal leaves as it was at its base_revision; 0 names none. The
-// update's changes are compared with the proposal's own, taken from the
-// revision it was made at, which is the revision held.
+// checkFromProposal refuses as UpdateAnalysisSpec's comment says. A part the
+// update changes is compared with the parts the proposal changes from the
+// revision it was made at, which is the revision held, so applying a subset of
+// the proposal passes.
 func (h *Handlers) checkFromProposal(ctx context.Context, as store.Analyses, req *v1.AnalysisSpecUpdateRequest, held, record *v1.AnalysisSpec) *server.Error {
 	seq := req.GetFromProposal()
 	if seq == 0 {
