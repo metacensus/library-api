@@ -219,7 +219,7 @@ func TestSpecChecksItsRun(t *testing.T) {
 			fault: func(r *v1.AnalysisSpecCreateRequest) {
 				r.Comparability.Studies[0] = &v1.AnalysisComparability_Study{PaperId: "papr:e", RowId: "row-v2"}
 			}},
-		{name: "error - a study row key the results hold twice", want: http.StatusUnprocessableEntity, msg: `row "row-dup" of paper papr:b is not kept: ` + keyNotOnce,
+		{name: "error - a study row key the results hold twice", want: http.StatusUnprocessableEntity, msg: `row "row-dup" of paper papr:b is not kept: the results of the selection's schema version do not hold its key once`,
 			fault: func(r *v1.AnalysisSpecCreateRequest) {
 				r.Comparability.Studies = []*v1.AnalysisComparability_Study{{PaperId: "papr:b", RowId: "row-dup"}}
 			}},

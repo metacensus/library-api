@@ -140,13 +140,9 @@ func checkStudies(ctx context.Context, rs store.Runs, topicID string, run *v1.Ru
 			}
 		}
 		byKey := rowsByKey(results, frame.GetVersion())
-		for i, n := range named {
+		for _, n := range named {
 			if !heldInAnyVersion[n.id] {
 				return invalidContent(fmt.Sprintf("the run holds no row %q of paper %s", n.id, paper))
-			}
-			named[i].row = &v1.ResultRow{Key: n.id} // refused below when its key is not held once
-			if held := byKey[n.id]; len(held) == 1 {
-				named[i].row = held[0]
 			}
 		}
 		if counts != nil {
@@ -154,13 +150,13 @@ func checkStudies(ctx context.Context, rs store.Runs, topicID string, run *v1.Ru
 				if n.role == studyRow || len(byKey[n.id]) != 1 {
 					continue
 				}
-				if rerr := checkCountsFields(frame, n.row.GetEntity(), counts); rerr != nil {
+				if rerr := checkCountsFields(frame, byKey[n.id][0].GetEntity(), counts); rerr != nil {
 					return rerr
 				}
 			}
 		}
 		for _, n := range named {
-			if why := selectionRefuses(spec.GetSelection(), byKey, n.row, n.role); why != "" {
+			if why := selectionRefuses(spec.GetSelection(), byKey, n.id, n.role); why != "" {
 				return invalidContent(fmt.Sprintf("row %q of paper %s is not kept: %s", n.id, paper, why))
 			}
 		}
@@ -207,18 +203,14 @@ func countable(f *v1.RunFrame_Field) bool {
 	return f.GetType() == "integer" || f.GetType() == "quantity"
 }
 
-const keyNotOnce = "the results of the selection's schema version do not hold its key once"
-
 // rowRole is what a study names a row as: the study's own row, or its exposed
 // or comparator arm.
 type rowRole int
 
-// namedRow is a row a study names, and the row of the selection's schema
-// version it names.
+// namedRow is a row key a study names, and the role it names it as.
 type namedRow struct {
 	id   string
 	role rowRole
-	row  *v1.ResultRow
 }
 
 const (
@@ -243,12 +235,13 @@ func rowsByKey(results []*v1.Result, version string) map[string][]*v1.ResultRow 
 }
 
 // selectionRefuses is why the selection does not keep a row, and "" when it
-// keeps it. byKey is rowsByKey of the row's paper at the selection's schema
+// keeps it. byKey is rowsByKey of the key's paper at the selection's schema
 // version. The reason names a clause and its field, never a value.
-func selectionRefuses(sel *v1.AnalysisSelection, byKey map[string][]*v1.ResultRow, row *v1.ResultRow, role rowRole) string {
-	if len(byKey[row.GetKey()]) != 1 {
-		return keyNotOnce
+func selectionRefuses(sel *v1.AnalysisSelection, byKey map[string][]*v1.ResultRow, key string, role rowRole) string {
+	if len(byKey[key]) != 1 {
+		return "the results of the selection's schema version do not hold its key once"
 	}
+	row := byKey[key][0]
 	type clause struct {
 		name   string
 		filter *v1.AnalysisFilter
