@@ -2359,6 +2359,8 @@ type UserRoutes interface {
 	CreateKey(context.Context, *v1.KeyCreateRequest) (*v1.KeySigned, error)
 	// GET /self/key
 	ListKeys(context.Context, *v1.KeyListRequest) (*v1.KeyList, error)
+	// GET /self/credential
+	ListCredentials(context.Context, *v1.CredentialListRequest) (*v1.CredentialList, error)
 	// GET /user/{userId}/key
 	ListUserKeys(context.Context, *v1.UserKeyListRequest) (*v1.KeyList, error)
 	// POST /self/key-revocation
@@ -2391,6 +2393,10 @@ func (UnimplementedUserRoutes) CreateKey(context.Context, *v1.KeyCreateRequest) 
 
 func (UnimplementedUserRoutes) ListKeys(context.Context, *v1.KeyListRequest) (*v1.KeyList, error) {
 	return nil, errNotImplemented("UserRoutes.ListKeys")
+}
+
+func (UnimplementedUserRoutes) ListCredentials(context.Context, *v1.CredentialListRequest) (*v1.CredentialList, error) {
+	return nil, errNotImplemented("UserRoutes.ListCredentials")
 }
 
 func (UnimplementedUserRoutes) ListUserKeys(context.Context, *v1.UserKeyListRequest) (*v1.KeyList, error) {
@@ -2488,6 +2494,16 @@ func RegisterUserRoutes(mux Mux, rt *Runtime, impl UserRoutes) {
 			return
 		}
 		resp, err := impl.ListKeys(r.Context(), req)
+		rt.respond(w, route, resp, err)
+	}))
+	mux.Method("GET", rt.Prefix+"/self/credential", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "UserRoutes.ListCredentials"
+		req := new(v1.CredentialListRequest)
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		resp, err := impl.ListCredentials(r.Context(), req)
 		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("GET", rt.Prefix+"/user/{userId}/key", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

@@ -73,7 +73,8 @@ export interface Key {
   /**
    * The WebAuthn credential id of the passkey holding it, base64url. The
    * signers vouch for it; the server cannot check it, since an assertion
-   * carries no credential id. The sign-up key has none.
+   * carries no credential id. The sign-up key's is
+   * `SignUpRequest.credential_id`.
    */
   credentialId: string;
   /**
@@ -97,7 +98,9 @@ export interface KeyCreateRequest {
    * By the key being enrolled, over the same `content` and `interpretation`;
    * its `key_id` must thumbprint `content.public_key`, and it is verified
    * against that key (signing.EnrolledKey), as SignUpRequest.user_signature
-   * is. Checked at the write and not stored.
+   * is. Checked at the write for possession and not time, since a device link's
+   * possession can be as old as the link; `user_signature` holds the write to
+   * the window. Not stored.
    */
   possession?: Signature | undefined;
 }
@@ -136,6 +139,23 @@ export interface UserKeyListRequest {
 
 export interface KeyList {
   items: KeySigned[];
+}
+
+export interface CredentialListRequest {
+}
+
+export interface CredentialList {
+  items: Credential[];
+  /** As `SignUpRequest.user_handle`. */
+  userHandle: string;
+}
+
+/** One passkey an account holds. */
+export interface Credential {
+  /** As `Key.credential_id`. */
+  credentialId: string;
+  /** As `Signature.key_id`: the key the passkey holds. */
+  keyId: string;
 }
 
 /**

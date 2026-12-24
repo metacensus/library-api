@@ -367,7 +367,7 @@ func TestSpecReadsRowsOfItsSchemaVersion(t *testing.T) {
 		t.Run(map[bool]string{false: "study rows", true: "arm rows"}[counts], func(t *testing.T) {
 			cv := conversationUp(t)
 			content, held := fittingSpec(cv, counts)
-			mux := mount(New(Config{Store: cv.m, Analyses: cv.m, Runs: &versionedRuns{cv.m}, Sessions: cv.sessions, Worker: cv.worker.self(), Now: func() time.Time { return testNow }}))
+			mux := mount(newInMemory(Config{Store: cv.m, Analyses: cv.m, Runs: &versionedRuns{cv.m}, Sessions: cv.sessions, Worker: cv.worker.self(), Now: func() time.Time { return testNow }}))
 			cv.member.mux, cv.worker.mux = mux, mux
 			kept := content.Selection.Outcome
 			content.Selection.Outcome = filterOn("outcome", "grade_1") // no row of version 1 holds it
@@ -423,7 +423,7 @@ func TestSpecSaveFailsWithTheRunStore(t *testing.T) {
 			content, held := fittingSpec(cv, false)
 			// Serve the same store and sessions over a failing run store.
 			runs := &failingRuns{Store: cv.m, fails: fails}
-			mux := mount(New(Config{Store: cv.m, Analyses: cv.m, Runs: runs, Sessions: cv.sessions, Worker: cv.worker.self(), Now: func() time.Time { return testNow }}))
+			mux := mount(newInMemory(Config{Store: cv.m, Analyses: cv.m, Runs: runs, Sessions: cv.sessions, Worker: cv.worker.self(), Now: func() time.Time { return testNow }}))
 			cv.member.mux, cv.worker.mux = mux, mux
 			for route, rec := range saves(cv, held, content) {
 				if rec.Code != http.StatusInternalServerError {
@@ -446,7 +446,7 @@ func TestSpecSaveFailsWithTheRunStore(t *testing.T) {
 func TestSpecSaveWithoutRuns(t *testing.T) {
 	cv := conversationUp(t)
 	content, held := fittingSpec(cv, false)
-	mux := mount(New(Config{Store: cv.m, Analyses: cv.m, Sessions: cv.sessions, Worker: cv.worker.self(), Now: func() time.Time { return testNow }}))
+	mux := mount(newInMemory(Config{Store: cv.m, Analyses: cv.m, Sessions: cv.sessions, Worker: cv.worker.self(), Now: func() time.Time { return testNow }}))
 	cv.member.mux, cv.worker.mux = mux, mux
 	for route, rec := range saves(cv, held, content) {
 		if rec.Code != http.StatusNotImplemented {

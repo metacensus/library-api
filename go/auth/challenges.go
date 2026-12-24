@@ -12,9 +12,8 @@ import (
 // for a passkey prompt, short enough that an unspent one does not linger.
 const DefaultChallengeTTL = 5 * time.Minute
 
-// MemoryChallenges is the development-placeholder Challenges: each unspent
-// challenge held in memory until it is spent or expires. A restart forgets
-// them, and it is not safe across processes (see the package doc).
+// MemoryChallenges is the in-memory, one-process Challenges (see the package
+// doc): each unspent challenge held until it is spent or expires.
 //
 // The zero value is not ready; use NewMemoryChallenges.
 type MemoryChallenges struct {
