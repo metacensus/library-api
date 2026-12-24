@@ -106,14 +106,15 @@ func (h *Handlers) ReplyRunChatMessage(ctx context.Context, req *v1.RunChatMessa
 		}
 	}
 	record := &v1.RunChatMessage{
-		Recorded: timestamppb.New(h.now()),
-		TopicId:  req.GetTopicId(),
-		RunId:    req.GetRunId(),
-		UserId:   req.GetUserId(),
-		Role:     v1.AnalysisChatMessage_Agent,
-		Text:     req.GetText(),
-		Cites:    req.GetCites(),
-		Proposal: req.GetProposal(),
+		Recorded:  timestamppb.New(h.now()),
+		TopicId:   req.GetTopicId(),
+		RunId:     req.GetRunId(),
+		UserId:    req.GetUserId(),
+		Role:      v1.AnalysisChatMessage_Agent,
+		Text:      req.GetText(),
+		Cites:     req.GetCites(),
+		Proposal:  req.GetProposal(),
+		InReplyTo: req.GetInReplyTo(),
 	}
 	if err := cs.ReplyRunChatMessage(ctx, record); err != nil {
 		return nil, mapErr(err)

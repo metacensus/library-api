@@ -59,10 +59,10 @@ func RunSealSet(run *v1.Run, results []*v1.Result, vocabularies []*v1.Vocabulary
 }
 
 // CheckSeal is InvalidContent unless seal commits to exactly the set RunSealSet
-// gives for these records: no record missing, none extra, none changed. It
-// reads no signature; the key is the caller's, not the store's. Its
-// interpretation must be signing.Interpretation of the set, as a verifier reads
-// it.
+// gives for these records: no record missing, none extra, none changed. Its
+// error names the first record that breaks it, where one does. It reads no
+// signature; the key is the caller's, not the store's. Its interpretation must
+// be signing.Interpretation of the set, as a verifier reads it.
 func CheckSeal(seal *v1.Seal, run *v1.Run, results []*v1.Result, vocabularies []*v1.Vocabulary, sets []*v1.ReviewSet) error {
 	if seal.GetContent() == nil || seal.GetInstitutionalSignature() == nil {
 		return fmt.Errorf("%w: the seal holds no content or no signature", InvalidContent)
@@ -75,9 +75,37 @@ func CheckSeal(seal *v1.Seal, run *v1.Run, results []*v1.Result, vocabularies []
 		return fmt.Errorf("%w: the seal's interpretation is not this package's reading of a SealSet", InvalidContent)
 	}
 	if !proto.Equal(seal.GetContent(), want) {
-		return fmt.Errorf("%w: the seal does not commit to exactly the run's records", InvalidContent)
+		return fmt.Errorf("%w: %s", InvalidContent, sealMismatch(seal.GetContent(), want))
 	}
 	return nil
+}
+
+// sealMismatch names the first record whose entry in got is not its entry in
+// want: a stored record with no entry or a changed one, then an entry for no
+// stored record. Entries that differ only in order or repetition name none.
+func sealMismatch(got, want *v1.SealSet) string {
+	type key struct{ contentType, id string }
+	held := map[key]string{}
+	for _, e := range got.GetEntries() {
+		held[key{e.GetContentType(), e.GetId()}] = e.GetSha256()
+	}
+	for _, e := range want.GetEntries() {
+		k := key{e.GetContentType(), e.GetId()}
+		sha, ok := held[k]
+		switch {
+		case !ok:
+			return fmt.Sprintf("%s has no entry", e.GetId())
+		case sha != e.GetSha256():
+			return fmt.Sprintf("%s no longer matches its entry", e.GetId())
+		}
+		delete(held, k)
+	}
+	for _, e := range got.GetEntries() {
+		if _, ok := held[key{e.GetContentType(), e.GetId()}]; ok {
+			return fmt.Sprintf("the entry for %s names no record the run holds", e.GetId())
+		}
+	}
+	return "the seal does not commit to exactly the run's records"
 }
 
 // FileSealSet is the set a file's seal commits to: one entry, the file's leaf.

@@ -188,11 +188,15 @@ service AnalysisRoutes {
   // `spec_invalid` answers 400 `message_invalid` here, its 422s as they are;
   // 409 `stale_revision` for a proposal whose `base_revision` is not the
   // spec's latest, held or not; 409 `sandbox_changed` for a proposal whose
-  // `sandbox` is `Unspecified` or a named kind other than the session's.
+  // `sandbox` is `Unspecified` or a named kind other than the session's; 422
+  // `invalid_content` for an `in_reply_to` that is no member message of the
+  // spec's, and 409 `already_exists` when that message already has the
+  // agent's reply.
   //
   // Answers 400 `message_invalid`, 401 `unauthenticated`, 403 `not_runner`,
-  // 404 `not_found`, 409 `sandbox_changed`, 409 `stale_revision`, 422
-  // `invalid_content`, 503 `unavailable` and 501 `unimplemented`.
+  // 404 `not_found`, 409 `already_exists`, 409 `sandbox_changed`, 409
+  // `stale_revision`, 422 `invalid_content`, 503 `unavailable` and 501
+  // `unimplemented`.
   rpc ReplyAnalysisChatMessage(AnalysisChatMessageReplyRequest) returns (AnalysisChatMessage) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/analysis-spec/{analysis_spec_id}/reply"
@@ -973,6 +977,9 @@ message AnalysisChatMessage {
   // Set on an agent's reply that proposes a change.
   Proposal proposal = 10;
 
+  // As `RunChatMessage.in_reply_to`.
+  uint32 in_reply_to = 11;
+
   // One element, named by a cell or by a finding's step and ref. `quote` is
   // for display only; it is the only field set when nothing else names the
   // element, such as a plot's axis.
@@ -1016,6 +1023,9 @@ message AnalysisChatMessageReplyRequest {
   string text = 3;
   AnalysisChatMessage.About about = 4;
   AnalysisChatMessage.Proposal proposal = 5;
+
+  // As `RunChatMessageReplyRequest.in_reply_to`.
+  uint32 in_reply_to = 6;
 }
 
 message AnalysisChatMessageListRequest {

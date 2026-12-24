@@ -3244,7 +3244,9 @@ type AnalysisChatMessage struct {
 	// Set when a message asks or answers about one element.
 	About *AnalysisChatMessage_About `protobuf:"bytes,9,opt,name=about,proto3" json:"about,omitempty"`
 	// Set on an agent's reply that proposes a change.
-	Proposal      *AnalysisChatMessage_Proposal `protobuf:"bytes,10,opt,name=proposal,proto3" json:"proposal,omitempty"`
+	Proposal *AnalysisChatMessage_Proposal `protobuf:"bytes,10,opt,name=proposal,proto3" json:"proposal,omitempty"`
+	// As `RunChatMessage.in_reply_to`.
+	InReplyTo     uint32 `protobuf:"varint,11,opt,name=in_reply_to,json=inReplyTo,proto3" json:"in_reply_to,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3342,6 +3344,13 @@ func (x *AnalysisChatMessage) GetProposal() *AnalysisChatMessage_Proposal {
 	return nil
 }
 
+func (x *AnalysisChatMessage) GetInReplyTo() uint32 {
+	if x != nil {
+		return x.InReplyTo
+	}
+	return 0
+}
+
 type AnalysisChatMessageSendRequest struct {
 	state          protoimpl.MessageState     `protogen:"open.v1"`
 	TopicId        string                     `protobuf:"bytes,1,opt,name=topic_id,json=topicId,proto3" json:"topic_id,omitempty"`
@@ -3417,8 +3426,10 @@ type AnalysisChatMessageReplyRequest struct {
 	Text           string                        `protobuf:"bytes,3,opt,name=text,proto3" json:"text,omitempty"`
 	About          *AnalysisChatMessage_About    `protobuf:"bytes,4,opt,name=about,proto3" json:"about,omitempty"`
 	Proposal       *AnalysisChatMessage_Proposal `protobuf:"bytes,5,opt,name=proposal,proto3" json:"proposal,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// As `RunChatMessageReplyRequest.in_reply_to`.
+	InReplyTo     uint32 `protobuf:"varint,6,opt,name=in_reply_to,json=inReplyTo,proto3" json:"in_reply_to,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *AnalysisChatMessageReplyRequest) Reset() {
@@ -3484,6 +3495,13 @@ func (x *AnalysisChatMessageReplyRequest) GetProposal() *AnalysisChatMessage_Pro
 		return x.Proposal
 	}
 	return nil
+}
+
+func (x *AnalysisChatMessageReplyRequest) GetInReplyTo() uint32 {
+	if x != nil {
+		return x.InReplyTo
+	}
+	return 0
 }
 
 type AnalysisChatMessageListRequest struct {
@@ -4765,7 +4783,7 @@ const file_metacensus_v1_analysis_proto_rawDesc = "" +
 	"\x06status\x18\x03 \x01(\x0e2\x1e.metacensus.v1.Analysis.StatusR\x06status\x12\x14\n" +
 	"\x05error\x18\x04 \x01(\tR\x05error\x128\n" +
 	"\areceipt\x18\x05 \x01(\v2\x1e.metacensus.v1.AnalysisReceiptR\areceipt\x12:\n" +
-	"\bfindings\x18\x06 \x03(\v2\x1e.metacensus.v1.AnalysisFindingR\bfindings\"\xb5\a\n" +
+	"\bfindings\x18\x06 \x03(\v2\x1e.metacensus.v1.AnalysisFindingR\bfindings\"\xd5\a\n" +
 	"\x13AnalysisChatMessage\x126\n" +
 	"\brecorded\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\brecorded\x12\x19\n" +
 	"\btopic_id\x18\x03 \x01(\tR\atopicId\x12(\n" +
@@ -4776,7 +4794,8 @@ const file_metacensus_v1_analysis_proto_rawDesc = "" +
 	"\x04text\x18\b \x01(\tR\x04text\x12>\n" +
 	"\x05about\x18\t \x01(\v2(.metacensus.v1.AnalysisChatMessage.AboutR\x05about\x12G\n" +
 	"\bproposal\x18\n" +
-	" \x01(\v2+.metacensus.v1.AnalysisChatMessage.ProposalR\bproposal\x1a\x95\x01\n" +
+	" \x01(\v2+.metacensus.v1.AnalysisChatMessage.ProposalR\bproposal\x12\x1e\n" +
+	"\vin_reply_to\x18\v \x01(\rR\tinReplyTo\x1a\x95\x01\n" +
 	"\x05About\x12/\n" +
 	"\x04cell\x18\x01 \x01(\v2\x1b.metacensus.v1.AnalysisCellR\x04cell\x12\x1f\n" +
 	"\vanalysis_id\x18\x02 \x01(\tR\n" +
@@ -4800,13 +4819,14 @@ const file_metacensus_v1_analysis_proto_rawDesc = "" +
 	"\btopic_id\x18\x01 \x01(\tR\atopicId\x12(\n" +
 	"\x10analysis_spec_id\x18\x02 \x01(\tR\x0eanalysisSpecId\x12\x12\n" +
 	"\x04text\x18\x03 \x01(\tR\x04text\x12>\n" +
-	"\x05about\x18\x04 \x01(\v2(.metacensus.v1.AnalysisChatMessage.AboutR\x05about\"\x83\x02\n" +
+	"\x05about\x18\x04 \x01(\v2(.metacensus.v1.AnalysisChatMessage.AboutR\x05about\"\xa3\x02\n" +
 	"\x1fAnalysisChatMessageReplyRequest\x12\x19\n" +
 	"\btopic_id\x18\x01 \x01(\tR\atopicId\x12(\n" +
 	"\x10analysis_spec_id\x18\x02 \x01(\tR\x0eanalysisSpecId\x12\x12\n" +
 	"\x04text\x18\x03 \x01(\tR\x04text\x12>\n" +
 	"\x05about\x18\x04 \x01(\v2(.metacensus.v1.AnalysisChatMessage.AboutR\x05about\x12G\n" +
-	"\bproposal\x18\x05 \x01(\v2+.metacensus.v1.AnalysisChatMessage.ProposalR\bproposal\"{\n" +
+	"\bproposal\x18\x05 \x01(\v2+.metacensus.v1.AnalysisChatMessage.ProposalR\bproposal\x12\x1e\n" +
+	"\vin_reply_to\x18\x06 \x01(\rR\tinReplyTo\"{\n" +
 	"\x1eAnalysisChatMessageListRequest\x12\x19\n" +
 	"\btopic_id\x18\x01 \x01(\tR\atopicId\x12(\n" +
 	"\x10analysis_spec_id\x18\x02 \x01(\tR\x0eanalysisSpecId\x12\x14\n" +

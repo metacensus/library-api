@@ -302,6 +302,12 @@ func (l *lockedRunChats) SendRunChatMessage(ctx context.Context, m *v1.RunChatMe
 	return l.RunChatsStore.SendRunChatMessage(ctx, m)
 }
 
+func (l *lockedRunChats) ReplyRunChatMessage(ctx context.Context, m *v1.RunChatMessage) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.RunChatsStore.ReplyRunChatMessage(ctx, m)
+}
+
 func TestRunRuns_Concurrent(t *testing.T) {
 	RunRuns(t, RunsHarness{Concurrent: true, Open: func(*testing.T) store.Runs {
 		return &lockedRunChats{RunChatsStore: memstore.New(nil)}
