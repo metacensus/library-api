@@ -15,11 +15,10 @@ type sessionsCase struct {
 }
 
 type scene struct {
-	t          *testing.T
-	s          auth.Sessions
-	now        *time.Time
-	refreshTTL time.Duration
-	promise    string
+	t       *testing.T
+	s       auth.Sessions
+	now     *time.Time
+	promise string
 }
 
 var issueCases = []sessionsCase{
@@ -96,29 +95,47 @@ var refreshCases = []sessionsCase{
 		},
 	},
 	{
-		name:    "live within the refresh lifetime",
-		promise: "Refresh consumes a refresh token and mints a new pair for the same caller",
+		name:    "live until RefreshExpiry, as Issue minted it",
+		promise: "A refresh token is accepted until its RefreshExpiry",
 		run: func(sc *scene) {
 			ada := sc.caller()
-			minted := *sc.now
 			tok := sc.issue(ada)
-			sc.at(minted.Add(sc.refreshTTL - time.Second))
+			sc.at(sc.refreshExpiry(tok).Add(-time.Second))
 			sc.refresh(tok.Refresh, ada)
 		},
 	},
 	{
-		name:    "refused once the refresh lifetime has passed",
-		promise: "It is refused too once the refresh lifetime has passed since it was minted",
+		name:    "live until RefreshExpiry, as Refresh minted it",
+		promise: "A refresh token is accepted until its RefreshExpiry",
 		run: func(sc *scene) {
-			minted := *sc.now
+			ada := sc.caller()
+			tok := sc.refresh(sc.issue(ada).Refresh, ada)
+			sc.at(sc.refreshExpiry(tok).Add(-time.Second))
+			sc.refresh(tok.Refresh, ada)
+		},
+	},
+	{
+		name:    "refused from RefreshExpiry, as Issue minted it",
+		promise: "and refused from that instant on",
+		run: func(sc *scene) {
 			tok := sc.issue(sc.caller())
-			sc.at(minted.Add(sc.refreshTTL))
+			sc.at(sc.refreshExpiry(tok))
+			sc.refreshRefused(tok.Refresh)
+		},
+	},
+	{
+		name:    "refused from RefreshExpiry, as Refresh minted it",
+		promise: "and refused from that instant on",
+		run: func(sc *scene) {
+			ada := sc.caller()
+			tok := sc.refresh(sc.issue(ada).Refresh, ada)
+			sc.at(sc.refreshExpiry(tok))
 			sc.refreshRefused(tok.Refresh)
 		},
 	},
 	{
 		name:    "unknown",
-		promise: "and when it is unknown",
+		promise: "and refused when it is unknown",
 		run:     func(sc *scene) { sc.refreshRefused(rand.Text()) },
 	},
 	// Omitted: whether replaying a consumed token also ends its lineage is unstated.
@@ -182,6 +199,17 @@ func (sc *scene) at(instant time.Time) {
 		sc.fail("clock cannot move back from %v to %v", *sc.now, instant)
 	}
 	*sc.now = instant
+}
+
+// refreshExpiry is tok's RefreshExpiry, which must lie ahead of the suite's
+// clock: a zero or past one cannot be stepped to, since the clock never moves
+// back.
+func (sc *scene) refreshExpiry(tok auth.Tokens) time.Time {
+	sc.t.Helper()
+	if !tok.RefreshExpiry.After(*sc.now) {
+		sc.fail("RefreshExpiry = %v, not after the clock's %v", tok.RefreshExpiry, *sc.now)
+	}
+	return tok.RefreshExpiry
 }
 
 func (sc *scene) issue(caller string) auth.Tokens {

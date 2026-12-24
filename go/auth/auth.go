@@ -15,8 +15,8 @@
 //
 // The CookieAdapter (see cookie.go) is what keeps the refresh token out of a
 // browser's JavaScript: it moves the token between the JSON contract and an
-// HttpOnly cookie, and it is the one piece designed to relocate to a reverse
-// proxy without the handlers or this port changing.
+// HttpOnly cookie, with a Max-Age the handler hands it from the refresh
+// token's expiry, and this port never mentions cookies.
 //
 // The signature over each record, verified inside the store boundary, remains
 // the real proof of authorship — a session token only says who is connected.
@@ -39,13 +39,14 @@ import (
 	"github.com/metacensus/library-api/go/server"
 )
 
-// Tokens is one freshly minted access+refresh pair and the access token's
-// expiry. The service maps AccessExpiry to the wire's expires_in; the refresh
-// token's lifetime is the Sessions implementation's own, held in its store.
+// Tokens is one freshly minted access+refresh pair and each token's expiry.
+// The service maps AccessExpiry to the wire's expires_in and RefreshExpiry to
+// the refresh cookie's Max-Age.
 type Tokens struct {
-	Access       string
-	AccessExpiry time.Time
-	Refresh      string
+	Access        string
+	AccessExpiry  time.Time
+	Refresh       string
+	RefreshExpiry time.Time
 }
 
 // Sessions is the session port; go/auth/sessiontest checks an implementation
@@ -60,8 +61,8 @@ type Tokens struct {
 //
 // Refresh consumes a refresh token and mints a new pair for the same caller on
 // the same lineage. A refresh token is single-use: once consumed it is refused.
-// It is refused too once the refresh lifetime has passed since it was minted,
-// and when it is unknown.
+// A refresh token is accepted until its RefreshExpiry and refused from that
+// instant on, and refused when it is unknown.
 //
 // Revoke ends the lineage a refresh token belongs to (logout): every access and
 // refresh token minted on it is refused from then on, and every other lineage,
@@ -91,12 +92,14 @@ type Challenges interface {
 }
 
 // ctxKey is unexported so only this package can put a value on a context; a
-// handler reads them back through CallerFrom and RefreshCookieFrom.
+// handler reads them back through CallerFrom and RefreshCookieFrom, and fills
+// the CookieAdapter's slot through SetRefreshCookieMaxAge.
 type ctxKey int
 
 const (
 	callerKey ctxKey = iota
 	refreshCookieKey
+	refreshMaxAgeKey
 )
 
 // CallerFrom returns the callerID the middleware resolved, or "" and false on a

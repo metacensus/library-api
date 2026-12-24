@@ -37,7 +37,7 @@ func mount(h *Handlers) http.Handler {
 
 func newInMemory(cfg Config) *Handlers {
 	if cfg.Sessions == nil {
-		cfg.Sessions = auth.NewMemorySessionsWith(auth.MemoryConfig{Now: cfg.Now, RefreshTTL: cfg.RefreshTTL})
+		cfg.Sessions = auth.NewMemorySessionsWith(auth.MemoryConfig{Now: cfg.Now})
 	}
 	if cfg.Challenges == nil {
 		cfg.Challenges = auth.NewMemoryChallenges(auth.ChallengeConfig{Now: cfg.Now})
@@ -98,19 +98,21 @@ func TestRegisterMountsEveryRoute(t *testing.T) {
 	}
 }
 
-// TestRefreshTTLDrivesCookieMaxAge: Config.RefreshTTL sets the refresh cookie's
-// Max-Age, so it cannot fall back to a hardcoded default and drift from the
-// TTL the store actually enforces.
-func TestRefreshTTLDrivesCookieMaxAge(t *testing.T) {
+// TestRefreshCookieMaxAgeIsTheTokens: the refresh cookie's Max-Age is the
+// remaining lifetime of the refresh token Sessions minted, on sign-up and on a
+// refresh taken later.
+func TestRefreshCookieMaxAgeIsTheTokens(t *testing.T) {
 	const ttl = 3 * time.Hour
-	mem := memstore.New(nil)
+	now := time.Unix(1_700_000_000, 0).UTC()
+	clock := func() time.Time { return now }
 	h := newInMemory(Config{
-		Store:      mem,
-		Now:        func() time.Time { return time.Unix(1_700_000_000, 0).UTC() },
-		RefreshTTL: ttl,
+		Store:    memstore.New(nil),
+		Now:      clock,
+		Sessions: auth.NewMemorySessionsWith(auth.MemoryConfig{Now: clock, RefreshTTL: ttl}),
 	})
+	mux := mount(h)
 
-	c := newClient(t, mount(h))
+	c := newClient(t, mux)
 	user := &v1.User{Name: "Ada", Email: "ada@example.com", Country: "GB"}
 	suInterp, suSig := c.sign(user)
 	signup := c.do("POST", "/signup", &v1.SignUpRequest{
@@ -120,8 +122,18 @@ func TestRefreshTTLDrivesCookieMaxAge(t *testing.T) {
 	if cookie == nil {
 		t.Fatal("sign-up set no refresh cookie")
 	}
-	if want := int(ttl / time.Second); cookie.MaxAge != want {
-		t.Errorf("cookie Max-Age = %d, want %d (Config.RefreshTTL)", cookie.MaxAge, want)
+	want := int(ttl / time.Second)
+	if cookie.MaxAge != want {
+		t.Errorf("sign-up cookie Max-Age = %d, want %d", cookie.MaxAge, want)
+	}
+
+	now = now.Add(time.Hour)
+	refreshed := refreshCookie(send(t, mux, "POST", "/refresh", "", cookie, &v1.RefreshRequest{}))
+	if refreshed == nil {
+		t.Fatal("refresh set no refresh cookie")
+	}
+	if refreshed.MaxAge != want {
+		t.Errorf("refresh cookie Max-Age = %d, want %d", refreshed.MaxAge, want)
 	}
 }
 

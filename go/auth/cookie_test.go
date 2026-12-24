@@ -13,7 +13,6 @@ func testCookieConfig() CookieConfig {
 	return CookieConfig{
 		Name:     "mc_refresh",
 		Path:     "/metacensus/api/v1",
-		MaxAge:   24 * time.Hour,
 		Secure:   true,
 		SameSite: http.SameSiteStrictMode,
 	}
@@ -29,11 +28,20 @@ func handlerWriting(status int, body string) http.Handler {
 	})
 }
 
+// handlerRecording returns a handler that records maxAge through
+// SetRefreshCookieMaxAge, as Handlers.session does, then writes a Session.
+func handlerRecording(maxAge time.Duration) http.Handler {
+	session := handlerWriting(http.StatusOK, `{"token":"access","expiresIn":900,"refreshToken":"secret"}`)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		SetRefreshCookieMaxAge(r.Context(), maxAge)
+		session.ServeHTTP(w, r)
+	})
+}
+
 // TestAdapterMovesTokenToCookie: a Session body's refresh_token is lifted into
 // an HttpOnly cookie and blanked from the JSON the browser receives.
 func TestAdapterMovesTokenToCookie(t *testing.T) {
-	h := CookieAdapter(testCookieConfig())(handlerWriting(
-		http.StatusOK, `{"token":"access","expiresIn":900,"refreshToken":"secret"}`))
+	h := CookieAdapter(testCookieConfig())(handlerRecording(24 * time.Hour))
 
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequest("POST", "/metacensus/api/v1/login", nil))
@@ -67,6 +75,34 @@ func TestAdapterMovesTokenToCookie(t *testing.T) {
 	}
 	if body["token"] != "access" {
 		t.Errorf("token field = %v, want access", body["token"])
+	}
+}
+
+// TestAdapterMaxAge: the cookie's Max-Age is the lifetime the handler recorded,
+// in whole seconds rounded down; with none recorded it is a session cookie, and
+// with under a second left it expires at once.
+func TestAdapterMaxAge(t *testing.T) {
+	for _, tt := range []struct {
+		name    string
+		handler http.Handler
+		want    int
+	}{
+		{name: "whole seconds", handler: handlerRecording(90 * time.Second), want: 90},
+		{name: "a sub-second remainder rounds down", handler: handlerRecording(90*time.Second + 999*time.Millisecond), want: 90},
+		{name: "under a second expires it", handler: handlerRecording(999 * time.Millisecond), want: -1},
+		{name: "none recorded is a session cookie", handler: handlerWriting(http.StatusOK, `{"refreshToken":"secret"}`), want: 0},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			rec := httptest.NewRecorder()
+			CookieAdapter(testCookieConfig())(tt.handler).ServeHTTP(rec, httptest.NewRequest("POST", "/metacensus/api/v1/login", nil))
+			cookies := rec.Result().Cookies()
+			if len(cookies) != 1 {
+				t.Fatalf("got %d cookies, want 1", len(cookies))
+			}
+			if got := cookies[0].MaxAge; got != tt.want {
+				t.Errorf("cookie MaxAge = %d, want %d", got, tt.want)
+			}
+		})
 	}
 }
 
