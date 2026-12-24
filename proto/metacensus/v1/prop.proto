@@ -10,32 +10,36 @@ import "metacensus/v1/common.proto";
 option go_package = "github.com/metacensus/library-api/go/metacensus/v1;metacensusv1";
 
 service PropRoutes {
-  // Answers 401 `unauthenticated` and 503 `unavailable`.
   rpc ListProps(PropListRequest) returns (PropList) {
     option (google.api.http) = {get: "/topic/{topic_id}/prop"};
   }
 
-  // Answers 401 `unauthenticated`, 404 `not_found` and 503 `unavailable`.
+  // Refuses:
+  //   - 404 `not_found`
   rpc GetProp(PropGetRequest) returns (PropSigned) {
     option (google.api.http) = {get: "/topic/{topic_id}/prop/{prop_id}"};
   }
 
-  // A `GuidelineStatement` is refused 400 `guideline_invalid` without a
-  // `guideline`, and any other type with one; so is a guideline without `level`
-  // or `question_ids`, one naming a question twice, or one whose `reason` is
-  // empty where `published_level` is set and differs from `level`, or set
-  // otherwise. Past those, it is refused 503 `unavailable` where no reviews store
-  // is configured, 403 `not_member` from a caller who is not the topic's member,
-  // and 422 `invalid_content` for a question that is
-  // not the topic's, has no holder, or has a holder whose `submitted` is unset;
-  // for questions under different methodologies; for a `level` or
-  // `published_level` that is not a value of the methodology's grade scale, or
-  // is its `not_applicable` option; and for a `strength` that is not such a
-  // value of its strength scale, or is set where it has none.
+  // Proposes a motion for the topic's members to vote on.
   //
-  // Answers 400 `guideline_invalid`, 400 `signature_invalid`, 400
-  // `signature_stale`, 401 `unauthenticated`, 403 `not_member`, 404 `not_found`,
-  // 409 `already_exists`, 422 `invalid_content` and 503 `unavailable`.
+  // Refuses:
+  //   - 400 `guideline_invalid`: a `GuidelineStatement` without a `guideline`,
+  //     or any other type with one; a guideline without `level` or
+  //     `question_ids`, one naming a question twice, or one whose `reason` is
+  //     empty where `published_level` is set and differs from `level`, or set
+  //     otherwise.
+  //   - 400 `signature_invalid`
+  //   - 400 `signature_stale`
+  //   - 403 `not_member`: a caller who is not the topic's member.
+  //   - 404 `not_found`
+  //   - 409 `already_exists`
+  //   - 422 `invalid_content`: a question that is not the topic's, has no
+  //     holder, or has a holder whose `submitted` is unset; questions under
+  //     different methodologies; a `level` or `published_level` that is not a
+  //     value of the methodology's grade scale, or is its `not_applicable`
+  //     option; a `strength` that is not such a value of its strength scale, or
+  //     is set where it has none.
+  //   - 503 `unavailable`: a service with no reviews store configured.
   rpc CreateProp(PropCreateRequest) returns (PropSigned) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/prop"
@@ -43,18 +47,18 @@ service PropRoutes {
     };
   }
 
-  // Answers 401 `unauthenticated` and 503 `unavailable`.
   rpc ListVotes(VoteListRequest) returns (VoteList) {
     option (google.api.http) = {get: "/topic/{topic_id}/prop/{prop_id}/vote"};
   }
 
-  // Answers 401 `unauthenticated` and 503 `unavailable`.
   rpc ListTopicVotes(TopicVoteListRequest) returns (VoteList) {
     option (google.api.http) = {get: "/topic/{topic_id}/vote"};
   }
 
-  // Answers 400 `signature_invalid`, 400 `signature_stale`, 401
-  // `unauthenticated`, 422 `invalid_content` and 503 `unavailable`.
+  // Refuses:
+  //   - 400 `signature_invalid`
+  //   - 400 `signature_stale`
+  //   - 422 `invalid_content`
   rpc SetVote(VoteSetRequest) returns (VoteSigned) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/prop/{prop_id}/vote"
@@ -212,7 +216,7 @@ message VoteSigned {
 }
 
 // What a voter signs. `user_id` duplicates the author `user_signature.key_id`
-// resolves to; a store refuses the two disagreeing (go/store/storetest).
+// resolves to, and the two agree (go/store/storetest).
 message Vote {
   enum Position {
     Unspecified = 0;
