@@ -130,10 +130,8 @@ type Config struct {
 	// routes answer 503.
 	DeviceLinks store.DeviceLinks
 
-	// Sessions resolves a token to a caller. Required, on Now's clock, since
-	// expires_in is its access expiry minus Now and the refresh cookie's
-	// Max-Age its refresh expiry minus Now; auth.NewMemorySessionsWith is the
-	// in-memory one.
+	// Sessions resolves a token to a caller. Required, on Now's clock;
+	// auth.NewMemorySessionsWith is the in-memory one.
 	Sessions auth.Sessions
 
 	// Challenges mints and spends login challenges. Required, on Now's clock;

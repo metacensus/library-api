@@ -34,14 +34,10 @@ type CookieConfig struct {
 //     that did carry the cookie, is a logout: the cookie is cleared.
 //
 // The cookie's Max-Age is the refresh token's remaining lifetime, which the
-// handler hands the adapter in process through SetRefreshCookieMaxAge, in
-// whole seconds rounded down so the cookie never outlives its token. A token
-// lifted with no lifetime recorded gets a session cookie. The Sessions port
-// never mentions cookies, and the handlers mention them only through
-// RefreshCookieFrom and SetRefreshCookieMaxAge. An adapter relocated to a
-// reverse proxy needs that lifetime on the wire, and without it sets a session
-// cookie; the API behind it speaks `refresh_token` in the body over the
-// trusted hop.
+// handler hands the adapter through SetRefreshCookieMaxAge. Relocated to a
+// reverse proxy, the adapter needs that lifetime on the wire; without it the
+// cookie is a session cookie, and the API behind it speaks `refresh_token` in
+// the body over the trusted hop.
 func CookieAdapter(cfg CookieConfig) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -89,8 +85,9 @@ type refreshMaxAge struct {
 }
 
 // seconds is the cookie's Max-Age in http.Cookie's terms: 0 for a session
-// cookie when no lifetime was recorded, the whole seconds left otherwise, and
-// -1, expiring the cookie at once, when under a second is left.
+// cookie when no lifetime was recorded, the whole seconds left otherwise,
+// rounded down so the cookie never outlives its token, and -1, expiring the
+// cookie at once, when under a second is left.
 func (m *refreshMaxAge) seconds() int {
 	if !m.set {
 		return 0
@@ -111,7 +108,7 @@ func SetRefreshCookieMaxAge(ctx context.Context, maxAge time.Duration) {
 }
 
 // cookie builds the refresh cookie with the given value and Max-Age; a negative
-// maxAge and empty value clears it.
+// maxAge expires it at once.
 func (cfg CookieConfig) cookie(value string, maxAge int) *http.Cookie {
 	return &http.Cookie{
 		Name:     cfg.Name,

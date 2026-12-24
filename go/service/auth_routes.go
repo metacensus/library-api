@@ -189,12 +189,15 @@ func (h *Handlers) issue(ctx context.Context, id string) (*v1.Session, error) {
 	return h.session(ctx, t), nil
 }
 
-// session maps a freshly minted token pair to the wire Session. expires_in is
-// the access token's remaining lifetime in whole seconds; refresh_token rides
-// the body until the cookie adapter lifts it into an HttpOnly cookie for a
-// browser, with the refresh token's remaining lifetime as its Max-Age.
+// session maps a freshly minted token pair to the wire Session, and records the
+// refresh token's remaining lifetime as the refresh cookie's Max-Age, unless
+// the pair carries no RefreshExpiry. expires_in is the access token's remaining
+// lifetime in whole seconds; refresh_token rides the body until the cookie
+// adapter lifts it into an HttpOnly cookie for a browser.
 func (h *Handlers) session(ctx context.Context, t auth.Tokens) *v1.Session {
-	auth.SetRefreshCookieMaxAge(ctx, t.RefreshExpiry.Sub(h.now()))
+	if !t.RefreshExpiry.IsZero() {
+		auth.SetRefreshCookieMaxAge(ctx, t.RefreshExpiry.Sub(h.now()))
+	}
 	return &v1.Session{
 		Token:        t.Access,
 		ExpiresIn:    int32(t.AccessExpiry.Sub(h.now()) / time.Second),

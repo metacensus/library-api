@@ -98,42 +98,85 @@ func TestRegisterMountsEveryRoute(t *testing.T) {
 	}
 }
 
+// fixedExpiry is a MemorySessions whose every pair reports expiry as its
+// RefreshExpiry, whatever the store itself enforces.
+type fixedExpiry struct {
+	*auth.MemorySessions
+	expiry time.Time
+}
+
+func (s fixedExpiry) Issue(ctx context.Context, callerID string) (auth.Tokens, error) {
+	t, err := s.MemorySessions.Issue(ctx, callerID)
+	t.RefreshExpiry = s.expiry
+	return t, err
+}
+
+func (s fixedExpiry) Refresh(ctx context.Context, refresh string) (string, auth.Tokens, error) {
+	caller, t, err := s.MemorySessions.Refresh(ctx, refresh)
+	t.RefreshExpiry = s.expiry
+	return caller, t, err
+}
+
 // TestRefreshCookieMaxAgeIsTheTokens: the refresh cookie's Max-Age is the
 // remaining lifetime of the refresh token Sessions minted, on sign-up and on a
-// refresh taken later.
+// refresh an hour later, and a token with no RefreshExpiry gets a session
+// cookie.
 func TestRefreshCookieMaxAgeIsTheTokens(t *testing.T) {
-	const ttl = 3 * time.Hour
-	now := time.Unix(1_700_000_000, 0).UTC()
-	clock := func() time.Time { return now }
-	h := newInMemory(Config{
-		Store:    memstore.New(nil),
-		Now:      clock,
-		Sessions: auth.NewMemorySessionsWith(auth.MemoryConfig{Now: clock, RefreshTTL: ttl}),
-	})
-	mux := mount(h)
+	start := time.Unix(1_700_000_000, 0).UTC()
+	for _, tt := range []struct {
+		name                string
+		sessions            func(clock func() time.Time) auth.Sessions
+		wantSignUp, wantRef int
+	}{
+		{
+			name: "an expiry each rotation slides",
+			sessions: func(clock func() time.Time) auth.Sessions {
+				return auth.NewMemorySessionsWith(auth.MemoryConfig{Now: clock, RefreshTTL: 3 * time.Hour})
+			},
+			wantSignUp: 10800, wantRef: 10800,
+		},
+		{
+			name: "an expiry fixed at the lineage's start",
+			sessions: func(clock func() time.Time) auth.Sessions {
+				return fixedExpiry{auth.NewMemorySessionsWith(auth.MemoryConfig{Now: clock}), start.Add(3 * time.Hour)}
+			},
+			wantSignUp: 10800, wantRef: 7200,
+		},
+		{
+			name: "no expiry is a session cookie",
+			sessions: func(clock func() time.Time) auth.Sessions {
+				return fixedExpiry{MemorySessions: auth.NewMemorySessionsWith(auth.MemoryConfig{Now: clock})}
+			},
+			wantSignUp: 0, wantRef: 0,
+		},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			now := start
+			clock := func() time.Time { return now }
+			mux := mount(newInMemory(Config{Store: memstore.New(nil), Now: clock, Sessions: tt.sessions(clock)}))
 
-	c := newClient(t, mux)
-	user := &v1.User{Name: "Ada", Email: "ada@example.com", Country: "GB"}
-	suInterp, suSig := c.sign(user)
-	signup := c.do("POST", "/signup", &v1.SignUpRequest{
-		Content: user, Interpretation: suInterp, PublicKey: c.publicKey(), UserSignature: suSig,
-	})
-	cookie := refreshCookie(signup)
-	if cookie == nil {
-		t.Fatal("sign-up set no refresh cookie")
-	}
-	want := int(ttl / time.Second)
-	if cookie.MaxAge != want {
-		t.Errorf("sign-up cookie Max-Age = %d, want %d", cookie.MaxAge, want)
-	}
+			c := newClient(t, mux)
+			user := &v1.User{Name: "Ada", Email: "ada@example.com", Country: "GB"}
+			suInterp, suSig := c.sign(user)
+			cookie := refreshCookie(c.do("POST", "/signup", &v1.SignUpRequest{
+				Content: user, Interpretation: suInterp, PublicKey: c.publicKey(), UserSignature: suSig,
+			}))
+			if cookie == nil {
+				t.Fatal("sign-up set no refresh cookie")
+			}
+			if cookie.MaxAge != tt.wantSignUp {
+				t.Errorf("sign-up cookie Max-Age = %d, want %d", cookie.MaxAge, tt.wantSignUp)
+			}
 
-	now = now.Add(time.Hour)
-	refreshed := refreshCookie(send(t, mux, "POST", "/refresh", "", cookie, &v1.RefreshRequest{}))
-	if refreshed == nil {
-		t.Fatal("refresh set no refresh cookie")
-	}
-	if refreshed.MaxAge != want {
-		t.Errorf("refresh cookie Max-Age = %d, want %d", refreshed.MaxAge, want)
+			now = now.Add(time.Hour)
+			refreshed := refreshCookie(send(t, mux, "POST", "/refresh", "", cookie, &v1.RefreshRequest{}))
+			if refreshed == nil {
+				t.Fatal("refresh set no refresh cookie")
+			}
+			if refreshed.MaxAge != tt.wantRef {
+				t.Errorf("refresh cookie Max-Age = %d, want %d", refreshed.MaxAge, tt.wantRef)
+			}
+		})
 	}
 }
 

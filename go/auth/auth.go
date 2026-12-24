@@ -15,8 +15,7 @@
 //
 // The CookieAdapter (see cookie.go) is what keeps the refresh token out of a
 // browser's JavaScript: it moves the token between the JSON contract and an
-// HttpOnly cookie, with a Max-Age the handler hands it from the refresh
-// token's expiry, and this port never mentions cookies.
+// HttpOnly cookie, with a Max-Age from the refresh token's expiry.
 //
 // The signature over each record, verified inside the store boundary, remains
 // the real proof of authorship — a session token only says who is connected.
@@ -92,8 +91,7 @@ type Challenges interface {
 }
 
 // ctxKey is unexported so only this package can put a value on a context; a
-// handler reads them back through CallerFrom and RefreshCookieFrom, and fills
-// the CookieAdapter's slot through SetRefreshCookieMaxAge.
+// handler reads them back through CallerFrom and RefreshCookieFrom.
 type ctxKey int
 
 const (
