@@ -416,22 +416,22 @@ func RunRunChats(t *testing.T, h RunChatsHarness) {
 // suite is every case of Run, keyed by the store.Store or store.Remover
 // method it covers.
 var suite = map[string][]storeCase{
-	"EnrollUser":       enrollUserCases,
+	"EnrollUser":       slices.Concat(enrollUserCases, enrollUserReplayCases),
 	"Authenticate":     authenticateCases,
 	"GetUser":          append(getUserCases, failsOnTamperedUser...),
 	"ListUsers":        listUsersCases,
-	"EnrollKey":        enrollKeyCases,
+	"EnrollKey":        slices.Concat(enrollKeyCases, enrollKeyReplayCases),
 	"ListKeys":         append(listKeysCases, failsOnTamperedKey...),
-	"CreateTopic":      createTopicCases,
+	"CreateTopic":      slices.Concat(createTopicCases, createTopicReplayCases),
 	"GetTopic":         append(getTopicCases, failsOnTamperedTopic...),
 	"ListTopics":       listTopicsCases,
 	"ListMemberTopics": append(listMemberTopicsCases, failsOnTamperedMemberTopic...),
 	"ListMembers":      listMembersCases,
 	"GetMember":        getMemberCases,
-	"CreateProp":       createPropCases,
+	"CreateProp":       slices.Concat(createPropCases, createPropReplayCases),
 	"GetProp":          append(getPropCases, failsOnTamperedProp...),
 	"ListProps":        listPropsCases,
-	"SetVote":          setVoteCases,
+	"SetVote":          slices.Concat(setVoteCases, setVoteReplayCases),
 	"ListVotes":        append(listVotesCases, failsOnTamperedVote...),
 	"ListTopicVotes":   append(listTopicVotesCases, failsOnTamperedTopicVote...),
 
