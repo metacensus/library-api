@@ -206,6 +206,40 @@ func TestCreateAnalysis(t *testing.T) {
 	noPlan := c.spec(emptied)
 	c.confirm(noPlan, 1)
 	check("error - a revision whose plan has no steps", noPlan, 1, v1.AnalysisSandbox_StatsR, http.StatusBadRequest, "analysis_invalid")
+	studyless := func(name, message string, fault func(*v1.AnalysisComparability)) {
+		t.Helper()
+		content := specContent(topicID)
+		fault(content.Comparability)
+		held := c.spec(content)
+		c.confirm(held, 1)
+		rec := c.do("POST", "/topic/"+topicID+"/analysis", &v1.AnalysisCreateRequest{
+			TopicId: topicID, AnalysisSpecId: held.GetId(), SpecRevision: 1, Sandbox: v1.AnalysisSandbox_StatsR,
+		})
+		var body struct{ Code, Error string }
+		_ = json.Unmarshal(rec.Body.Bytes(), &body)
+		if message == "" {
+			if rec.Code != http.StatusServiceUnavailable {
+				t.Errorf("%s: %d, want 503", name, rec.Code)
+			}
+			return
+		}
+		if rec.Code != http.StatusBadRequest || body.Code != "analysis_invalid" || body.Error != message {
+			t.Errorf("%s: %d %q %q, want 400 analysis_invalid %q", name, rec.Code, body.Code, body.Error, message)
+		}
+	}
+	studyless("error - a revision naming no study", "the revision names no study", func(c *v1.AnalysisComparability) { c.Studies = nil })
+	studyless("error - every study excluded", "every study the revision names is excluded or dropped for an overlap", func(c *v1.AnalysisComparability) {
+		c.Exclusions = []*v1.AnalysisComparability_Exclusion{{PaperId: "papr:a", Why: "Retracted"}, {PaperId: "papr:b", Why: "Retracted"}}
+	})
+	studyless("error - every study dropped for an overlap", "every study the revision names is excluded or dropped for an overlap", func(c *v1.AnalysisComparability) {
+		c.Overlaps = []*v1.AnalysisComparability_Overlap{
+			{KeptPaperId: "papr:c", DroppedPaperId: "papr:a", Why: "Same patients"},
+			{KeptPaperId: "papr:c", DroppedPaperId: "papr:b", Why: "Same patients"},
+		}
+	})
+	studyless("a revision with one study remaining", "", func(c *v1.AnalysisComparability) {
+		c.Exclusions = []*v1.AnalysisComparability_Exclusion{{PaperId: "papr:a", Why: "Retracted"}}
+	})
 	check("a confirmed revision with no runner", spec, 1, v1.AnalysisSandbox_StatsPython, http.StatusServiceUnavailable, "unavailable")
 	check("error - no sandbox in the request or the revision", spec, 1, v1.AnalysisSandbox_Unspecified, http.StatusConflict, "sandbox_required")
 	check("a request reading the revision's sandbox", withSandbox, 1, v1.AnalysisSandbox_Unspecified, http.StatusServiceUnavailable, "unavailable")
