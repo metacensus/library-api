@@ -61,7 +61,7 @@ Every route in `metacensus.v1` is measured against this table. It stands with th
 
 ## Errors
 
-A refusal a handler returns has a **`Failure`** body (common.proto), `{"error": "<text for a person>", "code": "<snake_case>"}`, which `go/server`'s `WriteError` marshals. The HTTP status is the machine-readable signal; `code` is what a client branches on where refusals share a status, such as 403 `not_member` and `not_holder`. `Failure` lists those codes, and a route's comment names the ones it answers with. It is `Failure`, not `Error`: `Error` shadows the TS global and breaks `throw new Error(...)` in an importing module.
+A refusal a handler returns has a **`Failure`** body (common.proto), `{"error": "<text for a person>", "code": "<snake_case>"}`, which `go/server`'s `WriteError` marshals. The HTTP status is the machine-readable signal; `code` is what a client branches on where refusals share a status, such as 403 `not_member` and `not_holder`. `Failure` lists those codes, one entry per status and code (`- 400 \`run_invalid\`: <meaning>`), and a second list of the ones every route can answer, which a route's comment leaves out. A route's comment ends in a `Refuses:` paragraph of the same entries, ordered by status then code; an entry with no condition means `Failure`'s meaning, and a condition is written only where the route's reason is narrower. `go/contract`'s `refusal_test.go` holds the grammar and the references between the lists. It is `Failure`, not `Error`: `Error` shadows the TS global and breaks `throw new Error(...)` in an importing module.
 
 ## Dependencies
 

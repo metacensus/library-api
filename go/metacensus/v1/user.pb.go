@@ -302,7 +302,7 @@ type Key struct {
 	// carries no credential id. The sign-up key's is
 	// `SignUpRequest.credential_id`.
 	CredentialId string `protobuf:"bytes,2,opt,name=credential_id,json=credentialId,proto3" json:"credential_id,omitempty"`
-	// The account the key joins; a store refuses it unless it is the caller.
+	// The account the key joins: the caller's.
 	// Signed by `possession` too, so a possession signature cannot be moved to
 	// another account.
 	UserId        string `protobuf:"bytes,3,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
@@ -812,8 +812,7 @@ type KeyRevocation struct {
 	// key among them where named. At least one, none twice, none already
 	// revoked.
 	KeyIds []string `protobuf:"bytes,1,rep,name=key_ids,json=keyIds,proto3" json:"key_ids,omitempty"`
-	// The account whose keys end; a store refuses a member's revocation
-	// unless it is the caller.
+	// The account whose keys end: the caller's.
 	UserId string `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
 	// Unset when the keys are retired. Set, the owner's claim of when a
 	// compromise began: no earlier than the earliest named key's enrolment,

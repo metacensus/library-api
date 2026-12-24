@@ -1,7 +1,5 @@
 // Methodologies: how a topic's evidence questions are reviewed, paper by paper
 // and then across papers, as data a question names.
-//
-// Every route answers 503 `unavailable` where no reviews store is configured.
 syntax = "proto3";
 
 package metacensus.v1;
@@ -16,14 +14,17 @@ service MethodologyRoutes {
   // Every methodology version. Any signed-in user reads them: a methodology
   // belongs to no topic.
   //
-  // Answers 401 `unauthenticated` and 503 `unavailable`.
+  // Refuses:
+  //   - 503 `unavailable`: a service with no reviews store configured.
   rpc ListMethodologies(MethodologyListRequest) returns (MethodologyList) {
     option (google.api.http) = {get: "/methodology"};
   }
 
-  // 404 for an unknown id.
+  // The methodology version one id names.
   //
-  // Answers 401 `unauthenticated`, 404 `not_found` and 503 `unavailable`.
+  // Refuses:
+  //   - 404 `not_found`
+  //   - 503 `unavailable`: a service with no reviews store configured.
   rpc GetMethodology(MethodologyGetRequest) returns (Methodology) {
     option (google.api.http) = {get: "/methodology/{methodology_id}"};
   }
@@ -137,14 +138,14 @@ message MethodologyCriterion {
   enum Reason {
     Unspecified = 0;
 
-    // Not asked: a reason sent anyway is refused.
+    // Not asked: an answer carries no reason.
     Omitted = 1;
 
     // Asked, and may stay empty.
     Optional = 2;
 
-    // A submission is refused where the reason is empty and the answer has a
-    // value or the criterion is required.
+    // Asked, and given wherever the answer has a value or the criterion is
+    // required.
     Required = 3;
   }
 
@@ -172,7 +173,7 @@ message MethodologyCriterion {
   // As `MethodologyScale.scale_id`.
   string scale_id = 7;
 
-  // A submission without an answer to it is refused.
+  // Every submission answers it.
   bool required = 8;
 
   // Never Unspecified.

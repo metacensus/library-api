@@ -78,7 +78,7 @@ export interface Key {
    */
   credentialId: string;
   /**
-   * The account the key joins; a store refuses it unless it is the caller.
+   * The account the key joins: the caller's.
    * Signed by `possession` too, so a possession signature cannot be moved to
    * another account.
    */
@@ -170,10 +170,7 @@ export interface KeyRevocation {
    * revoked.
    */
   keyIds: string[];
-  /**
-   * The account whose keys end; a store refuses a member's revocation
-   * unless it is the caller.
-   */
+  /** The account whose keys end: the caller's. */
   userId: string;
   /**
    * Unset when the keys are retired. Set, the owner's claim of when a

@@ -10,20 +10,21 @@ import "metacensus/v1/common.proto";
 option go_package = "github.com/metacensus/library-api/go/metacensus/v1;metacensusv1";
 
 service ProtocolRoutes {
-  // The topic's one protocol. 404 when it has none.
+  // The topic's one protocol.
   //
-  // Answers 401 `unauthenticated`, 404 `not_found` and 503 `unavailable`.
+  // Refuses:
+  //   - 404 `not_found`: a topic with no protocol.
   rpc GetProtocol(ProtocolGetRequest) returns (Protocol) {
     option (google.api.http) = {get: "/topic/{topic_id}/protocol"};
   }
 
-  // Mints every id. 400 `protocol_invalid` for an element the protocol cannot
-  // hold; 403 `not_member` when the caller is not the topic's member; 404 for
-  // an unknown topic; 409 `already_exists` when the topic already has a
-  // protocol.
+  // Mints every id.
   //
-  // Answers 400 `protocol_invalid`, 401 `unauthenticated`, 403 `not_member`, 404
-  // `not_found`, 409 `already_exists` and 503 `unavailable`.
+  // Refuses:
+  //   - 400 `protocol_invalid`: an element the protocol cannot hold.
+  //   - 403 `not_member`
+  //   - 404 `not_found`
+  //   - 409 `already_exists`: a topic that already has a protocol.
   rpc CreateProtocol(ProtocolCreateRequest) returns (Protocol) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/protocol"
@@ -31,13 +32,13 @@ service ProtocolRoutes {
     };
   }
 
-  // Replaces the protocol's sections whole. 400 `protocol_invalid` for an id
-  // the protocol does not hold, or an element it cannot hold; 403 `not_member`
-  // when the caller is not the topic's member; 404 when `protocol_id` is not
-  // the topic's protocol.
+  // Replaces the protocol's sections whole.
   //
-  // Answers 400 `protocol_invalid`, 401 `unauthenticated`, 403 `not_member`, 404
-  // `not_found` and 503 `unavailable`.
+  // Refuses:
+  //   - 400 `protocol_invalid`: an id the protocol does not hold, or an element
+  //     it cannot hold.
+  //   - 403 `not_member`
+  //   - 404 `not_found`: a `protocol_id` that is not the topic's protocol.
   rpc UpdateProtocol(ProtocolUpdateRequest) returns (Protocol) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/protocol/{protocol_id}"
@@ -48,14 +49,16 @@ service ProtocolRoutes {
   // Registers the protocol as it stands: the member signs its digest, and the
   // draft stays Unsigned and editable. A registration is never replaced;
   // registering again after an edit adds one, and the last one that still has
-  // its content stands. 403 `not_member` when the caller is not the topic's
-  // member; 404 when `protocol_id` is not the topic's protocol; 422
-  // `invalid_content` when `content.protocol_sha256` is not the digest of the
-  // draft as the server reads it before the write.
+  // its content stands.
   //
-  // Answers 400 `signature_invalid`, 400 `signature_stale`, 401
-  // `unauthenticated`, 403 `not_member`, 404 `not_found`, 409 `already_exists`,
-  // 422 `invalid_content` and 503 `unavailable`.
+  // Refuses:
+  //   - 400 `signature_invalid`
+  //   - 400 `signature_stale`
+  //   - 403 `not_member`
+  //   - 404 `not_found`: a `protocol_id` that is not the topic's protocol.
+  //   - 409 `already_exists`
+  //   - 422 `invalid_content`: a `content.protocol_sha256` that is not the
+  //     digest of the draft as the server reads it before the write.
   rpc CreateProtocolRegistration(ProtocolRegistrationCreateRequest) returns (ProtocolRegistrationSigned) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/protocol/{protocol_id}/registration"
@@ -64,9 +67,10 @@ service ProtocolRoutes {
   }
 
   // The protocol's registrations, oldest first; the last one that still has its
-  // content stands. 404 when `protocol_id` is not the topic's protocol.
+  // content stands.
   //
-  // Answers 401 `unauthenticated`, 404 `not_found` and 503 `unavailable`.
+  // Refuses:
+  //   - 404 `not_found`: a `protocol_id` that is not the topic's protocol.
   rpc ListProtocolRegistrations(ProtocolRegistrationListRequest) returns (ProtocolRegistrationList) {
     option (google.api.http) = {get: "/topic/{topic_id}/protocol/{protocol_id}/registration"};
   }

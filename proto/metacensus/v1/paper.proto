@@ -11,12 +11,14 @@ import "metacensus/v1/publication.proto";
 option go_package = "github.com/metacensus/library-api/go/metacensus/v1;metacensusv1";
 
 service PaperRoutes {
-  // Answers 401 `unauthenticated`, 404 `not_found` and 503 `unavailable`.
+  // Refuses:
+  //   - 404 `not_found`
   rpc ListPapers(PaperListRequest) returns (PaperList) {
     option (google.api.http) = {get: "/topic/{topic_id}/paper"};
   }
 
-  // Answers 401 `unauthenticated`, 404 `not_found` and 503 `unavailable`.
+  // Refuses:
+  //   - 404 `not_found`
   rpc GetPaper(PaperGetRequest) returns (Paper) {
     option (google.api.http) = {get: "/topic/{topic_id}/paper/{paper_id}"};
   }
@@ -24,8 +26,9 @@ service PaperRoutes {
   // Answers with the topic's existing paper if it already includes the
   // publication.
   //
-  // Answers 401 `unauthenticated`, 409 `already_exists`, 422 `invalid_content`
-  // and 503 `unavailable`.
+  // Refuses:
+  //   - 409 `already_exists`
+  //   - 422 `invalid_content`
   rpc CreatePaper(PaperCreateRequest) returns (Paper) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/paper"
