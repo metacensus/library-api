@@ -167,7 +167,7 @@ func topicCountersigned(sc *scene) {
 func topicAltered(sc *scene) { sc.topic.Content.Name += " (altered)" }
 
 func topicSignatureTimeAltered(sc *scene) {
-	sc.topic.UserSignature.Time = timestamppb.New(sc.topic.GetUserSignature().GetTime().AsTime().Add(time.Nanosecond))
+	sc.topic.UserSignature.Time = timestamppb.New(sc.topic.UserSignature.Time.AsTime().Add(time.Nanosecond))
 }
 
 // topicInterpretationAltered presents the topic's signature as one over a prop.

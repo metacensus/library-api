@@ -55,10 +55,10 @@ type scene struct {
 	emails *emails
 	c      *storeCase
 
-	// signatures counts what sign has made in the scene: the nth is n
-	// milliseconds past signedAt, so no two of a key's drafts share a
-	// challenge, and every one lies well inside store.SignatureWindow of
-	// recordedAt.
+	// signatures counts what sign has made in the scene, so the nth signs n
+	// milliseconds past signedAt: no two of a key's drafts share a challenge,
+	// and every signature stays within a few seconds of recordedAt, well inside
+	// store.SignatureWindow.
 	signatures int
 
 	ada, bob *participant

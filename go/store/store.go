@@ -43,6 +43,12 @@ import (
 // callerID, so the write is refused the same way. That resolution is the
 // store's — no record carries a verification key.
 //
+// A write's user_signature is held to its record's recorded once it verifies:
+// SignatureStale if its time is more than SignatureWindow from recorded
+// (Timely). Unauthenticated is checked first, and a signature that does not
+// verify is SignatureInvalid, never SignatureStale. Checks on content may come
+// before or after the signature's. A refused write records nothing.
+//
 // What this seam deliberately omits is in doc.go.
 type Store interface {
 	// EnrollUser persists a new user and, with it, the signing key every later
@@ -92,7 +98,10 @@ type Store interface {
 	// enrolled, over the same content and interpretation, and is verified
 	// against content.public_key (signing.EnrolledKey). Like EnrollUser's
 	// publicKey, it is kept out of the stored record. Once bound, the key
-	// resolves to callerID on every later write and login.
+	// resolves to callerID on every later write and login. possession is verified
+	// after user_signature, alongside the content checks, and is checked for
+	// possession, not time: one a device link carried is as old as the link, and
+	// a replayed one names a key already bound.
 	//
 	// AlreadyExists on id collision, or if the key is already bound to any
 	// account. InvalidContent if public_key is absent, if possession.key_id does

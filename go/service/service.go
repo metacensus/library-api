@@ -473,7 +473,7 @@ func mapErr(err error) *server.Error {
 	case store.SignatureInvalid:
 		return &server.Error{Status: http.StatusBadRequest, Code: "signature_invalid", Message: "the signature does not verify", Err: err}
 	case store.SignatureStale:
-		return &server.Error{Status: http.StatusBadRequest, Code: "signature_stale", Message: "the signature's time is outside the window around the record's", Err: err}
+		return &server.Error{Status: http.StatusBadRequest, Code: "signature_stale", Message: "the signature's time is outside the window around the record's recorded time", Err: err}
 	case store.Unauthenticated:
 		return &server.Error{Status: http.StatusUnauthorized, Code: "unauthenticated", Message: "authentication required", Err: err}
 	case store.Unavailable:

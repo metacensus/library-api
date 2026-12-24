@@ -22,6 +22,7 @@ import (
 	"github.com/metacensus/library-api/go/store"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 // Store is the in-memory store.Store, and its store.Unsigned, store.Files, store.Bytes,
@@ -114,7 +115,9 @@ var (
 	_ store.DeviceLinks = (*Store)(nil)
 )
 
-func (s *Store) authorize(callerID string, content proto.Message, interp *v1.Interpretation, sig *v1.Signature) error {
+// authorize holds a write's user signature to callerID, then to its key, then
+// to the window around recorded, in the order store.Store states.
+func (s *Store) authorize(callerID string, content proto.Message, interp *v1.Interpretation, sig *v1.Signature, recorded *timestamppb.Timestamp) error {
 	k, ok := s.keys[sig.GetKeyId()]
 	if !ok || k.owner != callerID || s.usersByID[k.owner].GetRemoval() != nil {
 		return store.Unauthenticated
@@ -122,7 +125,7 @@ func (s *Store) authorize(callerID string, content proto.Message, interp *v1.Int
 	if !s.stands(k.pub, content, interp, sig) {
 		return store.SignatureInvalid
 	}
-	return nil
+	return store.Timely(sig, recorded)
 }
 
 func (s *Store) stands(pub *ecdsa.PublicKey, content proto.Message, interp *v1.Interpretation, sig *v1.Signature) bool {
@@ -201,6 +204,9 @@ func (s *Store) EnrollUser(_ context.Context, record *v1.UserSigned, publicKey, 
 	if !s.stands(pub, record.GetContent(), record.GetInterpretation(), sig) {
 		return store.SignatureInvalid
 	}
+	if err := store.Timely(sig, record.GetRecorded()); err != nil {
+		return err
+	}
 	if _, taken := s.idByEmail[record.GetContent().GetEmail()]; taken {
 		return store.AlreadyExists
 	}
@@ -249,7 +255,7 @@ func (s *Store) ListUsers(_ context.Context) ([]*v1.UserSigned, error) {
 }
 
 func (s *Store) EnrollKey(_ context.Context, callerID string, record *v1.KeySigned, possession *v1.Signature) error {
-	if err := s.authorize(callerID, record.GetContent(), record.GetInterpretation(), record.GetUserSignature()); err != nil {
+	if err := s.authorize(callerID, record.GetContent(), record.GetInterpretation(), record.GetUserSignature(), record.GetRecorded()); err != nil {
 		return err
 	}
 	if _, err := store.ParseID(store.KeyID, record.GetId()); err != nil {
@@ -297,7 +303,7 @@ func (s *Store) ListKeys(_ context.Context, userID string) ([]*v1.KeySigned, err
 }
 
 func (s *Store) CreateTopic(_ context.Context, callerID string, record *v1.TopicSigned) error {
-	if err := s.authorize(callerID, record.GetContent(), record.GetInterpretation(), record.GetUserSignature()); err != nil {
+	if err := s.authorize(callerID, record.GetContent(), record.GetInterpretation(), record.GetUserSignature(), record.GetRecorded()); err != nil {
 		return err
 	}
 	if record.GetAuthorId() != callerID {
@@ -374,7 +380,7 @@ func (s *Store) GetMember(ctx context.Context, topicID, userID string) (*v1.Memb
 }
 
 func (s *Store) CreateProp(_ context.Context, callerID string, record *v1.PropSigned) error {
-	if err := s.authorize(callerID, record.GetContent(), record.GetInterpretation(), record.GetUserSignature()); err != nil {
+	if err := s.authorize(callerID, record.GetContent(), record.GetInterpretation(), record.GetUserSignature(), record.GetRecorded()); err != nil {
 		return err
 	}
 	if record.GetAuthorId() != callerID {
@@ -446,7 +452,7 @@ func (s *Store) ListProps(_ context.Context, topicID string) ([]*v1.PropSigned, 
 
 func (s *Store) SetVote(_ context.Context, callerID string, record *v1.VoteSigned) error {
 	c := record.GetContent()
-	if err := s.authorize(callerID, c, record.GetInterpretation(), record.GetUserSignature()); err != nil {
+	if err := s.authorize(callerID, c, record.GetInterpretation(), record.GetUserSignature(), record.GetRecorded()); err != nil {
 		return err
 	}
 	// The author is the caller from here, so a user_id that disagrees with one
