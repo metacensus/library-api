@@ -166,9 +166,7 @@ func holdsRef(receipt *v1.AnalysisReceipt, ref string) bool {
 }
 
 // heldProposal refuses a proposal on a spec with no session, 403, before one
-// of the proposal's content. Its base_revision and sandbox are the store's,
-// read after in_reply_to, so a retried reply that landed answers 409
-// `already_exists` whatever became of its proposal.
+// of the proposal's content. Its base_revision and sandbox are the store's.
 func (h *Handlers) heldProposal(ctx context.Context, as store.Analyses, req *v1.AnalysisChatMessageReplyRequest) *server.Error {
 	session, err := as.AnalysisSessionSandbox(ctx, req.GetTopicId(), req.GetAnalysisSpecId())
 	if err != nil {

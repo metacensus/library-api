@@ -91,11 +91,11 @@ type Analyses interface {
 	// session. Then InvalidContent if in_reply_to is the seq of no member
 	// message of the spec's, 0 among them, and AlreadyExists if that message
 	// already has the agent's reply, so a retried reply that landed reads
-	// AlreadyExists whatever became of its proposal. Then, for a proposal,
-	// StaleRevision if its base_revision is not the spec's latest, and
-	// SandboxChanged if its sandbox is not the session's. These checks and the
-	// write are one step: of concurrent replies to one member message, one is
-	// stored and the rest are AlreadyExists.
+	// AlreadyExists whatever became of its proposal's base and sandbox. Then,
+	// for a proposal, StaleRevision if its base_revision is not the spec's
+	// latest, and SandboxChanged if its sandbox is not the session's. These
+	// checks and the write are one step: of concurrent replies to one member
+	// message, one is stored and the rest are AlreadyExists.
 	ReplyAnalysisChatMessage(ctx context.Context, record *v1.AnalysisChatMessage) error
 
 	// ListAnalysisChatMessages returns the spec's messages whose seq is greater

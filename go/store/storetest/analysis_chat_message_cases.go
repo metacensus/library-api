@@ -11,7 +11,7 @@ import (
 
 const (
 	sendAnalysisChatMessageRefusals  = "NotFound if the topic holds no such spec. SandboxRequired if it opens the session and that sandbox is Unspecified."
-	replyAnalysisChatMessageRefusals = "NotFound if the topic holds no such spec. NotRunner if the spec has no session. Then InvalidContent if in_reply_to is the seq of no member message of the spec's, 0 among them, and AlreadyExists if that message already has the agent's reply, so a retried reply that landed reads AlreadyExists whatever became of its proposal. Then, for a proposal, StaleRevision if its base_revision is not the spec's latest, and SandboxChanged if its sandbox is not the session's. These checks and the write are one step: of concurrent replies to one member message, one is stored and the rest are AlreadyExists."
+	replyAnalysisChatMessageRefusals = "NotFound if the topic holds no such spec. NotRunner if the spec has no session. Then InvalidContent if in_reply_to is the seq of no member message of the spec's, 0 among them, and AlreadyExists if that message already has the agent's reply, so a retried reply that landed reads AlreadyExists whatever became of its proposal's base and sandbox. Then, for a proposal, StaleRevision if its base_revision is not the spec's latest, and SandboxChanged if its sandbox is not the session's. These checks and the write are one step: of concurrent replies to one member message, one is stored and the rest are AlreadyExists."
 	replyAnalysisChatMessageAnswers  = "InvalidContent if in_reply_to is the seq of no member message of the spec's, 0 among them, and AlreadyExists if that message already has the agent's reply"
 )
 

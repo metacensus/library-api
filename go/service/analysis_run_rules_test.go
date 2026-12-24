@@ -458,7 +458,7 @@ func TestSpecSaveWithoutRuns(t *testing.T) {
 // A proposal answers 404 for an unknown spec and 403 for a spec with no
 // session before any 422 of its content, and 409 for a stale revision or
 // another sandbox after it, which the store reads with in_reply_to.
-func TestReplyProposalChecksRunLast(t *testing.T) {
+func TestReplyProposalContentAnswersBeforeItsRevision(t *testing.T) {
 	cv := conversationUp(t)
 	fits, held := fittingSpec(cv, false)
 	content := proto.Clone(fits).(*v1.AnalysisSpecCreateRequest)
