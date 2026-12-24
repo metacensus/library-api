@@ -369,7 +369,9 @@ type KeyCreateRequest struct {
 	// By the key being enrolled, over the same `content` and `interpretation`;
 	// its `key_id` must thumbprint `content.public_key`, and it is verified
 	// against that key (signing.EnrolledKey), as SignUpRequest.user_signature
-	// is. Checked at the write and not stored.
+	// is. Checked at the write for possession and not time, since a device link's
+	// possession can be as old as the link; `user_signature` holds the write to
+	// the window. Not stored.
 	Possession    *Signature `protobuf:"bytes,4,opt,name=possession,proto3" json:"possession,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
