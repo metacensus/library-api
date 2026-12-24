@@ -795,7 +795,10 @@ type AnalysisSpec struct {
 	// confirms it. A new revision starts unconfirmed.
 	Confirmation *AnalysisConfirmation `protobuf:"bytes,12,opt,name=confirmation,proto3" json:"confirmation,omitempty"`
 	// The sandbox the spec's session and its analyses run in.
-	Sandbox       AnalysisSandbox_Kind `protobuf:"varint,13,opt,name=sandbox,proto3,enum=metacensus.v1.AnalysisSandbox_Kind" json:"sandbox,omitempty"`
+	Sandbox AnalysisSandbox_Kind `protobuf:"varint,13,opt,name=sandbox,proto3,enum=metacensus.v1.AnalysisSandbox_Kind" json:"sandbox,omitempty"`
+	// The `seq` of the agent's message whose proposal this revision applies,
+	// whole or in part; 0 when a member wrote it.
+	FromProposal  uint32 `protobuf:"varint,14,opt,name=from_proposal,json=fromProposal,proto3" json:"from_proposal,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -921,6 +924,13 @@ func (x *AnalysisSpec) GetSandbox() AnalysisSandbox_Kind {
 	return AnalysisSandbox_Unspecified
 }
 
+func (x *AnalysisSpec) GetFromProposal() uint32 {
+	if x != nil {
+		return x.FromProposal
+	}
+	return 0
+}
+
 // How two groups' risks are compared.
 type AnalysisMeasure struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -974,11 +984,11 @@ type AnalysisSelection struct {
 	// A `RunFrame.version` of the run, which names the fields the clauses and
 	// filters read.
 	SchemaVersion string `protobuf:"bytes,2,opt,name=schema_version,json=schemaVersion,proto3" json:"schema_version,omitempty"`
-	// The question's required clauses; each always set.
+	// The question's required clauses; each set before a revision is confirmed.
 	Outcome    *AnalysisFilter `protobuf:"bytes,3,opt,name=outcome,proto3" json:"outcome,omitempty"`
 	Exposure   *AnalysisFilter `protobuf:"bytes,4,opt,name=exposure,proto3" json:"exposure,omitempty"`
 	Comparator *AnalysisFilter `protobuf:"bytes,5,opt,name=comparator,proto3" json:"comparator,omitempty"`
-	// Never Unspecified.
+	// Unspecified until the member sets it; set before a revision is confirmed.
 	Measure AnalysisMeasure_Kind `protobuf:"varint,6,opt,name=measure,proto3,enum=metacensus.v1.AnalysisMeasure_Kind" json:"measure,omitempty"`
 	// False keeps only values the papers report; true also keeps values the
 	// run derived from them.
@@ -2780,8 +2790,10 @@ type AnalysisSpecUpdateRequest struct {
 	Comparability    *AnalysisComparability `protobuf:"bytes,6,opt,name=comparability,proto3" json:"comparability,omitempty"`
 	Plan             []*AnalysisStep        `protobuf:"bytes,7,rep,name=plan,proto3" json:"plan,omitempty"`
 	Sandbox          AnalysisSandbox_Kind   `protobuf:"varint,8,opt,name=sandbox,proto3,enum=metacensus.v1.AnalysisSandbox_Kind" json:"sandbox,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// As `AnalysisSpec.from_proposal`.
+	FromProposal  uint32 `protobuf:"varint,9,opt,name=from_proposal,json=fromProposal,proto3" json:"from_proposal,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *AnalysisSpecUpdateRequest) Reset() {
@@ -2868,6 +2880,13 @@ func (x *AnalysisSpecUpdateRequest) GetSandbox() AnalysisSandbox_Kind {
 		return x.Sandbox
 	}
 	return AnalysisSandbox_Unspecified
+}
+
+func (x *AnalysisSpecUpdateRequest) GetFromProposal() uint32 {
+	if x != nil {
+		return x.FromProposal
+	}
+	return 0
 }
 
 type AnalysisConfirmationSetRequest struct {
@@ -4446,7 +4465,7 @@ var File_metacensus_v1_analysis_proto protoreflect.FileDescriptor
 
 const file_metacensus_v1_analysis_proto_rawDesc = "" +
 	"\n" +
-	"\x1cmetacensus/v1/analysis.proto\x12\rmetacensus.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1ametacensus/v1/common.proto\"\xac\b\n" +
+	"\x1cmetacensus/v1/analysis.proto\x12\rmetacensus.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1ametacensus/v1/common.proto\"\xd1\b\n" +
 	"\fAnalysisSpec\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x126\n" +
 	"\brecorded\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\brecorded\x12\x19\n" +
@@ -4461,7 +4480,8 @@ const file_metacensus_v1_analysis_proto_rawDesc = "" +
 	" \x01(\v2\x1e.metacensus.v1.AnalysisPreviewR\apreview\x12<\n" +
 	"\achanges\x18\v \x03(\v2\".metacensus.v1.AnalysisSpec.ChangeR\achanges\x12G\n" +
 	"\fconfirmation\x18\f \x01(\v2#.metacensus.v1.AnalysisConfirmationR\fconfirmation\x12=\n" +
-	"\asandbox\x18\r \x01(\x0e2#.metacensus.v1.AnalysisSandbox.KindR\asandbox\x1a\xcb\x01\n" +
+	"\asandbox\x18\r \x01(\x0e2#.metacensus.v1.AnalysisSandbox.KindR\asandbox\x12#\n" +
+	"\rfrom_proposal\x18\x0e \x01(\rR\ffromProposal\x1a\xcb\x01\n" +
 	"\x06Change\x124\n" +
 	"\x04part\x18\x01 \x01(\x0e2 .metacensus.v1.AnalysisSpec.PartR\x04part\x12\x10\n" +
 	"\x03key\x18\x02 \x01(\tR\x03key\x12;\n" +
@@ -4728,7 +4748,7 @@ const file_metacensus_v1_analysis_proto_rawDesc = "" +
 	"\tselection\x18\x03 \x01(\v2 .metacensus.v1.AnalysisSelectionR\tselection\x12J\n" +
 	"\rcomparability\x18\x04 \x01(\v2$.metacensus.v1.AnalysisComparabilityR\rcomparability\x12/\n" +
 	"\x04plan\x18\x05 \x03(\v2\x1b.metacensus.v1.AnalysisStepR\x04plan\x12=\n" +
-	"\asandbox\x18\x06 \x01(\x0e2#.metacensus.v1.AnalysisSandbox.KindR\asandbox\"\xa5\x03\n" +
+	"\asandbox\x18\x06 \x01(\x0e2#.metacensus.v1.AnalysisSandbox.KindR\asandbox\"\xca\x03\n" +
 	"\x19AnalysisSpecUpdateRequest\x12\x19\n" +
 	"\btopic_id\x18\x01 \x01(\tR\atopicId\x12(\n" +
 	"\x10analysis_spec_id\x18\x02 \x01(\tR\x0eanalysisSpecId\x12+\n" +
@@ -4737,7 +4757,8 @@ const file_metacensus_v1_analysis_proto_rawDesc = "" +
 	"\tselection\x18\x05 \x01(\v2 .metacensus.v1.AnalysisSelectionR\tselection\x12J\n" +
 	"\rcomparability\x18\x06 \x01(\v2$.metacensus.v1.AnalysisComparabilityR\rcomparability\x12/\n" +
 	"\x04plan\x18\a \x03(\v2\x1b.metacensus.v1.AnalysisStepR\x04plan\x12=\n" +
-	"\asandbox\x18\b \x01(\x0e2#.metacensus.v1.AnalysisSandbox.KindR\asandbox\"\x81\x01\n" +
+	"\asandbox\x18\b \x01(\x0e2#.metacensus.v1.AnalysisSandbox.KindR\asandbox\x12#\n" +
+	"\rfrom_proposal\x18\t \x01(\rR\ffromProposal\"\x81\x01\n" +
 	"\x1eAnalysisConfirmationSetRequest\x12\x19\n" +
 	"\btopic_id\x18\x01 \x01(\tR\atopicId\x12(\n" +
 	"\x10analysis_spec_id\x18\x02 \x01(\tR\x0eanalysisSpecId\x12\x1a\n" +

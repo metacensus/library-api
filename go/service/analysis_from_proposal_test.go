@@ -1,0 +1,87 @@
+package service
+
+import (
+	"net/http"
+	"testing"
+
+	v1 "github.com/metacensus/library-api/go/metacensus/v1"
+)
+
+// TestUpdateAnalysisSpecFromProposal: a revision records the agent proposal it
+// applies, and refuses a from_proposal that is not one the update applies.
+func TestUpdateAnalysisSpecFromProposal(t *testing.T) {
+	cv := conversationUp(t)
+	spec := cv.specIn(v1.AnalysisSandbox_StatsPython)
+	decode(t, cv.send(spec, "Why?", nil), &v1.AnalysisChatMessage{}) // seq 1, a member's
+	var proposed v1.AnalysisChatMessage                              // seq 2: the question changes
+	decode(t, cv.reply(cv.worker, spec, &v1.AnalysisChatMessageReplyRequest{
+		Text: "Try this.", Proposal: cv.proposal(1, v1.AnalysisSandbox_StatsPython),
+	}), &proposed)
+	var stale v1.AnalysisChatMessage // seq 3: made at revision 1, so stale once revision 2 exists
+	decode(t, cv.reply(cv.worker, spec, &v1.AnalysisChatMessageReplyRequest{
+		Text: "Or this.", Proposal: cv.proposal(1, v1.AnalysisSandbox_StatsPython),
+	}), &stale)
+
+	post := func(expected, from uint32, mutate func(*v1.AnalysisSpecUpdateRequest)) int {
+		content := cv.content()
+		content.Sandbox = v1.AnalysisSandbox_StatsPython
+		content.Question = proposed.GetProposal().GetQuestion()
+		req := &v1.AnalysisSpecUpdateRequest{
+			TopicId: cv.topicID, AnalysisSpecId: spec.GetId(), ExpectedRevision: expected, FromProposal: from,
+			Question: content.GetQuestion(), Selection: content.GetSelection(), Comparability: content.GetComparability(),
+			Plan: content.GetPlan(), Sandbox: content.GetSandbox(),
+		}
+		if mutate != nil {
+			mutate(req)
+		}
+		rec := cv.member.do("POST", "/topic/"+cv.topicID+"/analysis-spec/"+spec.GetId(), req)
+		if rec.Code == http.StatusOK {
+			return 0
+		}
+		if rec.Code == http.StatusUnprocessableEntity && errorCode(t, rec) != "invalid_content" {
+			t.Errorf("422 code = %q, want invalid_content", errorCode(t, rec))
+		}
+		return rec.Code
+	}
+
+	for _, tt := range []struct {
+		name        string
+		from        uint32
+		mutate      func(*v1.AnalysisSpecUpdateRequest)
+		wantRefusal int
+	}{
+		{"error - a message that is a member's", 1, nil, http.StatusUnprocessableEntity},
+		{"error - a message the spec does not hold", 9, nil, http.StatusUnprocessableEntity},
+		{"error - an update of a part the proposal leaves alone", 2, func(r *v1.AnalysisSpecUpdateRequest) {
+			r.Plan = append(r.Plan, &v1.AnalysisStep{Step: "s2", Call: "heterogeneity"})
+		}, http.StatusUnprocessableEntity},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := post(1, tt.from, tt.mutate); got != tt.wantRefusal {
+				t.Errorf("update = %d, want %d", got, tt.wantRefusal)
+			}
+		})
+	}
+
+	if got := post(1, 2, nil); got != 0 {
+		t.Fatalf("an update applying the proposal = %d, want 200", got)
+	}
+	var got v1.AnalysisSpec
+	decode(t, cv.member.do("GET", "/topic/"+cv.topicID+"/analysis-spec/"+spec.GetId(), nil), &got)
+	if got.GetRevision() != 2 || got.GetFromProposal() != 2 {
+		t.Errorf("latest = revision %d from_proposal %d, want 2 and 2", got.GetRevision(), got.GetFromProposal())
+	}
+
+	// Revision 2 now exists: the proposal at seq 3 was made at revision 1.
+	if got := post(2, 3, nil); got != http.StatusUnprocessableEntity {
+		t.Errorf("an update at revision 2 applying a proposal made at revision 1 = %d, want 422", got)
+	}
+	// A member's own update names none.
+	if got := post(2, 0, func(r *v1.AnalysisSpecUpdateRequest) { r.Question = "Another question?" }); got != 0 {
+		t.Fatalf("a member's own update = %d, want 200", got)
+	}
+	decode(t, cv.member.do("GET", "/topic/"+cv.topicID+"/analysis-spec/"+spec.GetId(), nil), &got)
+	if got.GetRevision() != 3 || got.GetFromProposal() != 0 {
+		t.Errorf("latest = revision %d from_proposal %d, want 3 and 0", got.GetRevision(), got.GetFromProposal())
+	}
+}
