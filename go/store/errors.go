@@ -51,6 +51,10 @@ const (
 	// the record, and a write whose two disagree is refused here.
 	Unauthenticated Kind = "unauthenticated"
 
+	// UnknownKey: a login's signature recovers no key any account holds, a
+	// removed user's key included, so the passkey that made it may be dropped.
+	UnknownKey Kind = "unknown_key"
+
 	// Unavailable: the backend could not answer and the same request might
 	// succeed later — a lost or timed-out connection, or a conflict detected at
 	// commit. The one Kind that means retry may work.

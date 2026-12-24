@@ -130,6 +130,12 @@ type Harness struct {
 	// does. A store may refuse it; storetest checks this for a store that sets
 	// the flag, and skips the case by name otherwise.
 	RefusesForeignTopicAuthor bool
+
+	// UnknownKey declares that Authenticate tells an unenrolled key from a
+	// read that lags a write, and so answers UnknownKey. storetest holds a
+	// store that sets it to UnknownKey for a key no account holds and for a
+	// removed owner's, and one that does not to Unauthenticated for both.
+	UnknownKey bool
 }
 
 // unsigned is the unsigned store a case beside s reaches publications

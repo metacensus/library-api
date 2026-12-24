@@ -451,6 +451,8 @@ func mapErr(err error) *server.Error {
 		return &server.Error{Status: http.StatusBadRequest, Code: "signature_stale", Message: "the signature's time is outside the window around the record's recorded time", Err: err}
 	case store.Unauthenticated:
 		return &server.Error{Status: http.StatusUnauthorized, Code: "unauthenticated", Message: "authentication required", Err: err}
+	case store.UnknownKey:
+		return &server.Error{Status: http.StatusUnauthorized, Code: "unknown_key", Message: "no account holds the key", Err: err}
 	case store.Unavailable:
 		return &server.Error{Status: http.StatusServiceUnavailable, Code: "unavailable", Message: "the backend is temporarily unavailable", Err: err}
 	case store.NotHolder:

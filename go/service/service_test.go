@@ -557,45 +557,69 @@ func TestSignUpStructuralChecks(t *testing.T) {
 }
 
 // TestLogin: an enrolled key's assertion over an unspent challenge opens a
-// session; every other login is the same 401.
+// session; one whose key no account holds is 401 unknown_key once its challenge
+// is spent; every other login is 401 unauthenticated.
 func TestLogin(t *testing.T) {
 	tests := []struct {
 		name  string
 		login func(s *loginScene) *v1.LoginRequest
+		want  string
 	}{
-		{name: "error - no assertion", login: func(*loginScene) *v1.LoginRequest { return &v1.LoginRequest{} }},
-		{name: "error - a challenge no server minted", login: func(s *loginScene) *v1.LoginRequest {
+		{name: "error - no assertion", want: "unauthenticated", login: func(*loginScene) *v1.LoginRequest { return &v1.LoginRequest{} }},
+		{name: "error - a challenge no server minted", want: "unauthenticated", login: func(s *loginScene) *v1.LoginRequest {
 			return &v1.LoginRequest{Assertion: s.ada.assertLogin([]byte("never minted"))}
 		}},
-		{name: "error - a challenge another server minted", login: func(s *loginScene) *v1.LoginRequest {
+		{name: "error - a challenge another server minted", want: "unauthenticated", login: func(s *loginScene) *v1.LoginRequest {
 			other := newClient(s.t, mount(newInMemory(Config{Store: memstore.New(nil)})))
 			return &v1.LoginRequest{Assertion: s.ada.assertLogin(other.challenge())}
 		}},
-		{name: "error - a record's assertion", login: func(s *loginScene) *v1.LoginRequest {
+		{name: "error - a record's assertion", want: "unauthenticated", login: func(s *loginScene) *v1.LoginRequest {
 			_, sig := s.ada.sign(&v1.Topic{Name: "Elections"})
 			return &v1.LoginRequest{Assertion: sig.GetAssertion()}
 		}},
-		{name: "error - an expired challenge", login: func(s *loginScene) *v1.LoginRequest {
+		{name: "error - an expired challenge", want: "unauthenticated", login: func(s *loginScene) *v1.LoginRequest {
 			challenge := s.ada.challenge()
 			*s.now = s.now.Add(auth.DefaultChallengeTTL)
 			return &v1.LoginRequest{Assertion: s.ada.assertLogin(challenge)}
 		}},
-		{name: "error - a reused challenge", login: func(s *loginScene) *v1.LoginRequest {
+		{name: "error - an expired challenge under a key no account holds", want: "unauthenticated", login: func(s *loginScene) *v1.LoginRequest {
+			challenge := s.eve.challenge()
+			*s.now = s.now.Add(auth.DefaultChallengeTTL)
+			return &v1.LoginRequest{Assertion: s.eve.assertLogin(challenge)}
+		}},
+		{name: "error - a reused challenge", want: "unauthenticated", login: func(s *loginScene) *v1.LoginRequest {
 			req := &v1.LoginRequest{Assertion: s.ada.assertLogin(s.ada.challenge())}
 			if rec := s.ada.do("POST", "/login", req); rec.Code != http.StatusOK {
 				s.t.Fatalf("first login: status %d, want 200", rec.Code)
 			}
 			return req
 		}},
-		{name: "error - a challenge a failed login spent", login: func(s *loginScene) *v1.LoginRequest {
+		{name: "error - a reused challenge under a key no account holds", want: "unauthenticated", login: func(s *loginScene) *v1.LoginRequest {
+			req := &v1.LoginRequest{Assertion: s.eve.assertLogin(s.eve.challenge())}
+			if rec := s.eve.do("POST", "/login", req); rec.Code != http.StatusUnauthorized {
+				s.t.Fatalf("first login: status %d, want 401", rec.Code)
+			}
+			return req
+		}},
+		{name: "error - a challenge a failed login spent", want: "unauthenticated", login: func(s *loginScene) *v1.LoginRequest {
 			challenge := s.ada.challenge()
 			if rec := s.eve.do("POST", "/login", &v1.LoginRequest{Assertion: s.eve.assertLogin(challenge)}); rec.Code != http.StatusUnauthorized {
 				s.t.Fatalf("a stranger's login: status %d, want 401", rec.Code)
 			}
 			return &v1.LoginRequest{Assertion: s.ada.assertLogin(challenge)}
 		}},
-		{name: "error - a key no account holds", login: func(s *loginScene) *v1.LoginRequest {
+		{name: "error - a key no account holds", want: "unknown_key", login: func(s *loginScene) *v1.LoginRequest {
 			return &v1.LoginRequest{Assertion: s.eve.assertLogin(s.eve.challenge())}
+		}},
+		{name: "error - a removed user's key", want: "unknown_key", login: func(s *loginScene) *v1.LoginRequest {
+			user, err := s.store.GetUser(s.t.Context(), s.adaID)
+			if err != nil {
+				s.t.Fatalf("read Ada: %v", err)
+			}
+			if err := s.store.RemoveContent(s.t.Context(), user, &v1.Removal{UserId: s.adaID, Recorded: timestamppb.New(*s.now)}); err != nil {
+				s.t.Fatalf("remove Ada: %v", err)
+			}
+			return &v1.LoginRequest{Assertion: s.ada.assertLogin(s.ada.challenge())}
 		}},
 		{name: "success - an enrolled key", login: func(s *loginScene) *v1.LoginRequest {
 			return &v1.LoginRequest{Assertion: s.ada.assertLogin(s.ada.challenge())}
@@ -606,8 +630,8 @@ func TestLogin(t *testing.T) {
 			s := newLoginScene(t)
 			rec := s.ada.do("POST", "/login", tt.login(s))
 			if !strings.HasPrefix(tt.name, "success") {
-				if rec.Code != http.StatusUnauthorized || !strings.Contains(rec.Body.String(), `"unauthenticated"`) {
-					t.Fatalf("status %d body %s, want 401 unauthenticated", rec.Code, rec.Body.String())
+				if rec.Code != http.StatusUnauthorized || !strings.Contains(rec.Body.String(), `"`+tt.want+`"`) {
+					t.Fatalf("status %d body %s, want 401 %s", rec.Code, rec.Body.String(), tt.want)
 				}
 				return
 			}
@@ -633,9 +657,9 @@ func (f failingAuthenticate) Authenticate(context.Context, []string, []byte, *v1
 	return "", f.err
 }
 
-// TestLogin_StoreFailures: every store refusal is the one 401, so none tells
-// an enrolled key from another; an unreachable store is 503 and anything else
-// 500, as on every route.
+// TestLogin_StoreFailures: a store's UnknownKey is 401 unknown_key and every
+// other refusal 401 unauthenticated; an unreachable store is 503 and anything
+// else 500, as on every route.
 func TestLogin_StoreFailures(t *testing.T) {
 	tests := []struct {
 		name     string
@@ -646,6 +670,7 @@ func TestLogin_StoreFailures(t *testing.T) {
 		{name: "error - SignatureInvalid", err: store.SignatureInvalid, wantCode: http.StatusUnauthorized, want: "unauthenticated"},
 		{name: "error - NotFound", err: store.NotFound, wantCode: http.StatusUnauthorized, want: "unauthenticated"},
 		{name: "error - Unauthenticated", err: store.Unauthenticated, wantCode: http.StatusUnauthorized, want: "unauthenticated"},
+		{name: "error - UnknownKey", err: store.UnknownKey, wantCode: http.StatusUnauthorized, want: "unknown_key"},
 		{name: "error - Unavailable", err: store.Unavailable, wantCode: http.StatusServiceUnavailable, want: "unavailable"},
 		{name: "error - no Kind", err: errors.New("backend broke"), wantCode: http.StatusInternalServerError, want: "internal"},
 	}
@@ -677,11 +702,12 @@ func TestLoginAssertionSignsNoRecord(t *testing.T) {
 	}
 }
 
-// loginScene is a server on a clock the test moves, Ada enrolled on it, and
-// Eve, whose key no account holds.
+// loginScene is a server on a clock the test moves, over a store the test
+// reaches, Ada enrolled on it, and Eve, whose key no account holds.
 type loginScene struct {
 	t        *testing.T
 	now      *time.Time
+	store    *memstore.Store
 	ada, eve *client
 	adaID    string
 }
@@ -689,8 +715,9 @@ type loginScene struct {
 func newLoginScene(t *testing.T) *loginScene {
 	t.Helper()
 	now := time.Unix(1_700_000_000, 0).UTC()
-	mux := mount(newInMemory(Config{Store: memstore.New(nil), Now: func() time.Time { return now }}))
-	s := &loginScene{t: t, now: &now, ada: newClient(t, mux), eve: newClient(t, mux)}
+	st := memstore.New(nil)
+	mux := mount(newInMemory(Config{Store: st, Now: func() time.Time { return now }}))
+	s := &loginScene{t: t, now: &now, store: st, ada: newClient(t, mux), eve: newClient(t, mux)}
 	user := &v1.User{Name: "Ada", Email: "ada@example.invalid", Country: "GB"}
 	interp, sig := s.ada.sign(user)
 	var session v1.Session
@@ -716,6 +743,7 @@ func TestMapErr(t *testing.T) {
 		{store.SignatureInvalid, http.StatusBadRequest, "signature_invalid"},
 		{store.SignatureStale, http.StatusBadRequest, "signature_stale"},
 		{store.Unauthenticated, http.StatusUnauthorized, "unauthenticated"},
+		{store.UnknownKey, http.StatusUnauthorized, "unknown_key"},
 		{store.Unavailable, http.StatusServiceUnavailable, "unavailable"},
 		{store.NotHolder, http.StatusForbidden, "not_holder"},
 		{store.Submitted, http.StatusConflict, "submitted"},
