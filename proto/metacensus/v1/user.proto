@@ -51,10 +51,11 @@ service UserRoutes {
     option (google.api.http) = {get: "/self/key"};
   }
 
-  // Every passkey credential the caller's account holds, its sign-up key's
-  // first and then each CreateKey enrolled, oldest first, with the account's
-  // user handle: what signalAllAcceptedCredentials takes whole. The caller's
-  // own; no route serves another's.
+  // The passkey credential of every key the caller's account holds and has
+  // not revoked, its sign-up key's first and then each CreateKey enrolled,
+  // oldest first, with the account's user handle: what
+  // signalAllAcceptedCredentials takes whole. The caller's own: no route
+  // serves another account's user handle or sign-up credential.
   //
   // Answers 401 `unauthenticated`, 501 `unimplemented` and 503 `unavailable`.
   rpc ListCredentials(CredentialListRequest) returns (CredentialList) {

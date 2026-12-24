@@ -8370,7 +8370,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "keyId": "ZL68scnzOX3GztCTJuzlj8MG0Nh7lG7G4duACA6C06Y"
     }
   ],
-  "userHandle": "<user_handle>"
+  "userHandle": "C_T0Fnuw6U418ZSgeJEXkEN0Y374rhtldaYDbR7e5tc"
 }
 ```
 
@@ -8384,7 +8384,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "keyId": "ew_zOkgVhcKYUqCGKA8cq2gRmH--M7KA1Wp8JJ9g0LY"
     }
   ],
-  "userHandle": "<user_handle>"
+  "userHandle": "fp5aBH-K9Ax-uQvnrg-aMXm1pBc1Nzal8P05Rz3zIG8"
 }
 ```
 
@@ -8415,7 +8415,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
     }
   },
   "credentialId": "06vo7jkogyucAoXTi18LHcpvzCPhWCwwO4TINYPzA5U",
-  "userHandle": "<user_handle>"
+  "userHandle": "C_T0Fnuw6U418ZSgeJEXkEN0Y374rhtldaYDbR7e5tc"
 }
 ```
 
@@ -8444,7 +8444,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
     }
   },
   "credentialId": "WsF5GIS9lYgeniRy-oDqAvDS8jlaLJ0PXOCPj4PzD_s",
-  "userHandle": "<user_handle>"
+  "userHandle": "fp5aBH-K9Ax-uQvnrg-aMXm1pBc1Nzal8P05Rz3zIG8"
 }
 ```
 
