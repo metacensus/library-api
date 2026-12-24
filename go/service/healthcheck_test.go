@@ -18,7 +18,7 @@ func TestHealthcheckSaysWhetherTheServerKeepsALedger(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := New(tt.cfg).Healthcheck(context.Background(), &v1.HealthcheckRequest{})
+			got, err := newInMemory(tt.cfg).Healthcheck(context.Background(), &v1.HealthcheckRequest{})
 			if err != nil {
 				t.Fatal(err)
 			}

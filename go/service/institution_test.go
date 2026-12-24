@@ -51,7 +51,7 @@ func TestHandlers_ListInstitutionKeys(t *testing.T) {
 				}
 				want.Items = append(want.Items, &v1.InstitutionKey{KeyId: keyID, PublicKey: publicKey})
 			}
-			h := New(Config{Store: memstore.New(nil), InstitutionKey: current, EarlierInstitutionKeys: tt.earlier, InstitutionRPID: "example.test"})
+			h := newInMemory(Config{Store: memstore.New(nil), InstitutionKey: current, EarlierInstitutionKeys: tt.earlier, InstitutionRPID: "example.test"})
 			got, err := h.ListInstitutionKeys(t.Context(), &v1.InstitutionKeyListRequest{})
 			if err != nil {
 				t.Fatal(err)
@@ -102,7 +102,7 @@ func TestNew_InstitutionKeys(t *testing.T) {
 					t.Errorf("New panicked with %q, want it to contain %q", got, tt.want)
 				}
 			}()
-			New(Config{Store: memstore.New(nil), InstitutionKey: tt.key, EarlierInstitutionKeys: tt.earlier, InstitutionRPID: tt.rpID})
+			newInMemory(Config{Store: memstore.New(nil), InstitutionKey: tt.key, EarlierInstitutionKeys: tt.earlier, InstitutionRPID: tt.rpID})
 		})
 	}
 }
