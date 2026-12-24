@@ -258,7 +258,7 @@ func selectionRefuses(sel *v1.AnalysisSelection, byKey map[string][]*v1.ResultRo
 	for _, c := range clauses {
 		held, ok := entriesOf(byKey, row, c.filter.GetField())
 		if !ok {
-			return fmt.Sprintf("a parent key of its ancestors is not held once by the results of the selection's schema version, on the way to a value for %q", c.filter.GetField())
+			return fmt.Sprintf("a parent key on the way to a value for %q is held more than once by the results of the selection's schema version", c.filter.GetField())
 		}
 		in := slices.ContainsFunc(held, func(id string) bool { return slices.Contains(c.filter.GetValues(), id) })
 		if in != (c.filter.GetOperator() == v1.AnalysisFilter_In) {
@@ -269,8 +269,8 @@ func selectionRefuses(sel *v1.AnalysisSelection, byKey map[string][]*v1.ResultRo
 }
 
 // entriesOf is the vocabulary entry ids a row names for a field, or else its
-// nearest ancestor that names one. A Missing value, a pending term and a value
-// of no vocabulary name none. It is false when a parent key on the way up is
+// of no vocabulary name none. A parent key no row holds ends the climb; it is false
+// when a parent key on the way up is held more than once.
 // not held once.
 func entriesOf(byKey map[string][]*v1.ResultRow, row *v1.ResultRow, field string) ([]string, bool) {
 	// No chain of ancestors is longer than the paper's rows.
@@ -290,8 +290,11 @@ func entriesOf(byKey map[string][]*v1.ResultRow, row *v1.ResultRow, field string
 			return ids, true
 		}
 		parent := byKey[row.GetParentKey()]
-		if len(parent) != 1 {
+		if len(parent) > 1 {
 			return nil, false
+		}
+		if len(parent) == 0 { // a parent no row holds ends the climb
+			return nil, true
 		}
 		row = parent[0]
 	}

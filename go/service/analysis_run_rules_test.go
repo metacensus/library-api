@@ -94,7 +94,7 @@ func holdRunAs(t *testing.T, m *memstore.Store, topicID, id string) *v1.Run {
 			// A key held twice, and a row with no design under a parent held twice.
 			study("row-dup", "batch-b", design), study("row-dup", "batch-b", design),
 			{Entity: "batch", Key: "batch-dup", Cells: []*v1.ResultCell{design}}, {Entity: "batch", Key: "batch-dup", Cells: []*v1.ResultCell{design}},
-			study("row-up", "batch-dup"),
+			study("row-up", "batch-dup"), study("row-dangling", "batch-gone"),
 			armOf("arm-b1", "batch-b", "voc:exposed", design), armOf("arm-b2", "batch-b", "voc:unexposed", design), armOf("arm-b3", "batch-b", "voc:exposed", design),
 		}},
 		// A result of another schema version.
@@ -220,6 +220,15 @@ func TestSpecChecksItsRun(t *testing.T) {
 		{name: "error - a study row key the results hold twice", want: http.StatusUnprocessableEntity, msg: `row "row-dup" of paper papr:b is not kept`,
 			fault: func(r *v1.AnalysisSpecCreateRequest) {
 				r.Comparability.Studies = []*v1.AnalysisComparability_Study{{PaperId: "papr:b", RowId: "row-dup"}}
+			}},
+		{name: "success - a NotIn filter on a row whose parent key no row holds", want: unrefused,
+			fault: func(r *v1.AnalysisSpecCreateRequest) {
+				r.Selection.Filters = []*v1.AnalysisFilter{notIn("design", "inpatient")}
+				r.Comparability.Studies = []*v1.AnalysisComparability_Study{{PaperId: "papr:b", RowId: "row-dangling"}}
+			}},
+		{name: "error - an In filter on a row whose parent key no row holds", want: http.StatusUnprocessableEntity, msg: `row "row-dangling" of paper papr:b is not kept: the filter on "design"`,
+			fault: func(r *v1.AnalysisSpecCreateRequest) {
+				r.Comparability.Studies = []*v1.AnalysisComparability_Study{{PaperId: "papr:b", RowId: "row-dangling"}}
 			}},
 		{name: "error - a study row whose parent key the results hold twice", want: http.StatusUnprocessableEntity, msg: `row "row-up" of paper papr:b is not kept`,
 			fault: func(r *v1.AnalysisSpecCreateRequest) {
