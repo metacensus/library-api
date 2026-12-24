@@ -213,3 +213,20 @@ func userIDOf(t *testing.T, c *client) string {
 	decode(t, c.do("GET", "/self", nil), &self)
 	return self.GetId()
 }
+
+// No store lists an account's credentials yet, so the route answers 501 to a
+// signed-in caller.
+func TestKeyRoutes_ListCredentials(t *testing.T) {
+	_, mux := newTestServer(t)
+	ada := newClient(t, mux)
+	signUpAs(t, ada, "Ada", "ada@example.com")
+
+	if rec := ada.do("GET", "/self/credential", nil); rec.Code != http.StatusNotImplemented || errorCode(t, rec) != "unimplemented" {
+		t.Errorf("GET /self/credential = %d %s, want 501 unimplemented", rec.Code, rec.Body.String())
+	}
+
+	ada.token = ""
+	if rec := ada.do("GET", "/self/credential", nil); rec.Code != http.StatusUnauthorized {
+		t.Errorf("no session = %d, want 401", rec.Code)
+	}
+}
