@@ -733,6 +733,11 @@ func (s *Store) GetBytes(_ context.Context, sha256 string) ([]byte, error) {
 	return slices.Clone(b), nil
 }
 
+func (s *Store) DeleteBytes(_ context.Context, sha256 string) error {
+	delete(s.bytes, sha256)
+	return nil
+}
+
 func (s *Store) RemoveContent(_ context.Context, record proto.Message, removal *v1.Removal) error {
 	if store.FormOf(record) != v1.Form_Anchored {
 		return store.InvalidContent

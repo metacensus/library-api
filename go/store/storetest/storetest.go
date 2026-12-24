@@ -466,8 +466,9 @@ var filesSuite = map[string][]storeCase{
 // bytesSuite is every case of RunBytes, keyed by the store.Bytes method it
 // covers.
 var bytesSuite = map[string][]storeCase{
-	"PutBytes": putBytesCases,
-	"GetBytes": getBytesCases,
+	"PutBytes":    putBytesCases,
+	"GetBytes":    getBytesCases,
+	"DeleteBytes": deleteBytesCases,
 }
 
 // protocolsSuite is every case of RunProtocols, keyed by the store.Protocols

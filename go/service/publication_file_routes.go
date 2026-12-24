@@ -120,7 +120,9 @@ func (h *Handlers) ListPublicationFiles(ctx context.Context, req *v1.Publication
 // bytes that are not held. The digest is the server's own, of the bytes it
 // holds, and the record's author the caller. A version already holding those
 // bytes answers with its existing file, which keeps the name and the member
-// of the first upload.
+// of the first upload. A refused seal or record write leaves bytes no file
+// names. The handler never deletes them, since another upload of the same
+// bytes may have named them since; store.Bytes says who reclaims them.
 func (h *Handlers) CreatePublicationFile(ctx context.Context, req *v1.PublicationFileCreateRequest) (*v1.PublicationFile, error) {
 	id, cerr := h.caller(ctx)
 	if cerr != nil {
