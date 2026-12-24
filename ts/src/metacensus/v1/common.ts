@@ -61,8 +61,15 @@ export interface Interpretation {
  * primitive (ECDSA P-256 / ES256) the whole chain down. The only honest
  * difference between the layers is the assertion's own metadata (`type`,
  * `origin`, the user-verified flag), which each layer's acceptance policy
- * checks; it is never a second code path. Not verified at the API edge — see
- * README.md, "The signing chain".
+ * checks; it is never a second code path. Each store verifies it at its write
+ * boundary, never the API edge; see README.md, "The signing chain".
+ *
+ * A user signature attests that its key's owner stated `content`, read under
+ * `interpretation`, at `time`. Its challenge covers exactly those and `key_id`,
+ * and every id the path binds sits inside `content`. It does not cover the
+ * record's `id`, `recorded`, `author_id`, `removal` or `institutional_signature`,
+ * which the server sets. `time` is the signer's claim, which no store checks
+ * against `recorded` and nothing orders by.
  */
 export interface Signature {
   /**
