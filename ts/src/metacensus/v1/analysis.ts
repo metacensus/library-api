@@ -24,11 +24,12 @@ export const protobufFileName = "metacensus/v1/analysis.proto";
  *
  * A worker the service binds reads and writes only what its binding names. One
  * bound to an Analysis reads `GetAnalysis` (its own), `GetAnalysisSpec` (its
- * `spec_revision`) and `ListResults` and `GetResult` (that revision's run),
- * and posts `UpdateAnalysis` once; its reads end when the Analysis leaves
- * `Running`, and then answer 403 `not_member`. One bound to a spec's session reads `GetAnalysis` (that spec's
- * Analyses), `GetAnalysisSpec` (any revision), `ListResults` and `GetResult`
- * (any revision's run) and `ListAnalysisChatMessages`, and posts
+ * `spec_revision`) and `GetRun`, `ListResults` and `GetResult` (that revision's
+ * run), and posts `UpdateAnalysis` once; its reads end when the Analysis leaves
+ * `Running`, and then answer 403 `not_member`. One bound to a spec's session
+ * reads `GetAnalysis` (that spec's Analyses), `GetAnalysisSpec` (any revision),
+ * `GetRun`, `ListResults` and `GetResult` (any revision's run) and
+ * `ListAnalysisChatMessages`, and posts
  * `ReplyAnalysisChatMessage`.
  *
  * `UpdateAnalysis` and `ReplyAnalysisChatMessage` answer 403 `not_runner` to any
@@ -165,8 +166,10 @@ export interface AnalysisSelection {
   /** Never Unspecified. */
   measure: AnalysisMeasure_Kind;
   /**
-   * False keeps only values the papers report; true also keeps values the
-   * run derived from them.
+   * False leaves out the values of a field the run's frame calls derived:
+   * `RunFrame.Field.mode` "computed" or "read", or `computed` set, in the frame
+   * of `schema_version`. Every other value is kept, whether a rule reworded it
+   * or the run recorded no passage for it. True keeps all.
    */
   includeDerived: boolean;
   /**
