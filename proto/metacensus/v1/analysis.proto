@@ -102,7 +102,8 @@ service AnalysisRoutes {
   // without its outcome, exposure, comparator or measure.
   //
   // Answers 401 `unauthenticated`, 403 `not_member`, 404 `not_found`, 409
-  // `stale_revision`, 422 `incomplete`, 503 `unavailable` and 501 `unimplemented`.
+  // `stale_revision`, 422 `incomplete`, 503 `unavailable` and 501
+  // `unimplemented`.
   rpc SetAnalysisConfirmation(AnalysisConfirmationSetRequest) returns (AnalysisConfirmation) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/analysis-spec/{analysis_spec_id}/confirmation"

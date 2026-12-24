@@ -322,6 +322,9 @@ func CheckAnalysisCreate(ctx context.Context, as store.Analyses, req *v1.Analysi
 	if spec.GetConfirmation() == nil {
 		return 0, mapErr(store.Unconfirmed)
 	}
+	if why := confirmedParts(spec); why != "" {
+		return 0, incomplete(why)
+	}
 	if len(spec.GetPlan()) == 0 {
 		return 0, badRequest("analysis_invalid", "the revision's plan has no steps")
 	}

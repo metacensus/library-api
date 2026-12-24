@@ -85,3 +85,40 @@ func TestUpdateAnalysisSpecFromProposal(t *testing.T) {
 		t.Errorf("latest = revision %d from_proposal %d, want 3 and 0", got.GetRevision(), got.GetFromProposal())
 	}
 }
+
+// TestUpdateAnalysisSpecAppliesAProposalInPart: an update may apply a subset
+// of a proposal's parts, never another key of a part the proposal changed, and
+// a message with no proposal names none.
+func TestUpdateAnalysisSpecAppliesAProposalInPart(t *testing.T) {
+	cv := conversationUp(t)
+	spec := cv.specIn(v1.AnalysisSandbox_StatsPython)
+	decode(t, cv.send(spec, "Why?", nil), &v1.AnalysisChatMessage{})
+	var plain v1.AnalysisChatMessage // seq 2: an agent message with no proposal
+	decode(t, cv.reply(cv.worker, spec, &v1.AnalysisChatMessageReplyRequest{Text: "Because."}), &plain)
+	proposal := cv.proposal(1, v1.AnalysisSandbox_StatsPython) // changes the question
+	proposal.Plan = append(proposal.Plan, &v1.AnalysisStep{Step: "s2", Call: "heterogeneity"})
+	var proposed v1.AnalysisChatMessage // seq 3: changes the question and adds step s2
+	decode(t, cv.reply(cv.worker, spec, &v1.AnalysisChatMessageReplyRequest{Text: "Try this.", Proposal: proposal}), &proposed)
+
+	post := func(from uint32, step string) int {
+		content := cv.content()
+		content.Sandbox = v1.AnalysisSandbox_StatsPython
+		content.Plan = append(content.Plan, &v1.AnalysisStep{Step: step, Call: "heterogeneity"})
+		req := &v1.AnalysisSpecUpdateRequest{
+			TopicId: cv.topicID, AnalysisSpecId: spec.GetId(), ExpectedRevision: 1, FromProposal: from,
+			Question: content.GetQuestion(), Selection: content.GetSelection(), Comparability: content.GetComparability(),
+			Plan: content.GetPlan(), Sandbox: content.GetSandbox(),
+		}
+		return cv.member.do("POST", "/topic/"+cv.topicID+"/analysis-spec/"+spec.GetId(), req).Code
+	}
+	if got := post(plain.GetSeq(), "s2"); got != http.StatusUnprocessableEntity {
+		t.Errorf("an agent message with no proposal = %d, want 422", got)
+	}
+	if got := post(proposed.GetSeq(), "s3"); got != http.StatusUnprocessableEntity {
+		t.Errorf("another key of a part the proposal changed = %d, want 422", got)
+	}
+	// Only the plan changes: the question, which the proposal also changes, is left.
+	if got := post(proposed.GetSeq(), "s2"); got != http.StatusOK {
+		t.Errorf("a subset of the proposal's parts = %d, want 200", got)
+	}
+}
