@@ -55,6 +55,12 @@ type scene struct {
 	emails *emails
 	c      *storeCase
 
+	// signatures counts what sign has made in the scene: the nth is n
+	// milliseconds past signedAt, so no two of a key's drafts share a
+	// challenge, and every one lies well inside store.SignatureWindow of
+	// recordedAt.
+	signatures int
+
 	ada, bob *participant
 
 	// The key the call under test enrols: dev holds it, key is the record the
