@@ -235,7 +235,9 @@ service RunRoutes {
   // is not that user or names a run, or a removal the latest version
   // does not hold as it is whose `Confirmed` act is not the caller's: a removal
   // the latest version holds as it is stays, with its member's act. 422
-  // `invalid_content` for a paper the run did not extract.
+  // `invalid_content` for a paper the run did not extract, and for a run whose
+  // seal does not verify: a record no longer matches its entry, or the
+  // signature does not verify under a key `ListInstitutionKeys` serves.
   //
   // Answers 400 `run_invalid`, 401 `unauthenticated`, 403 `not_member`, 404
   // `not_found`, 409 `stale_revision`, 422 `incomplete`, 422 `invalid_content`,

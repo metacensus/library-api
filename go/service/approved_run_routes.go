@@ -8,6 +8,8 @@ import (
 	"strings"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
+	"github.com/metacensus/library-api/go/server"
+	"github.com/metacensus/library-api/go/signing"
 	"github.com/metacensus/library-api/go/store"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -62,6 +64,11 @@ func (h *Handlers) UpdateApprovedRun(ctx context.Context, req *v1.ApprovedRunUpd
 			return nil, invalidContent(fmt.Sprintf("the run did not extract paper %s", r.GetPaperId()))
 		}
 	}
+	// Last before the save, so the read nearest the write is the seal's, and
+	// a fault in the request is answered before one no request can mend.
+	if rerr := h.sealVerifies(ctx, rs, run); rerr != nil {
+		return nil, rerr
+	}
 	record := &v1.ApprovedRun{
 		Recorded: timestamppb.New(h.now()),
 		TopicId:  req.GetTopicId(),
@@ -76,6 +83,49 @@ func (h *Handlers) UpdateApprovedRun(ctx context.Context, req *v1.ApprovedRunUpd
 		return nil, mapErr(err)
 	}
 	return record, nil
+}
+
+// sealVerifies is the 422 `invalid_content` for a run whose seal does not
+// verify: the comparison CompleteRun makes, over the records the run holds
+// now, and the seal's signature under the key ListInstitutionKeys serves that
+// it names.
+func (h *Handlers) sealVerifies(ctx context.Context, rs store.Runs, run *v1.Run) *server.Error {
+	const refused = "the run's seal does not verify: "
+	results, err := rs.ListResults(ctx, run.GetTopicId(), run.GetId(), "")
+	if err != nil {
+		return mapErr(err)
+	}
+	vocabularies, err := rs.ListVocabularies(ctx, run.GetTopicId(), run.GetId(), "")
+	if err != nil {
+		return mapErr(err)
+	}
+	sets, err := rs.ListReviewSets(ctx, run.GetTopicId(), run.GetId(), "")
+	if err != nil {
+		return mapErr(err)
+	}
+	seal := run.GetSeal()
+	if err := store.CheckSeal(seal, run, results, vocabularies, sets); err != nil {
+		if store.KindOf(err) != store.InvalidContent {
+			return mapErr(err)
+		}
+		return invalidContent(refused + strings.TrimPrefix(err.Error(), store.InvalidContent.Error()+": "))
+	}
+	keyID := seal.GetInstitutionalSignature().GetKeyId()
+	if keyID == "" {
+		return invalidContent(refused + "its signature names no key")
+	}
+	i := slices.IndexFunc(h.institutionKeys.GetItems(), func(k *v1.InstitutionKey) bool { return k.GetKeyId() == keyID })
+	if i < 0 {
+		return invalidContent(refused + fmt.Sprintf("its key %s is not one the service serves", keyID))
+	}
+	pub, err := signing.EnrolledKey(h.institutionKeys.GetItems()[i].GetPublicKey(), keyID)
+	if err != nil {
+		return mapErr(err)
+	}
+	if err := signing.VerifyUser(pub, seal.GetContent(), seal.GetInterpretation(), seal.GetInstitutionalSignature(), signing.SealPolicy()); err != nil {
+		return invalidContent(refused + fmt.Sprintf("its signature does not verify under key %s: %v", keyID, err))
+	}
+	return nil
 }
 
 // removalsShaped is an error for removals no approved version can hold: a

@@ -51,7 +51,11 @@ export interface RunChatMessage {
    */
   cites: AnalysisCell[];
   /** Set on an agent's reply that suggests a change. */
-  proposal?: RunChatMessage_Proposal | undefined;
+  proposal?:
+    | RunChatMessage_Proposal
+    | undefined;
+  /** As `RunChatMessageReplyRequest.in_reply_to`; 0 on a member's message. */
+  inReplyTo: number;
 }
 
 /**
@@ -92,5 +96,14 @@ export interface RunChatMessageReplyRequest {
   userId: string;
   text: string;
   cites: AnalysisCell[];
-  proposal?: RunChatMessage_Proposal | undefined;
+  proposal?:
+    | RunChatMessage_Proposal
+    | undefined;
+  /**
+   * The `seq` of the member's message it answers. One reply per message: a
+   * second answers 409 `already_exists`, and a `seq` that is no member message
+   * of the conversation 422 `invalid_content`, 0 among them, since `seq`
+   * starts at 1.
+   */
+  inReplyTo: number;
 }

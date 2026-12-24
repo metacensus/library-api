@@ -55,7 +55,9 @@ type RunChatMessage struct {
 	// message.
 	Cites []*AnalysisCell `protobuf:"bytes,10,rep,name=cites,proto3" json:"cites,omitempty"`
 	// Set on an agent's reply that suggests a change.
-	Proposal      *RunChatMessage_Proposal `protobuf:"bytes,11,opt,name=proposal,proto3" json:"proposal,omitempty"`
+	Proposal *RunChatMessage_Proposal `protobuf:"bytes,11,opt,name=proposal,proto3" json:"proposal,omitempty"`
+	// As `RunChatMessageReplyRequest.in_reply_to`; 0 on a member's message.
+	InReplyTo     uint32 `protobuf:"varint,12,opt,name=in_reply_to,json=inReplyTo,proto3" json:"in_reply_to,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -158,6 +160,13 @@ func (x *RunChatMessage) GetProposal() *RunChatMessage_Proposal {
 		return x.Proposal
 	}
 	return nil
+}
+
+func (x *RunChatMessage) GetInReplyTo() uint32 {
+	if x != nil {
+		return x.InReplyTo
+	}
+	return 0
 }
 
 type RunChatMessageListRequest struct {
@@ -347,10 +356,15 @@ type RunChatMessageReplyRequest struct {
 	TopicId string                 `protobuf:"bytes,1,opt,name=topic_id,json=topicId,proto3" json:"topic_id,omitempty"`
 	RunId   string                 `protobuf:"bytes,2,opt,name=run_id,json=runId,proto3" json:"run_id,omitempty"`
 	// The member whose conversation it answers.
-	UserId        string                   `protobuf:"bytes,3,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	Text          string                   `protobuf:"bytes,4,opt,name=text,proto3" json:"text,omitempty"`
-	Cites         []*AnalysisCell          `protobuf:"bytes,5,rep,name=cites,proto3" json:"cites,omitempty"`
-	Proposal      *RunChatMessage_Proposal `protobuf:"bytes,6,opt,name=proposal,proto3" json:"proposal,omitempty"`
+	UserId   string                   `protobuf:"bytes,3,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Text     string                   `protobuf:"bytes,4,opt,name=text,proto3" json:"text,omitempty"`
+	Cites    []*AnalysisCell          `protobuf:"bytes,5,rep,name=cites,proto3" json:"cites,omitempty"`
+	Proposal *RunChatMessage_Proposal `protobuf:"bytes,6,opt,name=proposal,proto3" json:"proposal,omitempty"`
+	// The `seq` of the member's message it answers. One reply per message: a
+	// second answers 409 `already_exists`, and a `seq` that is no member message
+	// of the conversation 422 `invalid_content`, 0 among them, since `seq`
+	// starts at 1.
+	InReplyTo     uint32 `protobuf:"varint,7,opt,name=in_reply_to,json=inReplyTo,proto3" json:"in_reply_to,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -427,6 +441,13 @@ func (x *RunChatMessageReplyRequest) GetProposal() *RunChatMessage_Proposal {
 	return nil
 }
 
+func (x *RunChatMessageReplyRequest) GetInReplyTo() uint32 {
+	if x != nil {
+		return x.InReplyTo
+	}
+	return 0
+}
+
 // `ApprovedRunUpdateRequest`'s content, which the member applies with
 // `expected_revision` = `base_revision`.
 type RunChatMessage_Proposal struct {
@@ -485,7 +506,7 @@ var File_metacensus_v1_run_chat_proto protoreflect.FileDescriptor
 
 const file_metacensus_v1_run_chat_proto_rawDesc = "" +
 	"\n" +
-	"\x1cmetacensus/v1/run_chat.proto\x12\rmetacensus.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1cmetacensus/v1/analysis.proto\x1a\x1ametacensus/v1/common.proto\x1a\x17metacensus/v1/run.proto\"\x9b\x04\n" +
+	"\x1cmetacensus/v1/run_chat.proto\x12\rmetacensus.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1cmetacensus/v1/analysis.proto\x1a\x1ametacensus/v1/common.proto\x1a\x17metacensus/v1/run.proto\"\xbb\x04\n" +
 	"\x0eRunChatMessage\x126\n" +
 	"\brecorded\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\brecorded\x12\x19\n" +
 	"\btopic_id\x18\x03 \x01(\tR\atopicId\x12\x15\n" +
@@ -497,7 +518,8 @@ const file_metacensus_v1_run_chat_proto_rawDesc = "" +
 	"\x05about\x18\t \x01(\v2\x1b.metacensus.v1.AnalysisCellR\x05about\x121\n" +
 	"\x05cites\x18\n" +
 	" \x03(\v2\x1b.metacensus.v1.AnalysisCellR\x05cites\x12B\n" +
-	"\bproposal\x18\v \x01(\v2&.metacensus.v1.RunChatMessage.ProposalR\bproposal\x1am\n" +
+	"\bproposal\x18\v \x01(\v2&.metacensus.v1.RunChatMessage.ProposalR\bproposal\x12\x1e\n" +
+	"\vin_reply_to\x18\f \x01(\rR\tinReplyTo\x1am\n" +
 	"\bProposal\x12#\n" +
 	"\rbase_revision\x18\x01 \x01(\rR\fbaseRevision\x12<\n" +
 	"\aremoved\x18\x02 \x03(\v2\".metacensus.v1.ApprovedRun.RemovalR\aremoved:\x04\x80\xb5\x18\x01J\x04\b\x01\x10\x02\"|\n" +
@@ -512,14 +534,15 @@ const file_metacensus_v1_run_chat_proto_rawDesc = "" +
 	"\btopic_id\x18\x01 \x01(\tR\atopicId\x12\x15\n" +
 	"\x06run_id\x18\x02 \x01(\tR\x05runId\x12\x12\n" +
 	"\x04text\x18\x03 \x01(\tR\x04text\x121\n" +
-	"\x05about\x18\x04 \x01(\v2\x1b.metacensus.v1.AnalysisCellR\x05about\"\xf2\x01\n" +
+	"\x05about\x18\x04 \x01(\v2\x1b.metacensus.v1.AnalysisCellR\x05about\"\x92\x02\n" +
 	"\x1aRunChatMessageReplyRequest\x12\x19\n" +
 	"\btopic_id\x18\x01 \x01(\tR\atopicId\x12\x15\n" +
 	"\x06run_id\x18\x02 \x01(\tR\x05runId\x12\x17\n" +
 	"\auser_id\x18\x03 \x01(\tR\x06userId\x12\x12\n" +
 	"\x04text\x18\x04 \x01(\tR\x04text\x121\n" +
 	"\x05cites\x18\x05 \x03(\v2\x1b.metacensus.v1.AnalysisCellR\x05cites\x12B\n" +
-	"\bproposal\x18\x06 \x01(\v2&.metacensus.v1.RunChatMessage.ProposalR\bproposal2\xca\x03\n" +
+	"\bproposal\x18\x06 \x01(\v2&.metacensus.v1.RunChatMessage.ProposalR\bproposal\x12\x1e\n" +
+	"\vin_reply_to\x18\a \x01(\rR\tinReplyTo2\xca\x03\n" +
 	"\rRunChatRoutes\x12\x90\x01\n" +
 	"\x12SendRunChatMessage\x12(.metacensus.v1.RunChatMessageSendRequest\x1a\x1d.metacensus.v1.RunChatMessage\"1\x82\xd3\xe4\x93\x02+:\x01*\"&/topic/{topic_id}/run/{run_id}/message\x12\x90\x01\n" +
 	"\x13ReplyRunChatMessage\x12).metacensus.v1.RunChatMessageReplyRequest\x1a\x1d.metacensus.v1.RunChatMessage\"/\x82\xd3\xe4\x93\x02):\x01*\"$/topic/{topic_id}/run/{run_id}/reply\x12\x92\x01\n" +

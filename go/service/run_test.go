@@ -6,7 +6,9 @@ import (
 	"crypto/rand"
 	"net/http"
 	"testing"
+	"time"
 
+	"github.com/metacensus/library-api/go/auth"
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/signing"
 	"github.com/metacensus/library-api/go/store"
@@ -23,6 +25,8 @@ type runRig struct {
 	topicID       string
 	papers        [2]string
 	extractBoth   bool // the run extracted its second paper too
+	runs          *tamperedRuns
+	cfg           Config // the service's, whose sessions another service over it can share
 }
 
 func recording(t *testing.T) *runRig {
@@ -41,8 +45,10 @@ func recordingWith(t *testing.T, key *ecdsa.PrivateKey, earlier ...*ecdsa.Public
 	m := memstore.New(nil)
 	s := &crew{Store: m}
 	works := []*v1.Publication{dpyd, ugt}
-	r := &runRig{}
-	r.ada = signedUpWith(t, Config{Store: s, Runs: m, Files: m, Resolver: &fakeResolver{works: works}, InstitutionKey: key, EarlierInstitutionKeys: earlier, InstitutionRPID: "example.test"})
+	r := &runRig{runs: &tamperedRuns{Runs: m}}
+	r.cfg = Config{Store: s, Runs: r.runs, Files: m, Resolver: &fakeResolver{works: works}, Sessions: auth.NewMemorySessions(),
+		InstitutionKey: key, EarlierInstitutionKeys: earlier, InstitutionRPID: "example.test", Now: func() time.Time { return testNow }}
+	r.ada = signedUpWith(t, r.cfg)
 	r.bob, r.cat = newClient(t, r.ada.mux), newClient(t, r.ada.mux)
 	signUpAs(t, r.bob, "Bob", "bob@example.com")
 	signUpAs(t, r.cat, "Cat", "cat@example.com")
