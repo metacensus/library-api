@@ -18,11 +18,11 @@
 // HttpOnly cookie, and it is the one piece designed to relocate to a reverse
 // proxy without the handlers or this port changing.
 //
-// # MemorySessions and MemoryChallenges are still placeholders
+// # MemorySessions and MemoryChallenges serve tests and local runs
 //
-// The model is designed; the storage is not. Both hold it all in memory: a
-// restart forgets every session and challenge, and neither is safe across
-// processes. Swap them for persistent ones before this is anything but a demo.
+// Both hold their state in one process's memory, and it dies with the process:
+// a restart signs every caller out and voids every open challenge, and
+// replicas share nothing. A deployed backend supplies persistent ones.
 // The signature over each record, verified inside the store boundary, remains
 // the real proof of authorship — a session token only says who is connected.
 // See go/contract and go/store.

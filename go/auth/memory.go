@@ -16,12 +16,12 @@ const (
 	DefaultRefreshTTL = 30 * 24 * time.Hour
 )
 
-// MemorySessions is the development-placeholder Sessions: opaque access and
+// MemorySessions is the Sessions for tests and local runs: opaque access and
 // refresh tokens held in memory, indexed to a caller and a session lineage. It
 // implements the whole token model — short access TTL, rotating single-use
-// refresh tokens, logout that revokes a lineage — but a restart forgets every
-// session and it is not safe across processes. It is not a security boundary;
-// replace it with a persistent Sessions (see the package doc).
+// refresh tokens, logout that revokes a lineage — but its state lives in one
+// process and dies with it, so a restart signs every caller out. A deployed
+// backend supplies a persistent Sessions (see the package doc).
 //
 // The zero value is not ready; use NewMemorySessions.
 type MemorySessions struct {
@@ -51,12 +51,13 @@ type MemoryConfig struct {
 }
 
 // NewMemorySessions returns a ready MemorySessions with the default clock and
-// lifetimes.
+// lifetimes, for tests and local runs; its state dies with the process.
 func NewMemorySessions() *MemorySessions {
 	return NewMemorySessionsWith(MemoryConfig{})
 }
 
-// NewMemorySessionsWith returns a ready MemorySessions, filling defaults.
+// NewMemorySessionsWith returns a ready MemorySessions, filling defaults, for
+// tests and local runs; its state dies with the process.
 func NewMemorySessionsWith(cfg MemoryConfig) *MemorySessions {
 	if cfg.Now == nil {
 		cfg.Now = time.Now

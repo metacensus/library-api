@@ -70,7 +70,7 @@ func chattingOver(t *testing.T, extractBoth bool, tweak func(*Config, *memstore.
 	if tweak != nil {
 		tweak(&cfg, m)
 	}
-	mux := mount(New(cfg))
+	mux := mount(newInMemory(cfg))
 	for _, c := range []*client{r.ada, r.bob, r.cat, rig.agent, rig.analyst} {
 		c.mux = mux
 	}
@@ -520,7 +520,7 @@ func TestNew_TheAgentsDiffer(t *testing.T) {
 			t.Error("New accepted one identity as both agents")
 		}
 	}()
-	New(Config{Store: memstore.New(nil), Worker: "user:agent", RunWorker: "user:agent"})
+	newInMemory(Config{Store: memstore.New(nil), Worker: "user:agent", RunWorker: "user:agent"})
 }
 
 // A proposal is the whole list: it restates a removal the latest version

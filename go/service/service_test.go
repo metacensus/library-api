@@ -35,10 +35,53 @@ func mount(h *Handlers) http.Handler {
 	return mux
 }
 
+// newInMemory is New with in-memory Sessions and Challenges where cfg leaves
+// them nil, on cfg's clock and refresh TTL as Config asks.
+func newInMemory(cfg Config) *Handlers {
+	now := cfg.Now
+	if now == nil {
+		now = time.Now
+	}
+	if cfg.Sessions == nil {
+		cfg.Sessions = auth.NewMemorySessionsWith(auth.MemoryConfig{Now: now, RefreshTTL: cfg.RefreshTTL})
+	}
+	if cfg.Challenges == nil {
+		cfg.Challenges = auth.NewMemoryChallenges(auth.ChallengeConfig{Now: now})
+	}
+	return New(cfg)
+}
+
+// TestNew_RequiredStores: a server with no persistence is a programming
+// error, so New refuses each store it cannot run without.
+func TestNew_RequiredStores(t *testing.T) {
+	full := Config{Store: memstore.New(nil), Sessions: auth.NewMemorySessions(), Challenges: auth.NewMemoryChallenges(auth.ChallengeConfig{})}
+	tests := []struct {
+		name  string
+		unset func(*Config)
+		want  string
+	}{
+		{name: "error - no Store", unset: func(c *Config) { c.Store = nil }, want: "Config.Store is required"},
+		{name: "error - no Sessions", unset: func(c *Config) { c.Sessions = nil }, want: "Config.Sessions is required"},
+		{name: "error - no Challenges", unset: func(c *Config) { c.Challenges = nil }, want: "Config.Challenges is required"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			cfg := full
+			tt.unset(&cfg)
+			defer func() {
+				if got := fmt.Sprint(recover()); !strings.Contains(got, tt.want) {
+					t.Errorf("New panicked with %q, want it to contain %q", got, tt.want)
+				}
+			}()
+			New(cfg)
+		})
+	}
+}
+
 func newTestServer(t *testing.T) (*memstore.Store, http.Handler) {
 	t.Helper()
 	mem := memstore.New(nil)
-	h := New(Config{
+	h := newInMemory(Config{
 		Store: mem,
 		Now:   func() time.Time { return time.Unix(1_700_000_000, 0).UTC() },
 	})
@@ -50,7 +93,7 @@ func newTestServer(t *testing.T) (*memstore.Store, http.Handler) {
 // never 404.
 func TestRegisterMountsEveryRoute(t *testing.T) {
 	mux := http.NewServeMux()
-	New(Config{Store: memstore.New(nil)}).Register(server.StdMux{ServeMux: mux}, &server.Runtime{Prefix: routes.Prefix})
+	newInMemory(Config{Store: memstore.New(nil)}).Register(server.StdMux{ServeMux: mux}, &server.Runtime{Prefix: routes.Prefix})
 	for _, r := range routes.Routes {
 		path := r.Path
 		for _, p := range r.Params {
@@ -69,7 +112,7 @@ func TestRegisterMountsEveryRoute(t *testing.T) {
 func TestRefreshTTLDrivesCookieMaxAge(t *testing.T) {
 	const ttl = 3 * time.Hour
 	mem := memstore.New(nil)
-	h := New(Config{
+	h := newInMemory(Config{
 		Store:      mem,
 		Now:        func() time.Time { return time.Unix(1_700_000_000, 0).UTC() },
 		RefreshTTL: ttl,
@@ -478,7 +521,7 @@ func TestLogin(t *testing.T) {
 			return &v1.LoginRequest{Assertion: s.ada.assertLogin([]byte("never minted"))}
 		}},
 		{name: "error - a challenge another server minted", login: func(s *loginScene) *v1.LoginRequest {
-			other := newClient(s.t, mount(New(Config{Store: memstore.New(nil)})))
+			other := newClient(s.t, mount(newInMemory(Config{Store: memstore.New(nil)})))
 			return &v1.LoginRequest{Assertion: s.ada.assertLogin(other.challenge())}
 		}},
 		{name: "error - a record's assertion", login: func(s *loginScene) *v1.LoginRequest {
@@ -561,7 +604,7 @@ func TestLogin_StoreFailures(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			c := newClient(t, mount(New(Config{Store: failingAuthenticate{err: tt.err}})))
+			c := newClient(t, mount(newInMemory(Config{Store: failingAuthenticate{err: tt.err}})))
 			rec := c.login()
 			if rec.Code != tt.wantCode || !strings.Contains(rec.Body.String(), `"`+tt.want+`"`) {
 				t.Errorf("status %d body %s, want %d %s", rec.Code, rec.Body.String(), tt.wantCode, tt.want)
@@ -599,7 +642,7 @@ type loginScene struct {
 func newLoginScene(t *testing.T) *loginScene {
 	t.Helper()
 	now := time.Unix(1_700_000_000, 0).UTC()
-	mux := mount(New(Config{Store: memstore.New(nil), Now: func() time.Time { return now }}))
+	mux := mount(newInMemory(Config{Store: memstore.New(nil), Now: func() time.Time { return now }}))
 	s := &loginScene{t: t, now: &now, ada: newClient(t, mux), eve: newClient(t, mux)}
 	user := &v1.User{Name: "Ada", Email: "ada@example.invalid", Country: "GB"}
 	interp, sig := s.ada.sign(user)
@@ -670,7 +713,7 @@ func TestListPropsFilters(t *testing.T) {
 		}
 		return &v1.PropSigned{Id: id, Content: p}
 	}
-	h := New(Config{Store: propsStore{props: []*v1.PropSigned{
+	h := newInMemory(Config{Store: propsStore{props: []*v1.PropSigned{
 		prop("a", v1.Prop_PaperScreen, "paper:1"),
 		prop("b", v1.Prop_PaperEligible, "paper:1"),
 		prop("c", v1.Prop_PaperScreen, "paper:2"),

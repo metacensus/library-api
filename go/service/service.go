@@ -130,22 +130,20 @@ type Config struct {
 	// routes answer 503.
 	DeviceLinks store.DeviceLinks
 
-	// Sessions resolves a token to a caller. Defaults to
-	// auth.NewMemorySessions — a development placeholder, not a security
-	// boundary (see go/auth).
+	// Sessions resolves a token to a caller. Required. It keeps Now's clock
+	// and RefreshTTL's refresh lifetime: expires_in is the access token's
+	// expiry, which Sessions mints, minus Now. auth.NewMemorySessionsWith
+	// serves tests and local runs.
 	Sessions auth.Sessions
 
-	// Challenges mints and spends login challenges. Defaults to
-	// auth.NewMemoryChallenges — a development placeholder, as Sessions'
-	// default is.
+	// Challenges mints and spends login challenges. Required, on Now's clock.
+	// auth.NewMemoryChallenges serves tests and local runs.
 	Challenges auth.Challenges
 
 	// RefreshTTL is how long a refresh token — and the browser cookie that
 	// carries it — lives. Defaults to auth.DefaultRefreshTTL. It sets the cookie
-	// Max-Age and, when Sessions is left to default, the store's refresh lifetime,
-	// so the two cannot drift. A caller supplying its own Sessions must set this
-	// to that backend's refresh TTL, or the cookie and the server-side token will
-	// disagree on how long the session lasts.
+	// Max-Age; Sessions holds its refresh tokens as long, or the cookie and the
+	// server-side token disagree on how long the session lasts.
 	RefreshTTL time.Duration
 
 	// Ledger says whether this backend keeps each anchored record's digest on a
@@ -235,14 +233,20 @@ type Handlers struct {
 	institutionKeys *v1.InstitutionKeyList
 }
 
-// New builds the handlers, filling defaults. It panics if Store is nil, because
-// a server with no persistence is a programming error, not a runtime condition,
-// if InstitutionKey is set without InstitutionRPID, if InstitutionKey or
-// EarlierInstitutionKeys is not as its field says, and if Worker and RunWorker
-// are the same identity.
+// New builds the handlers, filling defaults. It panics if Store, Sessions or
+// Challenges is nil, because a server with no persistence is a programming
+// error, not a runtime condition, if InstitutionKey is set without
+// InstitutionRPID, if InstitutionKey or EarlierInstitutionKeys is not as its
+// field says, and if Worker and RunWorker are the same identity.
 func New(cfg Config) *Handlers {
 	if cfg.Store == nil {
 		panic("service: Config.Store is required")
+	}
+	if cfg.Sessions == nil {
+		panic("service: Config.Sessions is required")
+	}
+	if cfg.Challenges == nil {
+		panic("service: Config.Challenges is required")
 	}
 	if cfg.InstitutionKey != nil && cfg.InstitutionRPID == "" {
 		panic("service: Config.InstitutionRPID is required with Config.InstitutionKey")
@@ -257,19 +261,6 @@ func New(cfg Config) *Handlers {
 	refreshTTL := cfg.RefreshTTL
 	if refreshTTL == 0 {
 		refreshTTL = auth.DefaultRefreshTTL
-	}
-	sessions := cfg.Sessions
-	if sessions == nil {
-		// Share the service's clock and refresh TTL: expires_in is the access
-		// token's expiry (minted by Sessions) minus now (read here), so the two
-		// must agree, and the cookie Max-Age is this same refreshTTL. A caller
-		// supplying its own Sessions must align it with Config.Now and
-		// Config.RefreshTTL.
-		sessions = auth.NewMemorySessionsWith(auth.MemoryConfig{Now: now, RefreshTTL: refreshTTL})
-	}
-	challenges := cfg.Challenges
-	if challenges == nil {
-		challenges = auth.NewMemoryChallenges(auth.ChallengeConfig{Now: now})
 	}
 	cookieName := cfg.RefreshCookieName
 	if cookieName == "" {
@@ -298,8 +289,8 @@ func New(cfg Config) *Handlers {
 		resolver:       cfg.Resolver,
 		searcher:       cfg.Searcher,
 		answers:        cfg.Answers,
-		sessions:       sessions,
-		challenges:     challenges,
+		sessions:       cfg.Sessions,
+		challenges:     cfg.Challenges,
 		now:            now,
 		cookieName:     cookieName,
 		cookieSecure:   !cfg.InsecureCookies,

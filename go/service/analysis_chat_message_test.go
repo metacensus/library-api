@@ -43,7 +43,7 @@ func conversationUp(t *testing.T) *conversing {
 	// sessions the first issued.
 	cfg.Worker = worker.self()
 	cfg.Now = func() time.Time { return testNow }
-	mux := mount(New(cfg))
+	mux := mount(newInMemory(cfg))
 	member.mux, worker.mux = mux, mux
 	cv := &conversing{member: member, worker: worker, topicID: member.topic(), m: m, sessions: sessions}
 	cv.runID = holdRun(t, m, cv.topicID).GetId()
@@ -289,7 +289,7 @@ func TestReplyAnalysisChatMessage(t *testing.T) {
 // withoutRuns serves c's spec routes over the same store and sessions with no
 // run store.
 func withoutRuns(c *client, m *memstore.Store, sessions auth.Sessions) {
-	c.mux = mount(New(Config{Store: m, Analyses: m, Sessions: sessions, Now: func() time.Time { return testNow }}))
+	c.mux = mount(newInMemory(Config{Store: m, Analyses: m, Sessions: sessions, Now: func() time.Time { return testNow }}))
 }
 
 // A message about a cell needs the runs store that holds the cell.

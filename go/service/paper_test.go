@@ -84,7 +84,7 @@ func signedUpWith(t *testing.T, cfg Config) *client {
 		cfg.Store = memstore.New(nil)
 	}
 	cfg.Now = func() time.Time { return testNow }
-	return signedUpOn(t, mount(New(cfg)), "ada@example.com")
+	return signedUpOn(t, mount(newInMemory(cfg)), "ada@example.com")
 }
 
 // signedUpOn returns a client signed up on mux as the member of email.
@@ -183,7 +183,7 @@ func TestCreatePublication_RecordWithoutTheAskedIDIsRefused(t *testing.T) {
 // existing paper, which keeps the first.
 func TestCreatePaperNamesItsAuthor(t *testing.T) {
 	m := memstore.New(nil)
-	h := New(Config{Store: m, Now: func() time.Time { return testNow }, Resolver: &fakeResolver{works: []*v1.Publication{dpyd}}})
+	h := newInMemory(Config{Store: m, Now: func() time.Time { return testNow }, Resolver: &fakeResolver{works: []*v1.Publication{dpyd}}})
 	ada := signedUpOn(t, mount(h), "ada@example.com")
 	bob := signedUpOn(t, mount(h), "bob@example.com")
 	pub := ada.publication(doiID(doiOf(dpyd)))
@@ -300,7 +300,7 @@ func TestPaperPublicationIsOutsideTheStoredRecord(t *testing.T) {
 		t.Errorf("the stored paper carries a publication: %v", held.GetPublication())
 	}
 
-	bare := New(Config{Store: struct {
+	bare := newInMemory(Config{Store: struct {
 		store.Store
 		store.Remover
 	}{m, m}})
