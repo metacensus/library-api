@@ -51,6 +51,16 @@ service UserRoutes {
     option (google.api.http) = {get: "/self/key"};
   }
 
+  // Every passkey credential the caller's account holds, its sign-up key's
+  // first and then each CreateKey enrolled, oldest first, with the account's
+  // user handle: what signalAllAcceptedCredentials takes whole. The caller's
+  // own; no route serves another's.
+  //
+  // Answers 401 `unauthenticated`, 501 `unimplemented` and 503 `unavailable`.
+  rpc ListCredentials(CredentialListRequest) returns (CredentialList) {
+    option (google.api.http) = {get: "/self/credential"};
+  }
+
   // The keys a user enrolled through CreateKey, oldest first, so a reader can
   // tie a signature's `key_id` to its signer. The sign-up key is not among
   // them: it is the key that signed GetUser's `user_signature`, whose
@@ -156,7 +166,8 @@ message Key {
 
   // The WebAuthn credential id of the passkey holding it, base64url. The
   // signers vouch for it; the server cannot check it, since an assertion
-  // carries no credential id. The sign-up key has none.
+  // carries no credential id. The sign-up key's is
+  // `SignUpRequest.credential_id`.
   string credential_id = 2;
 
   // The account the key joins; a store refuses it unless it is the caller.
@@ -217,6 +228,26 @@ message UserKeyListRequest {
 
 message KeyList {
   repeated KeySigned items = 1;
+}
+
+message CredentialListRequest {}
+
+message CredentialList {
+  repeated Credential items = 1;
+
+  // As `SignUpRequest.user_handle`.
+  string user_handle = 2;
+}
+
+// One passkey an account holds.
+message Credential {
+  option (form) = Unsigned;
+
+  // As `Key.credential_id`.
+  string credential_id = 1;
+
+  // As `Signature.key_id`: the key the passkey holds.
+  string key_id = 2;
 }
 
 // The end of one or more keys of one account. A record a named key signed

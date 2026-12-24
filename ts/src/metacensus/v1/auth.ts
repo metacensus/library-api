@@ -73,7 +73,21 @@ export interface SignUpRequest {
    * Over `content`, made with the key being enrolled; verified at sign-up
    * against `public_key` (bound by key_id), not against a resolved key.
    */
-  userSignature?: Signature | undefined;
+  userSignature?:
+    | Signature
+    | undefined;
+  /**
+   * As `Key.credential_id`: the passkey holding `public_key`. Taken on trust;
+   * an assertion carries none to check it by.
+   */
+  credentialId: string;
+  /**
+   * The `user.id` the passkey was created with, base64url of 1 to 64 bytes,
+   * minted by the client: the account's user handle, which `ListCredentials`
+   * serves and every later `navigator.credentials.create()` for the account
+   * passes.
+   */
+  userHandle: string;
 }
 
 export interface Session {

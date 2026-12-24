@@ -73,7 +73,8 @@ export interface Key {
   /**
    * The WebAuthn credential id of the passkey holding it, base64url. The
    * signers vouch for it; the server cannot check it, since an assertion
-   * carries no credential id. The sign-up key has none.
+   * carries no credential id. The sign-up key's is
+   * `SignUpRequest.credential_id`.
    */
   credentialId: string;
   /**
@@ -136,6 +137,23 @@ export interface UserKeyListRequest {
 
 export interface KeyList {
   items: KeySigned[];
+}
+
+export interface CredentialListRequest {
+}
+
+export interface CredentialList {
+  items: Credential[];
+  /** As `SignUpRequest.user_handle`. */
+  userHandle: string;
+}
+
+/** One passkey an account holds. */
+export interface Credential {
+  /** As `Key.credential_id`. */
+  credentialId: string;
+  /** As `Signature.key_id`: the key the passkey holds. */
+  keyId: string;
 }
 
 /**
