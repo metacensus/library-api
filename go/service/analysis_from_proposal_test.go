@@ -17,9 +17,10 @@ func TestUpdateAnalysisSpecFromProposal(t *testing.T) {
 	decode(t, cv.reply(cv.worker, spec, &v1.AnalysisChatMessageReplyRequest{
 		Text: "Try this.", Proposal: cv.proposal(1, v1.AnalysisSandbox_StatsPython),
 	}), &proposed)
-	var stale v1.AnalysisChatMessage // seq 3: made at revision 1, so stale once revision 2 exists
+	decode(t, cv.send(spec, "And?", nil), &v1.AnalysisChatMessage{}) // seq 3
+	var stale v1.AnalysisChatMessage                                 // seq 4: made at revision 1, so stale once revision 2 exists
 	decode(t, cv.reply(cv.worker, spec, &v1.AnalysisChatMessageReplyRequest{
-		Text: "Or this.", Proposal: cv.proposal(1, v1.AnalysisSandbox_StatsPython),
+		Text: "Or this.", Proposal: cv.proposal(1, v1.AnalysisSandbox_StatsPython), InReplyTo: 3,
 	}), &stale)
 
 	post := func(expected, from uint32, mutate func(*v1.AnalysisSpecUpdateRequest)) int {
@@ -51,7 +52,7 @@ func TestUpdateAnalysisSpecFromProposal(t *testing.T) {
 		wantRefusal int
 	}{
 		{"error - a message that is a member's", 1, nil, http.StatusUnprocessableEntity},
-		{"error - a message the spec does not hold", 9, nil, http.StatusUnprocessableEntity},
+		{"error - a message the spec does not hold", 99, nil, http.StatusUnprocessableEntity},
 		{"error - an update of a part the proposal leaves alone", 2, func(r *v1.AnalysisSpecUpdateRequest) {
 			r.Plan = append(r.Plan, &v1.AnalysisStep{Step: "s2", Call: "heterogeneity"})
 		}, http.StatusUnprocessableEntity},
@@ -63,7 +64,7 @@ func TestUpdateAnalysisSpecFromProposal(t *testing.T) {
 		})
 	}
 
-	if got := post(1, 2, nil); got != 0 {
+	if got := post(1, proposed.GetSeq(), nil); got != 0 {
 		t.Fatalf("an update applying the proposal = %d, want 200", got)
 	}
 	var got v1.AnalysisSpec
@@ -73,7 +74,7 @@ func TestUpdateAnalysisSpecFromProposal(t *testing.T) {
 	}
 
 	// Revision 2 now exists: the proposal at seq 3 was made at revision 1.
-	if got := post(2, 3, nil); got != http.StatusUnprocessableEntity {
+	if got := post(2, stale.GetSeq(), nil); got != http.StatusUnprocessableEntity {
 		t.Errorf("an update at revision 2 applying a proposal made at revision 1 = %d, want 422", got)
 	}
 	// A member's own update names none.
@@ -97,8 +98,9 @@ func TestUpdateAnalysisSpecAppliesAProposalInPart(t *testing.T) {
 	decode(t, cv.reply(cv.worker, spec, &v1.AnalysisChatMessageReplyRequest{Text: "Because."}), &plain)
 	proposal := cv.proposal(1, v1.AnalysisSandbox_StatsPython) // changes the question
 	proposal.Plan = append(proposal.Plan, &v1.AnalysisStep{Step: "s2", Call: "heterogeneity"})
-	var proposed v1.AnalysisChatMessage // seq 3: changes the question and adds step s2
-	decode(t, cv.reply(cv.worker, spec, &v1.AnalysisChatMessageReplyRequest{Text: "Try this.", Proposal: proposal}), &proposed)
+	decode(t, cv.send(spec, "And?", nil), &v1.AnalysisChatMessage{}) // seq 3
+	var proposed v1.AnalysisChatMessage                              // seq 4: changes the question and adds step s2
+	decode(t, cv.reply(cv.worker, spec, &v1.AnalysisChatMessageReplyRequest{Text: "Try this.", Proposal: proposal, InReplyTo: 3}), &proposed)
 
 	post := func(from uint32, step string) int {
 		content := cv.content()
