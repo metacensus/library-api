@@ -624,6 +624,7 @@ func TestMapErr(t *testing.T) {
 		{store.AlreadyExists, http.StatusConflict, "already_exists"},
 		{store.InvalidContent, http.StatusUnprocessableEntity, "invalid_content"},
 		{store.SignatureInvalid, http.StatusBadRequest, "signature_invalid"},
+		{store.SignatureStale, http.StatusBadRequest, "signature_stale"},
 		{store.Unauthenticated, http.StatusUnauthorized, "unauthenticated"},
 		{store.Unavailable, http.StatusServiceUnavailable, "unavailable"},
 		{store.NotHolder, http.StatusForbidden, "not_holder"},

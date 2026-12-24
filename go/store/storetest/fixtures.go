@@ -4,7 +4,6 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
-	"sync/atomic"
 	"time"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
@@ -20,10 +19,6 @@ var (
 	recordedAt = time.Unix(1_700_000_000, 123_456_789).UTC()
 	signedAt   = time.Unix(1_699_999_999, 987_654_321).UTC()
 )
-
-// signatures counts what sign has made: each is a second past signedAt, so no
-// two drafts share a challenge, which a store accepts once.
-var signatures atomic.Int64
 
 // participant is one person with a software passkey: their key, and the
 // sign-up they enrol (or are about to) with it.
@@ -62,7 +57,8 @@ func (sc *scene) newParticipant(name string) *participant {
 func (sc *scene) sign(key *ecdsa.PrivateKey, keyID string, content proto.Message) (*v1.Interpretation, *v1.Signature) {
 	sc.t.Helper()
 	interp := signing.Interpretation(content)
-	at := timestamppb.New(signedAt.Add(time.Duration(signatures.Add(1)) * time.Second))
+	sc.signatures++
+	at := timestamppb.New(signedAt.Add(time.Duration(sc.signatures) * time.Millisecond))
 	challenge, err := signing.UserChallenge(content, interp, keyID, at)
 	sc.must(err, "compute the challenge")
 	authData := signing.AuthenticatorData(RPID, signing.FlagUP|signing.FlagUV)

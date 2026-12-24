@@ -40,6 +40,11 @@ const (
 	// chain".
 	SignatureInvalid Kind = "signature_invalid"
 
+	// SignatureStale: the user signature verifies, but its time is more than
+	// SignatureWindow from the record's recorded. See README.md, "The signing
+	// chain".
+	SignatureStale Kind = "signature_stale"
+
 	// Unauthenticated: the caller could not be established, or the caller
 	// established by the session is not the author named by the signature. A
 	// login token says who is connected; only the signature says who authored
