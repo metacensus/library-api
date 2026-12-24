@@ -76,9 +76,10 @@ func recordIDs(pub *v1.Publication) []string {
 	return ids
 }
 
-// MemoryAnswers is Answers in a map: nothing is evicted, nothing survives a
-// restart, and replicas do not share it. A development placeholder, and a
-// backend's until it keeps answers elsewhere.
+// MemoryAnswers is the in-memory, one-process Answers, for tests and local
+// runs: it holds its state in one process's memory. Nothing is evicted, a
+// restart forgets every answer, and replicas share nothing. A deployed backend
+// supplies a persistent one.
 type MemoryAnswers struct {
 	mu      sync.Mutex
 	terms   map[string]TermAnswer
