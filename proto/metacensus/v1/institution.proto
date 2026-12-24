@@ -12,7 +12,9 @@ option go_package = "github.com/metacensus/library-api/go/metacensus/v1;metacens
 service InstitutionRoutes {
   // MetaCensus's public keys, which resolve a seal's `key_id` to the key that
   // verifies it. Needs no session: a reader checks a seal without an account.
-  // 501 `unimplemented` where the service holds no institution key.
+  //
+  // Refuses:
+  //   - 501 `unimplemented`: a service that holds no institution key.
   rpc ListInstitutionKeys(InstitutionKeyListRequest) returns (InstitutionKeyList) {
     option (google.api.http) = {get: "/institution/key"};
   }
