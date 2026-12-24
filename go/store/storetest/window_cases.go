@@ -36,7 +36,7 @@ var (
 		refused: []step{deviceKeyUnbound, adaHasNoKeys},
 	}), storeCase{
 		name:    "possession signed an hour before recorded",
-		promise: "possession is checked for possession, not time",
+		promise: "is checked for possession, not time",
 		given:   []step{adaEnrolled, deviceDrafted, keyDrafted, possessionSignedAnHourEarly},
 		call:    adaEnrolsDevice,
 		then:    []step{deviceKeyBound, adaListsTheDeviceKey},

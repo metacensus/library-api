@@ -193,6 +193,9 @@ func readAll[M proto.Message](byKey map[string]M) ([]M, error) {
 }
 
 func (s *Store) EnrollUser(_ context.Context, record *v1.UserSigned, publicKey, _ string) error {
+	if _, err := store.ParseID(store.UserID, record.GetId()); err != nil {
+		return err
+	}
 	sig := record.GetUserSignature()
 	pub, err := signing.EnrolledKey(publicKey, sig.GetKeyId())
 	if err != nil {
@@ -202,9 +205,6 @@ func (s *Store) EnrollUser(_ context.Context, record *v1.UserSigned, publicKey, 
 		return store.SignatureInvalid
 	}
 	if err := store.Timely(sig, record.GetRecorded()); err != nil {
-		return err
-	}
-	if _, err := store.ParseID(store.UserID, record.GetId()); err != nil {
 		return err
 	}
 	if _, taken := s.idByEmail[record.GetContent().GetEmail()]; taken {
