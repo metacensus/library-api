@@ -118,12 +118,13 @@ func TestDescribeRejects(t *testing.T) {
 		},
 
 		{
-			// SignUpRequest.password is deliberately outside content (a
-			// password must never be in a signed document), so binding it
-			// from the path hits the missing-from-content rejection.
+			// SignUpRequest.public_key is deliberately outside content (a
+			// key a signature verifies against is never carried in the signed
+			// document), so binding it from the path hits the
+			// missing-from-content rejection.
 			name: "path parameter absent from signed content",
 			rpc: rpc("PathOutsideContent", "SignUpRequest", "Session", &annotations.HttpRule{
-				Pattern: &annotations.HttpRule_Post{Post: "/signup/{password}"},
+				Pattern: &annotations.HttpRule_Post{Post: "/signup/{public_key}"},
 				Body:    "*",
 			}),
 			wants: "does not carry it",
