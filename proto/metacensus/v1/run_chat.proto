@@ -41,8 +41,7 @@ service RunChatRoutes {
 
   // The agent's reply to the member `user_id`, posted by the worker the
   // service bound. A proposal is the whole list, so it restates the removals
-  // already held. A proposal on an unfinished run is accepted; applying it is
-  // refused as `UpdateApprovedRun` refuses a run that is not complete.
+  // already held. A proposal on an unfinished run is accepted.
   //
   // Refuses:
   //   - 400 `message_invalid`: an empty text, no `user_id`, a cell cited twice,
@@ -151,7 +150,7 @@ message RunChatMessageReplyRequest {
   repeated AnalysisCell cites = 5;
   RunChatMessage.Proposal proposal = 6;
 
-  // The `seq` of the member's message it answers, which `seq` starting at 1
-  // leaves never 0. One reply per message.
+  // The `seq` of the member's message it answers: a member message of the
+  // conversation, never 0, since `seq` starts at 1. One reply per message.
   uint32 in_reply_to = 7;
 }

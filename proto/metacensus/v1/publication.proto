@@ -29,7 +29,7 @@ service PublicationRoutes {
   //   - 400 `identifier_missing`
   //   - 400 `pmcid_invalid`
   //   - 400 `pmid_invalid`
-  //   - 404 `not_found`: an identifier no provider knows.
+  //   - 404 `not_found`
   //   - 409 `already_exists`
   //   - 422 `invalid_content`
   //   - 503 `unavailable`: a provider that cannot be reached; nothing is
@@ -48,8 +48,7 @@ service PublicationRoutes {
   // Refuses:
   //   - 400 `term_missing`
   //   - 400 `term_too_long`
-  //   - 404 `not_found`: an unknown topic.
-  //   - 503 `unavailable`: a provider that cannot be reached.
+  //   - 404 `not_found`
   rpc ListHits(HitListRequest) returns (HitList) {
     option (google.api.http) = {get: "/topic/{topic_id}/hit"};
   }
@@ -71,8 +70,8 @@ service PublicationRoutes {
   //   - 400 `identifier_invalid`
   //   - 400 `pmcid_invalid`
   //   - 400 `pmid_invalid`
-  //   - 400 `stage_missing`: an `Unspecified` stage.
-  //   - 404 `not_found`: an unknown publication.
+  //   - 400 `stage_missing`
+  //   - 404 `not_found`
   //   - 409 `already_exists`: another publication or version that holds a
   //     posted identifier.
   rpc CreatePublicationVersion(PublicationVersionCreateRequest) returns (PublicationVersion) {
@@ -95,7 +94,7 @@ service PublicationRoutes {
   //
   // Refuses:
   //   - 400 `not_pdf`
-  //   - 404 `not_found`: an unknown version.
+  //   - 404 `not_found`
   //   - 409 `already_exists`
   //   - 413 `file_too_large`: bytes past the server's file cap, 32 MiB by
   //     default.

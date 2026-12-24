@@ -30,7 +30,7 @@ service PropRoutes {
   //     otherwise.
   //   - 400 `signature_invalid`
   //   - 400 `signature_stale`
-  //   - 403 `not_member`: a caller who is not the topic's member.
+  //   - 403 `not_member`
   //   - 404 `not_found`
   //   - 409 `already_exists`
   //   - 422 `invalid_content`: a question that is not the topic's, has no

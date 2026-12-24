@@ -17,7 +17,7 @@ service AuthRoutes {
   // caller without one gets one.
   //
   // Refuses:
-  //   - 429 `rate_limited`
+  //   - 429 `rate_limited`: an address past its rate.
   rpc CreateLoginChallenge(LoginChallengeCreateRequest) returns (LoginChallenge) {
     option (google.api.http) = {
       post: "/login-challenge"
@@ -26,11 +26,11 @@ service AuthRoutes {
   }
 
   // Refuses:
-  //   - 401 `unauthenticated`: a login that does not stand, which is all a
-  //     store that cannot yet tell a key no account holds from a read that lags
-  //     answers.
+  //   - 401 `unauthenticated`: any other login that does not stand, and every
+  //     login a store that cannot yet tell a key no account holds from a read
+  //     that lags answers.
   //   - 401 `unknown_key`
-  //   - 429 `rate_limited`
+  //   - 429 `rate_limited`: as `CreateLoginChallenge`.
   rpc Login(LoginRequest) returns (Session) {
     option (google.api.http) = {
       post: "/login"
@@ -39,12 +39,12 @@ service AuthRoutes {
   }
 
   // Refuses:
-  //   - 400 `field_invalid`
+  //   - 400 `field_invalid`: a sign-up without the enrolling public key.
   //   - 400 `signature_invalid`
   //   - 400 `signature_stale`
   //   - 409 `already_exists`
   //   - 422 `invalid_content`
-  //   - 429 `rate_limited`
+  //   - 429 `rate_limited`: an address or email past its rate.
   rpc SignUp(SignUpRequest) returns (Session) {
     option (google.api.http) = {
       post: "/signup"

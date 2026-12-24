@@ -2,10 +2,10 @@
 // methodology's criteria paper by paper, and grade it across its papers.
 //
 // Every route is the topic's members', and `SetAnswer` and `SetGrade` are the
-// question's holders'. A member who holds a question of the topic and
-// has not submitted their review of it reads only their own answers and grades
-// on every question of the topic; every other member reads every member's. A
-// known limit: a member can leave a question, read every member's, and rejoin.
+// question's holders'. A member who holds a question of the topic and has not
+// submitted their review of it reads only their own answers and grades on every
+// question of the topic; every other member reads every member's. A known
+// limit: a member can leave a question, read every member's, and rejoin.
 syntax = "proto3";
 
 package metacensus.v1;
@@ -40,7 +40,7 @@ service QuestionRoutes {
   // Refuses:
   //   - 403 `not_member`
   //   - 404 `not_found`
-  //   - 409 `submitted`: a holder leaving after submitting.
+  //   - 409 `submitted`
   //   - 503 `unavailable`: a service with no reviews store configured.
   rpc SetHold(HoldSetRequest) returns (Hold) {
     option (google.api.http) = {
@@ -62,7 +62,7 @@ service QuestionRoutes {
   // Replaces the caller's answer to one criterion on one paper.
   //
   // Refuses:
-  //   - 400 `reason_omitted`: a reason the criterion omits.
+  //   - 400 `reason_omitted`
   //   - 403 `not_holder`
   //   - 403 `not_member`
   //   - 404 `not_found`
@@ -92,7 +92,7 @@ service QuestionRoutes {
   //
   // Refuses:
   //   - 400 `incomplete`
-  //   - 400 `reason_omitted`: a reason the grade omits.
+  //   - 400 `reason_omitted`
   //   - 403 `not_holder`
   //   - 403 `not_member`
   //   - 404 `not_found`

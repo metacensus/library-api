@@ -19,8 +19,9 @@ service DeviceLinkRoutes {
   // Needs no session. The new key, with no proof yet.
   //
   // Refuses:
-  //   - 400 `field_invalid`
-  //   - 429 `rate_limited`
+  //   - 400 `field_invalid`: a key that is not P-256 SPKI, a credential id that
+  //     is absent, or a label over 64 characters.
+  //   - 429 `rate_limited`: an address, link or account past its rate.
   rpc CreateDeviceLink(DeviceLinkCreateRequest) returns (DeviceLink) {
     option (google.api.http) = {
       post: "/device-link"
@@ -32,7 +33,7 @@ service DeviceLinkRoutes {
   //
   // Refuses:
   //   - 404 `not_found`
-  //   - 429 `rate_limited`
+  //   - 429 `rate_limited`: as `CreateDeviceLink`.
   rpc GetDeviceLink(DeviceLinkGetRequest) returns (DeviceLink) {
     option (google.api.http) = {get: "/device-link/{device_link_id}"};
   }
@@ -42,7 +43,7 @@ service DeviceLinkRoutes {
   //
   // Refuses:
   //   - 404 `not_found`
-  //   - 429 `rate_limited`
+  //   - 429 `rate_limited`: as `CreateDeviceLink`.
   rpc LookupDeviceLink(DeviceLinkLookupRequest) returns (DeviceLink) {
     option (google.api.http) = {get: "/device-link"};
   }
@@ -51,8 +52,8 @@ service DeviceLinkRoutes {
   //
   // Refuses:
   //   - 404 `not_found`
-  //   - 409 `already_exists`: a link already claimed.
-  //   - 429 `rate_limited`
+  //   - 409 `already_exists`
+  //   - 429 `rate_limited`: as `CreateDeviceLink`.
   rpc CreateDeviceLinkClaim(DeviceLinkClaimCreateRequest) returns (DeviceLinkClaim) {
     option (google.api.http) = {
       post: "/device-link/{device_link_id}/claim"
@@ -67,9 +68,9 @@ service DeviceLinkRoutes {
   //   - 400 `signature_invalid`
   //   - 400 `signature_stale`
   //   - 404 `not_found`
-  //   - 409 `already_exists`: a link already proven.
+  //   - 409 `already_exists`
   //   - 422 `invalid_content`: a link still Pending.
-  //   - 429 `rate_limited`
+  //   - 429 `rate_limited`: as `CreateDeviceLink`.
   rpc CreateDeviceLinkPossession(DeviceLinkPossessionCreateRequest) returns (DeviceLinkPossession) {
     option (google.api.http) = {
       post: "/device-link/{device_link_id}/possession"

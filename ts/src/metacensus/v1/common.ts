@@ -93,8 +93,8 @@ export interface Signature {
    * observation. Inside the digest, so it cannot be re-dated after the fact.
    * A participant's, but for `KeyCreateRequest.possession`'s, lies within 5
    * minutes of the record's `recorded`, earlier or later; the window bounds a
-   * replay and does not end it. Record ordering still uses the record-level `recorded`, never this — see
-   * `recorded` on the signed records.
+   * replay and does not end it. Record ordering still uses the record-level
+   * `recorded`, never this — see `recorded` on the signed records.
    */
   time?:
     | string
@@ -494,9 +494,7 @@ export interface Anchor_Quad {
  *   - 400 `analysis_invalid`: a sandbox, revision, status, receipt or finding
  *     an analysis cannot hold.
  *   - 400 `doi_invalid`: a publication identifier that is not of the DOI form.
- *   - 400 `field_invalid`: a sign-up without the enrolling public key, or a
- *     device link whose key is not P-256 SPKI, whose credential id is absent,
- *     or whose label is over 64 characters.
+ *   - 400 `field_invalid`: a field whose value the route cannot accept.
  *   - 400 `guideline_invalid`: a guideline the prop's type or its own fields
  *     refuse.
  *   - 400 `identifier_invalid`: a publication identifier that names no scheme.
@@ -525,8 +523,7 @@ export interface Anchor_Quad {
  *   - 400 `term_too_long`: a search with a term over 2000 bytes.
  *   - 401 `unknown_key`: a Login over a fresh challenge whose signature
  *     recovers no key any account holds, a removed user's key included; the
- *     passkey that made it may be dropped. A store that cannot yet tell such a
- *     key from a read that lags answers plain `unauthenticated`.
+ *     passkey that made it may be dropped.
  *   - 403 `not_holder`: the caller does not hold the question.
  *   - 403 `not_member`: the caller is neither the topic's member nor a worker
  *     bound to what the route reads, or a member naming another member's
@@ -545,25 +542,20 @@ export interface Anchor_Quad {
  *   - 409 `stale_revision`: a write's revision is not the record's latest.
  *   - 409 `submitted`: the caller has submitted their review of the question.
  *   - 409 `unconfirmed`: no member has confirmed the spec revision.
- *   - 422 `incomplete`: a run's run-wide review set while an extracted paper
- *     lacks its result or its review set, or a vocabulary a frame names is
- *     missing, or an approved version of a run that is not complete, or a spec
- *     revision confirmed without its outcome, exposure, comparator or measure.
+ *   - 422 `incomplete`: stored state the request acts on that lacks something
+ *     the route requires.
  *   - 422 `invalid_content`: the request cannot be satisfied against stored
  *     state.
- *   - 429 `rate_limited`: a `CreateLoginChallenge` or `Login` past its
- *     address's rate, or a `SignUp` past its address's or email's, or a
- *     device-link route past its address's, link's or account's, or a
- *     `SendRunChatMessage` past its member's; the `Retry-After` header holds
- *     the seconds until it may retry, and the refusal is the same whichever
- *     address or email ran out.
+ *   - 429 `rate_limited`: a caller past the route's rate; the `Retry-After`
+ *     header holds the seconds until it may retry, and the refusal is the same
+ *     whichever address or email ran out.
  *
  * Every route can also answer these, and a route's comment leaves them out;
  * one is named only with a condition the route adds:
  *
  *   - 400 `body_invalid`: a body that is not the route's request.
  *   - 400 `body_unreadable`: a body that cannot be read.
- *   - 400 `field_missing`: a field a signed route carries is absent.
+ *   - 400 `field_missing`: a required field is absent.
  *   - 400 `path_body_conflict`: a path parameter the body repeats with
  *     another value.
  *   - 400 `path_content_conflict`: a path parameter the signed content

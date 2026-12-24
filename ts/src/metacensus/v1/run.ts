@@ -52,10 +52,10 @@ export const protobufFileName = "metacensus/v1/run.proto";
  * format can be published. Check them against a real run's output on the
  * current format before a store is built behind them.
  *
- * Every route is the topic's members', and the worker bound to the run's: it
- * reads the run and makes its recorder's writes. `GetRun`, `ListResults` and
- * `GetResult` are also a worker bound as `analysis.proto` says reads, and
- * `GetRun`, `ListResults`, `GetResult`, `ListVocabularies`, `ListReviewSets`,
+ * Every route is the topic's members' and the run's bound worker's, which reads
+ * the run and makes its recorder's writes. `GetRun`, `ListResults` and
+ * `GetResult` also serve a worker bound as `analysis.proto` says, and `GetRun`,
+ * `ListResults`, `GetResult`, `ListVocabularies`, `ListReviewSets`,
  * `ListJudgments` and `GetApprovedRun` the agent `run_chat.proto` binds.
  */
 

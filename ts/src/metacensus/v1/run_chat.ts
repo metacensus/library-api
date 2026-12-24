@@ -99,8 +99,8 @@ export interface RunChatMessageReplyRequest {
     | RunChatMessage_Proposal
     | undefined;
   /**
-   * The `seq` of the member's message it answers, which `seq` starting at 1
-   * leaves never 0. One reply per message.
+   * The `seq` of the member's message it answers: a member message of the
+   * conversation, never 0, since `seq` starts at 1. One reply per message.
    */
   inReplyTo: number;
 }

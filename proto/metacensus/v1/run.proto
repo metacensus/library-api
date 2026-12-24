@@ -38,10 +38,10 @@
 // format can be published. Check them against a real run's output on the
 // current format before a store is built behind them.
 //
-// Every route is the topic's members', and the worker bound to the run's: it
-// reads the run and makes its recorder's writes. `GetRun`, `ListResults` and
-// `GetResult` are also a worker bound as `analysis.proto` says reads, and
-// `GetRun`, `ListResults`, `GetResult`, `ListVocabularies`, `ListReviewSets`,
+// Every route is the topic's members' and the run's bound worker's, which reads
+// the run and makes its recorder's writes. `GetRun`, `ListResults` and
+// `GetResult` also serve a worker bound as `analysis.proto` says, and `GetRun`,
+// `ListResults`, `GetResult`, `ListVocabularies`, `ListReviewSets`,
 // `ListJudgments` and `GetApprovedRun` the agent `run_chat.proto` binds.
 syntax = "proto3";
 
@@ -64,8 +64,7 @@ service RunRoutes {
   }
 
   // Refuses:
-  //   - 403 `not_member`: a worker bound to an Analysis that has left
-  //     `Running`.
+  //   - 403 `not_member`
   //   - 404 `not_found`
   rpc GetRun(RunGetRequest) returns (Run) {
     option (google.api.http) = {get: "/topic/{topic_id}/run/{run_id}"};
@@ -93,16 +92,14 @@ service RunRoutes {
   // `paper_id` keeps one paper's. `GetResult` reads a result whole.
   //
   // Refuses:
-  //   - 403 `not_member`: a worker bound to an Analysis that has left
-  //     `Running`.
+  //   - 403 `not_member`
   //   - 404 `not_found`
   rpc ListResults(ResultListRequest) returns (ResultList) {
     option (google.api.http) = {get: "/topic/{topic_id}/run/{run_id}/result"};
   }
 
   // Refuses:
-  //   - 403 `not_member`: a worker bound to an Analysis that has left
-  //     `Running`.
+  //   - 403 `not_member`
   //   - 404 `not_found`
   rpc GetResult(ResultGetRequest) returns (Result) {
     option (google.api.http) = {get: "/topic/{topic_id}/run/{run_id}/result/{result_id}"};
@@ -120,7 +117,7 @@ service RunRoutes {
   //   - 403 `not_member`
   //   - 403 `not_recorder`
   //   - 404 `not_found`
-  //   - 409 `already_exists`: a second result for a paper the run holds.
+  //   - 409 `already_exists`
   //   - 409 `finished`
   //   - 422 `invalid_content`: a paper the run did not extract, a schema
   //     version or a migration's version the run has no frame of, an entity,
@@ -152,7 +149,7 @@ service RunRoutes {
   //   - 403 `not_member`
   //   - 403 `not_recorder`
   //   - 404 `not_found`
-  //   - 409 `already_exists`: a name the run holds.
+  //   - 409 `already_exists`
   //   - 409 `finished`
   //   - 422 `invalid_content`: a name no frame of the run names.
   rpc CreateVocabulary(VocabularyCreateRequest) returns (Vocabulary) {
@@ -181,7 +178,7 @@ service RunRoutes {
   //   - 403 `not_member`
   //   - 403 `not_recorder`
   //   - 404 `not_found`
-  //   - 409 `already_exists`: a set the run holds.
+  //   - 409 `already_exists`
   //   - 409 `finished`
   //   - 422 `incomplete`: the run-wide set while an extracted paper lacks its
   //     result or its set, or a vocabulary a frame names is missing.
@@ -235,7 +232,7 @@ service RunRoutes {
   //
   // Refuses:
   //   - 403 `not_member`
-  //   - 404 `not_found`: any other revision the run does not hold.
+  //   - 404 `not_found`
   rpc GetApprovedRun(ApprovedRunGetRequest) returns (ApprovedRun) {
     option (google.api.http) = {get: "/topic/{topic_id}/run/{run_id}/approved-run"};
   }

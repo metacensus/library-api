@@ -12,10 +12,9 @@
 // bound to an Analysis reads `GetAnalysis` (its own), `GetAnalysisSpec` (its
 // `spec_revision`) and `GetRun`, `ListResults` and `GetResult` (that revision's
 // run), and posts `UpdateAnalysis` once; its reads end when the Analysis leaves
-// `Running`. One bound to a spec's session
-// reads `GetAnalysis` (that spec's Analyses), `GetAnalysisSpec` (any revision),
-// `GetRun`, `ListResults` and `GetResult` (any revision's run) and
-// `ListAnalysisChatMessages`, and posts
+// `Running`. One bound to a spec's session reads `GetAnalysis` (that spec's
+// Analyses), `GetAnalysisSpec` (any revision), `GetRun`, `ListResults` and
+// `GetResult` (any revision's run) and `ListAnalysisChatMessages`, and posts
 // `ReplyAnalysisChatMessage`.
 //
 // `UpdateAnalysis` and `ReplyAnalysisChatMessage` are their bound worker's

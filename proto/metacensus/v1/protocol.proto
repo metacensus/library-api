@@ -22,8 +22,8 @@ service ProtocolRoutes {
   //
   // Refuses:
   //   - 400 `protocol_invalid`: an element the protocol cannot hold.
-  //   - 403 `not_member`: a caller who is not the topic's member.
-  //   - 404 `not_found`: an unknown topic.
+  //   - 403 `not_member`
+  //   - 404 `not_found`
   //   - 409 `already_exists`: a topic that already has a protocol.
   rpc CreateProtocol(ProtocolCreateRequest) returns (Protocol) {
     option (google.api.http) = {
@@ -37,7 +37,7 @@ service ProtocolRoutes {
   // Refuses:
   //   - 400 `protocol_invalid`: an id the protocol does not hold, or an element
   //     it cannot hold.
-  //   - 403 `not_member`: a caller who is not the topic's member.
+  //   - 403 `not_member`
   //   - 404 `not_found`: a `protocol_id` that is not the topic's protocol.
   rpc UpdateProtocol(ProtocolUpdateRequest) returns (Protocol) {
     option (google.api.http) = {
@@ -54,7 +54,7 @@ service ProtocolRoutes {
   // Refuses:
   //   - 400 `signature_invalid`
   //   - 400 `signature_stale`
-  //   - 403 `not_member`: a caller who is not the topic's member.
+  //   - 403 `not_member`
   //   - 404 `not_found`: a `protocol_id` that is not the topic's protocol.
   //   - 409 `already_exists`
   //   - 422 `invalid_content`: a `content.protocol_sha256` that is not the

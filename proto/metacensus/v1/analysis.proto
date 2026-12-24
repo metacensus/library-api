@@ -12,10 +12,9 @@
 // bound to an Analysis reads `GetAnalysis` (its own), `GetAnalysisSpec` (its
 // `spec_revision`) and `GetRun`, `ListResults` and `GetResult` (that revision's
 // run), and posts `UpdateAnalysis` once; its reads end when the Analysis leaves
-// `Running`. One bound to a spec's session
-// reads `GetAnalysis` (that spec's Analyses), `GetAnalysisSpec` (any revision),
-// `GetRun`, `ListResults` and `GetResult` (any revision's run) and
-// `ListAnalysisChatMessages`, and posts
+// `Running`. One bound to a spec's session reads `GetAnalysis` (that spec's
+// Analyses), `GetAnalysisSpec` (any revision), `GetRun`, `ListResults` and
+// `GetResult` (any revision's run) and `ListAnalysisChatMessages`, and posts
 // `ReplyAnalysisChatMessage`.
 //
 // `UpdateAnalysis` and `ReplyAnalysisChatMessage` are their bound worker's
@@ -44,8 +43,7 @@ service AnalysisRoutes {
   // The spec at `revision`, or at its latest when `revision` is 0.
   //
   // Refuses:
-  //   - 403 `not_member`: a worker bound to an Analysis that has left
-  //     `Running`.
+  //   - 403 `not_member`
   //   - 404 `not_found`
   rpc GetAnalysisSpec(AnalysisSpecGetRequest) returns (AnalysisSpec) {
     option (google.api.http) = {get: "/topic/{topic_id}/analysis-spec/{analysis_spec_id}"};
@@ -85,10 +83,8 @@ service AnalysisRoutes {
   //   - 400 `spec_invalid`: as `CreateAnalysisSpec`.
   //   - 403 `not_member`
   //   - 404 `not_found`
-  //   - 409 `sandbox_changed`: a spec with a session, and a revision whose
-  //     `sandbox` is `Unspecified` or a named kind other than the session's.
-  //   - 409 `stale_revision`: an `expected_revision` that is not the spec's
-  //     latest.
+  //   - 409 `sandbox_changed`
+  //   - 409 `stale_revision`
   //   - 422 `invalid_content`: as `CreateAnalysisSpec`, and a `from_proposal`
   //     that names no agent proposal of this spec, one whose `base_revision` is
   //     not `expected_revision`, or an update that changes a part the proposal
@@ -106,7 +102,7 @@ service AnalysisRoutes {
   // Refuses:
   //   - 403 `not_member`
   //   - 404 `not_found`
-  //   - 409 `stale_revision`: a `revision` that is not the spec's latest.
+  //   - 409 `stale_revision`
   //   - 422 `incomplete`: a revision without its outcome, exposure, comparator
   //     or measure.
   rpc SetAnalysisConfirmation(AnalysisConfirmationSetRequest) returns (AnalysisConfirmation) {
@@ -126,8 +122,7 @@ service AnalysisRoutes {
   }
 
   // Refuses:
-  //   - 403 `not_member`: a worker bound to an Analysis that has left
-  //     `Running`.
+  //   - 403 `not_member`
   //   - 404 `not_found`
   rpc GetAnalysis(AnalysisGetRequest) returns (Analysis) {
     option (google.api.http) = {get: "/topic/{topic_id}/analysis/{analysis_id}"};
@@ -145,8 +140,7 @@ service AnalysisRoutes {
   //   - 404 `not_found`
   //   - 409 `sandbox_required`: a revision and a request that name none.
   //   - 409 `unconfirmed`
-  //   - 422 `incomplete`: a revision without its outcome, exposure, comparator
-  //     or measure.
+  //   - 422 `incomplete`: as `SetAnalysisConfirmation`.
   //   - 422 `invalid_content`: a revision and a request that both name a
   //     sandbox, the request's a named kind other than the revision's.
   rpc CreateAnalysis(AnalysisCreateRequest) returns (Analysis) {
@@ -202,8 +196,7 @@ service AnalysisRoutes {
   }
 
   // The agent's reply, posted by the worker the service bound to the spec's
-  // session. A proposal's content is checked as `CreateAnalysisSpec` checks a
-  // spec.
+  // session.
   //
   // Refuses:
   //   - 400 `message_invalid`: as `SendAnalysisChatMessage`, and a proposal's
@@ -211,13 +204,12 @@ service AnalysisRoutes {
   //   - 403 `not_runner`
   //   - 404 `not_found`
   //   - 409 `already_exists`: a message that already has the agent's reply.
-  //   - 409 `sandbox_changed`: a proposal whose `sandbox` is `Unspecified` or a
-  //     named kind other than the session's.
+  //   - 409 `sandbox_changed`
   //   - 409 `stale_revision`: a proposal whose `base_revision` is not the
   //     spec's latest, held or not.
-  //   - 422 `invalid_content`: as `SendAnalysisChatMessage`, a proposal's
-  //     content that `CreateAnalysisSpec` refuses so, and an `in_reply_to` that
-  //     is no member message of the spec's.
+  //   - 422 `invalid_content`: as `SendAnalysisChatMessage` and
+  //     `CreateAnalysisSpec`, and an `in_reply_to` that is no member message of
+  //     the spec's.
   rpc ReplyAnalysisChatMessage(AnalysisChatMessageReplyRequest) returns (AnalysisChatMessage) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/analysis-spec/{analysis_spec_id}/reply"

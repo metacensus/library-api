@@ -359,8 +359,8 @@ type RunChatMessageReplyRequest struct {
 	Text     string                   `protobuf:"bytes,4,opt,name=text,proto3" json:"text,omitempty"`
 	Cites    []*AnalysisCell          `protobuf:"bytes,5,rep,name=cites,proto3" json:"cites,omitempty"`
 	Proposal *RunChatMessage_Proposal `protobuf:"bytes,6,opt,name=proposal,proto3" json:"proposal,omitempty"`
-	// The `seq` of the member's message it answers, which `seq` starting at 1
-	// leaves never 0. One reply per message.
+	// The `seq` of the member's message it answers: a member message of the
+	// conversation, never 0, since `seq` starts at 1. One reply per message.
 	InReplyTo     uint32 `protobuf:"varint,7,opt,name=in_reply_to,json=inReplyTo,proto3" json:"in_reply_to,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
