@@ -84,6 +84,11 @@ export interface AnalysisSpec {
     | undefined;
   /** The sandbox the spec's session and its analyses run in. */
   sandbox: AnalysisSandbox_Kind;
+  /**
+   * The `seq` of the agent's message whose proposal this revision applies,
+   * whole or in part; 0 when a member wrote it.
+   */
+  fromProposal: number;
 }
 
 export enum AnalysisSpec_Part {
@@ -157,13 +162,13 @@ export interface AnalysisSelection {
    * filters read.
    */
   schemaVersion: string;
-  /** The question's required clauses; each always set. */
+  /** The question's required clauses; each set before a revision is confirmed. */
   outcome?: AnalysisFilter | undefined;
   exposure?: AnalysisFilter | undefined;
   comparator?:
     | AnalysisFilter
     | undefined;
-  /** Never Unspecified. */
+  /** Unspecified until the member sets it; set before a revision is confirmed. */
   measure: AnalysisMeasure_Kind;
   /**
    * False leaves out the values of a field the run's frame calls derived:
@@ -656,6 +661,8 @@ export interface AnalysisSpecUpdateRequest {
   comparability?: AnalysisComparability | undefined;
   plan: AnalysisStep[];
   sandbox: AnalysisSandbox_Kind;
+  /** As `AnalysisSpec.from_proposal`. */
+  fromProposal: number;
 }
 
 export interface AnalysisConfirmationSetRequest {

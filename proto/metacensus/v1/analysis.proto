@@ -50,8 +50,9 @@ service AnalysisRoutes {
     option (google.api.http) = {get: "/topic/{topic_id}/analysis-spec/{analysis_spec_id}"};
   }
 
-  // Mints the id and revision 1. 400 `spec_invalid` for content the spec
-  // cannot hold: a missing clause or measure, an `Unspecified` operator, a
+  // Mints the id and revision 1. A revision may leave any clause and the
+  // measure unset until it is confirmed. 400 `spec_invalid` for content the
+  // spec cannot hold: an `Unspecified` operator, a
   // filter without values, a field in two clauses or filters, except the
   // exposure and the comparator sharing one under `counts` with no value in
   // both, a variant without spellings, two studies of one paper, a step
@@ -80,7 +81,10 @@ service AnalysisRoutes {
   // when `expected_revision` is not the spec's latest; 409 `sandbox_changed`
   // once the spec has a session and the revision's `sandbox` is `Unspecified`
   // or a named kind other than the session's; 400 `spec_invalid` and
-  // 422 `invalid_content` as `CreateAnalysisSpec`.
+  // 422 `invalid_content` as `CreateAnalysisSpec`, and for a `from_proposal`
+  // that names no agent proposal of this spec, one whose `base_revision` is
+  // not `expected_revision`, or an update that changes a part the proposal
+  // does not.
   //
   // Answers 400 `spec_invalid`, 401 `unauthenticated`, 403 `not_member`, 404
   // `not_found`, 409 `stale_revision`, 409 `sandbox_changed`, 422
@@ -94,10 +98,12 @@ service AnalysisRoutes {
 
   // Confirms the comparability of the spec's latest revision; a second
   // member's confirmation replaces the first. 409 `stale_revision` when
-  // `revision` is not the spec's latest.
+  // `revision` is not the spec's latest; 422 `incomplete` for a revision
+  // without its outcome, exposure, comparator or measure.
   //
   // Answers 401 `unauthenticated`, 403 `not_member`, 404 `not_found`, 409
-  // `stale_revision`, 503 `unavailable` and 501 `unimplemented`.
+  // `stale_revision`, 422 `incomplete`, 503 `unavailable` and 501
+  // `unimplemented`.
   rpc SetAnalysisConfirmation(AnalysisConfirmationSetRequest) returns (AnalysisConfirmation) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/analysis-spec/{analysis_spec_id}/confirmation"
@@ -127,11 +133,13 @@ service AnalysisRoutes {
   // 409 `unconfirmed` for a revision no member has confirmed. The request's
   // `sandbox` is used when the revision names none; 422
   // `invalid_content` when both name one and the request's is a named kind
-  // other than the revision's; 409 `sandbox_required` when neither names one.
+  // other than the revision's; 409 `sandbox_required` when neither names one;
+  // 422 `incomplete` for a revision without its outcome, exposure, comparator
+  // or measure.
   //
   // Answers 400 `analysis_invalid`, 401 `unauthenticated`, 403 `not_member`, 404
   // `not_found`, 409 `unconfirmed`, 409 `sandbox_required`, 422
-  // `invalid_content`, 503 `unavailable` and 501 `unimplemented`.
+  // `incomplete`, 422 `invalid_content`, 503 `unavailable` and 501 `unimplemented`.
   rpc CreateAnalysis(AnalysisCreateRequest) returns (Analysis) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/analysis"
@@ -261,6 +269,10 @@ message AnalysisSpec {
   // The sandbox the spec's session and its analyses run in.
   AnalysisSandbox.Kind sandbox = 13;
 
+  // The `seq` of the agent's message whose proposal this revision applies,
+  // whole or in part; 0 when a member wrote it.
+  uint32 from_proposal = 14;
+
   enum Part {
     Unspecified = 0;
     Question = 1;
@@ -331,14 +343,14 @@ message AnalysisSelection {
   // filters read.
   string schema_version = 2;
 
-  // The question's required clauses; each always set.
+  // The question's required clauses; each set before a revision is confirmed.
   AnalysisFilter outcome = 3;
 
   AnalysisFilter exposure = 4;
 
   AnalysisFilter comparator = 5;
 
-  // Never Unspecified.
+  // Unspecified until the member sets it; set before a revision is confirmed.
   AnalysisMeasure.Kind measure = 6;
 
   // False leaves out the values of a field the run's frame calls derived:
@@ -899,6 +911,9 @@ message AnalysisSpecUpdateRequest {
   AnalysisComparability comparability = 6;
   repeated AnalysisStep plan = 7;
   AnalysisSandbox.Kind sandbox = 8;
+
+  // As `AnalysisSpec.from_proposal`.
+  uint32 from_proposal = 9;
 }
 
 message AnalysisConfirmationSetRequest {

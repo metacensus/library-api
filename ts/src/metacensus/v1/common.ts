@@ -530,7 +530,8 @@ export interface Anchor_Quad {
  *     a required reason; (422) a run's run-wide review set while an
  *     extracted paper lacks its result or its review set, or a vocabulary a
  *     frame names is missing, or an approved version of a run that is not
- *     complete.
+ *     complete, or a spec revision confirmed without its outcome, exposure,
+ *     comparator or measure.
  *   - `reason_omitted` (400): a reason where the methodology omits one.
  *   - `field_invalid` (400): a sign-up without the enrolling public key, or a
  *     device link whose key is not P-256 SPKI, whose credential id is absent,

@@ -453,7 +453,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "revision": 1,
         "userId": "user:01a27548-4400-7662-9c25-67d169188e7e"
       },
-      "sandbox": "StatsPython"
+      "sandbox": "StatsPython",
+      "fromProposal": 1
     }
   ]
 }
@@ -772,7 +773,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "revision": 1,
         "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3"
       },
-      "sandbox": "StatsR"
+      "sandbox": "StatsR",
+      "fromProposal": 1
     }
   ]
 }
@@ -1113,7 +1115,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
     "revision": 1,
     "userId": "user:01a27548-4400-7662-9c25-67d169188e7e"
   },
-  "sandbox": "StatsPython"
+  "sandbox": "StatsPython",
+  "fromProposal": 1
 }
 ```
 
@@ -1428,7 +1431,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
     "revision": 1,
     "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3"
   },
-  "sandbox": "StatsR"
+  "sandbox": "StatsR",
+  "fromProposal": 1
 }
 ```
 
@@ -2274,7 +2278,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "why": "<why>"
     }
   ],
-  "sandbox": "StatsPython"
+  "sandbox": "StatsPython",
+  "fromProposal": 1
 }
 ```
 
@@ -2556,7 +2561,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "why": "<why>"
     }
   ],
-  "sandbox": "StatsR"
+  "sandbox": "StatsR",
+  "fromProposal": 1
 }
 ```
 
