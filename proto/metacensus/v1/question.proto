@@ -1,11 +1,8 @@
 // Evidence questions: a topic's members hold a question, answer its
 // methodology's criteria paper by paper, and grade it across its papers.
 //
-// Every route answers 403 `not_member` when the caller is not the topic's
-// member, 404 for an unknown topic or question, and 503 `unavailable` where no
-// reviews store is configured; `SetAnswer` and `SetGrade` answer 403
-// `not_holder` when the caller does not hold the question, and 409 `submitted`
-// once the caller has submitted. A member who holds a question of the topic and
+// Every route is the topic's members', and `SetAnswer` and `SetGrade` are the
+// question's holders'. A member who holds a question of the topic and
 // has not submitted their review of it reads only their own answers and grades
 // on every question of the topic; every other member reads every member's. A
 // known limit: a member can leave a question, read every member's, and rejoin.
@@ -22,23 +19,29 @@ option go_package = "github.com/metacensus/library-api/go/metacensus/v1;metacens
 service QuestionRoutes {
   // In the topic's order, which the seed sets.
   //
-  // Answers 401 `unauthenticated`, 403 `not_member`, 404 `not_found` and 503
-  // `unavailable`.
+  // Refuses:
+  //   - 403 `not_member`
+  //   - 404 `not_found`
+  //   - 503 `unavailable`: a service with no reviews store configured.
   rpc ListQuestions(QuestionListRequest) returns (QuestionList) {
     option (google.api.http) = {get: "/topic/{topic_id}/question"};
   }
 
-  // Answers 401 `unauthenticated`, 403 `not_member`, 404 `not_found` and 503
-  // `unavailable`.
+  // Refuses:
+  //   - 403 `not_member`
+  //   - 404 `not_found`
+  //   - 503 `unavailable`: a service with no reviews store configured.
   rpc GetQuestion(QuestionGetRequest) returns (Question) {
     option (google.api.http) = {get: "/topic/{topic_id}/question/{question_id}"};
   }
 
-  // Claims or joins the question, or leaves it. 409 `submitted` for a holder
-  // leaving after submitting.
+  // Claims or joins the question, or leaves it.
   //
-  // Answers 401 `unauthenticated`, 403 `not_member`, 404 `not_found`, 409
-  // `submitted` and 503 `unavailable`.
+  // Refuses:
+  //   - 403 `not_member`
+  //   - 404 `not_found`
+  //   - 409 `submitted`: a holder leaving after submitting.
+  //   - 503 `unavailable`: a service with no reviews store configured.
   rpc SetHold(HoldSetRequest) returns (Hold) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/question/{question_id}/hold"
@@ -48,20 +51,25 @@ service QuestionRoutes {
 
   // The answers the caller may read, filtered by the query fields.
   //
-  // Answers 401 `unauthenticated`, 403 `not_member`, 404 `not_found` and 503
-  // `unavailable`.
+  // Refuses:
+  //   - 403 `not_member`
+  //   - 404 `not_found`
+  //   - 503 `unavailable`: a service with no reviews store configured.
   rpc ListAnswers(AnswerListRequest) returns (AnswerList) {
     option (google.api.http) = {get: "/topic/{topic_id}/question/{question_id}/answer"};
   }
 
-  // Replaces the caller's answer to one criterion on one paper. 422
-  // `invalid_content` for a paper, criterion, value or anchor the question and
-  // its methodology do not hold; 400 `reason_omitted` for a reason the
-  // criterion omits.
+  // Replaces the caller's answer to one criterion on one paper.
   //
-  // Answers 400 `reason_omitted`, 401 `unauthenticated`, 403 `not_member`, 403
-  // `not_holder`, 404 `not_found`, 409 `submitted`, 422 `invalid_content` and 503
-  // `unavailable`.
+  // Refuses:
+  //   - 400 `reason_omitted`: a reason the criterion omits.
+  //   - 403 `not_holder`
+  //   - 403 `not_member`
+  //   - 404 `not_found`
+  //   - 409 `submitted`
+  //   - 422 `invalid_content`: a paper, criterion, value or anchor the question
+  //     and its methodology do not hold.
+  //   - 503 `unavailable`: a service with no reviews store configured.
   rpc SetAnswer(AnswerSetRequest) returns (Answer) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/question/{question_id}/answer"
@@ -71,21 +79,26 @@ service QuestionRoutes {
 
   // The grades the caller may read, filtered by the query field.
   //
-  // Answers 401 `unauthenticated`, 403 `not_member`, 404 `not_found` and 503
-  // `unavailable`.
+  // Refuses:
+  //   - 403 `not_member`
+  //   - 404 `not_found`
+  //   - 503 `unavailable`: a service with no reviews store configured.
   rpc ListGrades(GradeListRequest) returns (GradeList) {
     option (google.api.http) = {get: "/topic/{topic_id}/question/{question_id}/grade"};
   }
 
   // Replaces the caller's grade, and with `submit` submits their review of the
-  // question. 422 `invalid_content` for a grade not on the methodology's grade
-  // scale; 400 `reason_omitted` for a reason the grade omits; 400 `incomplete`
-  // for a submission missing the grade, a required answer or a required
-  // reason.
+  // question.
   //
-  // Answers 400 `incomplete`, 400 `reason_omitted`, 401 `unauthenticated`, 403
-  // `not_member`, 403 `not_holder`, 404 `not_found`, 409 `submitted`, 422
-  // `invalid_content` and 503 `unavailable`.
+  // Refuses:
+  //   - 400 `incomplete`
+  //   - 400 `reason_omitted`: a reason the grade omits.
+  //   - 403 `not_holder`
+  //   - 403 `not_member`
+  //   - 404 `not_found`
+  //   - 409 `submitted`
+  //   - 422 `invalid_content`: a grade not on the methodology's grade scale.
+  //   - 503 `unavailable`: a service with no reviews store configured.
   rpc SetGrade(GradeSetRequest) returns (Grade) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/question/{question_id}/grade"
