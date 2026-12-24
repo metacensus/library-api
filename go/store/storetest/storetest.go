@@ -416,22 +416,22 @@ func RunRunChats(t *testing.T, h RunChatsHarness) {
 // suite is every case of Run, keyed by the store.Store or store.Remover
 // method it covers.
 var suite = map[string][]storeCase{
-	"EnrollUser":       enrollUserCases,
+	"EnrollUser":       append(enrollUserCases, enrollUserWindowCases...),
 	"Authenticate":     authenticateCases,
 	"GetUser":          append(getUserCases, failsOnTamperedUser...),
 	"ListUsers":        listUsersCases,
-	"EnrollKey":        enrollKeyCases,
+	"EnrollKey":        append(enrollKeyCases, enrollKeyWindowCases...),
 	"ListKeys":         append(listKeysCases, failsOnTamperedKey...),
-	"CreateTopic":      createTopicCases,
+	"CreateTopic":      append(createTopicCases, createTopicWindowCases...),
 	"GetTopic":         append(getTopicCases, failsOnTamperedTopic...),
 	"ListTopics":       listTopicsCases,
 	"ListMemberTopics": append(listMemberTopicsCases, failsOnTamperedMemberTopic...),
 	"ListMembers":      listMembersCases,
 	"GetMember":        getMemberCases,
-	"CreateProp":       createPropCases,
+	"CreateProp":       append(createPropCases, createPropWindowCases...),
 	"GetProp":          append(getPropCases, failsOnTamperedProp...),
 	"ListProps":        listPropsCases,
-	"SetVote":          setVoteCases,
+	"SetVote":          append(setVoteCases, setVoteWindowCases...),
 	"ListVotes":        append(listVotesCases, failsOnTamperedVote...),
 	"ListTopicVotes":   append(listTopicVotesCases, failsOnTamperedTopicVote...),
 
@@ -551,7 +551,7 @@ var deviceLinksSuite = map[string][]storeCase{
 	"GetDeviceLink":    getDeviceLinkCases,
 	"LookupDeviceLink": lookupDeviceLinkCases,
 	"ClaimDeviceLink":  claimDeviceLinkCases,
-	"ProveDeviceLink":  proveDeviceLinkCases,
+	"ProveDeviceLink":  append(proveDeviceLinkCases, proveDeviceLinkWindowCases...),
 }
 
 // storeMethods is every method of store.Store, then of store.Remover.

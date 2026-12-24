@@ -56,9 +56,15 @@ func (sc *scene) newParticipant(name string) *participant {
 // person's key_id.
 func (sc *scene) sign(key *ecdsa.PrivateKey, keyID string, content proto.Message) (*v1.Interpretation, *v1.Signature) {
 	sc.t.Helper()
-	interp := signing.Interpretation(content)
 	sc.signatures++
-	at := timestamppb.New(signedAt.Add(time.Duration(sc.signatures) * time.Millisecond))
+	return sc.signAt(key, keyID, content, signedAt.Add(time.Duration(sc.signatures)*time.Millisecond))
+}
+
+// signAt is sign at a time the case chooses.
+func (sc *scene) signAt(key *ecdsa.PrivateKey, keyID string, content proto.Message, t time.Time) (*v1.Interpretation, *v1.Signature) {
+	sc.t.Helper()
+	interp := signing.Interpretation(content)
+	at := timestamppb.New(t)
 	challenge, err := signing.UserChallenge(content, interp, keyID, at)
 	sc.must(err, "compute the challenge")
 	authData := signing.AuthenticatorData(RPID, signing.FlagUP|signing.FlagUV)

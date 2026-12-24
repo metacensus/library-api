@@ -1,0 +1,142 @@
+package storetest
+
+import (
+	"time"
+
+	"github.com/metacensus/library-api/go/store"
+	"google.golang.org/protobuf/types/known/timestamppb"
+)
+
+// Each user-signed write, and ProveDeviceLink's possession, is held to
+// store.SignatureWindow: a case moves the draft's recorded so its signature
+// lies at the window, or a millisecond past it, on either side.
+var (
+	enrollUserWindowCases = windowCases(windowed{
+		given: []step{adaDrafted},
+		draft: func(sc *scene) (*timestamppb.Timestamp, *timestamppb.Timestamp) {
+			return sc.ada.user.GetRecorded(), sc.ada.user.GetUserSignature().GetTime()
+		},
+		forge:   adaEnrolmentAltered,
+		invalid: "SignatureInvalid if the enrolling assertion does not stand",
+		call:    enrolAda,
+		landed:  []step{adaReadsBack},
+		refused: []step{adaIDUnknown, adaEmailFree},
+	})
+	enrollKeyWindowCases = append(windowCases(windowed{
+		given: []step{adaEnrolled, deviceDrafted, keyDrafted},
+		draft: func(sc *scene) (*timestamppb.Timestamp, *timestamppb.Timestamp) {
+			return sc.key.GetRecorded(), sc.key.GetUserSignature().GetTime()
+		},
+		forge:   keyAltered,
+		invalid: "SignatureInvalid if either signature does not stand.",
+		call:    adaEnrolsDevice,
+		landed:  []step{deviceKeyBound, adaListsTheDeviceKey},
+		refused: []step{deviceKeyUnbound, adaHasNoKeys},
+	}), storeCase{
+		name:    "possession signed an hour before recorded",
+		promise: "possession is by the key being enrolled, over the same content and interpretation, and is verified against content.public_key",
+		given:   []step{adaEnrolled, deviceDrafted, keyDrafted, possessionSignedAnHourEarly},
+		call:    adaEnrolsDevice,
+		then:    []step{deviceKeyBound, adaListsTheDeviceKey},
+	})
+	createTopicWindowCases = windowCases(windowed{
+		given: []step{adaEnrolled, adaDraftsTopic},
+		draft: func(sc *scene) (*timestamppb.Timestamp, *timestamppb.Timestamp) {
+			return sc.topic.GetRecorded(), sc.topic.GetUserSignature().GetTime()
+		},
+		forge:   topicAltered,
+		invalid: "SignatureInvalid if the signature does not stand",
+		call:    adaSubmitsTopic,
+		landed:  []step{topicReadsBack},
+		refused: []step{topicUnknown},
+	})
+	createPropWindowCases = windowCases(windowed{
+		given: []step{adaEnrolled, adasTopicExists, adaDraftsProp},
+		draft: func(sc *scene) (*timestamppb.Timestamp, *timestamppb.Timestamp) {
+			return sc.prop.GetRecorded(), sc.prop.GetUserSignature().GetTime()
+		},
+		forge:   propAltered,
+		invalid: "SignatureInvalid if the signature does not stand",
+		call:    adaSubmitsProp,
+		landed:  []step{propReadsBack},
+		refused: []step{propUnknown},
+	})
+	setVoteWindowCases = windowCases(windowed{
+		given: []step{adaEnrolled, adasTopicAndPropExist, adaDraftsVote},
+		draft: func(sc *scene) (*timestamppb.Timestamp, *timestamppb.Timestamp) {
+			return sc.vote.GetRecorded(), sc.vote.GetUserSignature().GetTime()
+		},
+		forge:   voteAltered,
+		invalid: "SignatureInvalid if the signature does not stand",
+		call:    adaSubmitsVote,
+		landed:  []step{votesAreTheDraftOnly},
+		refused: []step{noVotes},
+	})
+	proveDeviceLinkWindowCases = windowCases(windowed{
+		given: []step{linkHeld, claimDrafted, linkClaimed, linkPossessionDrafted},
+		draft: func(sc *scene) (*timestamppb.Timestamp, *timestamppb.Timestamp) {
+			return sc.dls.possession.GetRecorded(), sc.dls.possession.GetTime()
+		},
+		forge:   linkPossessionByAnotherKey,
+		invalid: "SignatureInvalid if it does not verify",
+		call:    proveHeldLink,
+		landed:  []step{heldLinkIsProven},
+		refused: []step{heldLinkReadsBack},
+	})
+)
+
+// windowed is one write's window cases: given drafts the record, draft names
+// its recorded and its signature's time, forge leaves its signature standing
+// no more, and landed and refused observe the write taken and refused.
+type windowed struct {
+	given           []step
+	draft           func(*scene) (recorded, signed *timestamppb.Timestamp)
+	forge           step
+	invalid         string // the method's SignatureInvalid clause
+	call            func(*scene) error
+	landed, refused []step
+}
+
+const (
+	stale  = "the user signature verifies, but its time is more than SignatureWindow from the record's recorded"
+	timely = "nil at the window itself"
+)
+
+func windowCases(w windowed) []storeCase {
+	at := func(d time.Duration) []step {
+		return append(w.given[:len(w.given):len(w.given)], signedFromRecorded(d, w.draft))
+	}
+	past := store.SignatureWindow + time.Millisecond
+	return []storeCase{
+		{name: "signed the window before recorded", promise: timely, given: at(-store.SignatureWindow), call: w.call, then: w.landed},
+		{name: "signed the window after recorded", promise: timely, given: at(store.SignatureWindow), call: w.call, then: w.landed},
+		{name: "signed a millisecond more than the window before recorded", promise: stale, given: at(-past), call: w.call, want: store.SignatureStale, then: w.refused},
+		{name: "signed a millisecond more than the window after recorded", promise: stale, given: at(past), call: w.call, want: store.SignatureStale, then: w.refused},
+		{
+			name:    "forged and signed an hour before recorded",
+			promise: w.invalid,
+			hard:    true,
+			given:   append(w.given[:len(w.given):len(w.given)], w.forge, signedFromRecorded(-time.Hour, w.draft)),
+			call:    w.call,
+			want:    store.SignatureInvalid,
+			then:    w.refused,
+		},
+	}
+}
+
+// signedFromRecorded moves the draft's recorded so that its signature's time
+// lies d from it: before it when d is negative. The signature is untouched,
+// as recorded is not part of its challenge.
+func signedFromRecorded(d time.Duration, draft func(*scene) (recorded, signed *timestamppb.Timestamp)) step {
+	return func(sc *scene) {
+		recorded, signed := draft(sc)
+		t := signed.AsTime().Add(-d)
+		recorded.Seconds, recorded.Nanos = t.Unix(), int32(t.Nanosecond())
+	}
+}
+
+// possessionSignedAnHourEarly re-signs the enrolment's possession an hour
+// before its record's recorded, its user_signature still inside the window.
+func possessionSignedAnHourEarly(sc *scene) {
+	_, sc.possession = sc.signAt(sc.dev.key, sc.dev.keyID, sc.key.GetContent(), recordedAt.Add(-time.Hour))
+}
