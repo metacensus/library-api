@@ -32,7 +32,7 @@ func newLinkRig(t *testing.T, limits RateLimits) *linkRig {
 	rig := &linkRig{t: t, now: time.Unix(1_700_000_000, 0).UTC()}
 	clock := func() time.Time { return rig.now }
 	mem := memstore.New(nil).WithClock(clock)
-	rig.mux = mount(New(Config{Store: mem, DeviceLinks: mem, Now: clock, RateLimits: limits}))
+	rig.mux = mount(newInMemory(Config{Store: mem, DeviceLinks: mem, Now: clock, RateLimits: limits}))
 	rig.ada, rig.bob, rig.dev = newClient(t, rig.mux), newClient(t, rig.mux), newClient(t, rig.mux)
 	signUpAs(t, rig.ada, "Ada", "ada@example.com")
 	signUpAs(t, rig.bob, "Bob", "bob@example.com")
@@ -536,7 +536,7 @@ func (alwaysTaken) CreateDeviceLink(context.Context, *v1.DeviceLink) error {
 // CreateDeviceLink tries 3 codes, then answers 503.
 func TestDeviceLinkRoutes_CreateDeviceLinkGivesUpOnCollisions(t *testing.T) {
 	mem := memstore.New(nil)
-	mux := mount(New(Config{Store: mem, DeviceLinks: alwaysTaken{}}))
+	mux := mount(newInMemory(Config{Store: mem, DeviceLinks: alwaysTaken{}}))
 	dev := newClient(t, mux)
 	wantStatus(t, dev.do("POST", "/device-link", &v1.DeviceLinkCreateRequest{PublicKey: dev.publicKey(), CredentialId: linkCredential}), http.StatusServiceUnavailable, "unavailable")
 }

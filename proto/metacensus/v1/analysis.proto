@@ -10,11 +10,12 @@
 //
 // A worker the service binds reads and writes only what its binding names. One
 // bound to an Analysis reads `GetAnalysis` (its own), `GetAnalysisSpec` (its
-// `spec_revision`) and `ListResults` and `GetResult` (that revision's run),
-// and posts `UpdateAnalysis` once; its reads end when the Analysis leaves
-// `Running`, and then answer 403 `not_member`. One bound to a spec's session reads `GetAnalysis` (that spec's
-// Analyses), `GetAnalysisSpec` (any revision), `ListResults` and `GetResult`
-// (any revision's run) and `ListAnalysisChatMessages`, and posts
+// `spec_revision`) and `GetRun`, `ListResults` and `GetResult` (that revision's
+// run), and posts `UpdateAnalysis` once; its reads end when the Analysis leaves
+// `Running`, and then answer 403 `not_member`. One bound to a spec's session
+// reads `GetAnalysis` (that spec's Analyses), `GetAnalysisSpec` (any revision),
+// `GetRun`, `ListResults` and `GetResult` (any revision's run) and
+// `ListAnalysisChatMessages`, and posts
 // `ReplyAnalysisChatMessage`.
 //
 // `UpdateAnalysis` and `ReplyAnalysisChatMessage` answer 403 `not_runner` to any
@@ -195,11 +196,15 @@ service AnalysisRoutes {
   // `spec_invalid` answers 400 `message_invalid` here, its 422s as they are;
   // 409 `stale_revision` for a proposal whose `base_revision` is not the
   // spec's latest, held or not; 409 `sandbox_changed` for a proposal whose
-  // `sandbox` is `Unspecified` or a named kind other than the session's.
+  // `sandbox` is `Unspecified` or a named kind other than the session's; 422
+  // `invalid_content` for an `in_reply_to` that is no member message of the
+  // spec's, and 409 `already_exists` when that message already has the
+  // agent's reply.
   //
   // Answers 400 `message_invalid`, 401 `unauthenticated`, 403 `not_runner`,
-  // 404 `not_found`, 409 `sandbox_changed`, 409 `stale_revision`, 422
-  // `invalid_content`, 503 `unavailable` and 501 `unimplemented`.
+  // 404 `not_found`, 409 `already_exists`, 409 `sandbox_changed`, 409
+  // `stale_revision`, 422 `invalid_content`, 503 `unavailable` and 501
+  // `unimplemented`.
   rpc ReplyAnalysisChatMessage(AnalysisChatMessageReplyRequest) returns (AnalysisChatMessage) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/analysis-spec/{analysis_spec_id}/reply"
@@ -348,8 +353,10 @@ message AnalysisSelection {
   // Unspecified until the member sets it; set before a revision is confirmed.
   AnalysisMeasure.Kind measure = 6;
 
-  // False keeps only values the papers report; true also keeps values the
-  // run derived from them.
+  // False leaves out the values of a field the run's frame calls derived:
+  // `RunFrame.Field.mode` "computed" or "read", or `computed` set, in the frame
+  // of `schema_version`. Every other value is kept, whether a rule reworded it
+  // or the run recorded no passage for it. True keeps all.
   bool include_derived = 7;
 
   // Any further filters; a field sits in at most one clause or filter, but
@@ -985,6 +992,9 @@ message AnalysisChatMessage {
   // Set on an agent's reply that proposes a change.
   Proposal proposal = 10;
 
+  // As `RunChatMessage.in_reply_to`.
+  uint32 in_reply_to = 11;
+
   // One element, named by a cell or by a finding's step and ref. `quote` is
   // for display only; it is the only field set when nothing else names the
   // element, such as a plot's axis.
@@ -1028,6 +1038,9 @@ message AnalysisChatMessageReplyRequest {
   string text = 3;
   AnalysisChatMessage.About about = 4;
   AnalysisChatMessage.Proposal proposal = 5;
+
+  // As `RunChatMessageReplyRequest.in_reply_to`.
+  uint32 in_reply_to = 6;
 }
 
 message AnalysisChatMessageListRequest {

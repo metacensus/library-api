@@ -54,6 +54,7 @@ Each message links to two examples of it on the wire: a case, and another with o
 | POST | `/topic/{topicId}/run/{runId}/message` | SendRunChatMessage | · | [RunChatMessageSendRequest](#runchatmessagesendrequest) | [RunChatMessage](#runchatmessage) |
 | POST | `/topic/{topicId}/run/{runId}/reply` | ReplyRunChatMessage | · | [RunChatMessageReplyRequest](#runchatmessagereplyrequest) | [RunChatMessage](#runchatmessage) |
 | GET | `/topic/{topicId}/run/{runId}/message` | ListRunChatMessages | · | [RunChatMessageListRequest](#runchatmessagelistrequest) | [RunChatMessageList](#runchatmessagelist) |
+| GET | `/self/credential` | ListCredentials | · | [CredentialListRequest](#credentiallistrequest) | [CredentialList](#credentiallist) |
 
 ## Signed
 
@@ -3814,7 +3815,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       }
     ],
     "sandbox": "StatsPython"
-  }
+  },
+  "inReplyTo": 1
 }
 ```
 
@@ -4113,7 +4115,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       }
     ],
     "sandbox": "StatsR"
-  }
+  },
+  "inReplyTo": 1
 }
 ```
 
@@ -4410,7 +4413,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       }
     ],
     "sandbox": "StatsPython"
-  }
+  },
+  "inReplyTo": 1
 }
 ```
 
@@ -4705,7 +4709,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       }
     ],
     "sandbox": "StatsR"
-  }
+  },
+  "inReplyTo": 1
 }
 ```
 
@@ -5030,7 +5035,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
           }
         ],
         "sandbox": "StatsPython"
-      }
+      },
+      "inReplyTo": 1
     }
   ]
 }
@@ -5333,7 +5339,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
           }
         ],
         "sandbox": "StatsR"
-      }
+      },
+      "inReplyTo": 1
     }
   ]
 }
@@ -8047,7 +8054,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         ]
       }
     ]
-  }
+  },
+  "inReplyTo": 1
 }
 ```
 
@@ -8103,7 +8111,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         ]
       }
     ]
-  }
+  },
+  "inReplyTo": 1
 }
 ```
 
@@ -8154,7 +8163,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         ]
       }
     ]
-  }
+  },
+  "inReplyTo": 1
 }
 ```
 
@@ -8203,7 +8213,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         ]
       }
     ]
-  }
+  },
+  "inReplyTo": 1
 }
 ```
 
@@ -8287,7 +8298,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
             ]
           }
         ]
-      }
+      },
+      "inReplyTo": 1
     }
   ]
 }
@@ -8347,9 +8359,50 @@ Session and health routes carry no record, and a route serving bytes answers wit
             ]
           }
         ]
-      }
+      },
+      "inReplyTo": 1
     }
   ]
+}
+```
+
+### CredentialListRequest
+
+**1 · a case**
+
+```json
+{}
+```
+
+**2 ·** as 1: nothing in it varies.
+
+### CredentialList
+
+**1 · a case**
+
+```json
+{
+  "items": [
+    {
+      "credentialId": "06vo7jkogyucAoXTi18LHcpvzCPhWCwwO4TINYPzA5U",
+      "keyId": "ZL68scnzOX3GztCTJuzlj8MG0Nh7lG7G4duACA6C06Y"
+    }
+  ],
+  "userHandle": "C_T0Fnuw6U418ZSgeJEXkEN0Y374rhtldaYDbR7e5tc"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "items": [
+    {
+      "credentialId": "WsF5GIS9lYgeniRy-oDqAvDS8jlaLJ0PXOCPj4PzD_s",
+      "keyId": "ew_zOkgVhcKYUqCGKA8cq2gRmH--M7KA1Wp8JJ9g0LY"
+    }
+  ],
+  "userHandle": "fp5aBH-K9Ax-uQvnrg-aMXm1pBc1Nzal8P05Rz3zIG8"
 }
 ```
 
@@ -8378,7 +8431,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "clientDataJson": "bf5VLFfKtV22QL-MFZ1VWDsaCX54yrc1FQnbpYuV0uDz1mp09T1994zMSv624c2WLu5oFic0RDoPOFfIUhAiALEvnh1xoaZF81J4z8ZteF2EBSxHK8qZJvWipG8FMWA_VaSPM4JrBhj_gTxItR-HI2PFl3rjLs7e",
       "signature": "WfoDVd-xhcV1QueEao6VgBy5PVlQJXk9NzJ-jm9HOCZ4FL6MKpwLgmoITgyl4AXJjp_ph3a7wBj3INdhqY4VYbxxOt8td6s"
     }
-  }
+  },
+  "credentialId": "06vo7jkogyucAoXTi18LHcpvzCPhWCwwO4TINYPzA5U",
+  "userHandle": "C_T0Fnuw6U418ZSgeJEXkEN0Y374rhtldaYDbR7e5tc"
 }
 ```
 
@@ -8405,7 +8460,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "clientDataJson": "G3BuUTifHhUA3BoPKjz8KHaSOPe3UFVyPnkiwnhU6E4MY2Cew7XH8kSmtxh_ilGYeug3_xjdi3DLrVGm8ZL3vVEfYdeGdJ5GVYatshMD8gimyXUeukoRw9i0zVJUpfVVe3Uj1z55XlYWOEjobtStt_jatiodMbN6",
       "signature": "iQLv3Yf2zF0trLGFTfs5MVBoTu8btvbUbW23NrySzDp0M7fg3_baQiIJdSvfNWmWJv3omKeLzASunssXP5rVWkm807IH1i0"
     }
-  }
+  },
+  "credentialId": "WsF5GIS9lYgeniRy-oDqAvDS8jlaLJ0PXOCPj4PzD_s",
+  "userHandle": "fp5aBH-K9Ax-uQvnrg-aMXm1pBc1Nzal8P05Rz3zIG8"
 }
 ```
 

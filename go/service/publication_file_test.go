@@ -199,7 +199,7 @@ func TestCreatePublicationFileRefuses(t *testing.T) {
 // name and its uploader, whoever uploads and whatever name they give.
 func TestCreatePublicationFileKeepsTheFirstUpload(t *testing.T) {
 	mem := memstore.New(nil)
-	h := New(Config{
+	h := newInMemory(Config{
 		Store: mem, Files: mem, Bytes: mem, Now: func() time.Time { return testNow },
 		Resolver:       &fakeResolver{works: []*v1.Publication{dpyd}},
 		InstitutionKey: institution, InstitutionRPID: "example.test",

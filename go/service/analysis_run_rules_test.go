@@ -15,6 +15,7 @@ import (
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/store"
 	"github.com/metacensus/library-api/internal/memstore"
+	"google.golang.org/protobuf/proto"
 )
 
 func field(name, typ, vocabulary string) *v1.RunFrame_Field {
@@ -366,7 +367,7 @@ func TestSpecReadsRowsOfItsSchemaVersion(t *testing.T) {
 		t.Run(map[bool]string{false: "study rows", true: "arm rows"}[counts], func(t *testing.T) {
 			cv := conversationUp(t)
 			content, held := fittingSpec(cv, counts)
-			mux := mount(New(Config{Store: cv.m, Analyses: cv.m, Runs: &versionedRuns{cv.m}, Sessions: cv.sessions, Worker: cv.worker.self(), Now: func() time.Time { return testNow }}))
+			mux := mount(newInMemory(Config{Store: cv.m, Analyses: cv.m, Runs: &versionedRuns{cv.m}, Sessions: cv.sessions, Worker: cv.worker.self(), Now: func() time.Time { return testNow }}))
 			cv.member.mux, cv.worker.mux = mux, mux
 			kept := content.Selection.Outcome
 			content.Selection.Outcome = filterOn("outcome", "grade_1") // no row of version 1 holds it
@@ -422,7 +423,7 @@ func TestSpecSaveFailsWithTheRunStore(t *testing.T) {
 			content, held := fittingSpec(cv, false)
 			// Serve the same store and sessions over a failing run store.
 			runs := &failingRuns{Store: cv.m, fails: fails}
-			mux := mount(New(Config{Store: cv.m, Analyses: cv.m, Runs: runs, Sessions: cv.sessions, Worker: cv.worker.self(), Now: func() time.Time { return testNow }}))
+			mux := mount(newInMemory(Config{Store: cv.m, Analyses: cv.m, Runs: runs, Sessions: cv.sessions, Worker: cv.worker.self(), Now: func() time.Time { return testNow }}))
 			cv.member.mux, cv.worker.mux = mux, mux
 			for route, rec := range saves(cv, held, content) {
 				if rec.Code != http.StatusInternalServerError {
@@ -445,7 +446,7 @@ func TestSpecSaveFailsWithTheRunStore(t *testing.T) {
 func TestSpecSaveWithoutRuns(t *testing.T) {
 	cv := conversationUp(t)
 	content, held := fittingSpec(cv, false)
-	mux := mount(New(Config{Store: cv.m, Analyses: cv.m, Sessions: cv.sessions, Worker: cv.worker.self(), Now: func() time.Time { return testNow }}))
+	mux := mount(newInMemory(Config{Store: cv.m, Analyses: cv.m, Sessions: cv.sessions, Worker: cv.worker.self(), Now: func() time.Time { return testNow }}))
 	cv.member.mux, cv.worker.mux = mux, mux
 	for route, rec := range saves(cv, held, content) {
 		if rec.Code != http.StatusNotImplemented {
@@ -454,17 +455,22 @@ func TestSpecSaveWithoutRuns(t *testing.T) {
 	}
 }
 
-// A proposal answers 404 for an unknown spec and 409 for a stale revision or
-// another sandbox before any 422 of its content.
-func TestReplyProposalChecksRunLast(t *testing.T) {
+// A proposal answers 404 for an unknown spec and 403 for a spec with no
+// session before any 422 of its content, and 409 for a stale revision or
+// another sandbox after it, which the store reads with in_reply_to.
+func TestReplyProposalContentAnswersBeforeItsRevision(t *testing.T) {
 	cv := conversationUp(t)
-	content, held := fittingSpec(cv, false)
+	fits, held := fittingSpec(cv, false)
+	content := proto.Clone(fits).(*v1.AnalysisSpecCreateRequest)
 	content.Selection.RunId = store.NewID(store.RunID) // a run no topic holds
-	proposal := func(base uint32, sandbox v1.AnalysisSandbox_Kind) *v1.AnalysisChatMessageReplyRequest {
+	over := func(content *v1.AnalysisSpecCreateRequest, base uint32, sandbox v1.AnalysisSandbox_Kind) *v1.AnalysisChatMessageReplyRequest {
 		return &v1.AnalysisChatMessageReplyRequest{Text: "Try this.", Proposal: &v1.AnalysisChatMessage_Proposal{
 			BaseRevision: base, Question: content.GetQuestion(), Selection: content.GetSelection(), Comparability: content.GetComparability(),
 			Plan: content.GetPlan(), Sandbox: sandbox,
 		}}
+	}
+	proposal := func(base uint32, sandbox v1.AnalysisSandbox_Kind) *v1.AnalysisChatMessageReplyRequest {
+		return over(content, base, sandbox)
 	}
 	unknown := &v1.AnalysisSpec{Id: store.NewID(store.AnalysisSpecID)}
 	unopened := cv.specIn(v1.AnalysisSandbox_StatsPython) // nobody has messaged it
@@ -477,9 +483,11 @@ func TestReplyProposalChecksRunLast(t *testing.T) {
 	}{
 		{"error - an unknown spec", unknown, proposal(1, v1.AnalysisSandbox_StatsPython), http.StatusNotFound, "not_found"},
 		{"error - a spec with no session", unopened, proposal(1, v1.AnalysisSandbox_StatsPython), http.StatusForbidden, "not_runner"},
-		{"error - a stale revision", held, proposal(2, v1.AnalysisSandbox_StatsPython), http.StatusConflict, "stale_revision"},
-		{"error - another sandbox", held, proposal(1, v1.AnalysisSandbox_StatsR), http.StatusConflict, "sandbox_changed"},
 		{"error - a run the topic does not hold", held, proposal(1, v1.AnalysisSandbox_StatsPython), http.StatusUnprocessableEntity, "invalid_content"},
+		{"error - a run the topic does not hold, on a stale revision", held, proposal(2, v1.AnalysisSandbox_StatsPython), http.StatusUnprocessableEntity, "invalid_content"},
+		{"error - a run the topic does not hold, in another sandbox", held, proposal(1, v1.AnalysisSandbox_StatsR), http.StatusUnprocessableEntity, "invalid_content"},
+		{"error - a stale revision", held, over(fits, 2, v1.AnalysisSandbox_StatsPython), http.StatusConflict, "stale_revision"},
+		{"error - another sandbox", held, over(fits, 1, v1.AnalysisSandbox_StatsR), http.StatusConflict, "sandbox_changed"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			rec := cv.reply(cv.worker, tt.spec, tt.req)

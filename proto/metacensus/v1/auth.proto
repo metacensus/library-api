@@ -24,7 +24,10 @@ service AuthRoutes {
     };
   }
 
-  // Answers 401 `unauthenticated`, 429 `rate_limited` and 503 `unavailable`.
+  // Answers 401 `unauthenticated`, 401 `unknown_key` when the challenge was
+  // fresh and no account holds a key the signature recovers (a store that
+  // cannot yet tell that from a read that lags answers plain
+  // `unauthenticated`), 429 `rate_limited` and 503 `unavailable`.
   rpc Login(LoginRequest) returns (Session) {
     option (google.api.http) = {
       post: "/login"
@@ -32,8 +35,9 @@ service AuthRoutes {
     };
   }
 
-  // Answers 400 `field_invalid`, 400 `signature_invalid`, 409 `already_exists`,
-  // 422 `invalid_content`, 429 `rate_limited` and 503 `unavailable`.
+  // Answers 400 `field_invalid`, 400 `signature_invalid`, 400
+  // `signature_stale`, 409 `already_exists`, 422 `invalid_content`, 429
+  // `rate_limited` and 503 `unavailable`.
   rpc SignUp(SignUpRequest) returns (Session) {
     option (google.api.http) = {
       post: "/signup"
@@ -111,6 +115,16 @@ message SignUpRequest {
   // Over `content`, made with the key being enrolled; verified at sign-up
   // against `public_key` (bound by key_id), not against a resolved key.
   Signature user_signature = 5;
+
+  // As `Key.credential_id`: the passkey holding `public_key`. Taken on trust;
+  // an assertion carries none to check it by.
+  string credential_id = 6;
+
+  // The `user.id` the passkey was created with, base64url of 1 to 64 bytes,
+  // minted by the client: the account's user handle, which `ListCredentials`
+  // serves and every later `navigator.credentials.create()` for the account
+  // passes.
+  string user_handle = 7;
 }
 
 message Session {

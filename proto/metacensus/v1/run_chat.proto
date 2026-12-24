@@ -47,14 +47,16 @@ service RunChatRoutes {
   // by `user_id` naming no run: a proposal is the whole list, so it restates
   // the removals already held. A proposal on an unfinished run is accepted;
   // applying it answers 422 `incomplete`. 422
-  // `invalid_content` for a cell the run does not hold or a proposal's paper
-  // it did not extract; 409 `stale_revision` for a proposal whose
+  // `invalid_content` for a cell the run does not hold, a proposal's paper
+  // it did not extract, or an `in_reply_to` that is no member message of the
+  // conversation; 409 `already_exists` when that message already has the
+  // agent's reply; 409 `stale_revision` for a proposal whose
   // `base_revision` is not the run's latest approved revision, 0 when none is
   // saved; 404 `not_found` when that member has sent no message on the run.
   //
   // Answers 400 `message_invalid`, 401 `unauthenticated`, 403 `not_runner`, 404
-  // `not_found`, 409 `stale_revision`, 422 `invalid_content`, 503
-  // `unavailable` and 501 `unimplemented`.
+  // `not_found`, 409 `already_exists`, 409 `stale_revision`, 422
+  // `invalid_content`, 503 `unavailable` and 501 `unimplemented`.
   rpc ReplyRunChatMessage(RunChatMessageReplyRequest) returns (RunChatMessage) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/run/{run_id}/reply"
@@ -105,6 +107,9 @@ message RunChatMessage {
   // Set on an agent's reply that suggests a change.
   Proposal proposal = 11;
 
+  // As `RunChatMessageReplyRequest.in_reply_to`; 0 on a member's message.
+  uint32 in_reply_to = 12;
+
   // `ApprovedRunUpdateRequest`'s content, which the member applies with
   // `expected_revision` = `base_revision`.
   message Proposal {
@@ -143,4 +148,10 @@ message RunChatMessageReplyRequest {
   string text = 4;
   repeated AnalysisCell cites = 5;
   RunChatMessage.Proposal proposal = 6;
+
+  // The `seq` of the member's message it answers. One reply per message: a
+  // second answers 409 `already_exists`, and a `seq` that is no member message
+  // of the conversation 422 `invalid_content`, 0 among them, since `seq`
+  // starts at 1.
+  uint32 in_reply_to = 7;
 }

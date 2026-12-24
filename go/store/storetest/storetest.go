@@ -390,7 +390,9 @@ type RunChatsHarness struct {
 
 	// Concurrent holds the store to numbering atomically under concurrent
 	// calls: concurrent SendRunChatMessage calls on one conversation take
-	// distinct seqs with no gap. Optional, as DeviceLinksHarness.Concurrent is.
+	// distinct seqs with no gap, and of concurrent ReplyRunChatMessage calls
+	// to one member message exactly one is stored. Optional, as
+	// DeviceLinksHarness.Concurrent is.
 	Concurrent bool
 }
 
@@ -408,6 +410,9 @@ func RunRunChats(t *testing.T, h RunChatsHarness) {
 			}
 			if method == "SendRunChatMessage" && h.Concurrent {
 				t.Run("success - concurrent sends take distinct seqs with no gap", func(t *testing.T) { concurrentChatSends(t, h) })
+			}
+			if method == "ReplyRunChatMessage" && h.Concurrent {
+				t.Run("success - of concurrent replies to one message, one is stored", func(t *testing.T) { concurrentChatReplies(t, h) })
 			}
 		})
 	}
