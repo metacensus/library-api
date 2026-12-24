@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 
 	"github.com/metacensus/library-api/go/store"
 )
@@ -50,6 +51,30 @@ var getBytesCases = []storeCase{
 	},
 }
 
+var deleteBytesCases = []storeCase{
+	{
+		name:    "deletes held bytes",
+		promise: "DeleteBytes deletes the bytes held under sha256.",
+		given:   []step{bodyHeld},
+		call:    deleteBody,
+		then:    []step{bodyIsGone},
+	},
+	{
+		name:    "deletes an address not held",
+		promise: "deleting an address not held succeeds and changes nothing.",
+		given:   []step{bodyDrafted},
+		call:    deleteBody,
+		then:    []step{bodyIsGone},
+	},
+	{
+		name:    "puts again after a delete",
+		promise: "a later PutBytes holds the body again.",
+		given:   []step{bodyHeld, bodyDeleted},
+		call:    putBody,
+		then:    []step{bodyReadsBack},
+	},
+}
+
 // bodyDrafted is a body unique to this process, with a byte of every value,
 // and its address.
 func bodyDrafted(sc *scene) {
@@ -88,4 +113,15 @@ func bodyReadsBack(sc *scene) {
 	sc.t.Helper()
 	sc.must(getBody(sc), "read the body back")
 	gotBody(sc)
+}
+
+func deleteBody(sc *scene) error { return sc.b.DeleteBytes(sc.ctx, sc.sha256) }
+
+func bodyDeleted(sc *scene) { sc.must(deleteBody(sc), "delete the body") }
+
+func bodyIsGone(sc *scene) {
+	sc.t.Helper()
+	if _, err := sc.b.GetBytes(sc.ctx, sc.sha256); !errors.Is(err, store.NotFound) {
+		sc.t.Fatalf("read after delete: %v, want NotFound\n  promise: %s", err, sc.c.promise)
+	}
 }
