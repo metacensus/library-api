@@ -15,8 +15,6 @@ type CookieConfig struct {
 	// Both routes that read it, refresh and logout, must fall under it; set it to
 	// the shared API prefix, not one route's full path. See service.cookieConfig.
 	Path string
-	// Match it to the refresh-token TTL.
-	MaxAge time.Duration
 	// Secure gates the cookie to https. True in production; a plain-http test
 	// sets it false so the token round-trips.
 	Secure bool
@@ -35,17 +33,22 @@ type CookieConfig struct {
 //     in JavaScript. A successful response that carries no token, on a request
 //     that did carry the cookie, is a logout: the cookie is cleared.
 //
-// Handlers and the Sessions port never mention cookies, so this whole adapter
-// lifts out to a reverse proxy unchanged: drop it, and the API speaks
-// `refresh_token` in the body over the trusted hop instead.
+// The cookie's Max-Age is the refresh token's remaining lifetime, which the
+// handler hands the adapter through SetRefreshCookieMaxAge. Relocated to a
+// reverse proxy, the adapter needs that lifetime on the wire; without it the
+// cookie is a session cookie, and the API behind it speaks `refresh_token` in
+// the body over the trusted hop.
 func CookieAdapter(cfg CookieConfig) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			hadCookie := false
+			ctx := r.Context()
 			if c, err := r.Cookie(cfg.Name); err == nil && c.Value != "" {
 				hadCookie = true
-				r = r.WithContext(context.WithValue(r.Context(), refreshCookieKey, c.Value))
+				ctx = context.WithValue(ctx, refreshCookieKey, c.Value)
 			}
+			maxAge := &refreshMaxAge{}
+			r = r.WithContext(context.WithValue(ctx, refreshMaxAgeKey, maxAge))
 
 			cap := &captureWriter{header: http.Header{}}
 			next.ServeHTTP(cap, r)
@@ -57,7 +60,7 @@ func CookieAdapter(cfg CookieConfig) func(http.Handler) http.Handler {
 			body := cap.buf.Bytes()
 			if status >= 200 && status < 300 {
 				if token, stripped, ok := stripRefreshToken(body); ok && token != "" {
-					http.SetCookie(w, cfg.cookie(token, int(cfg.MaxAge/time.Second)))
+					http.SetCookie(w, cfg.cookie(token, maxAge.seconds()))
 					body = stripped
 				} else if hadCookie {
 					http.SetCookie(w, cfg.cookie("", -1))
@@ -74,8 +77,38 @@ func CookieAdapter(cfg CookieConfig) func(http.Handler) http.Handler {
 	}
 }
 
+// refreshMaxAge is the slot CookieAdapter puts on a request's context for
+// SetRefreshCookieMaxAge to fill.
+type refreshMaxAge struct {
+	d   time.Duration
+	set bool
+}
+
+// seconds is the cookie's Max-Age in http.Cookie's terms: 0 for a session
+// cookie when no lifetime was recorded, the whole seconds left otherwise,
+// rounded down so the cookie never outlives its token, and -1, expiring the
+// cookie at once, when under a second is left.
+func (m *refreshMaxAge) seconds() int {
+	if !m.set {
+		return 0
+	}
+	if s := int(m.d / time.Second); s > 0 {
+		return s
+	}
+	return -1
+}
+
+// SetRefreshCookieMaxAge records maxAge, the refresh token's remaining
+// lifetime, as the Max-Age of the cookie the CookieAdapter sets on this
+// response. On a context the adapter did not wrap it does nothing.
+func SetRefreshCookieMaxAge(ctx context.Context, maxAge time.Duration) {
+	if m, ok := ctx.Value(refreshMaxAgeKey).(*refreshMaxAge); ok {
+		m.d, m.set = maxAge, true
+	}
+}
+
 // cookie builds the refresh cookie with the given value and Max-Age; a negative
-// maxAge and empty value clears it.
+// maxAge expires it at once.
 func (cfg CookieConfig) cookie(value string, maxAge int) *http.Cookie {
 	return &http.Cookie{
 		Name:     cfg.Name,

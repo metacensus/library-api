@@ -130,18 +130,13 @@ type Config struct {
 	// routes answer 503.
 	DeviceLinks store.DeviceLinks
 
-	// Sessions resolves a token to a caller. Required, on Now's clock, since
-	// expires_in is its access expiry minus Now; auth.NewMemorySessionsWith is
-	// the in-memory one.
+	// Sessions resolves a token to a caller. Required, on Now's clock;
+	// auth.NewMemorySessionsWith is the in-memory one.
 	Sessions auth.Sessions
 
 	// Challenges mints and spends login challenges. Required, on Now's clock;
 	// auth.NewMemoryChallenges is the in-memory one.
 	Challenges auth.Challenges
-
-	// RefreshTTL is how long the refresh cookie lives, its Max-Age; Sessions
-	// holds its refresh tokens as long. Defaults to auth.DefaultRefreshTTL.
-	RefreshTTL time.Duration
 
 	// Ledger says whether this backend keeps each anchored record's digest on a
 	// ledger; Healthcheck answers it. A backend that does sets it, and the zero
@@ -218,7 +213,6 @@ type Handlers struct {
 	now          func() time.Time
 	cookieName   string
 	cookieSecure bool
-	refreshTTL   time.Duration
 
 	// Each limiter holds one of Config.RateLimits' rates; nil when disabled.
 	runChatUser                                                     *limiter
@@ -254,10 +248,6 @@ func New(cfg Config) *Handlers {
 	if now == nil {
 		now = time.Now
 	}
-	refreshTTL := cfg.RefreshTTL
-	if refreshTTL == 0 {
-		refreshTTL = auth.DefaultRefreshTTL
-	}
 	cookieName := cfg.RefreshCookieName
 	if cookieName == "" {
 		cookieName = "mc_refresh"
@@ -290,7 +280,6 @@ func New(cfg Config) *Handlers {
 		now:            now,
 		cookieName:     cookieName,
 		cookieSecure:   !cfg.InsecureCookies,
-		refreshTTL:     refreshTTL,
 		trustedHops:    cfg.RateLimits.TrustedProxyHops,
 		runChatUser:    cfg.RateLimits.limiterFor(cfg.RateLimits.RunChatPerUser, defaultRates.RunChatPerUser, now),
 		loginIP:        cfg.RateLimits.limiterFor(cfg.RateLimits.LoginPerIP, defaultRates.LoginPerIP, now),
@@ -370,7 +359,6 @@ func (h *Handlers) cookieConfig(rt *server.Runtime) auth.CookieConfig {
 	return auth.CookieConfig{
 		Name:     h.cookieName,
 		Path:     path,
-		MaxAge:   h.refreshTTL,
 		Secure:   h.cookieSecure,
 		SameSite: http.SameSiteStrictMode,
 	}

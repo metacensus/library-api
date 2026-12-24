@@ -158,7 +158,7 @@ func (h *Handlers) Refresh(ctx context.Context, req *v1.RefreshRequest) (*v1.Ses
 	if err != nil {
 		return nil, unauthenticated("authentication required")
 	}
-	return h.session(t), nil
+	return h.session(ctx, t), nil
 }
 
 // Logout revokes the session its refresh token names — the token, its rotation
@@ -186,14 +186,18 @@ func (h *Handlers) issue(ctx context.Context, id string) (*v1.Session, error) {
 	if err != nil {
 		return nil, internal(err)
 	}
-	return h.session(t), nil
+	return h.session(ctx, t), nil
 }
 
-// session maps a freshly minted token pair to the wire Session. expires_in is
-// the access token's remaining lifetime in whole seconds; refresh_token rides
-// the body until the cookie adapter lifts it into an HttpOnly cookie for a
-// browser.
-func (h *Handlers) session(t auth.Tokens) *v1.Session {
+// session maps a freshly minted token pair to the wire Session, and records the
+// refresh token's remaining lifetime as the refresh cookie's Max-Age, unless
+// the pair carries no RefreshExpiry. expires_in is the access token's remaining
+// lifetime in whole seconds; refresh_token rides the body until the cookie
+// adapter lifts it into an HttpOnly cookie for a browser.
+func (h *Handlers) session(ctx context.Context, t auth.Tokens) *v1.Session {
+	if !t.RefreshExpiry.IsZero() {
+		auth.SetRefreshCookieMaxAge(ctx, t.RefreshExpiry.Sub(h.now()))
+	}
 	return &v1.Session{
 		Token:        t.Access,
 		ExpiresIn:    int32(t.AccessExpiry.Sub(h.now()) / time.Second),

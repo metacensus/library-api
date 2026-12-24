@@ -30,7 +30,6 @@ func TestRun_MemorySessions(t *testing.T) {
 					}
 					return s
 				},
-				RefreshTTL: time.Hour,
 			})
 		})
 	}
@@ -43,10 +42,8 @@ func TestHarness_Validate(t *testing.T) {
 		harness Harness
 		wantErr bool
 	}{
-		{name: "error - no Open", harness: Harness{RefreshTTL: time.Hour}, wantErr: true},
-		{name: "error - RefreshTTL undeclared", harness: Harness{Open: open}, wantErr: true},
-		{name: "error - RefreshTTL under a second", harness: Harness{Open: open, RefreshTTL: time.Millisecond}, wantErr: true},
-		{name: "success", harness: Harness{Open: open, RefreshTTL: time.Hour}},
+		{name: "error - no Open", harness: Harness{}, wantErr: true},
+		{name: "success", harness: Harness{Open: open}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			if err := tt.harness.validate(); (err != nil) != tt.wantErr {
