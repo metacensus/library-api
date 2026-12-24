@@ -379,7 +379,7 @@ func TestUpdateApprovedRun_ChecksTheSeal(t *testing.T) {
 			if tt.keyless {
 				cfg := r.cfg
 				cfg.InstitutionKey, cfg.EarlierInstitutionKeys = nil, nil
-				r.bob.mux = mount(New(cfg))
+				r.bob.mux = mount(newInMemory(cfg))
 			}
 
 			rec := r.bob.do("POST", approvedPath(r, run.GetId(), ""), r.approve(r.bob, run.GetId(), 0))
