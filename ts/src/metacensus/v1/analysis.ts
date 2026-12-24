@@ -192,7 +192,13 @@ export interface AnalysisCounts {
   total: string;
 }
 
-/** Keeps a row by one field of the schema. */
+/**
+ * Keeps a row by one field of the schema. A row's value for `field` is the
+ * vocabulary entries its own cells name for it or, where they name none, those
+ * of its nearest ancestor by `ResultRow.parent_key` that names one. A `Missing`
+ * value, a pending term and a value of no vocabulary name no entry, so a row
+ * whose climb finds none has no value.
+ */
 export interface AnalysisFilter {
   /** A field of the frame, as `RunFrame.Field.name`. */
   field: string;
@@ -209,9 +215,15 @@ export interface AnalysisFilter {
 /** How the field's value is tested. */
 export enum AnalysisFilter_Operator {
   Unspecified = "Unspecified",
-  /** In - Keeps a row whose field holds one of `values`. */
+  /**
+   * In - Keeps a row whose value holds one of `values`; a row with no value is
+   * not kept.
+   */
   In = "In",
-  /** NotIn - Keeps a row whose field holds none of `values`. */
+  /**
+   * NotIn - Keeps a row whose value holds none of `values`, a row with no value
+   * among them.
+   */
   NotIn = "NotIn",
 }
 

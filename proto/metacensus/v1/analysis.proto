@@ -357,16 +357,22 @@ message AnalysisCounts {
   string total = 2;
 }
 
-// Keeps a row by one field of the schema.
+// Keeps a row by one field of the schema. A row's value for `field` is the
+// vocabulary entries its own cells name for it or, where they name none, those
+// of its nearest ancestor by `ResultRow.parent_key` that names one. A `Missing`
+// value, a pending term and a value of no vocabulary name no entry, so a row
+// whose climb finds none has no value.
 message AnalysisFilter {
   // How the field's value is tested.
   enum Operator {
     Unspecified = 0;
 
-    // Keeps a row whose field holds one of `values`.
+    // Keeps a row whose value holds one of `values`; a row with no value is
+    // not kept.
     In = 1;
 
-    // Keeps a row whose field holds none of `values`.
+    // Keeps a row whose value holds none of `values`, a row with no value
+    // among them.
     NotIn = 2;
   }
 
