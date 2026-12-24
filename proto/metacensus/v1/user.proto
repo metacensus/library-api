@@ -30,11 +30,11 @@ service UserRoutes {
   // held in `possession`, so neither a session alone nor a public key alone
   // adds one. Every key of an account holds all its power.
   //
-  // Answers 400 `signature_invalid`, 400 `signature_stale` for `user_signature` alone, 401
-  // `unauthenticated`, 409 `already_exists` when the key is bound to any account, 422
-  // `invalid_content` when `possession.key_id` does not thumbprint
-  // `content.public_key` or `content.user_id` is not the caller, and 503
-  // `unavailable`.
+  // Answers 400 `signature_invalid`, 400 `signature_stale` for `user_signature`
+  // alone, 401 `unauthenticated`, 409 `already_exists` when the key is bound to
+  // any account, 422 `invalid_content` when `possession.key_id` does not
+  // thumbprint `content.public_key` or `content.user_id` is not the caller, and
+  // 503 `unavailable`.
   rpc CreateKey(KeyCreateRequest) returns (KeySigned) {
     option (google.api.http) = {
       post: "/self/key"
@@ -71,11 +71,11 @@ service UserRoutes {
   // account signs it, a named key included. A revoked key stays bound, so it
   // is never enrolled again.
   //
-  // Answers 400 `signature_invalid`, 400 `signature_stale`, 401 `unauthenticated` when the
-  // signing key is not a live key of the caller's account, 409 `already_exists` when
-  // a named key is already revoked, 422 `invalid_content` (see
-  // KeyRevocation), 501 `unimplemented` where the service cannot end every
-  // session of an account, and 503 `unavailable`.
+  // Answers 400 `signature_invalid`, 400 `signature_stale`, 401
+  // `unauthenticated` when the signing key is not a live key of the caller's
+  // account, 409 `already_exists` when a named key is already revoked, 422
+  // `invalid_content` (see KeyRevocation), 501 `unimplemented` where the
+  // service cannot end every session of an account, and 503 `unavailable`.
   rpc CreateKeyRevocation(KeyRevocationCreateRequest) returns (KeyRevocationSigned) {
     option (google.api.http) = {
       post: "/self/key-revocation"
@@ -176,8 +176,8 @@ message KeyCreateRequest {
   // its `key_id` must thumbprint `content.public_key`, and it is verified
   // against that key (signing.EnrolledKey), as SignUpRequest.user_signature
   // is. Checked at the write for possession and not time, since a device link's
-  // possession can be as old as the link; `user_signature` holds the write to the
-  // window. Not stored.
+  // possession can be as old as the link; `user_signature` holds the write to
+  // the window. Not stored.
   Signature possession = 4;
 }
 

@@ -491,16 +491,17 @@ export interface Anchor_Quad {
  * `code` is what a client branches on where refusals share a status. Each
  * route's comment names the codes it answers; these are all of them:
  *
- *   - `unauthenticated` (401): no session, a token that does not resolve, a
- *     login that does not stand, a write whose signer is not the session's
- *     caller, a worker's token that does not verify, or a worker on a route
- *     outside the analysis and run routes. Every route but `Healthcheck`,
- *     `CreateLoginChallenge`, `Login`, `SignUp`, `Refresh`, `Logout`,
+ *   - `unauthenticated` (401): no session, a token that does not resolve,
+ *     any other login that does not stand, a write whose signer is not the
+ *     session's caller, a worker's token that does not verify, or a worker on
+ *     a route outside the analysis and run routes. Every route but
+ *     `Healthcheck`, `CreateLoginChallenge`, `Login`, `SignUp`, `Refresh`, `Logout`,
  *     `CreateDeviceLink`, `GetDeviceLink`, `CreateDeviceLinkPossession` and
  *     `ListInstitutionKeys` requires a session.
  *   - `unknown_key` (401): a Login over a fresh challenge whose signature
  *     recovers no key any account holds, a removed user's key included; the
- *     passkey that made it may be dropped.
+ *     passkey that made it may be dropped. A store that cannot yet tell such a
+ *     key from a read that lags answers plain `unauthenticated`.
  *   - `signature_invalid` (400): the user's signature on a signed write does
  *     not stand, or the possession a device link carries does not.
  *   - `signature_stale` (400): the user's signature on a signed write, or the

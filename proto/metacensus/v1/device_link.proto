@@ -56,9 +56,9 @@ service DeviceLinkRoutes {
   // Needs no session. The new key's possession proof over `Key{public_key,
   // credential_id, user_id: the claim's}`, exactly `KeyCreateRequest.possession`.
   //
-  // Answers 400 `signature_invalid`, 400 `signature_stale`, 404 `not_found`, 409 `already_exists` once
-  // proven, 422 `invalid_content` while Pending, 429 `rate_limited` and 503
-  // `unavailable`.
+  // Answers 400 `signature_invalid`, 400 `signature_stale`, 404 `not_found`,
+  // 409 `already_exists` once proven, 422 `invalid_content` while Pending, 429
+  // `rate_limited` and 503 `unavailable`.
   rpc CreateDeviceLinkPossession(DeviceLinkPossessionCreateRequest) returns (DeviceLinkPossession) {
     option (google.api.http) = {
       post: "/device-link/{device_link_id}/possession"

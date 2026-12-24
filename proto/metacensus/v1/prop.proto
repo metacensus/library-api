@@ -33,9 +33,9 @@ service PropRoutes {
   // is its `not_applicable` option; and for a `strength` that is not such a
   // value of its strength scale, or is set where it has none.
   //
-  // Answers 400 `guideline_invalid`, 400 `signature_invalid`, 400 `signature_stale`,
-  // 401 `unauthenticated`, 403 `not_member`, 404 `not_found`, 409 `already_exists`,
-  // 422 `invalid_content` and 503 `unavailable`.
+  // Answers 400 `guideline_invalid`, 400 `signature_invalid`, 400
+  // `signature_stale`, 401 `unauthenticated`, 403 `not_member`, 404 `not_found`,
+  // 409 `already_exists`, 422 `invalid_content` and 503 `unavailable`.
   rpc CreateProp(PropCreateRequest) returns (PropSigned) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/prop"
@@ -53,8 +53,8 @@ service PropRoutes {
     option (google.api.http) = {get: "/topic/{topic_id}/vote"};
   }
 
-  // Answers 400 `signature_invalid`, 400 `signature_stale`, 401 `unauthenticated`, 422
-  // `invalid_content` and 503 `unavailable`.
+  // Answers 400 `signature_invalid`, 400 `signature_stale`, 401
+  // `unauthenticated`, 422 `invalid_content` and 503 `unavailable`.
   rpc SetVote(VoteSetRequest) returns (VoteSigned) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/prop/{prop_id}/vote"
