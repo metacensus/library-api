@@ -40,7 +40,7 @@
 //
 // Every route answers 403 `not_member` when the caller is neither the
 // topic's member nor the worker bound to the run, which reads the run and
-// makes its recorder's writes, nor, on `ListResults` and `GetResult` alone, a
+// makes its recorder's writes, nor, on `GetRun`, `ListResults` and `GetResult` alone, a
 // worker bound as `analysis.proto` says, nor, on `GetRun`, `ListResults`,
 // `GetResult`, `ListVocabularies`, `ListReviewSets`, `ListJudgments` and
 // `GetApprovedRun`, the agent `run_chat.proto` binds; and 404 for an unknown topic, run or
@@ -3191,8 +3191,8 @@ type RunFrame_Field struct {
 	// Where the field's value comes from, in the engine's words: "free", a
 	// sourced value carried for review until a rule can express it;
 	// "stated", printed, and checked by a rule; "read", mapped from a
-	// reading; "computed", made by a rule. Whether a value is reported or
-	// derived is read here, or from `computed` when it is set.
+	// reading; "computed", made by a rule. A value is derived when this is
+	// "computed" or "read", or `computed` is set.
 	Mode     string `protobuf:"bytes,4,opt,name=mode,proto3" json:"mode,omitempty"`
 	Required bool   `protobuf:"varint,5,opt,name=required,proto3" json:"required,omitempty"`
 	// A `Vocabulary.name` of the run whose entries the field's values are;

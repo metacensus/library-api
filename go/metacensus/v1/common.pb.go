@@ -447,8 +447,8 @@ func (x *Interpretation) GetContentType() string {
 // `interpretation`, at `time`. Its challenge covers exactly those and `key_id`,
 // and every id the path binds sits inside `content`. It does not cover the
 // record's `id`, `recorded`, `author_id`, `removal` or `institutional_signature`,
-// which the server sets. `time` is the signer's claim, which no store checks
-// against `recorded` and nothing orders by.
+// which the server sets. `time` is the signer's claim, which a store holds
+// within 5 minutes of `recorded`, earlier or later, and nothing orders by.
 type Signature struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Selects the signer's enrolled key from persistence's key history; that
@@ -462,7 +462,10 @@ type Signature struct {
 	KeyId string `protobuf:"bytes,1,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
 	// This signer's own time: a participant's claim, an institution's
 	// observation. Inside the digest, so it cannot be re-dated after the fact.
-	// Record ordering still uses the record-level `recorded`, never this — see
+	// A participant's, but for `KeyCreateRequest.possession`'s, lies within 5
+	// minutes of the record's `recorded`, earlier or later, or the write is
+	// refused 400 `signature_stale`; the window bounds a replay and does not end
+	// it. Record ordering still uses the record-level `recorded`, never this — see
 	// `recorded` on the signed records.
 	Time *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=time,proto3" json:"time,omitempty"`
 	// The WebAuthn assertion. Stored verbatim; the digest it commits to is
@@ -1562,8 +1565,14 @@ func (x *Anchor) GetActs() []*Provenance {
 //     `CreateLoginChallenge`, `Login`, `SignUp`, `Refresh`, `Logout`,
 //     `CreateDeviceLink`, `GetDeviceLink`, `CreateDeviceLinkPossession` and
 //     `ListInstitutionKeys` requires a session.
+//   - `unknown_key` (401): a Login over a fresh challenge whose signature
+//     recovers no key any account holds, a removed user's key included; the
+//     passkey that made it may be dropped.
 //   - `signature_invalid` (400): the user's signature on a signed write does
 //     not stand, or the possession a device link carries does not.
+//   - `signature_stale` (400): the user's signature on a signed write, or the
+//     possession a device link carries, verifies but its `time` is more than 5
+//     minutes from the record's `recorded`.
 //   - `not_member` (403): the caller is neither the topic's member nor a
 //     worker bound to what the route reads, or a member naming another
 //     member's conversation with an agent.

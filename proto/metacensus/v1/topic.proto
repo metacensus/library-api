@@ -20,8 +20,8 @@ service TopicRoutes {
     option (google.api.http) = {get: "/topic/{topic_id}"};
   }
 
-  // Answers 400 `signature_invalid`, 401 `unauthenticated`, 409 `already_exists`,
-  // 422 `invalid_content` and 503 `unavailable`.
+  // Answers 400 `signature_invalid`, 400 `signature_stale`, 401 `unauthenticated`, 409
+  // `already_exists`, 422 `invalid_content` and 503 `unavailable`.
   rpc CreateTopic(TopicCreateRequest) returns (TopicSigned) {
     option (google.api.http) = {
       post: "/topic"
