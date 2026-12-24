@@ -21,7 +21,7 @@ service DeviceLinkRoutes {
   // Refuses:
   //   - 400 `field_invalid`: a key that is not P-256 SPKI, a credential id that
   //     is absent, or a label over 64 characters.
-  //   - 429 `rate_limited`: an address, link or account past its rate.
+  //   - 429 `rate_limited`: an address past its rate.
   rpc CreateDeviceLink(DeviceLinkCreateRequest) returns (DeviceLink) {
     option (google.api.http) = {
       post: "/device-link"
@@ -33,7 +33,7 @@ service DeviceLinkRoutes {
   //
   // Refuses:
   //   - 404 `not_found`
-  //   - 429 `rate_limited`: as `CreateDeviceLink`.
+  //   - 429 `rate_limited`: a link past its rate.
   rpc GetDeviceLink(DeviceLinkGetRequest) returns (DeviceLink) {
     option (google.api.http) = {get: "/device-link/{device_link_id}"};
   }
@@ -43,7 +43,8 @@ service DeviceLinkRoutes {
   //
   // Refuses:
   //   - 404 `not_found`
-  //   - 429 `rate_limited`: as `CreateDeviceLink`.
+  //   - 429 `rate_limited`: an address past its rate, or an account past its rate
+  //     for lookups that find nothing.
   rpc LookupDeviceLink(DeviceLinkLookupRequest) returns (DeviceLink) {
     option (google.api.http) = {get: "/device-link"};
   }
@@ -53,7 +54,7 @@ service DeviceLinkRoutes {
   // Refuses:
   //   - 404 `not_found`
   //   - 409 `already_exists`
-  //   - 429 `rate_limited`: as `CreateDeviceLink`.
+  //   - 429 `rate_limited`: an address past its rate.
   rpc CreateDeviceLinkClaim(DeviceLinkClaimCreateRequest) returns (DeviceLinkClaim) {
     option (google.api.http) = {
       post: "/device-link/{device_link_id}/claim"
@@ -70,7 +71,7 @@ service DeviceLinkRoutes {
   //   - 404 `not_found`
   //   - 409 `already_exists`
   //   - 422 `invalid_content`: a link still Pending.
-  //   - 429 `rate_limited`: as `CreateDeviceLink`.
+  //   - 429 `rate_limited`: a link past its rate.
   rpc CreateDeviceLinkPossession(DeviceLinkPossessionCreateRequest) returns (DeviceLinkPossession) {
     option (google.api.http) = {
       post: "/device-link/{device_link_id}/possession"

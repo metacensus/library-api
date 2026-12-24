@@ -232,7 +232,7 @@ service RunRoutes {
   //
   // Refuses:
   //   - 403 `not_member`
-  //   - 404 `not_found`
+  //   - 404 `not_found`: a revision the run does not hold.
   rpc GetApprovedRun(ApprovedRunGetRequest) returns (ApprovedRun) {
     option (google.api.http) = {get: "/topic/{topic_id}/run/{run_id}/approved-run"};
   }
