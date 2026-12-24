@@ -21,8 +21,9 @@ import (
 // names, and the results of the papers whose studies name a row, never the
 // run's other results.
 //
-// A row is held when any result of its study's paper holds it; whether the
-// selection keeps it is not checked.
+// A row is held when any result of its study's paper holds it, and kept when
+// the paper's results at the selection's schema version hold it once and the
+// selection's clauses and filters keep it, as selectionRefuses says.
 func (h *Handlers) checkRun(ctx context.Context, topicID string, spec *v1.AnalysisSpec) *server.Error {
 	rs, rerr := h.runStore()
 	if rerr != nil {
@@ -110,7 +111,7 @@ func checkFilters(ctx context.Context, rs store.Runs, topicID, runID string, fra
 }
 
 // checkStudies refuses a study of a paper the run does not hold, a row its
-// paper's results do not hold, and a counts
+// paper's results do not hold, a row the selection does not keep, and a counts
 // field the arm rows' entity lacks or that is neither an integer nor a
 // quantity.
 func checkStudies(ctx context.Context, rs store.Runs, topicID string, run *v1.Run, frame *v1.RunFrame, spec *v1.AnalysisSpec) *server.Error {
@@ -139,13 +140,24 @@ func checkStudies(ctx context.Context, rs store.Runs, topicID string, run *v1.Ru
 				return invalidContent(fmt.Sprintf("the run holds no row %q of paper %s", id, paper))
 			}
 		}
-		if counts == nil {
-			continue
+		if counts != nil {
+			exposed, comparator := rows[s.GetExposedRowId()], rows[s.GetComparatorRowId()]
+			for _, arm := range []*v1.ResultRow{exposed, comparator} {
+				if rerr := checkCountsFields(frame, arm.GetEntity(), counts); rerr != nil {
+					return rerr
+				}
+			}
 		}
-		exposed, comparator := rows[s.GetExposedRowId()], rows[s.GetComparatorRowId()]
-		for _, arm := range []*v1.ResultRow{exposed, comparator} {
-			if rerr := checkCountsFields(frame, arm.GetEntity(), counts); rerr != nil {
-				return rerr
+		byKey := rowsByKey(results, frame.GetVersion())
+		for _, named := range []struct {
+			id   string
+			role rowRole
+		}{{s.GetRowId(), studyRow}, {s.GetExposedRowId(), exposedRow}, {s.GetComparatorRowId(), comparatorRow}} {
+			if named.id == "" {
+				continue
+			}
+			if why := selectionRefuses(spec.GetSelection(), byKey, rows[named.id], named.role); why != "" {
+				return invalidContent(fmt.Sprintf("row %q of paper %s is not kept: %s", named.id, paper, why))
 			}
 		}
 	}
@@ -189,4 +201,99 @@ func fieldsNamed(frame *v1.RunFrame, name string) []*v1.RunFrame_Field {
 // countable reports whether a field holds a count: an integer or a quantity.
 func countable(f *v1.RunFrame_Field) bool {
 	return f.GetType() == "integer" || f.GetType() == "quantity"
+}
+
+// rowRole is what a study names a row as: the study's own row, or its exposed
+// or comparator arm.
+type rowRole int
+
+const (
+	studyRow rowRole = iota
+	exposedRow
+	comparatorRow
+)
+
+// rowsByKey is the rows of a paper's results at a schema version, by key; a
+// key held more than once has more than one row.
+func rowsByKey(results []*v1.Result, version string) map[string][]*v1.ResultRow {
+	byKey := map[string][]*v1.ResultRow{}
+	for _, r := range results {
+		if r.GetSchemaVersion() != version {
+			continue
+		}
+		for _, row := range r.GetRows() {
+			byKey[row.GetKey()] = append(byKey[row.GetKey()], row)
+		}
+	}
+	return byKey
+}
+
+// selectionRefuses is why the selection does not keep a row of one paper's
+// results, byKey being rowsByKey of them at the selection's schema version, and
+// "" when it keeps it. A row is kept when its key is held once, and the outcome,
+// the clauses its role takes (a study's row both the exposure and the
+// comparator) and every filter keep it. A row's value for a field is the
+// vocabulary entries its cells of that field name, or else its nearest
+// ancestor's, by parent key, that names one; In keeps a row whose value holds
+// one of its values, NotIn one whose value holds none, a row with no value
+// included. The reason names a clause and its field, never a value.
+func selectionRefuses(sel *v1.AnalysisSelection, byKey map[string][]*v1.ResultRow, row *v1.ResultRow, role rowRole) string {
+	if len(byKey[row.GetKey()]) != 1 {
+		return "the results of the selection's schema version do not hold its key once"
+	}
+	type clause struct {
+		name   string
+		filter *v1.AnalysisFilter
+	}
+	clauses := []clause{{"outcome", sel.GetOutcome()}}
+	if role != comparatorRow {
+		clauses = append(clauses, clause{"exposure", sel.GetExposure()})
+	}
+	if role != exposedRow {
+		clauses = append(clauses, clause{"comparator", sel.GetComparator()})
+	}
+	for _, f := range sel.GetFilters() {
+		clauses = append(clauses, clause{"filter", f})
+	}
+	for _, c := range clauses {
+		held, ok := entriesOf(byKey, row, c.filter.GetField())
+		if !ok {
+			return fmt.Sprintf("a parent key of its ancestors is not held once by the results of the selection's schema version, on the way to a value for %q", c.filter.GetField())
+		}
+		in := slices.ContainsFunc(held, func(id string) bool { return slices.Contains(c.filter.GetValues(), id) })
+		if in != (c.filter.GetOperator() == v1.AnalysisFilter_In) {
+			return fmt.Sprintf("the %s on %q does not keep it", c.name, c.filter.GetField())
+		}
+	}
+	return ""
+}
+
+// entriesOf is the vocabulary entry ids a row names for a field, or else its
+// nearest ancestor that names one. A Missing value, a pending term and a value
+// of no vocabulary name none. It is false when a parent key on the way up is
+// not held once.
+func entriesOf(byKey map[string][]*v1.ResultRow, row *v1.ResultRow, field string) ([]string, bool) {
+	// No chain of ancestors is longer than the paper's rows.
+	for range byKey {
+		var ids []string
+		for _, c := range row.GetCells() {
+			if c.GetField() != field {
+				continue
+			}
+			for _, v := range c.GetValues() {
+				if id := v.GetTerm().GetId(); id != "" {
+					ids = append(ids, id)
+				}
+			}
+		}
+		if len(ids) > 0 || row.GetParentKey() == "" {
+			return ids, true
+		}
+		parent := byKey[row.GetParentKey()]
+		if len(parent) != 1 {
+			return nil, false
+		}
+		row = parent[0]
+	}
+	return nil, true
 }
