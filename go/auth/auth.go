@@ -18,14 +18,15 @@
 // HttpOnly cookie, and it is the one piece designed to relocate to a reverse
 // proxy without the handlers or this port changing.
 //
+// The signature over each record, verified inside the store boundary, remains
+// the real proof of authorship — a session token only says who is connected.
+// See go/contract and go/store.
+//
 // # MemorySessions and MemoryChallenges serve tests and local runs
 //
 // Both hold their state in one process's memory, and it dies with the process:
 // a restart signs every caller out and voids every open challenge, and
 // replicas share nothing. A deployed backend supplies persistent ones.
-// The signature over each record, verified inside the store boundary, remains
-// the real proof of authorship — a session token only says who is connected.
-// See go/contract and go/store.
 package auth
 
 import (

@@ -12,10 +12,8 @@ import (
 // for a passkey prompt, short enough that an unspent one does not linger.
 const DefaultChallengeTTL = 5 * time.Minute
 
-// MemoryChallenges is the Challenges for tests and local runs: each unspent
-// challenge held in memory until it is spent or expires. Its state lives in one
-// process and dies with it, so a restart voids every open challenge. A deployed
-// backend supplies a persistent Challenges (see the package doc).
+// MemoryChallenges is the in-memory, one-process Challenges (see the package
+// doc): each unspent challenge held until it is spent or expires.
 //
 // The zero value is not ready; use NewMemoryChallenges.
 type MemoryChallenges struct {
@@ -32,8 +30,7 @@ type ChallengeConfig struct {
 	TTL time.Duration    // defaults to DefaultChallengeTTL
 }
 
-// NewMemoryChallenges returns a ready MemoryChallenges, filling defaults, for
-// tests and local runs; its state dies with the process.
+// NewMemoryChallenges returns a ready MemoryChallenges, filling defaults.
 func NewMemoryChallenges(cfg ChallengeConfig) *MemoryChallenges {
 	if cfg.Now == nil {
 		cfg.Now = time.Now

@@ -16,12 +16,10 @@ const (
 	DefaultRefreshTTL = 30 * 24 * time.Hour
 )
 
-// MemorySessions is the Sessions for tests and local runs: opaque access and
-// refresh tokens held in memory, indexed to a caller and a session lineage. It
-// implements the whole token model — short access TTL, rotating single-use
-// refresh tokens, logout that revokes a lineage — but its state lives in one
-// process and dies with it, so a restart signs every caller out. A deployed
-// backend supplies a persistent Sessions (see the package doc).
+// MemorySessions is the in-memory, one-process Sessions (see the package doc):
+// opaque access and refresh tokens indexed to a caller and a session lineage.
+// It implements the whole token model — short access TTL, rotating single-use
+// refresh tokens, logout that revokes a lineage.
 //
 // The zero value is not ready; use NewMemorySessions.
 type MemorySessions struct {
@@ -41,9 +39,8 @@ type record struct {
 	expiry  time.Time
 }
 
-// MemoryConfig tunes a MemorySessions. Every field has a default, so the zero
-// value is production-shaped (if not production-ready); tests set a fake clock
-// and short TTLs.
+// MemoryConfig tunes a MemorySessions. Every field has a default; tests set a
+// fake clock and short TTLs.
 type MemoryConfig struct {
 	Now        func() time.Time // defaults to time.Now
 	AccessTTL  time.Duration    // defaults to DefaultAccessTTL
@@ -51,13 +48,12 @@ type MemoryConfig struct {
 }
 
 // NewMemorySessions returns a ready MemorySessions with the default clock and
-// lifetimes, for tests and local runs; its state dies with the process.
+// lifetimes.
 func NewMemorySessions() *MemorySessions {
 	return NewMemorySessionsWith(MemoryConfig{})
 }
 
-// NewMemorySessionsWith returns a ready MemorySessions, filling defaults, for
-// tests and local runs; its state dies with the process.
+// NewMemorySessionsWith returns a ready MemorySessions, filling defaults.
 func NewMemorySessionsWith(cfg MemoryConfig) *MemorySessions {
 	if cfg.Now == nil {
 		cfg.Now = time.Now

@@ -27,7 +27,7 @@ type conversing struct {
 func conversationUp(t *testing.T) *conversing {
 	t.Helper()
 	m := memstore.New(nil)
-	sessions := auth.NewMemorySessions()
+	sessions := auth.NewMemorySessionsWith(auth.MemoryConfig{Now: func() time.Time { return testNow }})
 	cfg := Config{Store: m, Analyses: m, Runs: m, Sessions: sessions}
 	member := signedUpWith(t, cfg)
 	worker := newClient(t, member.mux)
@@ -295,7 +295,7 @@ func withoutRuns(c *client, m *memstore.Store, sessions auth.Sessions) {
 // A message about a cell needs the runs store that holds the cell.
 func TestSendAnalysisChatMessageAboutACellWithoutRuns(t *testing.T) {
 	m := memstore.New(nil)
-	sessions := auth.NewMemorySessions()
+	sessions := auth.NewMemorySessionsWith(auth.MemoryConfig{Now: func() time.Time { return testNow }})
 	c := signedUpWith(t, Config{Store: m, Analyses: m, Runs: m, Sessions: sessions})
 	topicID := c.topic()
 	content := specContent(topicID)

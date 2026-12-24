@@ -35,24 +35,16 @@ func mount(h *Handlers) http.Handler {
 	return mux
 }
 
-// newInMemory is New with in-memory Sessions and Challenges where cfg leaves
-// them nil, on cfg's clock and refresh TTL as Config asks.
 func newInMemory(cfg Config) *Handlers {
-	now := cfg.Now
-	if now == nil {
-		now = time.Now
-	}
 	if cfg.Sessions == nil {
-		cfg.Sessions = auth.NewMemorySessionsWith(auth.MemoryConfig{Now: now, RefreshTTL: cfg.RefreshTTL})
+		cfg.Sessions = auth.NewMemorySessionsWith(auth.MemoryConfig{Now: cfg.Now, RefreshTTL: cfg.RefreshTTL})
 	}
 	if cfg.Challenges == nil {
-		cfg.Challenges = auth.NewMemoryChallenges(auth.ChallengeConfig{Now: now})
+		cfg.Challenges = auth.NewMemoryChallenges(auth.ChallengeConfig{Now: cfg.Now})
 	}
 	return New(cfg)
 }
 
-// TestNew_RequiredStores: a server with no persistence is a programming
-// error, so New refuses each store it cannot run without.
 func TestNew_RequiredStores(t *testing.T) {
 	full := Config{Store: memstore.New(nil), Sessions: auth.NewMemorySessions(), Challenges: auth.NewMemoryChallenges(auth.ChallengeConfig{})}
 	tests := []struct {

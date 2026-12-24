@@ -45,7 +45,7 @@ func chattingOver(t *testing.T, extractBoth bool, tweak func(*Config, *memstore.
 	works := []*v1.Publication{dpyd, ugt}
 	cfg := Config{
 		Store: s, Runs: m, Resolver: &fakeResolver{works: works}, InstitutionKey: key, InstitutionRPID: "example.test",
-		Sessions: auth.NewMemorySessions(), Now: func() time.Time { return testNow },
+		Sessions: auth.NewMemorySessionsWith(auth.MemoryConfig{Now: func() time.Time { return testNow }}), Now: func() time.Time { return testNow },
 	}
 	r := &runRig{extractBoth: extractBoth}
 	r.ada = signedUpWith(t, cfg)
