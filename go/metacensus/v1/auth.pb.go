@@ -353,7 +353,7 @@ func (x *Session) GetRefreshToken() string {
 }
 
 // Exchanges a refresh token for a fresh session. Cookie or body delivery is as
-// on `Session.refresh_token`; a request that carries neither is rejected.
+// on `Session.refresh_token`.
 type RefreshRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	RefreshToken  string                 `protobuf:"bytes,1,opt,name=refresh_token,json=refreshToken,proto3" json:"refresh_token,omitempty"`

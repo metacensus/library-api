@@ -116,7 +116,7 @@ export interface Session {
 
 /**
  * Exchanges a refresh token for a fresh session. Cookie or body delivery is as
- * on `Session.refresh_token`; a request that carries neither is rejected.
+ * on `Session.refresh_token`.
  */
 export interface RefreshRequest {
   refreshToken: string;

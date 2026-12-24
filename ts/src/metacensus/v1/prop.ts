@@ -176,7 +176,7 @@ export interface VoteSigned {
 
 /**
  * What a voter signs. `user_id` duplicates the author `user_signature.key_id`
- * resolves to; a store refuses the two disagreeing (go/store/storetest).
+ * resolves to, and the two agree (go/store/storetest).
  */
 export interface Vote {
   topicId: string;

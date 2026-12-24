@@ -463,9 +463,8 @@ type Signature struct {
 	// This signer's own time: a participant's claim, an institution's
 	// observation. Inside the digest, so it cannot be re-dated after the fact.
 	// A participant's, but for `KeyCreateRequest.possession`'s, lies within 5
-	// minutes of the record's `recorded`, earlier or later, or the write is
-	// refused 400 `signature_stale`; the window bounds a replay and does not end
-	// it. Record ordering still uses the record-level `recorded`, never this — see
+	// minutes of the record's `recorded`, earlier or later; the window bounds a
+	// replay and does not end it. Record ordering still uses the record-level `recorded`, never this — see
 	// `recorded` on the signed records.
 	Time *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=time,proto3" json:"time,omitempty"`
 	// The WebAuthn assertion. Stored verbatim; the digest it commits to is
@@ -1555,93 +1554,110 @@ func (x *Anchor) GetActs() []*Provenance {
 }
 
 // The body of a refusal a handler returns. The HTTP status is the signal;
-// `code` is what a client branches on where refusals share a status. Each
-// route's comment names the codes it answers; these are all of them:
+// `code` is what a client branches on where refusals share a status. A route's
+// comment ends in a `Refuses:` list, one entry per status and code, and an
+// entry with no condition means the meaning given here. These are all of them:
 //
-//   - `unauthenticated` (401): no session, a token that does not resolve,
-//     any other login that does not stand, a write whose signer is not the
-//     session's caller, a worker's token that does not verify, or a worker on
-//     a route outside the analysis and run routes. Every route but
-//     `Healthcheck`, `CreateLoginChallenge`, `Login`, `SignUp`, `Refresh`, `Logout`,
-//     `CreateDeviceLink`, `GetDeviceLink`, `CreateDeviceLinkPossession` and
-//     `ListInstitutionKeys` requires a session.
-//   - `unknown_key` (401): a Login over a fresh challenge whose signature
+//   - 400 `analysis_invalid`: a sandbox, revision, status, receipt or finding
+//     an analysis cannot hold.
+//   - 400 `doi_invalid`: a publication identifier that is not of the DOI form.
+//   - 400 `field_invalid`: a sign-up without the enrolling public key, or a
+//     device link whose key is not P-256 SPKI, whose credential id is absent,
+//     or whose label is over 64 characters.
+//   - 400 `guideline_invalid`: a guideline the prop's type or its own fields
+//     refuse.
+//   - 400 `identifier_invalid`: a publication identifier that names no scheme.
+//   - 400 `identifier_missing`: a publication identifier that is absent.
+//   - 400 `incomplete`: a submission lacks the grade, a required answer or a
+//     required reason.
+//   - 400 `message_invalid`: a message an analysis or run conversation cannot
+//     hold.
+//   - 400 `not_pdf`: a file's bytes that are not a PDF.
+//   - 400 `pmcid_invalid`: a publication identifier that is not of the PMCID
+//     form.
+//   - 400 `pmid_invalid`: a publication identifier that is not of the PMID
+//     form.
+//   - 400 `protocol_invalid`: an element or id the protocol cannot hold.
+//   - 400 `reason_omitted`: a reason where the methodology omits one.
+//   - 400 `run_invalid`: content a run, result, vocabulary, review set,
+//     judgment or approved version cannot hold.
+//   - 400 `signature_invalid`: the user's signature on a signed write does not
+//     stand, or the possession a device link carries does not.
+//   - 400 `signature_stale`: the user's signature on a signed write, or the
+//     possession a device link carries, verifies but its `time` is more than 5
+//     minutes from the record's `recorded`.
+//   - 400 `spec_invalid`: content an analysis spec cannot hold.
+//   - 400 `stage_missing`: a publication version without its stage.
+//   - 400 `term_missing`: a search without a term.
+//   - 400 `term_too_long`: a search with a term over 2000 bytes.
+//   - 401 `unknown_key`: a Login over a fresh challenge whose signature
 //     recovers no key any account holds, a removed user's key included; the
 //     passkey that made it may be dropped. A store that cannot yet tell such a
 //     key from a read that lags answers plain `unauthenticated`.
-//   - `signature_invalid` (400): the user's signature on a signed write does
-//     not stand, or the possession a device link carries does not.
-//   - `signature_stale` (400): the user's signature on a signed write, or the
-//     possession a device link carries, verifies but its `time` is more than 5
-//     minutes from the record's `recorded`.
-//   - `not_member` (403): the caller is neither the topic's member nor a
-//     worker bound to what the route reads, or a member naming another
-//     member's conversation with an agent.
-//   - `not_holder` (403): the caller does not hold the question.
-//   - `not_runner` (403): the caller is not the worker bound to the write.
-//   - `not_recorder` (403): the caller is not the run's recorder.
-//   - `not_found` (404): no record has the id, or no provider knows the
-//     identifier; a device link that expired, or that a code does not name
-//     for the caller.
-//   - `submitted` (409): the caller has submitted their review of the
-//     question.
-//   - `stale_revision` (409): a write's revision is not the record's latest.
-//   - `unconfirmed` (409): no member has confirmed the spec revision.
-//   - `sandbox_required` (409): no sandbox is named where one is needed.
-//   - `sandbox_changed` (409): a write whose sandbox is `Unspecified` or a
-//     named kind other than its spec's session's.
-//   - `finished` (409): the analysis is no longer running, or the run is
+//   - 403 `not_holder`: the caller does not hold the question.
+//   - 403 `not_member`: the caller is neither the topic's member nor a worker
+//     bound to what the route reads, or a member naming another member's
+//     conversation with an agent.
+//   - 403 `not_recorder`: the caller is not the run's recorder.
+//   - 403 `not_runner`: the caller is not the worker bound to the write.
+//   - 404 `not_found`: no record has the id, or no provider knows the
+//     identifier; a device link that expired, or that a code does not name for
+//     the caller.
+//   - 409 `already_exists`: a create over an existing record.
+//   - 409 `finished`: the analysis is no longer running, or the run is
 //     complete.
-//   - `already_exists` (409): a create over an existing record.
-//   - `incomplete` (400): a submission lacks the grade, a required answer or
-//     a required reason; (422) a run's run-wide review set while an
-//     extracted paper lacks its result or its review set, or a vocabulary a
-//     frame names is missing, or an approved version of a run that is not
-//     complete, or a spec revision confirmed without its outcome, exposure,
-//     comparator or measure.
-//   - `reason_omitted` (400): a reason where the methodology omits one.
-//   - `field_invalid` (400): a sign-up without the enrolling public key, or a
-//     device link whose key is not P-256 SPKI, whose credential id is absent,
-//     or whose label is over 64 characters.
-//   - `identifier_missing`, `identifier_invalid`, `doi_invalid`,
-//     `pmid_invalid`, `pmcid_invalid` (400): a publication identifier that is
-//     absent, names no scheme, or is not of its scheme's form.
-//   - `stage_missing` (400): a publication version without its stage.
-//   - `term_missing`, `term_too_long` (400): a search without a term, or with
-//     one over 2000 bytes.
-//   - `sha256_mismatch`, `not_pdf` (400): a file's bytes whose SHA-256
-//     differs from `content.sha256`, or that are not a PDF.
-//   - `protocol_invalid` (400): an element or id the protocol cannot hold.
-//   - `guideline_invalid` (400): a guideline the prop's type or its own fields
-//     refuse.
-//   - `spec_invalid` (400): content an analysis spec cannot hold.
-//   - `analysis_invalid` (400): a sandbox, revision, status, receipt or
-//     finding an analysis cannot hold.
-//   - `message_invalid` (400): a message an analysis or run conversation
-//     cannot hold.
-//   - `run_invalid` (400): content a run, result, vocabulary, review set,
-//     judgment or approved version cannot hold.
-//   - `invalid_content` (422): the request cannot be satisfied against
-//     stored state.
-//   - `rate_limited` (429): a `CreateLoginChallenge` or `Login` past its
+//   - 409 `sandbox_changed`: a write whose sandbox is `Unspecified` or a named
+//     kind other than its spec's session's.
+//   - 409 `sandbox_required`: no sandbox is named where one is needed.
+//   - 409 `stale_revision`: a write's revision is not the record's latest.
+//   - 409 `submitted`: the caller has submitted their review of the question.
+//   - 409 `unconfirmed`: no member has confirmed the spec revision.
+//   - 422 `incomplete`: a run's run-wide review set while an extracted paper
+//     lacks its result or its review set, or a vocabulary a frame names is
+//     missing, or an approved version of a run that is not complete, or a spec
+//     revision confirmed without its outcome, exposure, comparator or measure.
+//   - 422 `invalid_content`: the request cannot be satisfied against stored
+//     state.
+//   - 429 `rate_limited`: a `CreateLoginChallenge` or `Login` past its
 //     address's rate, or a `SignUp` past its address's or email's, or a
 //     device-link route past its address's, link's or account's, or a
-//     `SendRunChatMessage` past its member's; the
-//     `Retry-After` header holds the seconds until it may retry, and the
-//     refusal is the same whichever address or email ran out.
-//   - `unavailable` (503): a store, provider or agent the route needs is not
-//     configured or cannot be reached; the same request may succeed later.
-//     Every route can answer it.
-//   - `unimplemented` (501): no backend serves the route; none serves the analysis or run routes yet.
-//   - `internal`, `encode_failed` (500): any other failure, or a response that
-//     cannot be encoded; every route can answer them.
+//     `SendRunChatMessage` past its member's; the `Retry-After` header holds
+//     the seconds until it may retry, and the refusal is the same whichever
+//     address or email ran out.
 //
-// Every route can also answer the request's own faults, each 400 but the two
-// 413: `body_unreadable`,
-// `body_invalid`, `body_too_large` (413), `file_too_large` (413),
-// `path_param_missing`, `path_param_invalid`, `path_body_conflict`,
-// `path_content_conflict`, `field_missing`, `query_unknown`, `query_repeated`
-// and `query_invalid`. The routes' comments leave these out.
+// Every route can also answer these, and a route's comment leaves them out;
+// one is named only with a condition the route adds:
+//
+//   - 400 `body_invalid`: a body that is not the route's request.
+//   - 400 `body_unreadable`: a body that cannot be read.
+//   - 400 `field_missing`: a field a signed route carries is absent.
+//   - 400 `path_body_conflict`: a path parameter the body repeats with
+//     another value.
+//   - 400 `path_content_conflict`: a path parameter the signed content
+//     repeats with another value.
+//   - 400 `path_param_invalid`: a path parameter that is not of its form.
+//   - 400 `path_param_missing`: a path parameter that is absent.
+//   - 400 `query_invalid`: a query parameter whose value is not of its
+//     field's type.
+//   - 400 `query_repeated`: a query field given more than once.
+//   - 400 `query_unknown`: a query parameter that is not one of the route's
+//     fields.
+//   - 401 `unauthenticated`: no session, a token that does not resolve, any
+//     other login that does not stand, a write whose signer is not the
+//     session's caller, a worker's token that does not verify, or a worker on
+//     a route outside the analysis and run routes. Every route but
+//     `Healthcheck`, `CreateLoginChallenge`, `Login`, `SignUp`, `Refresh`,
+//     `Logout`, `CreateDeviceLink`, `GetDeviceLink`,
+//     `CreateDeviceLinkPossession` and `ListInstitutionKeys` requires a
+//     session.
+//   - 413 `body_too_large`: a body over the route's cap.
+//   - 413 `file_too_large`: a file over the cap.
+//   - 500 `encode_failed`: a response that cannot be encoded.
+//   - 500 `internal`: any other failure.
+//   - 501 `unimplemented`: no backend serves the route; none serves the
+//     analysis or run routes yet.
+//   - 503 `unavailable`: a store, provider or agent the route needs is not
+//     configured or cannot be reached; the same request may succeed later.
 type Failure struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// For a person; free text.
