@@ -170,17 +170,17 @@ func (x *LoginRequest) GetAssertion() *Signature_Assertion {
 // Creates an account and enrolls the signing key every later write is
 // signed with: trust on first use — nobody vouches for the key, the service
 // binds whatever it's handed, and the assertion proves possession of the
-// matching private key at enrollment. This is the one write whose key is not
-// resolved from persistence: no account, and so no key history, exists yet.
+// matching private key at enrollment. Sign-up is the one trust-on-first-use
+// write: no account, and so no key history, exists yet.
+// KeyCreateRequest.possession is the other signature checked against a key its
+// own request carries.
 type SignUpRequest struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Content *User                  `protobuf:"bytes,1,opt,name=content,proto3" json:"content,omitempty"`
-	// The server ignores it.
-	Password string `protobuf:"bytes,2,opt,name=password,proto3" json:"password,omitempty"`
 	// How the enrolling assertion is to be read; re-stamped onto the UserSigned.
 	Interpretation *Interpretation `protobuf:"bytes,3,opt,name=interpretation,proto3" json:"interpretation,omitempty"`
 	// The public half of the key being enrolled: base64url SPKI DER. Carried
-	// here, on the one enrollment write, rather than on every Signature — a
+	// here, on sign-up, rather than on every Signature — a
 	// usually-empty key field on every record is a footgun (forge content, key
 	// and signature and it "verifies"). The store checks `user_signature.key_id`
 	// thumbprints this key before binding it. For a passkey this is the public
@@ -228,13 +228,6 @@ func (x *SignUpRequest) GetContent() *User {
 		return x.Content
 	}
 	return nil
-}
-
-func (x *SignUpRequest) GetPassword() string {
-	if x != nil {
-		return x.Password
-	}
-	return ""
 }
 
 func (x *SignUpRequest) GetInterpretation() *Interpretation {
@@ -469,14 +462,13 @@ const file_metacensus_v1_auth_proto_rawDesc = "" +
 	"\tchallenge\x18\x01 \x01(\tR\tchallenge\x124\n" +
 	"\aexpires\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\aexpires\"m\n" +
 	"\fLoginRequest\x12@\n" +
-	"\tassertion\x18\x03 \x01(\v2\".metacensus.v1.Signature.AssertionR\tassertionJ\x04\b\x01\x10\x02J\x04\b\x02\x10\x03R\x05emailR\bpassword\"\x81\x02\n" +
+	"\tassertion\x18\x03 \x01(\v2\".metacensus.v1.Signature.AssertionR\tassertionJ\x04\b\x01\x10\x02J\x04\b\x02\x10\x03R\x05emailR\bpassword\"\xf5\x01\n" +
 	"\rSignUpRequest\x12-\n" +
-	"\acontent\x18\x01 \x01(\v2\x13.metacensus.v1.UserR\acontent\x12\x1a\n" +
-	"\bpassword\x18\x02 \x01(\tR\bpassword\x12E\n" +
+	"\acontent\x18\x01 \x01(\v2\x13.metacensus.v1.UserR\acontent\x12E\n" +
 	"\x0einterpretation\x18\x03 \x01(\v2\x1d.metacensus.v1.InterpretationR\x0einterpretation\x12\x1d\n" +
 	"\n" +
 	"public_key\x18\x04 \x01(\tR\tpublicKey\x12?\n" +
-	"\x0euser_signature\x18\x05 \x01(\v2\x18.metacensus.v1.SignatureR\ruserSignature\"c\n" +
+	"\x0euser_signature\x18\x05 \x01(\v2\x18.metacensus.v1.SignatureR\ruserSignatureJ\x04\b\x02\x10\x03R\bpassword\"c\n" +
 	"\aSession\x12\x14\n" +
 	"\x05token\x18\x01 \x01(\tR\x05token\x12\x1d\n" +
 	"\n" +

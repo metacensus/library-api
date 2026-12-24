@@ -82,7 +82,6 @@ var strs = map[string]string{
 	"Publication.title":            "DPYD genotype-guided dosing of fluoropyrimidines",
 	"email":                        "ada@example.org",
 	"country":                      "GB",
-	"password":                     "correct horse battery staple",
 	"status":                       "ok",
 	"term":                         "DPYD fluoropyrimidine toxicity",
 	"explanation":                  "Its effect sizes are reported per variant.",

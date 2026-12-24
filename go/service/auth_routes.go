@@ -103,7 +103,7 @@ func loginChallenge(a *v1.Signature_Assertion) ([]byte, error) {
 // address and the email, checked before the content. The content is refused,
 // never rewritten, as invalid_content unless the country is an assigned
 // ISO 3166-1 alpha-2 code or XK and the email is a bare address of at most 254
-// bytes. The password is ignored.
+// bytes.
 func (h *Handlers) SignUp(ctx context.Context, req *v1.SignUpRequest) (*v1.Session, error) {
 	if err := takeIP(ctx, h.signUpIP); err != nil {
 		return nil, err
@@ -125,7 +125,7 @@ func (h *Handlers) SignUp(ctx context.Context, req *v1.SignUpRequest) (*v1.Sessi
 		Interpretation: req.GetInterpretation(),
 		UserSignature:  req.GetUserSignature(),
 	}
-	if err := h.store.EnrollUser(ctx, record, req.GetPublicKey(), ""); err != nil {
+	if err := h.store.CreateUser(ctx, record, req.GetPublicKey()); err != nil {
 		return nil, mapErr(err)
 	}
 	return h.issue(ctx, record.Id)

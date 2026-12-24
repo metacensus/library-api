@@ -8358,7 +8358,6 @@ Session and health routes carry no record, and a route serving bytes answers wit
     "email": "ada@example.org",
     "country": "GB"
   },
-  "password": "correct horse battery staple",
   "interpretation": {
     "spec": "metacensus.sig/2",
     "contentType": "metacensus.v1.User"
@@ -8385,7 +8384,6 @@ Session and health routes carry no record, and a route serving bytes answers wit
     "email": "ada@example.org",
     "country": "GB"
   },
-  "password": "correct horse battery staple",
   "interpretation": {
     "spec": "metacensus.sig/2",
     "contentType": "metacensus.v1.User"
