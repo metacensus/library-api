@@ -295,7 +295,7 @@ func withoutRuns(c *client, m *memstore.Store, sessions auth.Sessions) {
 func TestSendAnalysisChatMessageAboutACellWithoutRuns(t *testing.T) {
 	m := memstore.New(nil)
 	sessions := auth.NewMemorySessionsWith(auth.MemoryConfig{Now: func() time.Time { return testNow }})
-	c := signedUpWith(t, Config{Store: m, Analyses: m, Runs: m, Sessions: sessions, Now: func() time.Time { return testNow }})
+	c := signedUpWith(t, Config{Store: m, Analyses: m, Runs: m, Sessions: sessions})
 	topicID := c.topic()
 	content := specContent(topicID)
 	content.Selection.RunId = holdRun(t, m, topicID).GetId()

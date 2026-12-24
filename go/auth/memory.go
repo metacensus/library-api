@@ -18,8 +18,6 @@ const (
 
 // MemorySessions is the in-memory, one-process Sessions (see the package doc):
 // opaque access and refresh tokens indexed to a caller and a session lineage.
-// It implements the whole token model — short access TTL, rotating single-use
-// refresh tokens, logout that revokes a lineage.
 //
 // The zero value is not ready; use NewMemorySessions.
 type MemorySessions struct {
@@ -39,8 +37,7 @@ type record struct {
 	expiry  time.Time
 }
 
-// MemoryConfig tunes a MemorySessions. Every field has a default; tests set a
-// fake clock and short TTLs.
+// MemoryConfig tunes a MemorySessions.
 type MemoryConfig struct {
 	Now        func() time.Time // defaults to time.Now
 	AccessTTL  time.Duration    // defaults to DefaultAccessTTL

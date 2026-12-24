@@ -139,9 +139,8 @@ type Config struct {
 	// auth.NewMemoryChallenges is the in-memory one.
 	Challenges auth.Challenges
 
-	// RefreshTTL is how long a refresh token and its cookie live: both the
-	// cookie's Max-Age and Sessions' refresh lifetime, which must agree.
-	// Defaults to auth.DefaultRefreshTTL.
+	// RefreshTTL is how long the refresh cookie lives, its Max-Age; Sessions
+	// holds its refresh tokens as long. Defaults to auth.DefaultRefreshTTL.
 	RefreshTTL time.Duration
 
 	// Ledger says whether this backend keeps each anchored record's digest on a
