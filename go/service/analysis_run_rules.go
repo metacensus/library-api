@@ -129,35 +129,42 @@ func checkStudies(ctx context.Context, rs store.Runs, topicID string, run *v1.Ru
 		if err != nil {
 			return mapErr(err)
 		}
-		rows := map[string]*v1.ResultRow{}
+		held := map[string]bool{} // keys of every schema version's results
 		for _, r := range results {
 			for _, row := range r.GetRows() {
-				rows[row.GetKey()] = row
+				held[row.GetKey()] = true
 			}
 		}
 		for _, id := range ids {
-			if rows[id] == nil {
+			if !held[id] {
 				return invalidContent(fmt.Sprintf("the run holds no row %q of paper %s", id, paper))
 			}
 		}
+		// The rows are the selection's schema version's, never another version's.
+		byKey := rowsByKey(results, frame.GetVersion())
+		named := map[string]*v1.ResultRow{}
+		for _, id := range ids {
+			if len(byKey[id]) != 1 {
+				return invalidContent(fmt.Sprintf("row %q of paper %s is not kept: %s", id, paper, keyNotOnce))
+			}
+			named[id] = byKey[id][0]
+		}
 		if counts != nil {
-			exposed, comparator := rows[s.GetExposedRowId()], rows[s.GetComparatorRowId()]
-			for _, arm := range []*v1.ResultRow{exposed, comparator} {
+			for _, arm := range []*v1.ResultRow{named[s.GetExposedRowId()], named[s.GetComparatorRowId()]} {
 				if rerr := checkCountsFields(frame, arm.GetEntity(), counts); rerr != nil {
 					return rerr
 				}
 			}
 		}
-		byKey := rowsByKey(results, frame.GetVersion())
-		for _, named := range []struct {
+		for _, role := range []struct {
 			id   string
 			role rowRole
 		}{{s.GetRowId(), studyRow}, {s.GetExposedRowId(), exposedRow}, {s.GetComparatorRowId(), comparatorRow}} {
-			if named.id == "" {
+			if role.id == "" {
 				continue
 			}
-			if why := selectionRefuses(spec.GetSelection(), byKey, rows[named.id], named.role); why != "" {
-				return invalidContent(fmt.Sprintf("row %q of paper %s is not kept: %s", named.id, paper, why))
+			if why := selectionRefuses(spec.GetSelection(), byKey, named[role.id], role.role); why != "" {
+				return invalidContent(fmt.Sprintf("row %q of paper %s is not kept: %s", role.id, paper, why))
 			}
 		}
 	}
@@ -203,6 +210,10 @@ func countable(f *v1.RunFrame_Field) bool {
 	return f.GetType() == "integer" || f.GetType() == "quantity"
 }
 
+// keyNotOnce is why a row is not kept when the paper's results at the
+// selection's schema version do not hold its key once.
+const keyNotOnce = "the results of the selection's schema version do not hold its key once"
+
 // rowRole is what a study names a row as: the study's own row, or its exposed
 // or comparator arm.
 type rowRole int
@@ -239,7 +250,7 @@ func rowsByKey(results []*v1.Result, version string) map[string][]*v1.ResultRow 
 // included. The reason names a clause and its field, never a value.
 func selectionRefuses(sel *v1.AnalysisSelection, byKey map[string][]*v1.ResultRow, row *v1.ResultRow, role rowRole) string {
 	if len(byKey[row.GetKey()]) != 1 {
-		return "the results of the selection's schema version do not hold its key once"
+		return keyNotOnce
 	}
 	type clause struct {
 		name   string
@@ -258,7 +269,7 @@ func selectionRefuses(sel *v1.AnalysisSelection, byKey map[string][]*v1.ResultRo
 	for _, c := range clauses {
 		held, ok := entriesOf(byKey, row, c.filter.GetField())
 		if !ok {
-			return fmt.Sprintf("a parent key on the way to a value for %q is held more than once by the results of the selection's schema version", c.filter.GetField())
+			return fmt.Sprintf("the %s on %q reads a parent key the results of the selection's schema version hold more than once", c.name, c.filter.GetField())
 		}
 		in := slices.ContainsFunc(held, func(id string) bool { return slices.Contains(c.filter.GetValues(), id) })
 		if in != (c.filter.GetOperator() == v1.AnalysisFilter_In) {
@@ -268,10 +279,11 @@ func selectionRefuses(sel *v1.AnalysisSelection, byKey map[string][]*v1.ResultRo
 	return ""
 }
 
-// entriesOf is the vocabulary entry ids a row names for a field, or else its
-// of no vocabulary name none. A parent key no row holds ends the climb; it is false
-// when a parent key on the way up is held more than once.
-// not held once.
+// entriesOf is the vocabulary entry ids a row names for a field, or else
+// those of its nearest ancestor that names one. A Missing value, a pending term
+// and a value of no vocabulary name none. A parent key no row holds ends the
+// climb with no value; it is false when a parent key on the way up is held more
+// than once.
 func entriesOf(byKey map[string][]*v1.ResultRow, row *v1.ResultRow, field string) ([]string, bool) {
 	// No chain of ancestors is longer than the paper's rows.
 	for range byKey {

@@ -178,6 +178,8 @@ func TestSpecChecksItsRun(t *testing.T) {
 		{name: "success - rows the run holds", want: unrefused},
 		{name: "success - arm rows of one parent", counts: true, want: unrefused},
 		{name: "success - arm rows of one paper under different parents", counts: true, want: unrefused, fault: arms("papr:a", "arm-a1", "arm-a3")},
+		{name: "success - a value only the row's ancestor holds, under In", want: unrefused,
+			fault: func(r *v1.AnalysisSpecCreateRequest) { r.Comparability.Studies = r.Comparability.Studies[:1] }},
 		{name: "success - a NotIn filter on a field with no vocabulary", want: unrefused,
 			fault: func(r *v1.AnalysisSpecCreateRequest) {
 				r.Selection.Filters = []*v1.AnalysisFilter{notIn("note", "anything")}
@@ -217,7 +219,7 @@ func TestSpecChecksItsRun(t *testing.T) {
 			fault: func(r *v1.AnalysisSpecCreateRequest) {
 				r.Comparability.Studies[0] = &v1.AnalysisComparability_Study{PaperId: "papr:e", RowId: "row-v2"}
 			}},
-		{name: "error - a study row key the results hold twice", want: http.StatusUnprocessableEntity, msg: `row "row-dup" of paper papr:b is not kept`,
+		{name: "error - a study row key the results hold twice", want: http.StatusUnprocessableEntity, msg: `row "row-dup" of paper papr:b is not kept: ` + keyNotOnce,
 			fault: func(r *v1.AnalysisSpecCreateRequest) {
 				r.Comparability.Studies = []*v1.AnalysisComparability_Study{{PaperId: "papr:b", RowId: "row-dup"}}
 			}},
@@ -230,7 +232,7 @@ func TestSpecChecksItsRun(t *testing.T) {
 			fault: func(r *v1.AnalysisSpecCreateRequest) {
 				r.Comparability.Studies = []*v1.AnalysisComparability_Study{{PaperId: "papr:b", RowId: "row-dangling"}}
 			}},
-		{name: "error - a study row whose parent key the results hold twice", want: http.StatusUnprocessableEntity, msg: `row "row-up" of paper papr:b is not kept`,
+		{name: "error - a study row whose parent key the results hold twice", want: http.StatusUnprocessableEntity, msg: `row "row-up" of paper papr:b is not kept: the filter on "design" reads a parent key the results of the selection's schema version hold more than once`,
 			fault: func(r *v1.AnalysisSpecCreateRequest) {
 				r.Comparability.Studies = []*v1.AnalysisComparability_Study{{PaperId: "papr:b", RowId: "row-up"}}
 			}},
@@ -337,6 +339,50 @@ func errorText(rec *httptest.ResponseRecorder) string {
 	}
 	_ = json.Unmarshal(rec.Body.Bytes(), &body)
 	return body.Error
+}
+
+// versionedRuns serves every result of a paper twice, once as stored and once
+// as a result of schema version "2" holding the same keys with other cells,
+// parents and entities, as a store holding several versions of a paper's
+// results would.
+type versionedRuns struct{ *memstore.Store }
+
+func (r *versionedRuns) ListResults(ctx context.Context, topicID, runID, paperID string) ([]*v1.Result, error) {
+	results, err := r.Store.ListResults(ctx, topicID, runID, paperID)
+	for _, res := range results {
+		other := &v1.Result{Id: res.GetId() + "-2", TopicId: topicID, RunId: runID, PaperId: paperID, SchemaVersion: "2"}
+		for _, row := range res.GetRows() {
+			other.Rows = append(other.Rows, &v1.ResultRow{Entity: "bare", Key: row.GetKey(), ParentKey: "elsewhere"})
+		}
+		results = append(results, other)
+	}
+	return results, err
+}
+
+// A row is read from the results at the selection's schema version, never
+// from another version's result that holds the same key.
+func TestSpecReadsRowsOfItsSchemaVersion(t *testing.T) {
+	for _, counts := range []bool{false, true} {
+		t.Run(map[bool]string{false: "study rows", true: "arm rows"}[counts], func(t *testing.T) {
+			cv := conversationUp(t)
+			content, held := fittingSpec(cv, counts)
+			mux := mount(New(Config{Store: cv.m, Analyses: cv.m, Runs: &versionedRuns{cv.m}, Sessions: cv.sessions, Worker: cv.worker.self(), Now: func() time.Time { return testNow }}))
+			cv.member.mux, cv.worker.mux = mux, mux
+			kept := content.Selection.Outcome
+			content.Selection.Outcome = filterOn("outcome", "grade_1") // no row of version 1 holds it
+			for route, rec := range saves(cv, held, content) {
+				if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(errorText(rec), "is not kept: the outcome on") {
+					t.Errorf("%s = %d %s, want 422 naming the outcome", route, rec.Code, rec.Body.String())
+				}
+			}
+			content.Selection.Outcome = kept
+			for route, rec := range saves(cv, held, content) {
+				if rec.Code != http.StatusOK {
+					t.Errorf("%s = %d %s, want 200", route, rec.Code, rec.Body.String())
+				}
+			}
+		})
+	}
 }
 
 // failingRuns fails the reads a spec's check makes of the run store.
@@ -517,8 +563,9 @@ func holdLayout(t *testing.T, m *memstore.Store, topicID string, l layout) strin
 	return run.GetId()
 }
 
-// A comparison the run lays out either way is saved, and one whose arm rows hold no value the outcome keeps is refused, through create, update and
-// a proposal.
+// A comparison the run lays out either way is saved through create, update and
+// a proposal when its arm rows hold the values the selection keeps, and refused
+// when they hold none.
 func TestSpecSavesGenuineComparisons(t *testing.T) {
 	// Both arm rows sit under one outcome row, which holds the outcome field;
 	// the arm rows hold the group's label, events and total.
