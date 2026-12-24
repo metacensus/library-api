@@ -23,6 +23,7 @@ type runRig struct {
 	topicID       string
 	papers        [2]string
 	extractBoth   bool // the run extracted its second paper too
+	runs          *tamperedRuns
 }
 
 func recording(t *testing.T) *runRig {
@@ -41,8 +42,8 @@ func recordingWith(t *testing.T, key *ecdsa.PrivateKey, earlier ...*ecdsa.Public
 	m := memstore.New(nil)
 	s := &crew{Store: m}
 	works := []*v1.Publication{dpyd, ugt}
-	r := &runRig{}
-	r.ada = signedUpWith(t, Config{Store: s, Runs: m, Files: m, Resolver: &fakeResolver{works: works}, InstitutionKey: key, EarlierInstitutionKeys: earlier, InstitutionRPID: "example.test"})
+	r := &runRig{runs: &tamperedRuns{Runs: m}}
+	r.ada = signedUpWith(t, Config{Store: s, Runs: r.runs, Files: m, Resolver: &fakeResolver{works: works}, InstitutionKey: key, EarlierInstitutionKeys: earlier, InstitutionRPID: "example.test"})
 	r.bob, r.cat = newClient(t, r.ada.mux), newClient(t, r.ada.mux)
 	signUpAs(t, r.bob, "Bob", "bob@example.com")
 	signUpAs(t, r.cat, "Cat", "cat@example.com")

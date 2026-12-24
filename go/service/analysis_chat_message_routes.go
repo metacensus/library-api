@@ -81,6 +81,7 @@ func (h *Handlers) ReplyAnalysisChatMessage(ctx context.Context, req *v1.Analysi
 		Text:           req.GetText(),
 		About:          req.GetAbout(),
 		Proposal:       req.GetProposal(),
+		InReplyTo:      req.GetInReplyTo(),
 	}
 	if err := as.ReplyAnalysisChatMessage(ctx, record); err != nil {
 		return nil, mapErr(err)

@@ -712,7 +712,11 @@ export interface AnalysisChatMessage {
     | AnalysisChatMessage_About
     | undefined;
   /** Set on an agent's reply that proposes a change. */
-  proposal?: AnalysisChatMessage_Proposal | undefined;
+  proposal?:
+    | AnalysisChatMessage_Proposal
+    | undefined;
+  /** As `RunChatMessage.in_reply_to`. */
+  inReplyTo: number;
 }
 
 export enum AnalysisChatMessage_Role {
@@ -764,7 +768,11 @@ export interface AnalysisChatMessageReplyRequest {
   analysisSpecId: string;
   text: string;
   about?: AnalysisChatMessage_About | undefined;
-  proposal?: AnalysisChatMessage_Proposal | undefined;
+  proposal?:
+    | AnalysisChatMessage_Proposal
+    | undefined;
+  /** As `RunChatMessageReplyRequest.in_reply_to`. */
+  inReplyTo: number;
 }
 
 export interface AnalysisChatMessageListRequest {

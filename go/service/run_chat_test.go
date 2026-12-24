@@ -89,9 +89,14 @@ func (cr *chatRig) send(c *client, text string, about *v1.AnalysisCell) *httptes
 	return c.do("POST", cr.path("message"), &v1.RunChatMessageSendRequest{TopicId: cr.topicID, RunId: cr.runID, Text: text, About: about})
 }
 
+// reply posts req as c, in reply to the member's first message unless req
+// names another.
 func (cr *chatRig) reply(c *client, req *v1.RunChatMessageReplyRequest) *httptest.ResponseRecorder {
 	c.t.Helper()
 	req.TopicId, req.RunId = cr.topicID, cr.runID
+	if req.InReplyTo == 0 {
+		req.InReplyTo = 1
+	}
 	return c.do("POST", cr.path("reply"), req)
 }
 
@@ -529,7 +534,12 @@ func TestNew_TheAgentsDiffer(t *testing.T) {
 // a new one.
 func TestReplyRunChatMessageRestatesHeldRemovals(t *testing.T) {
 	cr := chattingOver(t, true, nil)
-	decode(t, cr.send(cr.bob, "Why?", nil), &v1.RunChatMessage{})
+	// ask is bob's next message, which a reply answers.
+	ask := func() uint32 {
+		var sent v1.RunChatMessage
+		decode(t, cr.send(cr.bob, "Why?", nil), &sent)
+		return sent.GetSeq()
+	}
 	held := removal(cr.papers[0], "A different population.", confirmedAct(cr.ada.self()))
 	decode(t, cr.ada.do("POST", approvedPath(cr.runRig, cr.runID, ""), cr.approve(cr.ada, cr.runID, 0, held)), &v1.ApprovedRun{})
 	fresh := removal(cr.papers[1], "No tables.", producedAct(cr.bobID))
@@ -546,7 +556,7 @@ func TestReplyRunChatMessageRestatesHeldRemovals(t *testing.T) {
 		{"error - a new removal already Confirmed", []*v1.ApprovedRun_Removal{proto.Clone(held).(*v1.ApprovedRun_Removal), removal(cr.papers[1], "No tables.", confirmedAct(cr.bobID))}, http.StatusBadRequest},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			rec := cr.reply(cr.agent, &v1.RunChatMessageReplyRequest{UserId: cr.bobID, Text: "Try this.", Proposal: &v1.RunChatMessage_Proposal{BaseRevision: 1, Removed: tt.removed}})
+			rec := cr.reply(cr.agent, &v1.RunChatMessageReplyRequest{UserId: cr.bobID, Text: "Try this.", InReplyTo: ask(), Proposal: &v1.RunChatMessage_Proposal{BaseRevision: 1, Removed: tt.removed}})
 			if rec.Code != tt.want {
 				t.Fatalf("reply = %d %s, want %d", rec.Code, rec.Body, tt.want)
 			}
@@ -555,7 +565,7 @@ func TestReplyRunChatMessageRestatesHeldRemovals(t *testing.T) {
 
 	// Judged against the latest: a proposal on a stale base answers 409 whatever
 	// its removals hold, and a member who has sent nothing 404 ahead of it.
-	if rec := cr.reply(cr.agent, &v1.RunChatMessageReplyRequest{UserId: cr.bobID, Text: "Try this.", Proposal: &v1.RunChatMessage_Proposal{
+	if rec := cr.reply(cr.agent, &v1.RunChatMessageReplyRequest{UserId: cr.bobID, Text: "Try this.", InReplyTo: ask(), Proposal: &v1.RunChatMessage_Proposal{
 		BaseRevision: 0, Removed: []*v1.ApprovedRun_Removal{removal(cr.papers[1], "No tables.", confirmedAct(cr.bobID))},
 	}}); rec.Code != http.StatusConflict {
 		t.Errorf("a stale proposal = %d %s, want 409", rec.Code, rec.Body)
@@ -573,5 +583,49 @@ func TestRunAgentCannotReplyOnTheWorkbench(t *testing.T) {
 	rec := cr.agent.do("POST", "/topic/"+cr.topicID+"/analysis-spec/"+specID+"/reply", &v1.AnalysisChatMessageReplyRequest{TopicId: cr.topicID, AnalysisSpecId: specID, Text: "Because."})
 	if rec.Code != http.StatusForbidden || errorCode(t, rec) != "not_runner" {
 		t.Errorf("the run agent's workbench reply = %d %s, want 403 not_runner", rec.Code, rec.Body)
+	}
+}
+
+// An agent's reply names the member's message it answers, once: a second
+// reply to it answers 409, and a seq that is no member message 422, 0 among
+// them. A member's message names none.
+func TestReplyRunChatMessageAnswersOneMessage(t *testing.T) {
+	cr := chatting(t)
+	var asked v1.RunChatMessage
+	decode(t, cr.send(cr.bob, "Why?", nil), &asked)
+	if asked.GetInReplyTo() != 0 {
+		t.Errorf("a member's message names in_reply_to %d, want 0", asked.GetInReplyTo())
+	}
+	var replied v1.RunChatMessage
+	decode(t, cr.reply(cr.agent, &v1.RunChatMessageReplyRequest{UserId: cr.bobID, Text: "Because.", InReplyTo: asked.GetSeq()}), &replied)
+	var list v1.RunChatMessageList
+	decode(t, cr.list(cr.bob, "", 0), &list)
+	if replied.GetInReplyTo() != asked.GetSeq() || list.GetItems()[1].GetInReplyTo() != asked.GetSeq() {
+		t.Fatalf("replied = %v, read back as %v, want each to answer seq %d", &replied, list.GetItems()[1], asked.GetSeq())
+	}
+
+	for _, tt := range []struct {
+		name      string
+		inReplyTo uint32
+		want      int
+		code      string
+	}{
+		{"error - a second reply to the message", 1, http.StatusConflict, "already_exists"},
+		{"error - the agent's own message", 2, http.StatusUnprocessableEntity, "invalid_content"},
+		{"error - a seq past the last", 3, http.StatusUnprocessableEntity, "invalid_content"},
+		{"error - 0", 0, http.StatusUnprocessableEntity, "invalid_content"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			// Posted bare: reply fills a 0 in_reply_to.
+			rec := cr.agent.do("POST", cr.path("reply"), &v1.RunChatMessageReplyRequest{
+				TopicId: cr.topicID, RunId: cr.runID, UserId: cr.bobID, Text: "Again.", InReplyTo: tt.inReplyTo,
+			})
+			if rec.Code != tt.want || errorCode(t, rec) != tt.code {
+				t.Fatalf("reply = %d %s, want %d %q", rec.Code, rec.Body, tt.want, tt.code)
+			}
+			if stored := len(cr.seqs(cr.bob, "", 0)); stored != 2 {
+				t.Errorf("%d messages stored after a refusal, want 2", stored)
+			}
+		})
 	}
 }

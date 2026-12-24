@@ -23,11 +23,16 @@ type RunChats interface {
 	SendRunChatMessage(ctx context.Context, record *v1.RunChatMessage) error
 
 	// ReplyRunChatMessage persists the agent's reply as the next message of
-	// the conversation of record's user_id, setting its seq.
+	// the conversation of record's user_id, setting its seq. Its in_reply_to
+	// is stored as given.
 	//
 	// NotFound if the topic holds no such run, or that member has sent no
-	// message on it. Then, for a proposal, StaleRevision if its base_revision
-	// is not the run's latest approved revision, 0 when none is saved.
+	// message on it. Then InvalidContent if in_reply_to is the seq of no
+	// member message of that conversation, 0 among them, and AlreadyExists if
+	// that message already has the agent's reply, so a retried reply that
+	// landed reads AlreadyExists whatever became of its proposal's base. Then,
+	// for a proposal, StaleRevision if its base_revision is not the run's
+	// latest approved revision, 0 when none is saved.
 	ReplyRunChatMessage(ctx context.Context, record *v1.RunChatMessage) error
 
 	// ListRunChatMessages returns the messages of userID's conversation on the

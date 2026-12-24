@@ -1,10 +1,15 @@
 package service
 
 import (
+	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
 	"net/http"
+	"strings"
 	"testing"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
+	"github.com/metacensus/library-api/go/signing"
 	"github.com/metacensus/library-api/go/store"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -230,6 +235,99 @@ func TestUpdateApprovedRun(t *testing.T) {
 			}
 			if latest.GetRevision() != wantRevision {
 				t.Errorf("latest revision = %d after an answer of %d, want %d", latest.GetRevision(), rec.Code, wantRevision)
+			}
+		})
+	}
+}
+
+// tamperedRuns serves what its Runs holds, but with its edits applied, which
+// stand for a store changed under a sealed run.
+type tamperedRuns struct {
+	store.Runs
+	result func(*v1.Result)
+	run    func(*v1.Run)
+}
+
+func (s *tamperedRuns) GetRun(ctx context.Context, topicID, runID string) (*v1.Run, error) {
+	run, err := s.Runs.GetRun(ctx, topicID, runID)
+	if err != nil || s.run == nil {
+		return run, err
+	}
+	run = proto.Clone(run).(*v1.Run)
+	s.run(run)
+	return run, nil
+}
+
+func (s *tamperedRuns) ListResults(ctx context.Context, topicID, runID, paperID string) ([]*v1.Result, error) {
+	items, err := s.Runs.ListResults(ctx, topicID, runID, paperID)
+	if err != nil || s.result == nil {
+		return items, err
+	}
+	for i, r := range items {
+		items[i] = proto.Clone(r).(*v1.Result)
+		s.result(items[i])
+	}
+	return items, nil
+}
+
+// TestUpdateApprovedRun_ChecksTheSeal: a run approves only while its seal
+// verifies: each record as its entry holds it, and the signature under a key
+// the service serves.
+func TestUpdateApprovedRun_ChecksTheSeal(t *testing.T) {
+	current, earlier, other := institutionKey(t, elliptic.P256()), institutionKey(t, elliptic.P256()), institutionKey(t, elliptic.P256())
+	// resealed is the seal's content signed again with key, under keyID.
+	resealed := func(key *ecdsa.PrivateKey, keyID func(*v1.Seal) string) func(*v1.Run) {
+		return func(run *v1.Run) {
+			held := run.GetSeal()
+			seal, err := signing.Seal(key, "example.test", held.GetContent(), held.GetInstitutionalSignature().GetTime().AsTime())
+			if err != nil {
+				panic(err)
+			}
+			if keyID != nil {
+				seal.InstitutionalSignature.KeyId = keyID(held)
+			}
+			run.Seal = seal
+		}
+	}
+	for _, tt := range []struct {
+		name   string
+		result func(*v1.Result)
+		run    func(*v1.Run)
+		want   int
+		says   string
+	}{
+		{name: "success - sealed under an earlier key the service serves", run: resealed(earlier, nil), want: http.StatusOK},
+		{name: "error - a result edited after the run was sealed", result: func(r *v1.Result) { r.Rows[0].Key = "batch/9" },
+			want: http.StatusUnprocessableEntity, says: "no longer matches its entry"},
+		{name: "error - sealed under a key the service does not serve", run: resealed(other, nil),
+			want: http.StatusUnprocessableEntity, says: "is not one the service serves"},
+		{name: "error - a signature that does not verify under the key it names", run: resealed(other, func(s *v1.Seal) string { return s.GetInstitutionalSignature().GetKeyId() }),
+			want: http.StatusUnprocessableEntity, says: "its signature does not verify"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			r := recordingWith(t, current, &earlier.PublicKey)
+			run := r.recorded(t, true)
+			var result v1.ResultList
+			decode(t, r.ada.do("GET", runPath(r.topicID, run.GetId(), "/result"), nil), &result)
+			r.runs.result, r.runs.run = tt.result, tt.run
+
+			rec := r.bob.do("POST", approvedPath(r, run.GetId(), ""), r.approve(r.bob, run.GetId(), 0))
+			if rec.Code != tt.want {
+				t.Fatalf("UpdateApprovedRun = %d %s, want %d", rec.Code, rec.Body, tt.want)
+			}
+			if tt.want == http.StatusOK {
+				return
+			}
+			if errorCode(t, rec) != "invalid_content" || !strings.Contains(rec.Body.String(), "the run's seal does not verify: ") || !strings.Contains(rec.Body.String(), tt.says) {
+				t.Errorf("UpdateApprovedRun = %s, want invalid_content saying the seal does not verify: %q", rec.Body, tt.says)
+			}
+			if tt.result != nil && !strings.Contains(rec.Body.String(), result.GetItems()[0].GetId()) {
+				t.Errorf("UpdateApprovedRun = %s, want it to name the edited result %s", rec.Body, result.GetItems()[0].GetId())
+			}
+			var latest v1.ApprovedRun
+			decode(t, r.ada.do("GET", approvedPath(r, run.GetId(), ""), nil), &latest)
+			if latest.GetRevision() != 0 {
+				t.Errorf("latest revision = %d after a refusal, want 0", latest.GetRevision())
 			}
 		})
 	}

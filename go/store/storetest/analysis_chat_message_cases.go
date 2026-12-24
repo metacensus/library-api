@@ -11,7 +11,8 @@ import (
 
 const (
 	sendAnalysisChatMessageRefusals  = "NotFound if the topic holds no such spec. SandboxRequired if it opens the session and that sandbox is Unspecified."
-	replyAnalysisChatMessageRefusals = "NotFound if the topic holds no such spec. NotRunner if the spec has no session. Then, for a proposal, StaleRevision if its base_revision is not the spec's latest, and SandboxChanged if its sandbox is not the session's."
+	replyAnalysisChatMessageRefusals = "NotFound if the topic holds no such spec. NotRunner if the spec has no session. Then InvalidContent if in_reply_to is the seq of no member message of the spec's, 0 among them, and AlreadyExists if that message already has the agent's reply, so a retried reply that landed reads AlreadyExists whatever became of its proposal. Then, for a proposal, StaleRevision if its base_revision is not the spec's latest, and SandboxChanged if its sandbox is not the session's."
+	replyAnalysisChatMessageAnswers  = "InvalidContent if in_reply_to is the seq of no member message of the spec's, 0 among them, and AlreadyExists if that message already has the agent's reply"
 )
 
 var sendAnalysisChatMessageCases = []storeCase{
@@ -100,11 +101,73 @@ var replyAnalysisChatMessageCases = []storeCase{
 	},
 	{
 		name:    "a spec with no session, a stale proposal",
-		promise: "NotRunner if the spec has no session. Then, for a proposal, StaleRevision",
+		promise: replyAnalysisChatMessageRefusals,
 		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), replyDrafted, proposed(2, v1.AnalysisSandbox_StatsPython)},
 		call:    replyMessage,
 		want:    store.NotRunner,
 		then:    []step{noMessages},
+	},
+	{
+		name:    "a reply to the earlier of two member messages",
+		promise: "ReplyAnalysisChatMessage persists the agent's reply as the spec's next message, setting its seq. Its in_reply_to is stored as given.",
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent, messageSent, replyDrafted, inReplyTo(1)},
+		call:    replyMessage,
+		then:    []step{messageSeq(3), messagesReadBack},
+	},
+	{
+		name:    "a reply to a member message after an earlier one was answered",
+		promise: "ReplyAnalysisChatMessage persists the agent's reply as the spec's next message, setting its seq. Its in_reply_to is stored as given.",
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent, agentReplied, messageSent, replyDrafted},
+		call:    replyMessage,
+		then:    []step{messageSeq(4), messagesReadBack},
+	},
+	{
+		name:    "a second reply to one member message",
+		promise: replyAnalysisChatMessageAnswers,
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent, agentReplied, replyDrafted},
+		call:    replyMessage,
+		want:    store.AlreadyExists,
+		then:    []step{onlyTheSentRemain},
+	},
+	{
+		name:    "a reply to 0",
+		promise: replyAnalysisChatMessageAnswers,
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent, replyDrafted, inReplyTo(0)},
+		call:    replyMessage,
+		want:    store.InvalidContent,
+		then:    []step{onlyTheSentRemain},
+	},
+	{
+		name:    "a reply to the agent's own message",
+		promise: replyAnalysisChatMessageAnswers,
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent, agentReplied, replyDrafted, inReplyTo(2)},
+		call:    replyMessage,
+		want:    store.InvalidContent,
+		then:    []step{onlyTheSentRemain},
+	},
+	{
+		name:    "a reply to a seq past the last",
+		promise: replyAnalysisChatMessageAnswers,
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent, replyDrafted, inReplyTo(2)},
+		call:    replyMessage,
+		want:    store.InvalidContent,
+		then:    []step{onlyTheSentRemain},
+	},
+	{
+		name:    "a second reply with a stale proposal",
+		promise: replyAnalysisChatMessageRefusals,
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent, agentReplied, replyDrafted, proposed(2, v1.AnalysisSandbox_StatsPython)},
+		call:    replyMessage,
+		want:    store.AlreadyExists,
+		then:    []step{onlyTheSentRemain},
+	},
+	{
+		name:    "a stale proposal in reply to 0",
+		promise: replyAnalysisChatMessageRefusals,
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent, replyDrafted, proposed(2, v1.AnalysisSandbox_StatsPython), inReplyTo(0)},
+		call:    replyMessage,
+		want:    store.InvalidContent,
+		then:    []step{onlyTheSentRemain},
 	},
 	{
 		name:    "a proposal on a revision before the latest",
@@ -323,12 +386,23 @@ func messageDrafted(sc *scene) {
 	}
 }
 
-// replyDrafted is the agent's reply to the held spec.
+// replyDrafted is the agent's reply to the held spec's latest member message,
+// or to 0 when there is none.
 func replyDrafted(sc *scene) {
 	messageDrafted(sc)
 	sc.an.message.Role = v1.AnalysisChatMessage_Agent
 	sc.an.message.UserId = ""
 	sc.an.message.Text = "The studies differ in design."
+	for _, m := range sc.an.sent {
+		if m.GetRole() == v1.AnalysisChatMessage_Member {
+			sc.an.message.InReplyTo = m.GetSeq()
+		}
+	}
+}
+
+// inReplyTo points the reply drafted at seq.
+func inReplyTo(seq uint32) step {
+	return func(sc *scene) { sc.an.message.InReplyTo = seq }
 }
 
 // proposed adds a proposal on baseRevision in sandbox to the reply drafted.

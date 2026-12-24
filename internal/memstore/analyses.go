@@ -211,6 +211,9 @@ func (s *Store) ReplyAnalysisChatMessage(_ context.Context, record *v1.AnalysisC
 	case sp.session == v1.AnalysisSandbox_Unspecified:
 		return store.NotRunner
 	}
+	if err := answers(sp.messages, record.GetInReplyTo()); err != nil {
+		return err
+	}
 	if p := record.GetProposal(); p != nil {
 		switch {
 		case p.GetBaseRevision() != sp.latest().GetRevision():
