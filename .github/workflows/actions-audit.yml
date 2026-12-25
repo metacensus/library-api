@@ -11,4 +11,4 @@ permissions:
 
 jobs:
   actions-audit:
-    uses: metacensus/skills/.github/workflows/actions-audit.yml@fe2b647d729a42f877c3a79fd0164d62bd05ab69 # main
+    uses: metacensus/skills/.github/workflows/actions-audit.yml@25401a052357c53843cd9e70989d4bfb634d8d97 # main
