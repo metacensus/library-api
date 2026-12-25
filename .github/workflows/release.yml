@@ -133,6 +133,7 @@ jobs:
   publish-npm:
     name: Publish the npm package
     needs: [prepare, tag]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.tag.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -188,6 +189,7 @@ jobs:
   verify-go-module:
     name: Verify the Go module is published
     needs: [prepare, tag]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.tag.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -223,6 +225,7 @@ jobs:
   github-release:
     name: Create the GitHub release
     needs: [prepare, publish-npm, verify-go-module]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.publish-npm.result == 'success' && needs.verify-go-module.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -244,6 +247,7 @@ jobs:
   bump:
     name: Bump ${{ matrix.service }}
     needs: [prepare, github-release]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.github-release.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
