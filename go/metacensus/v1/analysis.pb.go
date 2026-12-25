@@ -855,7 +855,10 @@ type AnalysisSpec struct {
 	// The sandbox the spec's session and its analyses run in.
 	Sandbox AnalysisSandbox_Kind `protobuf:"varint,13,opt,name=sandbox,proto3,enum=metacensus.v1.AnalysisSandbox_Kind" json:"sandbox,omitempty"`
 	// The `seq` of the agent's message whose proposal this revision applies,
-	// whole or in part; 0 when a member wrote it.
+	// whole or in part; 0 when a member wrote it. Each part and key it changes
+	// holds the proposal's value, so the latest revision whose `changes` name a
+	// part says whether the agent proposed what the part holds. A member edits
+	// what they applied in a revision of their own, saved without this field.
 	FromProposal  uint32 `protobuf:"varint,14,opt,name=from_proposal,json=fromProposal,proto3" json:"from_proposal,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
