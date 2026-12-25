@@ -31,6 +31,8 @@ export interface HealthcheckResponse {
    * False: an Anchored record it serves is protected as Signed is.
    */
   ledger: boolean;
+  /** The largest file, in bytes, a request may upload; a larger one is a 413. */
+  maxFileBytes: number;
 }
 
 /**

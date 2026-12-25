@@ -21,11 +21,14 @@ service PublicationRoutes {
 
   // Answers with the publication the posted identifier names: one holding it,
   // else one holding any identifier the provider gives the work, created only
-  // if none does.
+  // if none does. An identifier whose scheme is `Unspecified` has it read from
+  // its value: a DOI prefix or a `10.` shape is a DOI, `PMC` and digits a
+  // PMCID, digits or `pmid:` and digits a PMID.
   //
   // Refuses:
   //   - 400 `doi_invalid`
-  //   - 400 `identifier_invalid`
+  //   - 400 `identifier_invalid`: a value of no scheme, or of an `Unspecified`
+  //     scheme's reading that fails its shape.
   //   - 400 `identifier_missing`
   //   - 400 `pmcid_invalid`
   //   - 400 `pmid_invalid`

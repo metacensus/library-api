@@ -12893,7 +12893,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
 ```json
 {
   "status": "ok",
-  "ledger": true
+  "ledger": true,
+  "maxFileBytes": 1
 }
 ```
 

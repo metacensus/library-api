@@ -147,6 +147,11 @@ type Config struct {
 	// value answers false.
 	Ledger bool
 
+	// MaxFileBytes is the file cap the server mounting these handlers runs
+	// with, as its server.Runtime sets it; Healthcheck answers it. Zero means
+	// server.DefaultMaxFileBytes.
+	MaxFileBytes int64
+
 	// Now mints the recorded timestamp. Defaults to time.Now. Injectable so a
 	// test controls the one clock the server stamps records with.
 	Now func() time.Time
@@ -209,6 +214,7 @@ type Handlers struct {
 	runChats     store.RunChats    // nil if no backend holds run conversations
 	runWorker    string            // the caller ReplyRunChatMessage admits; empty admits none
 	ledger       bool              // whether anchored records' digests are on a ledger
+	maxFileBytes int64             // the file cap Healthcheck answers
 	institution  *ecdsa.PrivateKey // seals finished runs and files; nil if the service holds no key
 	rpID         string            // the rpId a seal binds
 	resolver     Resolver
@@ -277,6 +283,7 @@ func New(cfg Config) *Handlers {
 		runChats:       cfg.RunChats,
 		runWorker:      cfg.RunWorker,
 		ledger:         cfg.Ledger,
+		maxFileBytes:   cfg.MaxFileBytes,
 		institution:    cfg.InstitutionKey,
 		rpID:           cfg.InstitutionRPID,
 		resolver:       cfg.Resolver,

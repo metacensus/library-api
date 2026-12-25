@@ -172,10 +172,23 @@ var (
 // normalizeIdentifier writes id as its scheme's comment says: a DOI
 // lowercased and stripped of every resolver or `doi:` prefix and the space
 // after it, a PMID as bare digits, a PMCID as "PMC" and digits, any other
-// scheme trimmed.
+// scheme trimmed. An Unspecified scheme is read from the value first: see
+// schemeOf.
 func normalizeIdentifier(id *v1.Identifier) (*v1.Identifier, *server.Error) {
 	v := strings.TrimSpace(id.GetValue())
-	switch id.GetScheme() {
+	scheme := id.GetScheme()
+	if scheme == v1.Identifier_Unspecified {
+		var ok bool
+		if scheme, v, ok = schemeOf(v); !ok {
+			return nil, badRequest("identifier_invalid", "the identifier is not a DOI, a PMID or a PMCID")
+		}
+		got, err := normalizeIdentifier(&v1.Identifier{Scheme: scheme, Value: v})
+		if err != nil {
+			return nil, badRequest("identifier_invalid", err.Message)
+		}
+		return got, nil
+	}
+	switch scheme {
 	case v1.Identifier_Doi:
 		v = strings.ToLower(v)
 		for stripped := true; stripped; {
@@ -201,12 +214,39 @@ func normalizeIdentifier(id *v1.Identifier) (*v1.Identifier, *server.Error) {
 		if !pmcidShape.MatchString(v) {
 			return nil, badRequest("pmcid_invalid", "the PMCID is not \"PMC\" and digits")
 		}
-	case v1.Identifier_Unspecified:
-		return nil, badRequest("identifier_invalid", "the identifier names no scheme")
 	default:
 		if v == "" {
 			return nil, badRequest("identifier_invalid", "the identifier is empty")
 		}
 	}
-	return &v1.Identifier{Scheme: id.GetScheme(), Value: v}, nil
+	return &v1.Identifier{Scheme: scheme, Value: v}, nil
+}
+
+// schemeOf reads the scheme a bare entry writes: a DOI prefix or a "10."
+// shape is a DOI, "PMC" and digits a PMCID, digits or "pmid:" and digits a
+// PMID. It answers the entry with a "pmid:" prefix removed.
+func schemeOf(v string) (v1.Identifier_Scheme, string, bool) {
+	lower := strings.ToLower(v)
+	for _, p := range doiPrefixes {
+		if strings.HasPrefix(lower, p) {
+			return v1.Identifier_Doi, v, true
+		}
+	}
+	if strings.HasPrefix(lower, "10.") {
+		return v1.Identifier_Doi, v, true
+	}
+	if rest, ok := strings.CutPrefix(lower, "pmid:"); ok {
+		v = strings.TrimSpace(rest)
+		if digitsOnly.MatchString(v) {
+			return v1.Identifier_Pmid, v, true
+		}
+		return 0, v, false
+	}
+	if pmcidShape.MatchString(strings.ToUpper(v)) {
+		return v1.Identifier_Pmcid, v, true
+	}
+	if digitsOnly.MatchString(v) {
+		return v1.Identifier_Pmid, v, true
+	}
+	return 0, v, false
 }

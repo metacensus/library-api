@@ -4,11 +4,13 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"math"
 	"net/mail"
 	"time"
 
 	"github.com/metacensus/library-api/go/auth"
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
+	"github.com/metacensus/library-api/go/server"
 	"github.com/metacensus/library-api/go/signing"
 	"github.com/metacensus/library-api/go/store"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -17,7 +19,11 @@ import (
 // Healthcheck answers without touching the store; it reports that the API
 // process is up, not that the backend is.
 func (h *Handlers) Healthcheck(_ context.Context, _ *v1.HealthcheckRequest) (*v1.HealthcheckResponse, error) {
-	return &v1.HealthcheckResponse{Status: "healthy", Ledger: h.ledger}, nil
+	limit := h.maxFileBytes
+	if limit <= 0 {
+		limit = server.DefaultMaxFileBytes
+	}
+	return &v1.HealthcheckResponse{Status: "healthy", Ledger: h.ledger, MaxFileBytes: uint32(min(limit, math.MaxUint32))}, nil
 }
 
 // CreateLoginChallenge mints the challenge one Login signs. Every attempt
