@@ -1,0 +1,322 @@
+//go:build integration
+
+package valkey
+
+import (
+	"context"
+	"crypto/rand"
+	"crypto/tls"
+	"errors"
+	"fmt"
+	"net"
+	"os"
+	"os/exec"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	vk "github.com/valkey-io/valkey-go"
+
+	"github.com/metacensus/library-api/go/auth"
+	"github.com/metacensus/library-api/go/auth/challengetest"
+	"github.com/metacensus/library-api/go/auth/sessiontest"
+	"github.com/metacensus/library-api/go/service"
+	"github.com/metacensus/library-api/go/service/counterstest"
+)
+
+const (
+	image            = "valkey/valkey:9.0.1-alpine"
+	password         = "store-password"
+	sentinelUser     = "sentinel"
+	sentinelPassword = "sentinel-password"
+	masterSet        = "primary-set"
+)
+
+// shared is the store every test but the outage's reaches through Sentinel,
+// started once in TestMain.
+var shared struct {
+	sentinel string            // the Sentinel's address on this host
+	dial     map[string]string // the address the Sentinel names, mapped to this host's
+}
+
+func TestMain(m *testing.M) {
+	os.Exit(run(m))
+}
+
+func run(m *testing.M) int {
+	network := "valkey-test-" + strings.ToLower(rand.Text())
+	if _, err := docker("network", "create", network); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	defer docker("network", "rm", network)
+
+	primary, primaryAddr, err := start(network, "primary", "6379", "Ready to accept connections",
+		"valkey-server", "--requirepass", password)
+	if primary != "" {
+		defer docker("rm", "-f", primary)
+	}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	// The Sentinel admits a named user alone, its default user off.
+	conf := fmt.Sprintf("port 26379\nuser default off\nuser %s on >%s +@all\n"+
+		"sentinel resolve-hostnames yes\nsentinel announce-hostnames yes\n"+
+		"sentinel monitor %s primary 6379 1\nsentinel auth-pass %s %s\n", sentinelUser, sentinelPassword, masterSet, masterSet, password)
+	sentinel, sentinelAddr, err := start(network, "sentinel", "26379", "+monitor master "+masterSet,
+		"sh", "-c", "printf '"+conf+"' > /tmp/sentinel.conf && exec valkey-sentinel /tmp/sentinel.conf")
+	if sentinel != "" {
+		defer docker("rm", "-f", sentinel)
+	}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	shared.sentinel = sentinelAddr
+	shared.dial = map[string]string{"primary:6379": primaryAddr}
+
+	code := m.Run()
+	if code != 0 {
+		for _, id := range []string{primary, sentinel} {
+			logs, _ := docker("logs", id)
+			fmt.Fprintln(os.Stderr, logs)
+		}
+	}
+	return code
+}
+
+// start runs image in network under alias with args, publishing port on this
+// host's loopback, and waits until its log holds ready. It answers the
+// container's id, once there is one, and the published port's address.
+func start(network, alias, port, ready string, args ...string) (id, addr string, err error) {
+	id, err = docker(append([]string{"run", "-d", "--quiet", "--network", network, "--network-alias", alias, "-p", "127.0.0.1::" + port, image}, args...)...)
+	if err != nil {
+		return "", "", err
+	}
+	for deadline := time.Now().Add(30 * time.Second); ; time.Sleep(100 * time.Millisecond) {
+		logs, err := docker("logs", id)
+		if err != nil {
+			return id, "", err
+		}
+		if strings.Contains(logs, ready) {
+			break
+		}
+		if time.Now().After(deadline) {
+			return id, "", fmt.Errorf("%s: no %q in its log after 30s:\n%s", alias, ready, logs)
+		}
+	}
+	addr, err = docker("port", id, port+"/tcp")
+	return id, strings.SplitN(addr, "\n", 2)[0], err
+}
+
+// docker runs the Docker CLI, answering its trimmed output.
+func docker(args ...string) (string, error) {
+	out, err := exec.Command("docker", args...).CombinedOutput()
+	if err != nil {
+		return "", fmt.Errorf("docker %s: %w: %s", strings.Join(args, " "), err, out)
+	}
+	return strings.TrimSpace(string(out)), nil
+}
+
+// sentinelClient is a Client on the shared store, built from a Config as a
+// service builds one, under a prefix of the test's own. The Sentinel names
+// the primary by its address inside the containers' network, which this host
+// reaches at another.
+func sentinelClient(t *testing.T) *Client {
+	t.Helper()
+	prefix := "test-" + rand.Text() + ":"
+	opt, err := Config{
+		Sentinels:        []string{shared.sentinel},
+		MasterSet:        masterSet,
+		Password:         password,
+		SentinelUsername: sentinelUser,
+		SentinelPassword: sentinelPassword,
+		Prefix:           prefix,
+	}.options()
+	if err != nil {
+		t.Fatal(err)
+	}
+	opt.DialCtxFn = func(ctx context.Context, addr string, d *net.Dialer, _ *tls.Config) (net.Conn, error) {
+		if mapped, ok := shared.dial[addr]; ok {
+			addr = mapped
+		}
+		return d.DialContext(ctx, "tcp", addr)
+	}
+	c, err := dial(opt, prefix, DefaultTimeout)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(c.Close)
+	return c
+}
+
+func TestSessions_Conformance(t *testing.T) {
+	c := sentinelClient(t)
+	sessiontest.Run(t, sessiontest.Harness{
+		Open: func(_ *testing.T, now func() time.Time) auth.Sessions {
+			return NewSessions(c, SessionsConfig{Now: now})
+		},
+	})
+}
+
+func TestChallenges_Conformance(t *testing.T) {
+	c := sentinelClient(t)
+	challengetest.Run(t, challengetest.Harness{
+		Open: func(_ *testing.T, now func() time.Time) auth.Challenges {
+			return NewChallenges(c, auth.ChallengeConfig{Now: now})
+		},
+	})
+}
+
+func TestCounters_Conformance(t *testing.T) {
+	c := sentinelClient(t)
+	counterstest.Run(t, counterstest.Harness{
+		Open: func(_ *testing.T, now func() time.Time) service.Counters { return NewCounters(c, now) },
+	})
+}
+
+// TestKeys_UnderThePrefix: every key a store writes begins with the prefix,
+// and expires.
+func TestKeys_UnderThePrefix(t *testing.T) {
+	c := sentinelClient(t)
+	ctx := t.Context()
+	tok, err := NewSessions(c, SessionsConfig{}).Issue(ctx, "user:ada")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := NewChallenges(c, auth.ChallengeConfig{}).Issue(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := NewCounters(c, nil).Take(ctx, "k", service.Rate{Max: 1, Window: time.Minute}); err != nil {
+		t.Fatal(err)
+	}
+	if err := NewPacer(c, "p", time.Minute, nil).Wait(ctx); err != nil {
+		t.Fatal(err)
+	}
+	keys, err := c.vk.Do(ctx, c.vk.B().Keys().Pattern(c.prefix+"*").Build()).AsStrSlice()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(keys) != 6 {
+		t.Errorf("keys under the prefix = %q, want a session's access, refresh and lineage, a challenge, a count and a pace", keys)
+	}
+	for _, k := range keys {
+		ttl, err := c.vk.Do(ctx, c.vk.B().Pttl().Key(k).Build()).AsInt64()
+		if err != nil || ttl <= 0 {
+			t.Errorf("PTTL %s = %d, %v; want it to expire", k, ttl, err)
+		}
+	}
+	if _, err := NewSessions(c, SessionsConfig{}).Resolve(ctx, tok.Access); err != nil {
+		t.Errorf("Resolve: %v", err)
+	}
+}
+
+// TestPacer_Wait: calls through Pacers on two Clients, as two replicas make
+// them, go one interval apart.
+func TestPacer_Wait(t *testing.T) {
+	const interval = 100 * time.Millisecond
+	const calls = 6
+	name := rand.Text()
+	first, second := sentinelClient(t), sentinelClient(t)
+	second.prefix = first.prefix
+	pacers := []*Pacer{NewPacer(first, name, interval, nil), NewPacer(second, name, interval, nil)}
+	start := time.Now()
+	var wg sync.WaitGroup
+	for i := range calls {
+		wg.Go(func() {
+			if err := pacers[i%2].Wait(t.Context()); err != nil {
+				t.Error(err)
+			}
+		})
+	}
+	wg.Wait()
+	if elapsed, want := time.Since(start), (calls-1)*interval; elapsed < want-interval/2 {
+		t.Errorf("%d calls took %v, want at least %v", calls, elapsed, want)
+	}
+}
+
+// TestStopped_IsUnavailable: once the store stops, every method answers an
+// error wrapping auth.ErrUnavailable within the Client's timeout, on a context
+// with no deadline of its own, never a refusal, and a Pacer with a fallback
+// waits on it instead.
+func TestStopped_IsUnavailable(t *testing.T) {
+	ctx := t.Context()
+	network := "valkey-test-" + strings.ToLower(rand.Text())
+	if _, err := docker("network", "create", network); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { docker("network", "rm", network) })
+	store, addr, err := start(network, "store", "6379", "Ready to accept connections")
+	if store != "" {
+		t.Cleanup(func() { docker("rm", "-f", store) })
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := dial(vk.ClientOption{InitAddress: []string{addr}, DisableCache: true}, "test:", DefaultTimeout)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(c.Close)
+	sessions := NewSessions(c, SessionsConfig{})
+	challenges := NewChallenges(c, auth.ChallengeConfig{})
+	counters := NewCounters(c, nil)
+	tok, err := sessions.Issue(ctx, "user:ada")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := docker("stop", store); err != nil {
+		t.Fatal(err)
+	}
+
+	// within is the Client's timeout and the slack a call takes to return.
+	within := DefaultTimeout + time.Second
+	var fellBack bool
+	fallback := func(context.Context) error { fellBack = true; return nil }
+	for _, tt := range []struct {
+		name string
+		call func(ctx context.Context) error
+	}{
+		{name: "error - Sessions.Issue", call: func(ctx context.Context) error { _, err := sessions.Issue(ctx, "user:ada"); return err }},
+		{name: "error - Sessions.Resolve", call: func(ctx context.Context) error { _, err := sessions.Resolve(ctx, tok.Access); return err }},
+		{name: "error - Sessions.Refresh", call: func(ctx context.Context) error { _, _, err := sessions.Refresh(ctx, tok.Refresh); return err }},
+		{name: "error - Sessions.Revoke", call: func(ctx context.Context) error { return sessions.Revoke(ctx, tok.Refresh) }},
+		{name: "error - Challenges.Issue", call: func(ctx context.Context) error { _, _, err := challenges.Issue(ctx); return err }},
+		{name: "error - Challenges.Spend", call: func(ctx context.Context) error { return challenges.Spend(ctx, make([]byte, 32)) }},
+		{name: "error - Counters.Take", call: func(ctx context.Context) error {
+			_, _, err := counters.Take(ctx, "k", service.Rate{Max: 1, Window: time.Minute})
+			return err
+		}},
+		{name: "error - Counters.Give", call: func(ctx context.Context) error { return counters.Give(ctx, "k") }},
+		{name: "error - Pacer.Wait", call: func(ctx context.Context) error { return NewPacer(c, "p", time.Second, nil).Wait(ctx) }},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			if err := returnsWithin(t, within, tt.call); !errors.Is(err, auth.ErrUnavailable) {
+				t.Errorf("err = %v, want one wrapping auth.ErrUnavailable", err)
+			}
+		})
+	}
+	t.Run("success - Pacer.Wait falls back", func(t *testing.T) {
+		err := returnsWithin(t, within, NewPacer(c, "p", time.Second, fallback).Wait)
+		if err != nil || !fellBack {
+			t.Errorf("Wait = %v, fell back %v; want nil, true", err, fellBack)
+		}
+	})
+}
+
+// returnsWithin is call's error on a context with no deadline, failing the
+// test if call has not returned once within passes.
+func returnsWithin(t *testing.T, within time.Duration, call func(context.Context) error) error {
+	t.Helper()
+	done := make(chan error, 1)
+	go func() { done <- call(context.Background()) }()
+	select {
+	case err := <-done:
+		return err
+	case <-time.After(within):
+		t.Fatalf("no answer after %v", within)
+		return nil
+	}
+}

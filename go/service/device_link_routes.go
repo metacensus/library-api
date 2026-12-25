@@ -95,7 +95,7 @@ func (h *Handlers) GetDeviceLink(ctx context.Context, req *v1.DeviceLinkGetReque
 	if rerr != nil {
 		return nil, rerr
 	}
-	if err := h.linkPoll.take(req.GetDeviceLinkId()); err != nil {
+	if err := h.linkPoll.take(ctx, req.GetDeviceLinkId()); err != nil {
 		return nil, err
 	}
 	link, err := ds.GetDeviceLink(ctx, req.GetDeviceLinkId())
@@ -127,7 +127,7 @@ func (h *Handlers) LookupDeviceLink(ctx context.Context, req *v1.DeviceLinkLooku
 	}
 	// A lookup takes its miss before it runs and gives it back on a hit, so
 	// concurrent guesses cannot all slip past an account's last miss.
-	if err := h.lookupMiss.take(caller); err != nil {
+	if err := h.lookupMiss.take(ctx, caller); err != nil {
 		return nil, err
 	}
 	link, err := ds.LookupDeviceLink(ctx, code)
@@ -137,7 +137,7 @@ func (h *Handlers) LookupDeviceLink(ctx context.Context, req *v1.DeviceLinkLooku
 	if err != nil {
 		return nil, mapErr(err)
 	}
-	h.lookupMiss.give(caller)
+	h.lookupMiss.give(ctx, caller)
 	return h.approval(ctx, link)
 }
 
@@ -178,7 +178,7 @@ func (h *Handlers) CreateDeviceLinkPossession(ctx context.Context, req *v1.Devic
 	if rerr != nil {
 		return nil, rerr
 	}
-	if err := h.linkPossession.take("possession:" + req.GetDeviceLinkId()); err != nil {
+	if err := h.linkPossession.take(ctx, "possession:"+req.GetDeviceLinkId()); err != nil {
 		return nil, err
 	}
 	possession := &v1.DeviceLinkPossession{
