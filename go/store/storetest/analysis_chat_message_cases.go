@@ -1,6 +1,8 @@
 package storetest
 
 import (
+	"sync"
+	"testing"
 	"time"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
@@ -712,5 +714,88 @@ func stateIs(state v1.AnalysisSession_State, at since) step {
 		sc.an.topicID = sc.an.held[0].GetTopicId()
 		sc.must(readState(sc), "read the session")
 		gotState(state, at)(sc)
+	}
+}
+
+// concurrentAnalysisReplies has the agent reply at once to one member message:
+// exactly one reply is stored, and every other is AlreadyExists.
+func concurrentAnalysisReplies(t *testing.T, h AnalysesHarness) {
+	const repliers = 8
+	const promise = "These checks and the write are one step: of concurrent replies to one member message, one is stored and the rest are AlreadyExists."
+	sc := &scene{t: t, ctx: t.Context(), as: h.Open(t), c: &storeCase{promise: promise}}
+	specHeldIn(v1.AnalysisSandbox_StatsPython)(sc)
+	messageSent(sc)
+
+	replies := make([]*v1.AnalysisChatMessage, repliers)
+	errs := make([]error, repliers)
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	for i := range repliers {
+		replyDrafted(sc)
+		replies[i] = sc.an.message
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-start
+			errs[i] = sc.as.ReplyAnalysisChatMessage(sc.ctx, proto.Clone(replies[i]).(*v1.AnalysisChatMessage))
+		}()
+	}
+	close(start)
+	wg.Wait()
+
+	stored := 0
+	for i, err := range errs {
+		switch {
+		case err == nil:
+			stored++
+		case store.KindOf(err) != store.AlreadyExists:
+			t.Fatalf("reply %d = %v, want success or AlreadyExists\n  promise: %s", i, err, promise)
+		}
+	}
+	if stored != 1 {
+		t.Fatalf("%d replies succeeded, want 1\n  promise: %s", stored, promise)
+	}
+	if list := listedMessages(sc, 0); len(list) != 2 {
+		t.Fatalf("the spec holds %d messages, want the member's and one reply\n  promise: %s", len(list), promise)
+	}
+}
+
+// concurrentAnalysisReplyAndSend has the agent reply to the one member message
+// as a member sends another: in either order a member message is left
+// unanswered, so the session ends Reading.
+func concurrentAnalysisReplyAndSend(t *testing.T, h AnalysesHarness) {
+	const promise = "In the same step, once every member message has its reply, it sets the session Idle since the reply's recorded, and otherwise leaves the session as it is."
+	sc := &scene{t: t, ctx: t.Context(), as: h.Open(t), c: &storeCase{promise: promise}}
+	specHeldIn(v1.AnalysisSandbox_StatsPython)(sc)
+	messageSent(sc)
+	replyDrafted(sc)
+	reply := sc.an.message
+	messageDrafted(sc)
+	send := sc.an.message
+
+	var replyErr, sendErr error
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		<-start
+		replyErr = sc.as.ReplyAnalysisChatMessage(sc.ctx, proto.Clone(reply).(*v1.AnalysisChatMessage))
+	}()
+	go func() {
+		defer wg.Done()
+		<-start
+		sendErr = sc.as.SendAnalysisChatMessage(sc.ctx, proto.Clone(send).(*v1.AnalysisChatMessage))
+	}()
+	close(start)
+	wg.Wait()
+
+	if replyErr != nil || sendErr != nil {
+		t.Fatalf("reply = %v, send = %v, want both to succeed\n  promise: %s", replyErr, sendErr, promise)
+	}
+	sc.an.topicID = sc.an.held[0].GetTopicId()
+	sc.must(readState(sc), "read the session")
+	if got := sc.an.session.GetState(); got != v1.AnalysisSession_Reading {
+		t.Fatalf("the session is %v, want Reading\n  promise: %s", got, promise)
 	}
 }

@@ -337,6 +337,12 @@ type AnalysesHarness struct {
 	// Open returns the analyses store one case runs against, as Harness.Open
 	// does.
 	Open func(t *testing.T) store.Analyses
+
+	// Concurrent holds the store to replying in one step under concurrent
+	// calls: of concurrent ReplyAnalysisChatMessage calls to one member
+	// message exactly one is stored, and a reply racing a send leaves the
+	// session Reading. Optional, as DeviceLinksHarness.Concurrent is.
+	Concurrent bool
 }
 
 // RunAnalyses runs every conformance case of store.Analyses against the
@@ -350,6 +356,10 @@ func RunAnalyses(t *testing.T, h AnalysesHarness) {
 		t.Run(method, func(t *testing.T) {
 			for _, c := range analysesSuite[method] {
 				t.Run(c.title(), func(t *testing.T) { c.runAnalyses(t, h) })
+			}
+			if method == "ReplyAnalysisChatMessage" && h.Concurrent {
+				t.Run("success - of concurrent replies to one message, one is stored", func(t *testing.T) { concurrentAnalysisReplies(t, h) })
+				t.Run("success - a reply racing a send leaves the session Reading", func(t *testing.T) { concurrentAnalysisReplyAndSend(t, h) })
 			}
 		})
 	}
