@@ -53,6 +53,8 @@ const (
 
 	// UnknownKey: a login's signature recovers no key any account holds, a
 	// removed user's key included, so the passkey that made it may be dropped.
+	// A key a live device link holds is not unknown: it joins an account once
+	// the link is approved.
 	UnknownKey Kind = "unknown_key"
 
 	// Unavailable: the backend could not answer and the same request might

@@ -214,6 +214,46 @@ var proveDeviceLinkCases = []storeCase{
 	},
 }
 
+const holdsKeyClause = "DeviceLinkHoldsKey reports whether a live link, in any state, holds a key whose key_id, its public key's thumbprint, is among keyIDs."
+
+var deviceLinkHoldsKeyCases = []storeCase{
+	{
+		name:    "a Pending link holds the key",
+		promise: holdsKeyClause,
+		given:   []step{linkHeld},
+		call:    holdsHeldKey,
+		then:    []step{keyIsHeld(true)},
+	},
+	{
+		name:    "a Claimed link holds the key",
+		promise: holdsKeyClause,
+		given:   []step{linkHeld, claimDrafted, linkClaimed},
+		call:    holdsHeldKey,
+		then:    []step{keyIsHeld(true)},
+	},
+	{
+		name:    "a Proven link holds the key",
+		promise: holdsKeyClause,
+		given:   []step{linkHeld, claimDrafted, linkClaimed, linkPossessionDrafted, linkProven},
+		call:    holdsHeldKey,
+		then:    []step{keyIsHeld(true)},
+	},
+	{
+		name:    "the link holding the key has expired",
+		promise: liveLinkClause,
+		given:   []step{linkHeldExpired},
+		call:    holdsHeldKey,
+		then:    []step{keyIsHeld(false)},
+	},
+	{
+		name:    "no link holds the key",
+		promise: holdsKeyClause,
+		given:   []step{linkHeld, linkDrafted},
+		call:    holdsHeldKey,
+		then:    []step{keyIsHeld(false)},
+	},
+}
+
 // deviceLinkScene is what a RunDeviceLinks case drafts and holds: the new
 // device's key, the link and claim the call under test submits, the possession
 // it proves with, and the link as earlier steps left it.
@@ -223,6 +263,7 @@ type deviceLinkScene struct {
 	claim      *v1.DeviceLinkClaim
 	possession *v1.DeviceLinkPossession
 	held       *v1.DeviceLink
+	holds      bool
 }
 
 const linkAlphabet = "BCDFGHJKLMNPQRSTVWXZ"
@@ -390,6 +431,22 @@ func proveHeldLink(sc *scene) error {
 
 func proveUnheldLink(sc *scene) error {
 	return sc.dl.ProveDeviceLink(sc.ctx, sc.dls.link.GetId(), proto.Clone(sc.dls.possession).(*v1.DeviceLinkPossession))
+}
+
+// holdsHeldKey asks whether a link holds the drafted link's key, among an id
+// no key has.
+func holdsHeldKey(sc *scene) (err error) {
+	sc.dls.holds, err = sc.dl.DeviceLinkHoldsKey(sc.ctx, []string{"no-such-key", sc.devKeyID()})
+	return err
+}
+
+func keyIsHeld(want bool) step {
+	return func(sc *scene) {
+		sc.t.Helper()
+		if sc.dls.holds != want {
+			sc.t.Errorf("DeviceLinkHoldsKey = %v, want %v\n  promise: %s", sc.dls.holds, want, sc.c.promise)
+		}
+	}
 }
 
 func gotHeldLink(sc *scene) {
