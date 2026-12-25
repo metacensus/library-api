@@ -192,7 +192,7 @@ func readAll[M proto.Message](byKey map[string]M) ([]M, error) {
 	return out, nil
 }
 
-func (s *Store) EnrollUser(_ context.Context, record *v1.UserSigned, publicKey, _ string) error {
+func (s *Store) CreateUser(_ context.Context, record *v1.UserSigned, publicKey string) error {
 	if _, err := store.ParseID(store.UserID, record.GetId()); err != nil {
 		return err
 	}

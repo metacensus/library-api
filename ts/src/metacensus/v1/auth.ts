@@ -47,26 +47,26 @@ export interface LoginRequest {
  * Creates an account and enrolls the signing key every later write is
  * signed with: trust on first use — nobody vouches for the key, the service
  * binds whatever it's handed, and the assertion proves possession of the
- * matching private key at enrollment. This is the one write whose key is not
- * resolved from persistence: no account, and so no key history, exists yet.
+ * matching private key at enrollment. Sign-up is the one trust-on-first-use
+ * write: no account, and so no key history, exists yet.
+ * KeyCreateRequest.possession is the other signature checked against a key its
+ * own request carries.
  */
 export interface SignUpRequest {
   content?:
     | User
     | undefined;
-  /** The server ignores it. */
-  password: string;
   /** How the enrolling assertion is to be read; re-stamped onto the UserSigned. */
   interpretation?:
     | Interpretation
     | undefined;
   /**
    * The public half of the key being enrolled: base64url SPKI DER. Carried
-   * here, on the one enrollment write, rather than on every Signature — a
-   * usually-empty key field on every record is a footgun (forge content, key
-   * and signature and it "verifies"). The store checks `user_signature.key_id`
-   * thumbprints this key before binding it. For a passkey this is the public
-   * key the navigator.credentials.create() ceremony yielded.
+   * here, on sign-up, rather than on every Signature — a usually-empty key
+   * field on every record is a footgun (forge content, key and signature and
+   * it "verifies"). The store checks `user_signature.key_id` thumbprints this
+   * key before binding it. For a passkey this is the public key the
+   * navigator.credentials.create() ceremony yielded.
    */
   publicKey: string;
   /**
@@ -116,7 +116,7 @@ export interface Session {
 
 /**
  * Exchanges a refresh token for a fresh session. Cookie or body delivery is as
- * on `Session.refresh_token`; a request that carries neither is rejected.
+ * on `Session.refresh_token`.
  */
 export interface RefreshRequest {
   refreshToken: string;

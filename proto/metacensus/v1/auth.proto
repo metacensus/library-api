@@ -16,7 +16,8 @@ service AuthRoutes {
   // Mints the challenge one Login signs. It needs no session: it is how a
   // caller without one gets one.
   //
-  // Answers 429 `rate_limited`.
+  // Refuses:
+  //   - 429 `rate_limited`: an address past its rate.
   rpc CreateLoginChallenge(LoginChallengeCreateRequest) returns (LoginChallenge) {
     option (google.api.http) = {
       post: "/login-challenge"
@@ -24,10 +25,12 @@ service AuthRoutes {
     };
   }
 
-  // Answers 401 `unauthenticated`, 401 `unknown_key` when the challenge was
-  // fresh and no account holds a key the signature recovers (a store that
-  // cannot yet tell that from a read that lags answers plain
-  // `unauthenticated`), 429 `rate_limited` and 503 `unavailable`.
+  // Refuses:
+  //   - 401 `unauthenticated`: any other login that does not stand, and every
+  //     login a store that cannot yet tell a key no account holds from a read
+  //     that lags answers.
+  //   - 401 `unknown_key`
+  //   - 429 `rate_limited`: as `CreateLoginChallenge`.
   rpc Login(LoginRequest) returns (Session) {
     option (google.api.http) = {
       post: "/login"
@@ -35,9 +38,13 @@ service AuthRoutes {
     };
   }
 
-  // Answers 400 `field_invalid`, 400 `signature_invalid`, 400
-  // `signature_stale`, 409 `already_exists`, 422 `invalid_content`, 429
-  // `rate_limited` and 503 `unavailable`.
+  // Refuses:
+  //   - 400 `field_invalid`: a sign-up without the enrolling public key.
+  //   - 400 `signature_invalid`
+  //   - 400 `signature_stale`
+  //   - 409 `already_exists`
+  //   - 422 `invalid_content`
+  //   - 429 `rate_limited`: an address or email past its rate.
   rpc SignUp(SignUpRequest) returns (Session) {
     option (google.api.http) = {
       post: "/signup"
@@ -49,7 +56,9 @@ service AuthRoutes {
   // token — it is called precisely when one has expired — so it is mounted
   // outside the bearer middleware; the refresh token is the credential.
   //
-  // Answers 401 `unauthenticated`.
+  // Refuses:
+  //   - 401 `unauthenticated`: a request that carries no refresh token, or one
+  //     that does not resolve.
   rpc Refresh(RefreshRequest) returns (Session) {
     option (google.api.http) = {
       post: "/refresh"
@@ -93,23 +102,25 @@ message LoginRequest {
 // Creates an account and enrolls the signing key every later write is
 // signed with: trust on first use — nobody vouches for the key, the service
 // binds whatever it's handed, and the assertion proves possession of the
-// matching private key at enrollment. This is the one write whose key is not
-// resolved from persistence: no account, and so no key history, exists yet.
+// matching private key at enrollment. Sign-up is the one trust-on-first-use
+// write: no account, and so no key history, exists yet.
+// KeyCreateRequest.possession is the other signature checked against a key its
+// own request carries.
 message SignUpRequest {
-  User content = 1;
+  reserved 2;
+  reserved "password";
 
-  // The server ignores it.
-  string password = 2;
+  User content = 1;
 
   // How the enrolling assertion is to be read; re-stamped onto the UserSigned.
   Interpretation interpretation = 3;
 
   // The public half of the key being enrolled: base64url SPKI DER. Carried
-  // here, on the one enrollment write, rather than on every Signature — a
-  // usually-empty key field on every record is a footgun (forge content, key
-  // and signature and it "verifies"). The store checks `user_signature.key_id`
-  // thumbprints this key before binding it. For a passkey this is the public
-  // key the navigator.credentials.create() ceremony yielded.
+  // here, on sign-up, rather than on every Signature — a usually-empty key
+  // field on every record is a footgun (forge content, key and signature and
+  // it "verifies"). The store checks `user_signature.key_id` thumbprints this
+  // key before binding it. For a passkey this is the public key the
+  // navigator.credentials.create() ceremony yielded.
   string public_key = 4;
 
   // Over `content`, made with the key being enrolled; verified at sign-up
@@ -148,7 +159,7 @@ message Session {
 }
 
 // Exchanges a refresh token for a fresh session. Cookie or body delivery is as
-// on `Session.refresh_token`; a request that carries neither is rejected.
+// on `Session.refresh_token`.
 message RefreshRequest {
   string refresh_token = 1;
 }

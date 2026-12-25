@@ -427,7 +427,7 @@ func RunRunChats(t *testing.T, h RunChatsHarness) {
 // suite is every case of Run, keyed by the store.Store or store.Remover
 // method it covers.
 var suite = map[string][]storeCase{
-	"EnrollUser":       append(enrollUserCases, enrollUserWindowCases...),
+	"CreateUser":       append(createUserCases, createUserWindowCases...),
 	"Authenticate":     authenticateCases,
 	"GetUser":          append(getUserCases, failsOnTamperedUser...),
 	"ListUsers":        listUsersCases,

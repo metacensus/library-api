@@ -51,15 +51,14 @@ import (
 //
 // What this seam deliberately omits is in doc.go.
 type Store interface {
-	// EnrollUser persists a new user and, with it, the signing key every later
+	// CreateUser persists a new user and, with it, the signing key every later
 	// write of theirs is verified against — trust on first use: nobody vouches
 	// for the key, the store binds whatever the record was enrolled with. The
 	// record is fully minted (id, recorded); publicKey is the enrolling key
 	// (base64url SPKI DER) carried on the SignUpRequest, kept out of the stored
 	// record so no later signature verifies against a key it carries itself. The
 	// store binds it under user_signature.key_id (which must thumbprint it) as
-	// the owner's first key. passwordHash is stored as given; the layer above
-	// passes "", and nothing reads it.
+	// the owner's first key.
 	//
 	// AlreadyExists if the email is taken (compared byte-exact: no case folding
 	// or normalization), the minted id collides, or key_id is already bound —
@@ -67,7 +66,7 @@ type Store interface {
 	// InvalidContent if publicKey is absent or key_id does not thumbprint it,
 	// or if the id is not a user id.
 	// SignatureInvalid if the enrolling assertion does not stand.
-	EnrollUser(ctx context.Context, record *v1.UserSigned, publicKey, passwordHash string) error
+	CreateUser(ctx context.Context, record *v1.UserSigned, publicKey string) error
 
 	// Authenticate returns the owner of the first of keyIDs that is enrolled,
 	// when assertion stands as a login under challenge: a webauthn.get whose
@@ -87,7 +86,7 @@ type Store interface {
 	// GetUser returns one user by id. GetSelf above resolves to
 	// GetUser(callerID). NotFound if absent. Key resolution (key_id → the
 	// owner's enrolled key) is the store's own, from the key history it binds at
-	// EnrollUser; it is not read off this record, which carries no key.
+	// CreateUser; it is not read off this record, which carries no key.
 	GetUser(ctx context.Context, id string) (*v1.UserSigned, error)
 
 	// ListUsers returns every user; no pagination (see doc.go).
@@ -97,7 +96,7 @@ type Store interface {
 	// minted (id `key:<UUIDv7>`, recorded). user_signature is by a key callerID
 	// already holds, resolved from persistence. possession is by the key being
 	// enrolled, over the same content and interpretation, and is verified
-	// against content.public_key (signing.EnrolledKey). Like EnrollUser's
+	// against content.public_key (signing.EnrolledKey). Like CreateUser's
 	// publicKey, it is kept out of the stored record. Once bound, the key
 	// resolves to callerID on every later write and login. possession is verified
 	// after user_signature, alongside the content checks, and is checked for
