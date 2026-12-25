@@ -46,7 +46,10 @@ type Config struct {
 	// AUTH.
 	Username string
 	Password string
-	// SentinelPassword authenticates to the Sentinels; empty sends no AUTH.
+	// SentinelUsername and SentinelPassword authenticate to the Sentinels; an
+	// empty username authenticates as the default user, and an empty password
+	// sends no AUTH.
+	SentinelUsername string
 	SentinelPassword string
 
 	// CAPEM, or the file CAFile names, holds the PEM certificates that sign
@@ -61,7 +64,7 @@ type Config struct {
 
 	// Timeout bounds each call to the store, its retries included: a read
 	// rides out a failover shorter than it, and a store that cannot answer is
-	// unavailable once it passes. Defaults to DefaultTimeout.
+	// unavailable once it passes. Zero or less is DefaultTimeout.
 	Timeout time.Duration
 }
 
@@ -82,11 +85,15 @@ func New(cfg Config) (*Client, error) {
 	if err != nil {
 		return nil, err
 	}
-	timeout := cfg.Timeout
-	if timeout == 0 {
-		timeout = DefaultTimeout
+	return dial(opt, cfg.Prefix, cfg.timeout())
+}
+
+// timeout is cfg.Timeout, or DefaultTimeout when it is zero or less.
+func (cfg Config) timeout() time.Duration {
+	if cfg.Timeout <= 0 {
+		return DefaultTimeout
 	}
-	return dial(opt, cfg.Prefix, timeout)
+	return cfg.Timeout
 }
 
 func dial(opt vk.ClientOption, prefix string, timeout time.Duration) (*Client, error) {
@@ -145,6 +152,7 @@ func (cfg Config) options() (vk.ClientOption, error) {
 		TLSConfig:   tlsConfig,
 		Sentinel: vk.SentinelOption{
 			MasterSet:               cfg.MasterSet,
+			Username:                cfg.SentinelUsername,
 			Password:                cfg.SentinelPassword,
 			TLSConfig:               tlsConfig,
 			TopologyRefreshInterval: topologyRefresh,

@@ -28,6 +28,7 @@ import (
 const (
 	image            = "valkey/valkey:9.0.1-alpine"
 	password         = "store-password"
+	sentinelUser     = "sentinel"
 	sentinelPassword = "sentinel-password"
 	masterSet        = "primary-set"
 )
@@ -60,8 +61,10 @@ func run(m *testing.M) int {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
 	}
-	conf := fmt.Sprintf("port 26379\nrequirepass %s\nsentinel resolve-hostnames yes\nsentinel announce-hostnames yes\n"+
-		"sentinel monitor %s primary 6379 1\nsentinel auth-pass %s %s\n", sentinelPassword, masterSet, masterSet, password)
+	// The Sentinel admits a named user alone, its default user off.
+	conf := fmt.Sprintf("port 26379\nuser default off\nuser %s on >%s +@all\n"+
+		"sentinel resolve-hostnames yes\nsentinel announce-hostnames yes\n"+
+		"sentinel monitor %s primary 6379 1\nsentinel auth-pass %s %s\n", sentinelUser, sentinelPassword, masterSet, masterSet, password)
 	sentinel, sentinelAddr, err := start(network, "sentinel", "26379", "+monitor master "+masterSet,
 		"sh", "-c", "printf '"+conf+"' > /tmp/sentinel.conf && exec valkey-sentinel /tmp/sentinel.conf")
 	if sentinel != "" {
@@ -128,6 +131,7 @@ func sentinelClient(t *testing.T) *Client {
 		Sentinels:        []string{shared.sentinel},
 		MasterSet:        masterSet,
 		Password:         password,
+		SentinelUsername: sentinelUser,
 		SentinelPassword: sentinelPassword,
 		Prefix:           prefix,
 	}.options()

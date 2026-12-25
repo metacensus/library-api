@@ -30,6 +30,7 @@ func TestConfig_Options(t *testing.T) {
 			MasterSet:        "primary-set",
 			Username:         "standard",
 			Password:         "store-password",
+			SentinelUsername: "sentinel",
 			SentinelPassword: "sentinel-password",
 			Prefix:           "standard:",
 		}
@@ -39,10 +40,11 @@ func TestConfig_Options(t *testing.T) {
 		return cfg
 	}
 	for _, tt := range []struct {
-		name    string
-		cfg     Config
-		wantErr bool
-		wantTLS bool
+		name        string
+		cfg         Config
+		wantErr     bool
+		wantTLS     bool
+		wantTimeout time.Duration
 	}{
 		{name: "error - no Sentinels", cfg: valid(func(c *Config) { c.Sentinels = nil }), wantErr: true},
 		{name: "error - no MasterSet", cfg: valid(func(c *Config) { c.MasterSet = "" }), wantErr: true},
@@ -50,9 +52,12 @@ func TestConfig_Options(t *testing.T) {
 		{name: "error - both CAPEM and CAFile", cfg: valid(func(c *Config) { c.CAPEM, c.CAFile = ca, caFile }), wantErr: true},
 		{name: "error - a CAPEM holding no certificate", cfg: valid(func(c *Config) { c.CAPEM = []byte("not a certificate") }), wantErr: true},
 		{name: "error - a CAFile that cannot be read", cfg: valid(func(c *Config) { c.CAFile = filepath.Join(t.TempDir(), "missing.pem") }), wantErr: true},
-		{name: "success - in the clear", cfg: valid(nil)},
-		{name: "success - TLS from CAPEM", cfg: valid(func(c *Config) { c.CAPEM = ca }), wantTLS: true},
-		{name: "success - TLS from CAFile", cfg: valid(func(c *Config) { c.CAFile = caFile }), wantTLS: true},
+		{name: "success - in the clear", cfg: valid(nil), wantTimeout: DefaultTimeout},
+		{name: "success - TLS from CAPEM", cfg: valid(func(c *Config) { c.CAPEM = ca }), wantTLS: true, wantTimeout: DefaultTimeout},
+		{name: "success - TLS from CAFile", cfg: valid(func(c *Config) { c.CAFile = caFile }), wantTLS: true, wantTimeout: DefaultTimeout},
+		{name: "success - the default Sentinel user", cfg: valid(func(c *Config) { c.SentinelUsername = "" }), wantTimeout: DefaultTimeout},
+		{name: "success - a Timeout of its own", cfg: valid(func(c *Config) { c.Timeout = 3 * time.Second }), wantTimeout: 3 * time.Second},
+		{name: "success - a negative Timeout is the default", cfg: valid(func(c *Config) { c.Timeout = -time.Second }), wantTimeout: DefaultTimeout},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			opt, err := tt.cfg.options()
@@ -63,13 +68,16 @@ func TestConfig_Options(t *testing.T) {
 				return
 			}
 			s := opt.Sentinel
-			if s.MasterSet != tt.cfg.MasterSet || s.Password != tt.cfg.SentinelPassword ||
+			if s.MasterSet != tt.cfg.MasterSet || s.Username != tt.cfg.SentinelUsername || s.Password != tt.cfg.SentinelPassword ||
 				opt.Username != tt.cfg.Username || opt.Password != tt.cfg.Password ||
 				len(opt.InitAddress) != len(tt.cfg.Sentinels) || !opt.DisableCache {
 				t.Errorf("options() = %+v, not as cfg says", opt)
 			}
 			if gotTLS := opt.TLSConfig != nil && opt.TLSConfig.RootCAs != nil && s.TLSConfig == opt.TLSConfig; gotTLS != tt.wantTLS {
 				t.Errorf("TLS to the store and the Sentinels = %v, want %v", gotTLS, tt.wantTLS)
+			}
+			if got := tt.cfg.timeout(); got != tt.wantTimeout {
+				t.Errorf("timeout() = %v, want %v", got, tt.wantTimeout)
 			}
 		})
 	}
