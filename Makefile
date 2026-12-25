@@ -110,8 +110,16 @@ seal-testdata:
 registration-testdata:
 	go test ./go/contract -run 'TestProtocolRegistration_Update$$' -update
 
-## fresh — fail if the committed generated output is stale; stage changes first
-fresh: gen
+## fresh — fail if the committed generated output is stale or a generated path holds an untracked file; stage changes first
+#
+# The untracked check runs before `gen`, which deletes such a file.
+fresh:
+	@untracked="$$(git ls-files --others --exclude-standard -- $(GENERATED))"; \
+	if [ -n "$$untracked" ]; then \
+		echo "Untracked files under a generated path:"; echo "$$untracked"; \
+		echo "Stage them if generated, or remove them."; exit 1; \
+	fi
+	@$(MAKE) --no-print-directory gen
 	@if ! git diff --exit-code -- $(GENERATED); then \
 		echo; echo "The generated output does not match the .proto sources."; \
 		echo "Run 'make gen' and commit the result."; exit 1; \
@@ -121,7 +129,7 @@ fresh: gen
 		echo "Generation produced files that are not committed:"; echo "$$untracked"; exit 1; \
 	fi
 
-## check — lint, formatting, fresh generated output, the Go and TypeScript tests and builds; `breaking` runs beside it in CI
+## check — lint, formatting, fresh generated output, the Go and TypeScript tests and builds; stage changes first; `breaking` runs beside it in CI
 check: lint format-check fresh test $(TS_PLUGIN)
 	go build ./... && go vet ./...
 	cd $(TS_DIR) && npm run check

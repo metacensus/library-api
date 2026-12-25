@@ -133,7 +133,7 @@ import { sign } from "@metacensus/library-api/signing"; // the signing chain
 ```bash
 make          # list every target
 make gen      # regenerate Go, TypeScript, the manifest, the server and the client
-make check    # lint, formatting, fresh generated output, tests
+make check    # lint, formatting, fresh generated output, tests; stage changes first
 make hooks    # optional: lint, format and freshness checks on commit
 ```
 
