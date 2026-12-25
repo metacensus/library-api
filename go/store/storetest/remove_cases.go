@@ -73,6 +73,17 @@ var removeContentCases = []storeCase{
 	removesContentOf("a protocol registration", []step{adaEnrolled, adasTopicExists, adasRegistrationExists},
 		func(sc *scene) proto.Message { return sc.storedRegistration },
 		readStoredRegistration),
+	removesContentOf("a key revocation", []step{adaEnrolled, deviceKeyEnrolled, deviceRevoked},
+		func(sc *scene) proto.Message { return sc.storedRevocation },
+		readStoredRevocation),
+	{
+		name:    "a key revocation's content removed leaves its keys revoked",
+		promise: "A content removal of the revocation leaves its keys revoked",
+		remover: true,
+		given:   []step{adaEnrolled, deviceKeyEnrolled, deviceRevoked, targets(func(sc *scene) proto.Message { return sc.storedRevocation })},
+		call:    removeTarget,
+		then:    []step{deviceSignsNothing, deviceLogsInToNothing, deviceVouchesForNoKey},
+	},
 }
 
 // removesContentOf is the success case for one anchored record: target names
@@ -118,6 +129,9 @@ var removeAgainCases = slices.Concat(
 	removesAgain("a protocol registration", []step{adaEnrolled, adasTopicExists, adasRegistrationExists},
 		func(sc *scene) proto.Message { return sc.storedRegistration },
 		readStoredRegistration),
+	removesAgain("a key revocation", []step{adaEnrolled, deviceKeyEnrolled, deviceRevoked},
+		func(sc *scene) proto.Message { return sc.storedRevocation },
+		readStoredRevocation),
 )
 
 // removesAgain expands to two success cases for one anchored record already

@@ -499,6 +499,9 @@ var suite = map[string][]storeCase{
 	"CreateProtocolRegistration": append(createProtocolRegistrationCases, createProtocolRegistrationWindowCases...),
 	"ListProtocolRegistrations":  append(listProtocolRegistrationsCases, failsOnTamperedRegistration...),
 
+	"CreateKeyRevocation": append(createKeyRevocationCases, createKeyRevocationWindowCases...),
+	"ListKeyRevocations":  append(listKeyRevocationsCases, failsOnTamperedRevocation...),
+
 	"RemoveContent": slices.Concat(removeContentCases, removeAgainCases),
 }
 

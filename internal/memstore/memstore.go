@@ -63,6 +63,9 @@ type Store struct {
 
 	paperFilters [][]*v1.PaperFilter // each filter's revisions, oldest first; filters in creation order
 
+	revoked map[string]bool                      // key_id -> revoked, apart from the record a removal clears
+	revokes map[string][]*v1.KeyRevocationSigned // userID -> revocations, oldest first
+
 	links map[string]*v1.DeviceLink // linkID -> the link, expired or not until a create sweeps it
 	now   func() time.Time          // the clock a link's expiry reads
 }
@@ -89,6 +92,8 @@ func New(verify *signing.Policy) *Store {
 		idByEmail: map[string]string{},
 		keys:      map[string]enrolledKey{},
 		enrolled:  map[string][]*v1.KeySigned{},
+		revoked:   map[string]bool{},
+		revokes:   map[string][]*v1.KeyRevocationSigned{},
 		topics:    map[string]*v1.TopicSigned{},
 		props:     map[string]map[string]*v1.PropSigned{},
 		votes:     map[string]map[string]map[string]*v1.VoteSigned{},
@@ -132,7 +137,7 @@ var (
 // to the window around recorded, in the order store.Store states.
 func (s *Store) authorize(callerID string, content proto.Message, interp *v1.Interpretation, sig *v1.Signature, recorded *timestamppb.Timestamp) error {
 	k, ok := s.keys[sig.GetKeyId()]
-	if !ok || k.owner != callerID || s.usersByID[k.owner].GetRemoval() != nil {
+	if !ok || k.owner != callerID || s.usersByID[k.owner].GetRemoval() != nil || s.revoked[sig.GetKeyId()] {
 		return store.Unauthenticated
 	}
 	if !s.stands(k.pub, content, interp, sig) {
@@ -250,7 +255,7 @@ func (s *Store) Authenticate(_ context.Context, keyIDs []string, challenge []byt
 		if s.usersByID[k.owner].GetRemoval() != nil {
 			return "", store.UnknownKey
 		}
-		if assertion == nil || s.verify != nil && signing.VerifyAssertion(k.pub, assertion, challenge, *s.verify) != nil {
+		if s.revoked[keyID] || assertion == nil || s.verify != nil && signing.VerifyAssertion(k.pub, assertion, challenge, *s.verify) != nil {
 			return "", store.Unauthenticated
 		}
 		return k.owner, nil
@@ -314,6 +319,70 @@ func (s *Store) ListKeys(_ context.Context, userID string) ([]*v1.KeySigned, err
 			return nil, err
 		}
 		out = append(out, r)
+	}
+	return out, nil
+}
+
+func (s *Store) CreateKeyRevocation(_ context.Context, callerID string, record *v1.KeyRevocationSigned) error {
+	if err := s.authorize(callerID, record.GetContent(), record.GetInterpretation(), record.GetUserSignature(), record.GetRecorded()); err != nil {
+		return err
+	}
+	if _, err := store.ParseID(store.KeyRevocationID, record.GetId()); err != nil {
+		return err
+	}
+	named := record.GetContent().GetKeyIds()
+	if len(named) == 0 || record.GetContent().GetUserId() != callerID {
+		return store.InvalidContent
+	}
+	for i, keyID := range named {
+		if slices.Contains(named[:i], keyID) || s.keys[keyID].owner != callerID {
+			return store.InvalidContent
+		}
+	}
+	if !s.keepsALiveKey(callerID, named) {
+		return store.InvalidContent
+	}
+	for _, keyID := range named {
+		if s.revoked[keyID] {
+			return store.AlreadyExists
+		}
+	}
+	for _, held := range s.revokes {
+		for _, r := range held {
+			if r.GetId() == record.GetId() {
+				return store.AlreadyExists
+			}
+		}
+	}
+	if err := admit(record); err != nil {
+		return err
+	}
+	for _, keyID := range named {
+		s.revoked[keyID] = true
+	}
+	s.revokes[callerID] = append(s.revokes[callerID], clone(record))
+	return nil
+}
+
+// keepsALiveKey reports whether userID's account holds a live key beyond those
+// named.
+func (s *Store) keepsALiveKey(userID string, named []string) bool {
+	for keyID, k := range s.keys {
+		if k.owner == userID && !s.revoked[keyID] && !slices.Contains(named, keyID) {
+			return true
+		}
+	}
+	return false
+}
+
+func (s *Store) ListKeyRevocations(_ context.Context, userID string) ([]*v1.KeyRevocationSigned, error) {
+	out := make([]*v1.KeyRevocationSigned, 0, len(s.revokes[userID]))
+	for _, r := range s.revokes[userID] {
+		got, err := read(r)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, got)
 	}
 	return out, nil
 }
@@ -907,6 +976,14 @@ func (s *Store) held(record proto.Message) proto.Message {
 	case *v1.KeySigned:
 		for _, keys := range s.enrolled {
 			for _, held := range keys {
+				if held.GetId() == r.GetId() {
+					return held
+				}
+			}
+		}
+	case *v1.KeyRevocationSigned:
+		for _, revocations := range s.revokes {
+			for _, held := range revocations {
 				if held.GetId() == r.GetId() {
 					return held
 				}
