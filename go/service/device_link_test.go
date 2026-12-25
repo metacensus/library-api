@@ -531,9 +531,10 @@ func TestDeviceLinkRoutes_RateLimitsAreSeparate(t *testing.T) {
 // key is unknown.
 func TestDeviceLinkRoutes_Login(t *testing.T) {
 	for _, tt := range []struct {
-		name string
-		move func(r *linkRig, link *v1.DeviceLink)
-		want string
+		name     string
+		move     func(r *linkRig, link *v1.DeviceLink)
+		want     string
+		stranger bool // the login is by a key no account and no link holds
 	}{
 		{name: "error - a Pending link holds the key", want: "unauthenticated", move: func(*linkRig, *v1.DeviceLink) {}},
 		{name: "error - a Claimed link holds the key", want: "unauthenticated", move: func(r *linkRig, link *v1.DeviceLink) {
@@ -546,12 +547,17 @@ func TestDeviceLinkRoutes_Login(t *testing.T) {
 		{name: "error - the link holding the key has expired", want: "unknown_key", move: func(r *linkRig, _ *v1.DeviceLink) {
 			r.now = r.now.Add(deviceLinkTTL)
 		}},
+		{name: "error - a live link holds another key", want: "unknown_key", stranger: true, move: func(*linkRig, *v1.DeviceLink) {}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			rig := newLinkRig(t, RateLimits{})
 			link := rig.opened()
 			tt.move(rig, link)
-			wantStatus(t, rig.dev.login(), http.StatusUnauthorized, tt.want)
+			login := rig.dev
+			if tt.stranger {
+				login = newClient(t, rig.mux)
+			}
+			wantStatus(t, login.login(), http.StatusUnauthorized, tt.want)
 		})
 	}
 }

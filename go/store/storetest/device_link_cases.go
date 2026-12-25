@@ -214,7 +214,7 @@ var proveDeviceLinkCases = []storeCase{
 	},
 }
 
-const holdsKeyClause = "DeviceLinkHoldsKey reports whether a live link, in any state, holds a key whose key_id, its public key's thumbprint, is among keyIDs."
+const holdsKeyClause = "DeviceLinkHoldsKey reports whether a live link, in any state, holds a key whose key_id, its public key's thumbprint, is among keyIDs. A link holds its key until it expires, whatever becomes of the account."
 
 var deviceLinkHoldsKeyCases = []storeCase{
 	{

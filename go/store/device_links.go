@@ -42,7 +42,8 @@ type DeviceLinks interface {
 	ProveDeviceLink(ctx context.Context, id string, possession *v1.DeviceLinkPossession) error
 
 	// DeviceLinkHoldsKey reports whether a live link, in any state, holds a key
-	// whose key_id, its public key's thumbprint, is among keyIDs. Login asks it
+	// whose key_id, its public key's thumbprint, is among keyIDs. A link holds
+	// its key until it expires, whatever becomes of the account. Login asks it
 	// before answering UnknownKey: the passkey a new device made when it opened
 	// a link joins an account once the link is approved.
 	DeviceLinkHoldsKey(ctx context.Context, keyIDs []string) (bool, error)
