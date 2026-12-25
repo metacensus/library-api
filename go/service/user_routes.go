@@ -99,23 +99,22 @@ func (h *Handlers) ListUserKeys(ctx context.Context, req *v1.UserKeyListRequest)
 	return &v1.KeyList{Items: keys}, nil
 }
 
-// ListCredentials answers 501: no store lists an account's credentials.
+// ListCredentials answers 501: credentials are not listable.
 func (h *Handlers) ListCredentials(context.Context, *v1.CredentialListRequest) (*v1.CredentialList, error) {
 	return nil, unimplemented("no store lists an account's credentials")
 }
 
-// CreateKeyRevocation answers 501: the service cannot end every session of an
-// account, so it revokes no key.
+// CreateKeyRevocation answers 501: key revocation is not offered.
 func (h *Handlers) CreateKeyRevocation(context.Context, *v1.KeyRevocationCreateRequest) (*v1.KeyRevocationSigned, error) {
 	return nil, unimplemented("the service cannot end every session of an account, so it revokes no key")
 }
 
-// ListKeyRevocations answers 501, as CreateKeyRevocation does.
+// ListKeyRevocations answers 501: revocations are not held.
 func (h *Handlers) ListKeyRevocations(context.Context, *v1.KeyRevocationListRequest) (*v1.KeyRevocationList, error) {
 	return nil, unimplemented("the service holds no key revocations")
 }
 
-// ListUserKeyRevocations answers 501, as CreateKeyRevocation does.
+// ListUserKeyRevocations answers 501: revocations are not held.
 func (h *Handlers) ListUserKeyRevocations(context.Context, *v1.UserKeyRevocationListRequest) (*v1.KeyRevocationList, error) {
 	return nil, unimplemented("the service holds no key revocations")
 }
