@@ -272,10 +272,11 @@ func (s *Store) GetAnalysisSession(_ context.Context, topicID, specID string) (*
 	if sp == nil {
 		return nil, store.NotFound
 	}
-	if sp.state == v1.AnalysisSession_Unspecified {
-		return &v1.AnalysisSession{TopicId: topicID, AnalysisSpecId: specID, State: v1.AnalysisSession_Idle}, nil
+	out := &v1.AnalysisSession{TopicId: topicID, AnalysisSpecId: specID, State: v1.AnalysisSession_Idle}
+	if sp.state != v1.AnalysisSession_Unspecified {
+		out.State, out.Since = sp.state, timestamppb.New(sp.since)
 	}
-	return &v1.AnalysisSession{TopicId: topicID, AnalysisSpecId: specID, State: sp.state, Since: timestamppb.New(sp.since)}, nil
+	return out, nil
 }
 
 func (s *Store) FailAnalysisSession(_ context.Context, topicID, specID string, at time.Time) error {

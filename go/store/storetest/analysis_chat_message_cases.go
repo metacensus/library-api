@@ -112,6 +112,13 @@ var replyAnalysisChatMessageCases = []storeCase{
 		then:    []step{stateIs(v1.AnalysisSession_Reading, sinceSent(0))},
 	},
 	{
+		name:    "a reply with a message still unanswered leaves a failed session",
+		promise: "and otherwise leaves the session as it is.",
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent, messageSent, sessionFailed, replyDrafted},
+		call:    replyMessage,
+		then:    []step{stateIs(v1.AnalysisSession_Failed, sinceFailed)},
+	},
+	{
 		name:    "the last reply idles a failed session",
 		promise: "In the same step, once every member message has its reply, it sets the session Idle since the reply's recorded",
 		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent, sessionFailed, replyDrafted},
@@ -677,14 +684,13 @@ func readState(sc *scene) (err error) {
 	return err
 }
 
-// A since is the time a session state is read against: nil for unset.
+// since is the expected Since; nil for unset.
 type since func(*scene) *timestamppb.Timestamp
 
 func sinceMessage(sc *scene) *timestamppb.Timestamp { return sc.an.message.GetRecorded() }
 
 func sinceFailed(*scene) *timestamppb.Timestamp { return timestamppb.New(failedAt) }
 
-// sinceSent is the recorded of the i-th message sent.
 func sinceSent(i int) since {
 	return func(sc *scene) *timestamppb.Timestamp { return sc.an.sent[i].GetRecorded() }
 }
@@ -700,7 +706,6 @@ func gotState(state v1.AnalysisSession_State, at since) step {
 	}
 }
 
-// stateIs reads the held spec's session back.
 func stateIs(state v1.AnalysisSession_State, at since) step {
 	return func(sc *scene) {
 		sc.t.Helper()

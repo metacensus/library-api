@@ -392,9 +392,6 @@ func TestAnalysisConversationNeedsAMember(t *testing.T) {
 	}
 }
 
-// TestGetAnalysisSession: a member reads the session Idle before any message,
-// Reading once one is sent, Failed once the backend reports it, and Idle once
-// the worker replies.
 func TestGetAnalysisSession(t *testing.T) {
 	cv := conversationUp(t)
 	spec := cv.specIn(v1.AnalysisSandbox_StatsPython)
