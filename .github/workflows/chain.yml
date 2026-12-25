@@ -8,8 +8,8 @@ name: Chain
 on:
   pull_request:
   merge_group:
-  # Warms the Go cache a pull request's run restores: a cache saved under a
-  # pull request's ref is unreadable to every other one.
+  # Compiles and saves the Go cache a pull request's run restores: a cache
+  # saved under a pull request's ref is unreadable to every other one.
   push:
     branches: [main]
 
@@ -17,7 +17,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 jobs:
@@ -25,6 +25,10 @@ jobs:
     name: service-api-chain api-check
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    env:
+      # Microfab is frozen, so the digest `latest` served when this was pinned
+      # stays.
+      MICROFAB: ghcr.io/hyperledger-labs/microfab@sha256:3e014755c2723b56087fd3cb2296d01b10d4f669e5f84a8907d8958c58384877
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -62,7 +66,22 @@ jobs:
         if: steps.changed.outputs.go == 'true'
         with:
           go-version-file: chain/go.mod
-          cache-dependency-path: chain/go.sum
+          cache: false
+
+      # Keyed by commit and restored by prefix, so main's newest entry seeds a
+      # pull request. Only a push to main saves it.
+      - name: Restore the Go cache
+        if: steps.changed.outputs.go == 'true'
+        id: gocache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: go-${{ runner.os }}-${{ hashFiles('chain/go.mod', 'chain/go.sum') }}-${{ github.sha }}
+          restore-keys: |
+            go-${{ runner.os }}-${{ hashFiles('chain/go.mod', 'chain/go.sum') }}-
+            go-${{ runner.os }}-
 
       - name: Build service-api-chain against this commit
         if: steps.changed.outputs.go == 'true'
@@ -74,15 +93,13 @@ jobs:
             echo "built against metacensus/library-api@$(git -C ../library-api rev-parse HEAD)."
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # Microfab is frozen, so the digest `latest` served when this was pinned
-      # stays. The pull runs while the build compiles; chain's tests start the
-      # tag `latest`, so the digest is tagged as it.
+      # The pull runs while the build compiles; chain's tests start the tag
+      # `latest`, so the digest is tagged as it. A push to main only warms the
+      # cache, so it neither pulls nor tests.
       - name: Start pulling Microfab
-        if: steps.changed.outputs.go == 'true'
+        if: steps.changed.outputs.go == 'true' && github.event_name != 'push'
         run: |
           nohup docker pull "$MICROFAB" > "$RUNNER_TEMP/microfab-pull.log" 2>&1 &
-        env:
-          MICROFAB: ghcr.io/hyperledger-labs/microfab@sha256:3e014755c2723b56087fd3cb2296d01b10d4f669e5f84a8907d8958c58384877
 
       - name: Compile service-api-chain
         if: steps.changed.outputs.go == 'true'
@@ -91,17 +108,28 @@ jobs:
           pin="$(awk '/^toolchain /{t=$2} /^go /{if (g == "") g = "go" $2} END{print (t != "" ? t : g)}' go.mod)"
           GOWORK=off GOTOOLCHAIN="$pin" GOFLAGS=-mod=mod go test -count=1 -run '^$' ./...
 
+      - name: Save the Go cache
+        if: steps.changed.outputs.go == 'true' && github.event_name == 'push'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/go-build
+            ~/go/pkg/mod
+          key: ${{ steps.gocache.outputs.cache-primary-key }}
+
       # Its own step, so a registry failure isn't read as a test timeout; as chain's CI does.
       - name: Tag Microfab
-        if: steps.changed.outputs.go == 'true'
-        env:
-          MICROFAB: ghcr.io/hyperledger-labs/microfab@sha256:3e014755c2723b56087fd3cb2296d01b10d4f669e5f84a8907d8958c58384877
+        if: steps.changed.outputs.go == 'true' && github.event_name != 'push'
         run: |
           docker pull "$MICROFAB"
           docker tag "$MICROFAB" ghcr.io/hyperledger-labs/microfab:latest
 
+      - name: Print the Microfab pull log
+        if: failure()
+        run: cat "$RUNNER_TEMP/microfab-pull.log" || true
+
       - name: make api-check
-        if: steps.changed.outputs.go == 'true'
+        if: steps.changed.outputs.go == 'true' && github.event_name != 'push'
         working-directory: chain
         # The pinned toolchain is chain's: a go.work above the checkout or a
         # newer local Go would otherwise build something chain doesn't.
