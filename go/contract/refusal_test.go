@@ -11,26 +11,15 @@ import (
 	"strings"
 	"sync"
 	"testing"
+
+	"github.com/metacensus/library-api/internal/protoscan"
 )
 
 // The compiled descriptors carry no comments, so these tests read the .proto
 // text under protoDir: a route's `Refuses:` block, and `Failure`'s two lists.
 
-type refusal struct {
-	status int
-	code   string
-	cond   string // the condition or meaning, continuations joined; empty for a bare entry
-	line   int
-}
-
-func (r refusal) String() string { return fmt.Sprintf("%d `%s`", r.status, r.code) }
-
-func (r refusal) less(o refusal) bool {
-	if r.status != o.status {
-		return r.status < o.status
-	}
-	return r.code < o.code
-}
+// refusal is one entry of a route's `Refuses:` block or of `Failure`'s lists.
+type refusal = protoscan.Refusal
 
 // routeBlock is one rpc's comment as the scanner found it.
 type routeBlock struct {
@@ -46,37 +35,22 @@ type routeBlock struct {
 
 func (b routeBlock) where() string { return fmt.Sprintf("%s:%d %s", b.file, b.line, b.rpc) }
 
-// failureLists is `Failure`'s comment: the codes a route names, and the codes
-// every route can answer.
-type failureLists struct {
-	file     string
-	routes   []refusal
-	everyone []refusal
-	span     map[int]bool // 1-based lines of the whole comment
-	problems []string
-}
-
 // scanned is every .proto file read once.
 type scanned struct {
 	files   []string
 	lines   map[string][]string
 	blocks  []routeBlock
-	failure failureLists
+	failure protoscan.Failure
 	err     error
 }
 
-const (
-	refusesHeader = "  // Refuses:"
-	everyRouteTop = "// Every route can also answer these"
-)
+const refusesHeader = "  // Refuses:"
 
 var (
-	serviceDecl  = regexp.MustCompile(`^service (\w+) \{`)
-	rpcDecl      = regexp.MustCompile(`^  rpc (\w+)\(`)
-	routeEntry   = regexp.MustCompile("^  //   - ([1-5]\\d\\d) `([a-z][a-z0-9_]*)`(?:: (.+))?$")
-	routeCont    = regexp.MustCompile(`^  //     (\S.*)$`)
-	failureEntry = regexp.MustCompile("^//   - ([1-5]\\d\\d) `([a-z][a-z0-9_]*)`: (.+)$")
-	failureCont  = regexp.MustCompile(`^//     (\S.*)$`)
+	serviceDecl = regexp.MustCompile(`^service (\w+) \{`)
+	rpcDecl     = regexp.MustCompile(`^  rpc (\w+)\(`)
+	routeEntry  = regexp.MustCompile("^  //   - ([1-5]\\d\\d) `([a-z][a-z0-9_]*)`(?:: (.+))?$")
+	routeCont   = regexp.MustCompile(`^  //     (\S.*)$`)
 	// A status and a code in prose, backticked or not, or "answers 404" and its kin.
 	refusalProse = regexp.MustCompile("(?i)\\b[1-5]\\d\\d `?[a-z]+(_[a-z0-9]+)+`?|\\b(answers?|refuses|refused) [1-5]\\d\\d\\b")
 )
@@ -124,7 +98,7 @@ func doScan() scanned {
 		s.scanRoutes(file)
 	}
 	s.scanFailure()
-	if len(s.failure.span) == 0 && s.err == nil {
+	if len(s.failure.Span) == 0 && s.err == nil {
 		s.err = fmt.Errorf("no `message Failure` found under %s", protoDir)
 	}
 	return s
@@ -181,11 +155,11 @@ func parseRouteBlock(b *routeBlock, lines []string, first, at, last int) {
 		l := lines[k]
 		if m := routeEntry.FindStringSubmatch(l); m != nil {
 			status, _ := strconv.Atoi(m[1])
-			b.refuses = append(b.refuses, refusal{status: status, code: m[2], cond: m[3], line: k + 1})
+			b.refuses = append(b.refuses, refusal{Status: status, Code: m[2], Cond: m[3], Line: k + 1})
 			continue
 		}
-		if m := routeCont.FindStringSubmatch(l); m != nil && len(b.refuses) > 0 && b.refuses[len(b.refuses)-1].cond != "" {
-			b.refuses[len(b.refuses)-1].cond += " " + m[1]
+		if m := routeCont.FindStringSubmatch(l); m != nil && len(b.refuses) > 0 && b.refuses[len(b.refuses)-1].Cond != "" {
+			b.refuses[len(b.refuses)-1].Cond += " " + m[1]
 			continue
 		}
 		problem(k, "line %q is not in the `Refuses:` block's format: `  //   - <status> `<code>`[: <condition>]`, continuations indented four", l)
@@ -194,8 +168,8 @@ func parseRouteBlock(b *routeBlock, lines []string, first, at, last int) {
 		problem(at, "`Refuses:` names no refusal")
 	}
 	for i := 1; i < len(b.refuses); i++ {
-		if !b.refuses[i-1].less(b.refuses[i]) {
-			problem(b.refuses[i].line-1, "%s follows %s; entries are ordered by status, then code, each once",
+		if !b.refuses[i-1].Less(b.refuses[i]) {
+			problem(b.refuses[i].Line-1, "%s follows %s; entries are ordered by status, then code, each once",
 				b.refuses[i], b.refuses[i-1])
 		}
 	}
@@ -203,43 +177,8 @@ func parseRouteBlock(b *routeBlock, lines []string, first, at, last int) {
 
 func (s *scanned) scanFailure() {
 	for _, file := range s.files {
-		lines := s.lines[file]
-		for i, l := range lines {
-			if !strings.HasPrefix(l, "message Failure {") {
-				continue
-			}
-			f := &s.failure
-			*f = failureLists{file: file, span: map[int]bool{}}
-			second := false
-			var last *refusal
-			for k := commentAbove(lines, i); k < i; k++ {
-				f.span[k+1] = true
-				l := lines[k]
-				if strings.HasPrefix(l, everyRouteTop) {
-					second = true
-					last = nil
-					continue
-				}
-				if m := failureEntry.FindStringSubmatch(l); m != nil {
-					status, _ := strconv.Atoi(m[1])
-					e := refusal{status: status, code: m[2], cond: m[3], line: k + 1}
-					if second {
-						f.everyone = append(f.everyone, e)
-						last = &f.everyone[len(f.everyone)-1]
-					} else {
-						f.routes = append(f.routes, e)
-						last = &f.routes[len(f.routes)-1]
-					}
-					continue
-				}
-				if m := failureCont.FindStringSubmatch(l); m != nil && last != nil {
-					last.cond += " " + m[1]
-					continue
-				}
-				if strings.HasPrefix(l, "//   - ") {
-					f.problems = append(f.problems, fmt.Sprintf("%s:%d Failure: entry %q is not `- <status> `<code>`: <meaning>`", file, k+1, l))
-				}
-			}
+		if f, ok := protoscan.FailureIn(file, s.lines[file]); ok {
+			s.failure = f
 			return
 		}
 	}
@@ -263,33 +202,33 @@ func TestRefusalRPCsAreTheManifest(t *testing.T) {
 
 func TestFailureListsEachRefusalOnce(t *testing.T) {
 	f := scan(t).failure
-	for _, p := range f.problems {
+	for _, p := range f.Problems {
 		t.Error(p)
 	}
-	if len(f.routes) == 0 || len(f.everyone) == 0 {
+	if len(f.Routes) == 0 || len(f.Everyone) == 0 {
 		t.Fatalf("%s: Failure holds %d route entries and %d every-route entries; both lists are needed",
-			f.file, len(f.routes), len(f.everyone))
+			f.File, len(f.Routes), len(f.Everyone))
 	}
 	seen := map[string]bool{}
-	for name, list := range map[string][]refusal{"first": f.routes, "every-route": f.everyone} {
+	for name, list := range map[string][]refusal{"first": f.Routes, "every-route": f.Everyone} {
 		for i, e := range list {
 			if seen[e.String()] {
-				t.Errorf("%s:%d Failure: %s is listed twice", f.file, e.line, e)
+				t.Errorf("%s:%d Failure: %s is listed twice", f.File, e.Line, e)
 			}
 			seen[e.String()] = true
-			if i > 0 && !list[i-1].less(e) {
+			if i > 0 && !list[i-1].Less(e) {
 				t.Errorf("%s:%d Failure: %s follows %s in the %s list; entries are ordered by status, then code",
-					f.file, e.line, e, list[i-1], name)
+					f.File, e.Line, e, list[i-1], name)
 			}
 		}
 	}
 	every := map[string]refusal{}
-	for _, e := range f.everyone {
-		every[e.code] = e
+	for _, e := range f.Everyone {
+		every[e.Code] = e
 	}
-	for _, e := range f.routes {
-		if o, ok := every[e.code]; ok {
-			t.Errorf("%s:%d Failure: `%s` is in both lists (also line %d)", f.file, e.line, e.code, o.line)
+	for _, e := range f.Routes {
+		if o, ok := every[e.Code]; ok {
+			t.Errorf("%s:%d Failure: `%s` is in both lists (also line %d)", f.File, e.Line, e.Code, o.Line)
 		}
 	}
 }
@@ -306,11 +245,11 @@ func TestRouteRefusalsAreFailures(t *testing.T) {
 	s := scan(t)
 	meaning := map[string]string{}
 	every := map[string]bool{}
-	for _, e := range s.failure.routes {
-		meaning[e.String()] = e.cond
+	for _, e := range s.failure.Routes {
+		meaning[e.String()] = e.Cond
 	}
-	for _, e := range s.failure.everyone {
-		meaning[e.String()] = e.cond
+	for _, e := range s.failure.Everyone {
+		meaning[e.String()] = e.Cond
 		every[e.String()] = true
 	}
 	for _, b := range s.blocks {
@@ -318,12 +257,12 @@ func TestRouteRefusalsAreFailures(t *testing.T) {
 			m, known := meaning[e.String()]
 			switch {
 			case !known:
-				t.Errorf("%s:%d %s: %s is not an entry of Failure", b.file, e.line, b.rpc, e)
-			case every[e.String()] && e.cond == "":
+				t.Errorf("%s:%d %s: %s is not an entry of Failure", b.file, e.Line, b.rpc, e)
+			case every[e.String()] && e.Cond == "":
 				t.Errorf("%s:%d %s: %s is answered by every route; a route names it only with its own condition",
-					b.file, e.line, b.rpc, e)
-			case e.cond != "" && strings.TrimSuffix(e.cond, ".") == strings.TrimSuffix(m, "."):
-				t.Errorf("%s:%d %s: the condition of %s is Failure's meaning; write the bare line", b.file, e.line, b.rpc, e)
+					b.file, e.Line, b.rpc, e)
+			case e.Cond != "" && strings.TrimSuffix(e.Cond, ".") == strings.TrimSuffix(m, "."):
+				t.Errorf("%s:%d %s: the condition of %s is Failure's meaning; write the bare line", b.file, e.Line, b.rpc, e)
 			}
 		}
 	}
@@ -337,9 +276,9 @@ func TestEveryFailureIsAnswered(t *testing.T) {
 			named[e.String()] = true
 		}
 	}
-	for _, e := range s.failure.routes {
+	for _, e := range s.failure.Routes {
 		if !named[e.String()] {
-			t.Errorf("%s:%d Failure: %s is named by no route", s.failure.file, e.line, e)
+			t.Errorf("%s:%d Failure: %s is named by no route", s.failure.File, e.Line, e)
 		}
 	}
 }
@@ -358,7 +297,7 @@ func TestRefusalsLiveOnRoutes(t *testing.T) {
 	for _, file := range s.files {
 		for i, l := range s.lines[file] {
 			n := i + 1
-			if !strings.HasPrefix(strings.TrimSpace(l), "//") || inBlock[file][n] || (file == s.failure.file && s.failure.span[n]) {
+			if !strings.HasPrefix(strings.TrimSpace(l), "//") || inBlock[file][n] || (file == s.failure.File && s.failure.Span[n]) {
 				continue
 			}
 			if refusalProse.MatchString(l) {

@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+
+	"github.com/metacensus/library-api/go/server/routes"
 )
 
 // Mux is the registration surface a generated Register<Service> function
@@ -51,7 +53,7 @@ func EscapedPathValue(r *http.Request, name string) (string, error) {
 	raw := r.PathValue(name)
 	v, err := url.PathUnescape(raw)
 	if err != nil {
-		return "", &Error{Status: http.StatusBadRequest, Code: "path_param_invalid",
+		return "", &Error{Status: http.StatusBadRequest, Code: routes.CodePathParamInvalid,
 			Message: fmt.Sprintf("path parameter %q is not valid percent-encoding", name), Err: err}
 	}
 	return v, nil

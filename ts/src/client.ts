@@ -3,6 +3,7 @@
 // A batteries-included client per MetaCensus surface, over fetch. See README.md,
 // "The generated client", and ts/README.md.
 
+import type { FailureCode } from "./failure.js";
 import type { Analysis, AnalysisCall, AnalysisCallList, AnalysisCallListRequest, AnalysisChatMessage, AnalysisChatMessageList, AnalysisChatMessageListRequest, AnalysisChatMessageReplyRequest, AnalysisChatMessageSendRequest, AnalysisConfirmation, AnalysisConfirmationSetRequest, AnalysisCreateRequest, AnalysisGetRequest, AnalysisList, AnalysisListRequest, AnalysisSession, AnalysisSessionGetRequest, AnalysisSpec, AnalysisSpecCreateRequest, AnalysisSpecGetRequest, AnalysisSpecList, AnalysisSpecListRequest, AnalysisSpecUpdateRequest, AnalysisUpdateRequest } from "./metacensus/v1/analysis.js";
 import type { LoginChallenge, LoginChallengeCreateRequest, LoginRequest, LogoutRequest, LogoutResponse, RefreshRequest, Session, SignUpRequest } from "./metacensus/v1/auth.js";
 import type { Failure, HealthcheckRequest, HealthcheckResponse, Interpretation, Signature, User } from "./metacensus/v1/common.js";
@@ -26,8 +27,9 @@ import { encodeBase64 } from "./base64.js";
 // undefined when it is not one, as a router's 404 or 405 is not. headers are
 // the response's; retryAfter is its Retry-After in whole seconds from now,
 // which a 429 rate_limited carries, undefined when it names none or none readably.
+// failure.code is a FailureCode; one a newer server sends passes through as its string.
 export class ApiError extends Error {
-  readonly failure: Failure | undefined;
+  readonly failure: (Failure & { code: FailureCode }) | undefined;
   readonly retryAfter: number | undefined;
 
   constructor(
@@ -53,11 +55,16 @@ function retryAfterSeconds(value: string | null): number | undefined {
   return Number.isFinite(seconds) ? Math.max(0, Math.ceil(seconds)) : undefined;
 }
 
-function decodeFailure(body: string): Failure | undefined {
+// isFailure reports whether error is a refusal with code.
+export function isFailure(error: unknown, code: FailureCode): error is ApiError {
+  return error instanceof ApiError && error.failure?.code === code;
+}
+
+function decodeFailure(body: string): (Failure & { code: FailureCode }) | undefined {
   try {
     const v: unknown = JSON.parse(body);
     if (typeof v === "object" && v !== null && "error" in v && "code" in v && typeof v.error === "string" && typeof v.code === "string") {
-      return { error: v.error, code: v.code };
+      return { error: v.error, code: v.code as FailureCode };
     }
   } catch {
     return undefined;
