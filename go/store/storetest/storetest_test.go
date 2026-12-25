@@ -43,8 +43,10 @@ func TestRun_Memstore(t *testing.T) {
 		{name: "hard, no UnknownKey", policy: &hard, verify: Hard, lags: true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			shared := memstore.New(tt.policy)
 			h := Harness{
+				Parallel: !tt.shared,
 				Open: func(*testing.T) store.Store {
 					switch {
 					case tt.noUnsigned:
@@ -106,8 +108,9 @@ func TestRunUnsigned_Memstore(t *testing.T) {
 		{name: "one shared store", shared: true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			shared := memstore.New(nil)
-			RunUnsigned(t, UnsignedHarness{Open: func(*testing.T) store.Unsigned {
+			RunUnsigned(t, UnsignedHarness{Parallel: !tt.shared, Open: func(*testing.T) store.Unsigned {
 				if tt.shared {
 					return shared
 				}
@@ -126,8 +129,9 @@ func TestRunFiles_Memstore(t *testing.T) {
 		{name: "one shared store", shared: true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			shared := memstore.New(nil)
-			RunFiles(t, FilesHarness{Open: func(*testing.T) store.Files {
+			RunFiles(t, FilesHarness{Parallel: !tt.shared, Open: func(*testing.T) store.Files {
 				if tt.shared {
 					return shared
 				}
@@ -146,8 +150,9 @@ func TestRunBytes_Memstore(t *testing.T) {
 		{name: "one shared store", shared: true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			shared := memstore.New(nil)
-			RunBytes(t, BytesHarness{Open: func(*testing.T) store.Bytes {
+			RunBytes(t, BytesHarness{Parallel: !tt.shared, Open: func(*testing.T) store.Bytes {
 				if tt.shared {
 					return shared
 				}
@@ -166,8 +171,9 @@ func TestRunProtocols_Memstore(t *testing.T) {
 		{name: "one shared store", shared: true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			shared := memstore.New(nil)
-			RunProtocols(t, ProtocolsHarness{Open: func(*testing.T) store.Protocols {
+			RunProtocols(t, ProtocolsHarness{Parallel: !tt.shared, Open: func(*testing.T) store.Protocols {
 				if tt.shared {
 					return shared
 				}
@@ -186,8 +192,9 @@ func TestRunReviews_Memstore(t *testing.T) {
 		{name: "one shared store", shared: true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			shared := memstore.New(nil)
-			RunReviews(t, ReviewsHarness{Open: func(*testing.T) store.Reviews {
+			RunReviews(t, ReviewsHarness{Parallel: !tt.shared, Open: func(*testing.T) store.Reviews {
 				if tt.shared {
 					return shared
 				}
@@ -206,8 +213,9 @@ func TestRunAnalyses_Memstore(t *testing.T) {
 		{name: "one shared store", shared: true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			shared := memstore.New(nil)
-			RunAnalyses(t, AnalysesHarness{Open: func(*testing.T) store.Analyses {
+			RunAnalyses(t, AnalysesHarness{Parallel: !tt.shared, Open: func(*testing.T) store.Analyses {
 				if tt.shared {
 					return shared
 				}
@@ -226,8 +234,9 @@ func TestRunRuns_Memstore(t *testing.T) {
 		{name: "one shared store", shared: true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			shared := memstore.New(nil)
-			RunRuns(t, RunsHarness{Open: func(*testing.T) store.Runs {
+			RunRuns(t, RunsHarness{Parallel: !tt.shared, Open: func(*testing.T) store.Runs {
 				if tt.shared {
 					return shared
 				}
@@ -246,8 +255,9 @@ func TestRunRunChats_Memstore(t *testing.T) {
 		{name: "one shared store", shared: true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			shared := memstore.New(nil)
-			RunRunChats(t, RunChatsHarness{Open: func(*testing.T) RunChatsStore {
+			RunRunChats(t, RunChatsHarness{Parallel: !tt.shared, Open: func(*testing.T) RunChatsStore {
 				if tt.shared {
 					return shared
 				}
@@ -271,8 +281,9 @@ func TestRunDeviceLinks_Memstore(t *testing.T) {
 		{name: "hard, one shared store", policy: &hard, verify: Hard, shared: true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			shared := memstore.New(tt.policy)
-			RunDeviceLinks(t, DeviceLinksHarness{Signatures: tt.verify, Open: func(*testing.T) store.DeviceLinks {
+			RunDeviceLinks(t, DeviceLinksHarness{Parallel: !tt.shared, Signatures: tt.verify, Open: func(*testing.T) store.DeviceLinks {
 				if tt.shared {
 					return shared
 				}
@@ -296,7 +307,7 @@ func (l *lockedLinks) ClaimDeviceLink(ctx context.Context, id string, claim *v1.
 }
 
 func TestRunDeviceLinks_Concurrent(t *testing.T) {
-	RunDeviceLinks(t, DeviceLinksHarness{Signatures: Soft, Concurrent: true, Open: func(*testing.T) store.DeviceLinks {
+	RunDeviceLinks(t, DeviceLinksHarness{Parallel: true, Signatures: Soft, Concurrent: true, Open: func(*testing.T) store.DeviceLinks {
 		return &lockedLinks{DeviceLinks: memstore.New(nil)}
 	}})
 }
@@ -326,13 +337,13 @@ func (l *lockedRunChats) ReplyRunChatMessage(ctx context.Context, m *v1.RunChatM
 }
 
 func TestRunRuns_Concurrent(t *testing.T) {
-	RunRuns(t, RunsHarness{Concurrent: true, Open: func(*testing.T) store.Runs {
+	RunRuns(t, RunsHarness{Parallel: true, Concurrent: true, Open: func(*testing.T) store.Runs {
 		return &lockedRunChats{RunChatsStore: memstore.New(nil)}
 	}})
 }
 
 func TestRunRunChats_Concurrent(t *testing.T) {
-	RunRunChats(t, RunChatsHarness{Concurrent: true, Open: func(*testing.T) RunChatsStore {
+	RunRunChats(t, RunChatsHarness{Parallel: true, Concurrent: true, Open: func(*testing.T) RunChatsStore {
 		return &lockedRunChats{RunChatsStore: memstore.New(nil)}
 	}})
 }
