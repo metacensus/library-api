@@ -10,7 +10,7 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-var createUserCases = []storeCase{
+var createAccountCases = []storeCase{
 	{
 		name:    "publicKey absent",
 		promise: "InvalidContent if publicKey is absent",
