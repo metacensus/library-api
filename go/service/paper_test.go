@@ -95,7 +95,7 @@ func signedUpOn(t *testing.T, mux http.Handler, email string) *client {
 	interp, sig := c.sign(user)
 	var session v1.Session
 	decode(t, c.do("POST", "/signup", &v1.SignUpRequest{
-		Content: user, Interpretation: interp, PublicKey: c.publicKey(), UserSignature: sig,
+		Content: user, Interpretation: interp, PublicKey: c.publicKey(), CredentialId: c.credentialID, UserHandle: c.userHandle, UserSignature: sig,
 	}), &session)
 	c.token = session.GetToken()
 	return c

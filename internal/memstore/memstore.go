@@ -32,8 +32,9 @@ type Store struct {
 	verify    *signing.Policy
 	usersByID map[string]*v1.UserSigned
 	idByEmail map[string]string
-	keys      map[string]enrolledKey     // key_id -> owner and key
-	enrolled  map[string][]*v1.KeySigned // userID -> keys enrolled through EnrollKey, oldest first
+	keys      map[string]enrolledKey        // key_id -> owner and key
+	enrolled  map[string][]*v1.KeySigned    // userID -> keys enrolled through EnrollKey, oldest first
+	creds     map[string]*v1.CredentialList // userID -> the account's credentials, sign-up key's first
 	topics    map[string]*v1.TopicSigned
 	props     map[string]map[string]*v1.PropSigned            // topicID -> propID -> prop
 	votes     map[string]map[string]map[string]*v1.VoteSigned // topicID -> propID -> userID -> vote
@@ -78,6 +79,7 @@ func New(verify *signing.Policy) *Store {
 		idByEmail: map[string]string{},
 		keys:      map[string]enrolledKey{},
 		enrolled:  map[string][]*v1.KeySigned{},
+		creds:     map[string]*v1.CredentialList{},
 		topics:    map[string]*v1.TopicSigned{},
 		props:     map[string]map[string]*v1.PropSigned{},
 		votes:     map[string]map[string]map[string]*v1.VoteSigned{},
@@ -194,7 +196,7 @@ func readAll[M proto.Message](byKey map[string]M) ([]M, error) {
 	return out, nil
 }
 
-func (s *Store) CreateUser(_ context.Context, record *v1.UserSigned, publicKey string) error {
+func (s *Store) CreateAccount(_ context.Context, record *v1.UserSigned, publicKey, credentialID, userHandle string) error {
 	if _, err := store.ParseID(store.UserID, record.GetId()); err != nil {
 		return err
 	}
@@ -224,6 +226,10 @@ func (s *Store) CreateUser(_ context.Context, record *v1.UserSigned, publicKey s
 	s.usersByID[record.GetId()] = clone(record)
 	s.idByEmail[record.GetContent().GetEmail()] = record.GetId()
 	s.keys[sig.GetKeyId()] = enrolledKey{owner: record.GetId(), pub: pub}
+	s.creds[record.GetId()] = &v1.CredentialList{
+		Items:      []*v1.Credential{{CredentialId: credentialID, KeyId: sig.GetKeyId()}},
+		UserHandle: userHandle,
+	}
 	return nil
 }
 
@@ -292,6 +298,8 @@ func (s *Store) EnrollKey(_ context.Context, callerID string, record *v1.KeySign
 	}
 	s.keys[possession.GetKeyId()] = enrolledKey{owner: callerID, pub: pub}
 	s.enrolled[callerID] = append(s.enrolled[callerID], clone(record))
+	creds := s.creds[callerID]
+	creds.Items = append(creds.Items, &v1.Credential{CredentialId: c.GetCredentialId(), KeyId: possession.GetKeyId()})
 	return nil
 }
 
@@ -305,6 +313,14 @@ func (s *Store) ListKeys(_ context.Context, userID string) ([]*v1.KeySigned, err
 		out = append(out, r)
 	}
 	return out, nil
+}
+
+func (s *Store) ListCredentials(_ context.Context, userID string) (*v1.CredentialList, error) {
+	creds, ok := s.creds[userID]
+	if !ok {
+		return nil, store.NotFound
+	}
+	return clone(creds), nil
 }
 
 func (s *Store) CreateTopic(_ context.Context, callerID string, record *v1.TopicSigned) error {
