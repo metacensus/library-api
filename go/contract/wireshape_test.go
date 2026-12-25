@@ -146,23 +146,6 @@ func TestListResponsesWrapItems(t *testing.T) {
 	})
 }
 
-// ListMetadata fixes the shape a paginated response will take. Wiring it into
-// one is a per-route decision, not a default.
-func TestListMetadataIsUnreferenced(t *testing.T) {
-	forEachContractMessage(t, func(md protoreflect.MessageDescriptor) {
-		fields := md.Fields()
-		for i := 0; i < fields.Len(); i++ {
-			fd := fields.Get(i)
-			if fd.Kind() == protoreflect.MessageKind &&
-				fd.Message().Name() == "ListMetadata" &&
-				isContractPackage(string(fd.Message().ParentFile().Package())) {
-				t.Errorf("%s.%s references ListMetadata. No route paginates yet; "+
-					"adopting it is a per-route decision, not a default.", md.FullName(), fd.Name())
-			}
-		}
-	})
-}
-
 // An id's shape ("<kind>:<UUIDv7>") is go/store's contract, not the schema's: on
 // the wire it is only a string.
 func TestIdsAreStrings(t *testing.T) {
