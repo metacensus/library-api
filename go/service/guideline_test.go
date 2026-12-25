@@ -56,7 +56,7 @@ func guidelining(t *testing.T) *guidelineRig {
 	question := func(topicID, methodologyID string, submit bool, revision ...*v1.PaperFilterRevision) string {
 		id := create(topicID, methodologyID)
 		for _, rev := range revision {
-			if err := m.SetQuestionPaperFilter(t.Context(), topicID, id, rev, nil); err != nil {
+			if _, err := m.SetQuestionPaperFilter(t.Context(), topicID, id, rev, nil); err != nil {
 				t.Fatalf("move a question onto a paper filter: %v", err)
 			}
 		}

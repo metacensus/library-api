@@ -13,8 +13,8 @@ func TestHealthcheckSaysWhetherTheServerKeepsALedger(t *testing.T) {
 		cfg  Config
 		want bool
 	}{
-		{"a backend that keeps a ledger answers true", Config{Store: panickingStore{}, Ledger: true}, true},
-		{"the zero Config answers false", Config{Store: panickingStore{}}, false},
+		{"true", Config{Store: panickingStore{}, Ledger: true}, true},
+		{"zero Config", Config{Store: panickingStore{}}, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

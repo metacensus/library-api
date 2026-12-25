@@ -145,9 +145,7 @@ type Config struct {
 	// auth.NewMemoryChallenges is the in-memory one.
 	Challenges auth.Challenges
 
-	// Ledger says whether this backend keeps each anchored record's digest on a
-	// ledger; Healthcheck answers it. A backend that does sets it, and the zero
-	// value answers false.
+	// Ledger says whether this backend keeps each Anchored record's digest on a ledger.
 	Ledger bool
 
 	// Now mints the recorded timestamp. Defaults to time.Now. Injectable so a
@@ -211,7 +209,7 @@ type Handlers struct {
 	calls        Calls             // nil if no backend lists the stats library's calls
 	runChats     store.RunChats    // nil if no backend holds run conversations
 	runWorker    string            // the caller ReplyRunChatMessage admits; empty admits none
-	ledger       bool              // whether anchored records' digests are on a ledger
+	ledger       bool
 	fileCap      atomic.Int64      // the file cap Register's runtime enforces; Healthcheck answers it
 	institution  *ecdsa.PrivateKey // seals finished runs and files; nil if the service holds no key
 	rpID         string            // the rpId a seal binds

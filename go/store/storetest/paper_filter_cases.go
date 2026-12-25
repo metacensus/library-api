@@ -57,6 +57,13 @@ var createPaperFilterCases = []storeCase{
 		want: store.AlreadyExists,
 		then: []step{latestPaperFilterIsHeld},
 	},
+	{
+		name:    "the id of another topic's filter",
+		promise: "keys a paper filter by its id under the topic_id it is given",
+		given:   []step{paperFilterHeld, paperFilterDrafted, func(sc *scene) { sc.pf.draft.Id = sc.pf.held[0].GetId() }},
+		call:    createPaperFilter,
+		then:    []step{paperFilterReadsBack, latestPaperFilterIsHeld},
+	},
 }
 
 var updatePaperFilterCases = []storeCase{

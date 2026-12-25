@@ -113,6 +113,7 @@ service QuestionRoutes {
   //   - 404 `not_found`
   //   - 409 `submitted`: a question one of whose holders has submitted.
   //   - 422 `invalid_content`: a revision the topic does not hold.
+  //   - 501 `unimplemented`: a service with no runs store configured.
   //   - 503 `unavailable`: a service with no reviews store configured.
   rpc SetQuestionPaperFilter(QuestionPaperFilterSetRequest) returns (Question) {
     option (google.api.http) = {
