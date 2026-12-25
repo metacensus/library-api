@@ -52,8 +52,8 @@ func NewSessions(c *Client, cfg SessionsConfig) *Sessions {
 }
 
 // The scripts build a lineage's key and a caller's from the prefixes they are
-// passed, since a token's lineage and caller are known only once its hash is
-// read; the store is one primary, never a cluster, so a key a script did not
+// passed, since a token's lineage and caller are known only once a hash or the
+// caller's set is read; the store is one primary, never a cluster, so a key a script did not
 // declare is reachable.
 var (
 	// issueScript writes a new pair on a new lineage, adds the lineage to its
@@ -78,8 +78,8 @@ return 1
 
 	// refreshScript consumes a refresh token and, while it is live, writes a
 	// new pair on its lineage, dropping the lineage's members that have
-	// expired, and keeps the caller's lineages as long as it. It answers the
-	// caller, or nil for a refusal.
+	// expired, and adds it to the caller's lineages, keeping them as long as
+	// it. It answers the caller, or nil for a refusal.
 	// KEYS: the consumed refresh, the new access, the new refresh. ARGV: now,
 	// access expiry and refresh expiry in Unix milliseconds, the lineage
 	// prefix, the caller prefix.
@@ -100,6 +100,7 @@ redis.call('PEXPIREAT', KEYS[3], ARGV[3])
 redis.call('SADD', lineage, KEYS[2], KEYS[3])
 redis.call('PEXPIREAT', lineage, ARGV[3])
 local callers = ARGV[5] .. rec[1]
+redis.call('SADD', callers, rec[2])
 if redis.call('PEXPIRETIME', callers) < tonumber(ARGV[3]) then redis.call('PEXPIREAT', callers, ARGV[3]) end
 return rec[1]
 `)

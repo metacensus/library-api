@@ -244,6 +244,22 @@ func TestSessions_CallerLineages(t *testing.T) {
 				t.Fatal(err)
 			}
 		}, want: 1},
+		{name: "success - Refresh adds back a lineage missing from them", issue: 1, end: func(t *testing.T, ctx context.Context, caller string, issued []auth.Tokens) {
+			id := strings.TrimPrefix(lineageKey(t, ctx, c, s.refreshKey(issued[0].Refresh)), c.key("session:lineage", ""))
+			if err := c.vk.Do(ctx, c.vk.B().Srem().Key(c.key("session:caller", caller)).Member(id).Build()).Error(); err != nil {
+				t.Fatal(err)
+			}
+			_, rotated, err := s.Refresh(ctx, issued[0].Refresh)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := s.RevokeCaller(ctx, caller); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := s.Resolve(ctx, rotated.Access); err == nil {
+				t.Error("Resolve of the refreshed lineage after RevokeCaller succeeded, want it refused")
+			}
+		}, want: 1},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			ctx := t.Context()
@@ -268,6 +284,59 @@ func TestSessions_CallerLineages(t *testing.T) {
 			}
 			if got != tt.want {
 				t.Errorf("SCARD of the caller's lineages = %d, want %d", got, tt.want)
+			}
+		})
+	}
+}
+
+// TestSessions_CallerLineagesExpiry: a caller's lineages expire no sooner than
+// the latest of its lineages, whichever Issue or Refresh set it.
+func TestSessions_CallerLineagesExpiry(t *testing.T) {
+	c := sentinelClient(t)
+	short := NewSessions(c, SessionsConfig{RefreshTTL: time.Hour})
+	long := NewSessions(c, SessionsConfig{RefreshTTL: 2 * time.Hour})
+	for _, tt := range []struct {
+		name string
+		// latest makes the caller's lineages and answers the refresh token
+		// of the one that expires last.
+		latest func(t *testing.T, ctx context.Context, caller string) string
+	}{
+		{name: "success - Refresh extends them", latest: func(t *testing.T, ctx context.Context, caller string) string {
+			tok, err := short.Issue(ctx, caller)
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, rotated, err := long.Refresh(ctx, tok.Refresh)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return rotated.Refresh
+		}},
+		{name: "success - a shorter Issue keeps them", latest: func(t *testing.T, ctx context.Context, caller string) string {
+			tok, err := long.Issue(ctx, caller)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, err := short.Issue(ctx, caller); err != nil {
+				t.Fatal(err)
+			}
+			return tok.Refresh
+		}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx := t.Context()
+			caller := "user:" + rand.Text()
+			lineage := lineageKey(t, ctx, c, short.refreshKey(tt.latest(t, ctx, caller)))
+			want, err := c.vk.Do(ctx, c.vk.B().Pexpiretime().Key(lineage).Build()).AsInt64()
+			if err != nil || want <= 0 {
+				t.Fatalf("PEXPIRETIME of the lineage = %d, %v; want it to expire", want, err)
+			}
+			got, err := c.vk.Do(ctx, c.vk.B().Pexpiretime().Key(c.key("session:caller", caller)).Build()).AsInt64()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got < want {
+				t.Errorf("PEXPIRETIME of the caller's lineages = %d, want at least the lineage's %d", got, want)
 			}
 		})
 	}
