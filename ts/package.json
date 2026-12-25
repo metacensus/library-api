@@ -1,7 +1,7 @@
 {
   "name": "@metacensus/library-api",
   "version": "0.0.0",
-  "description": "TypeScript for the MetaCensus API contract (/metacensus/api/v1): generated types, a route manifest, a typed client, and the signing chain. The public surface is @metacensus/library-api-public.",
+  "description": "TypeScript for the MetaCensus API contract (/metacensus/api/v1): generated types, a route manifest, a typed client, the signing chain, and the analysis rules. The public surface is @metacensus/library-api-public.",
   "license": "BSD-3-Clause",
   "type": "module",
   "engines": {
@@ -18,6 +18,10 @@
     "./signing": {
       "types": "./dist/signing.d.ts",
       "default": "./dist/signing.js"
+    },
+    "./analysis": {
+      "types": "./dist/analysis.d.ts",
+      "default": "./dist/analysis.js"
     },
     "./package.json": "./package.json"
   },

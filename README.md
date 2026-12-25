@@ -88,6 +88,7 @@ go/contract/      the wire encoder and the whole-contract schema tests
 go/server/        generated handler interfaces + registration, hand-written runtime
 go/server/routes/ the generated route manifest (routes.Prefix, routes.Routes)
 go/signing/       the signing chain: JCS, the digest, sign and verify, key recovery
+go/analysis/      the rules by which an analysis's selection reads a run's results
 go/store/         the persistence port a backend implements
 go/auth/          the session and login-challenge ports + in-memory ones for tests and local runs
 go/service/       the handlers: store + auth + minting, behind the server interfaces
@@ -95,7 +96,8 @@ go/pubmed/        a service.Resolver and service.Searcher over NCBI E-utilities
 go/doi/           a service.Resolver over doi.org's content negotiation
 go/valkey/        auth.Sessions, auth.Challenges, service.Counters and a shared Pacer in Valkey, through Sentinel
 ts/               the contract in TypeScript — the npm package
-                  (ts/index.ts the contract, ts/signing.ts the signing chain)
+                  (ts/index.ts the contract, ts/signing.ts the signing chain,
+                  ts/analysis.ts the analysis rules)
 internal/         protoscan (the .proto tree scan both modules check against), memstore (an in-memory store.Store, store.Unsigned, store.Bytes, store.Protocols, store.Reviews, store.Analyses, store.Runs and store.RunChats)
 routegen/         module 2: the generator, renderers, templates, pinned tools,
                   and the suites that exercise what it emits (chitest, wireserver)
@@ -120,14 +122,16 @@ npm install @metacensus/library-api               # types, route manifest, a cli
 import v1 "github.com/metacensus/library-api/go/metacensus/v1" // the contract
 import "github.com/metacensus/library-api/go/server/routes"    // the route table
 import "github.com/metacensus/library-api/go/signing"          // the signing chain
+import "github.com/metacensus/library-api/go/analysis"         // the analysis rules
 ```
 
 ```ts
 import type { Topic } from "@metacensus/library-api";   // the contract
 import { sign } from "@metacensus/library-api/signing"; // the signing chain
+import { refusal } from "@metacensus/library-api/analysis"; // the analysis rules
 ```
 
-**`@metacensus/library-api/signing` is an entry point of its own**, so a consumer who only wants `Topic` needn't resolve a pile of WebCrypto; `check-entry-points.mjs` derives the set from `package.json`. Go's packages are separate already. A consumer's Go must satisfy the `go` directive in the root `go.mod`. Client usage is in [ts/README.md](ts/README.md).
+**`@metacensus/library-api/signing` is an entry point of its own**, so a consumer who only wants `Topic` needn't resolve a pile of WebCrypto, and `@metacensus/library-api/analysis` beside it mirrors `go/analysis`; `check-entry-points.mjs` derives the set from `package.json`. Go's packages are separate already. A consumer's Go must satisfy the `go` directive in the root `go.mod`. Client usage is in [ts/README.md](ts/README.md).
 
 ## Working on it
 
