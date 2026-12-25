@@ -27,8 +27,8 @@ service PublicationRoutes {
   //
   // Refuses:
   //   - 400 `doi_invalid`
-  //   - 400 `identifier_invalid`: a value of no scheme, or of an `Unspecified`
-  //     scheme's reading that fails its shape.
+  //   - 400 `identifier_invalid`: an `Unspecified` scheme whose value reads as
+  //     none, or fails its reading's shape.
   //   - 400 `identifier_missing`
   //   - 400 `pmcid_invalid`
   //   - 400 `pmid_invalid`

@@ -32,9 +32,9 @@ func (rt *Runtime) readBody(w http.ResponseWriter, r *http.Request, max int64) (
 // checkFile holds an uploaded file to the cap; the body's cap admits a little
 // more, the rest of the request's share.
 func (rt *Runtime) checkFile(file []byte) error {
-	if int64(len(file)) > rt.maxFile() {
+	if int64(len(file)) > rt.FileLimit() {
 		return Errorf(http.StatusRequestEntityTooLarge, "file_too_large",
-			"file exceeds %d bytes", rt.maxFile())
+			"file exceeds %d bytes", rt.FileLimit())
 	}
 	return nil
 }

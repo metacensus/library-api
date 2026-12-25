@@ -79,10 +79,6 @@ func (rt *Runtime) maxBody() int64 {
 // FileLimit is the largest file a request may upload: MaxFileBytes, or
 // DefaultMaxFileBytes when it is zero.
 func (rt *Runtime) FileLimit() int64 {
-	return rt.maxFile()
-}
-
-func (rt *Runtime) maxFile() int64 {
 	if rt.MaxFileBytes > 0 {
 		return rt.MaxFileBytes
 	}
@@ -92,5 +88,5 @@ func (rt *Runtime) maxFile() int64 {
 // maxUploadBody caps the body of a request carrying a file: the largest file
 // in base64, as protojson writes bytes, beside the rest of a request.
 func (rt *Runtime) maxUploadBody() int64 {
-	return (rt.maxFile()+2)/3*4 + rt.maxBody()
+	return (rt.FileLimit()+2)/3*4 + rt.maxBody()
 }
