@@ -84,7 +84,10 @@ export interface AnalysisSpec {
   sandbox: AnalysisSandbox_Kind;
   /**
    * The `seq` of the agent's message whose proposal this revision applies,
-   * whole or in part; 0 when a member wrote it.
+   * whole or in part; 0 when a member wrote it. Each part and key it changes
+   * holds the proposal's value, so the latest revision whose `changes` name a
+   * part says whether the agent proposed what the part holds. A member edits
+   * what they applied in a revision of their own, saved without this field.
    */
   fromProposal: number;
 }
