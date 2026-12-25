@@ -16,12 +16,13 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-// The suite proves itself on the in-memory store seven ways. Fresh and shared
-// show no case leans on an empty store; Soft and Hard show the Hard-only cases
-// are sound where they run, so a Soft store's skip hides nothing untested; one
-// that is no store.Remover passes with the Remover cases skipped; one that is
-// no store.Unsigned reaches its publications through Harness.Unsigned; and one
-// that answers Unauthenticated for UnknownKey passes without Harness.UnknownKey.
+// The suite proves itself on the in-memory store each way below. Fresh and
+// shared show no case leans on an empty store; Soft and Hard show the Hard-only
+// cases are sound where they run, so a Soft store's skip hides nothing untested;
+// one that is no store.Remover passes with the Remover cases skipped; one that
+// is no store.Unsigned reaches its publications through Harness.Unsigned; and
+// one that answers Unauthenticated for UnknownKey passes without
+// Harness.UnknownKey.
 func TestRun_Memstore(t *testing.T) {
 	hard := signing.ParticipantPolicy(Origin)
 	for _, tt := range []struct {
@@ -86,8 +87,6 @@ func TestRun_Memstore(t *testing.T) {
 	}
 }
 
-// lagging is the in-memory store answering as one that cannot yet tell an
-// unenrolled key from a read that lags a write.
 type lagging struct{ *memstore.Store }
 
 func (l lagging) Authenticate(ctx context.Context, keyIDs []string, challenge []byte, assertion *v1.Signature_Assertion) (string, error) {

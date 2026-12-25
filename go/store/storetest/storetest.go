@@ -131,10 +131,9 @@ type Harness struct {
 	// the flag, and skips the case by name otherwise.
 	RefusesForeignTopicAuthor bool
 
-	// UnknownKey declares that Authenticate tells an unenrolled key from a
-	// read that lags a write, and so answers UnknownKey. storetest holds a
-	// store that sets it to UnknownKey for a key no account holds and for a
-	// removed owner's, and one that does not to Unauthenticated for both.
+	// UnknownKey declares that Authenticate answers UnknownKey where
+	// store.Store allows it; from a store that does not set it, storetest
+	// wants Unauthenticated in its place.
 	UnknownKey bool
 }
 
@@ -177,6 +176,9 @@ func Run(t *testing.T, h Harness) {
 	for _, method := range storeMethods() {
 		t.Run(method, func(t *testing.T) {
 			for _, c := range suite[method] {
+				if c.want == store.UnknownKey && !h.UnknownKey {
+					c.want = store.Unauthenticated
+				}
 				t.Run(c.title(), func(t *testing.T) { c.run(t, h, emails) })
 			}
 		})

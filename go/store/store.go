@@ -77,7 +77,8 @@ type Store interface {
 	// challenge one it spent. It writes nothing.
 	//
 	// UnknownKey if none of keyIDs is enrolled, or the enrolled key's owner's
-	// content a Remover removed. Unauthenticated if keyIDs is empty, or the
+	// content a Remover removed, whether or not the assertion stands.
+	// Unauthenticated if keyIDs is empty, or the
 	// assertion does not stand over the enrolled key of a live owner. A store
 	// that cannot yet tell an unenrolled key from a read that lags a write
 	// answers Unauthenticated instead of UnknownKey.

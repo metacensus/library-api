@@ -25,8 +25,6 @@ type storeCase struct {
 	tamper  bool   // runs only against a store whose Harness sets Tamper
 	alter   bool   // runs only against a store whose Harness sets Alter
 	author  bool   // runs only against a store whose Harness sets RefusesForeignTopicAuthor
-	unknown bool   // runs only against a store whose Harness sets UnknownKey
-	lags    bool   // runs only against a store whose Harness does not set UnknownKey
 
 	given []step             // state built through the interface; each must succeed
 	call  func(*scene) error // the one call under test
@@ -150,12 +148,6 @@ func (c *storeCase) run(t *testing.T, h Harness, emails *emails) {
 	}
 	if c.author && !h.RefusesForeignTopicAuthor {
 		t.Skip("runs only against a store whose Harness sets RefusesForeignTopicAuthor; this one does not")
-	}
-	if c.unknown && !h.UnknownKey {
-		t.Skip("runs only against a store whose Harness sets UnknownKey; this one does not")
-	}
-	if c.lags && h.UnknownKey {
-		t.Skip("runs only against a store whose Harness does not set UnknownKey; this one does")
 	}
 	sc.tamper = h.Tamper
 	if c.alter {

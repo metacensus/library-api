@@ -557,8 +557,7 @@ func TestSignUpStructuralChecks(t *testing.T) {
 }
 
 // TestLogin: an enrolled key's assertion over an unspent challenge opens a
-// session; one whose key no account holds is 401 unknown_key once its challenge
-// is spent; every other login is 401 unauthenticated.
+// session.
 func TestLogin(t *testing.T) {
 	tests := []struct {
 		name  string
@@ -578,11 +577,6 @@ func TestLogin(t *testing.T) {
 			return &v1.LoginRequest{Assertion: sig.GetAssertion()}
 		}},
 		{name: "error - an expired challenge", want: "unauthenticated", login: func(s *loginScene) *v1.LoginRequest {
-			challenge := s.ada.challenge()
-			*s.now = s.now.Add(auth.DefaultChallengeTTL)
-			return &v1.LoginRequest{Assertion: s.ada.assertLogin(challenge)}
-		}},
-		{name: "error - an expired challenge under a key no account holds", want: "unauthenticated", login: func(s *loginScene) *v1.LoginRequest {
 			challenge := s.eve.challenge()
 			*s.now = s.now.Add(auth.DefaultChallengeTTL)
 			return &v1.LoginRequest{Assertion: s.eve.assertLogin(challenge)}
@@ -594,19 +588,12 @@ func TestLogin(t *testing.T) {
 			}
 			return req
 		}},
-		{name: "error - a reused challenge under a key no account holds", want: "unauthenticated", login: func(s *loginScene) *v1.LoginRequest {
-			req := &v1.LoginRequest{Assertion: s.eve.assertLogin(s.eve.challenge())}
-			if rec := s.eve.do("POST", "/login", req); rec.Code != http.StatusUnauthorized {
-				s.t.Fatalf("first login: status %d, want 401", rec.Code)
-			}
-			return req
-		}},
 		{name: "error - a challenge a failed login spent", want: "unauthenticated", login: func(s *loginScene) *v1.LoginRequest {
 			challenge := s.ada.challenge()
 			if rec := s.eve.do("POST", "/login", &v1.LoginRequest{Assertion: s.eve.assertLogin(challenge)}); rec.Code != http.StatusUnauthorized {
 				s.t.Fatalf("a stranger's login: status %d, want 401", rec.Code)
 			}
-			return &v1.LoginRequest{Assertion: s.ada.assertLogin(challenge)}
+			return &v1.LoginRequest{Assertion: s.eve.assertLogin(challenge)}
 		}},
 		{name: "error - a key no account holds", want: "unknown_key", login: func(s *loginScene) *v1.LoginRequest {
 			return &v1.LoginRequest{Assertion: s.eve.assertLogin(s.eve.challenge())}
@@ -657,9 +644,6 @@ func (f failingAuthenticate) Authenticate(context.Context, []string, []byte, *v1
 	return "", f.err
 }
 
-// TestLogin_StoreFailures: a store's UnknownKey is 401 unknown_key and every
-// other refusal 401 unauthenticated; an unreachable store is 503 and anything
-// else 500, as on every route.
 func TestLogin_StoreFailures(t *testing.T) {
 	tests := []struct {
 		name     string

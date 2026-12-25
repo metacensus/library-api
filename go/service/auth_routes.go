@@ -38,10 +38,8 @@ func (h *Handlers) CreateLoginChallenge(ctx context.Context, _ *v1.LoginChalleng
 // is spent before anything else is checked, so it serves one attempt and an
 // assertion over anything Challenges did not mint, a record's digest among
 // them, is refused. The assertion names no key: the store is asked once for
-// the owner of whichever key recovered from its signature it holds. Once the
-// challenge is spent, a store's UnknownKey is 401 unknown_key, a store that
-// cannot be reached 503 and an internal error 500; every other failure is 401
-// unauthenticated. Every attempt counts against the caller's address.
+// the owner of whichever key recovered from its signature it holds. Every
+// attempt counts against the caller's address.
 func (h *Handlers) Login(ctx context.Context, req *v1.LoginRequest) (*v1.Session, error) {
 	if err := takeIP(ctx, h.loginIP); err != nil {
 		return nil, err
