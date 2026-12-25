@@ -49,6 +49,7 @@ const (
 	CodeRunInvalid          Code = "run_invalid"
 	CodeSandboxChanged      Code = "sandbox_changed"
 	CodeSandboxRequired     Code = "sandbox_required"
+	CodeSealUnverified      Code = "seal_unverified"
 	CodeSignatureInvalid    Code = "signature_invalid"
 	CodeSignatureStale      Code = "signature_stale"
 	CodeSpecInvalid         Code = "spec_invalid"
@@ -107,6 +108,7 @@ var Codes = map[Code][]int{
 	CodeRunInvalid:          {400},
 	CodeSandboxChanged:      {409},
 	CodeSandboxRequired:     {409},
+	CodeSealUnverified:      {422},
 	CodeSignatureInvalid:    {400},
 	CodeSignatureStale:      {400},
 	CodeSpecInvalid:         {400},
