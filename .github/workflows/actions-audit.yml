@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   actions-audit:
     uses: metacensus/skills/.github/workflows/actions-audit.yml@fe2b647d729a42f877c3a79fd0164d62bd05ab69 # main
