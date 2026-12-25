@@ -75,18 +75,34 @@ jobs:
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
-  # Same suite as every PR, re-run at the commit being released.
+  # The release trusts main's green CI run at the commit; only a commit with
+  # no such run, as when a merge skipped CI, runs the suite here.
   verify:
-    name: Verify
+    name: Verify main's CI
     needs: prepare
+    permissions:
+      actions: read
+      contents: read
+    uses: metacensus/skills/.github/workflows/verify-main-ci.yml@4536c44251b39327db6294ff47aa78a4c4c1a846 # main
+    with:
+      workflow: ci.yml
+      sha: ${{ needs.prepare.outputs.sha }}
+
+  gate:
+    name: Verify
+    needs: [prepare, verify]
+    if: needs.verify.outputs.found == 'false'
+    permissions:
+      contents: read
     uses: ./.github/workflows/ci.yml
     with:
       ref: ${{ needs.prepare.outputs.sha }}
 
   tag:
     name: Create the tag
-    needs: [prepare, verify]
-    if: ${{ !inputs.dry_run }}
+    needs: [prepare, verify, gate]
+    # Never without green CI at the commit: main's run, else the gate's.
+    if: ${{ !cancelled() && !inputs.dry_run && needs.verify.result == 'success' && (needs.gate.result == 'success' || needs.gate.result == 'skipped') }}
     runs-on: ubuntu-latest
     steps:
       - name: Mint a release-bot token
