@@ -40,8 +40,8 @@ type Failure struct {
 	Problems []string     // entries not in the list's format, each naming file and line
 }
 
-// EveryRouteTop opens the comment's second list.
-const EveryRouteTop = "// Every route can also answer these"
+// everyRouteTop opens the comment's second list.
+const everyRouteTop = "// Every route can also answer these"
 
 var (
 	failureEntry = regexp.MustCompile("^//   - ([1-5]\\d\\d) `([a-z][a-z0-9_]*)`: (.+)$")
@@ -65,7 +65,7 @@ func FailureIn(file string, lines []string) (Failure, bool) {
 		for k := first; k < i; k++ {
 			f.Span[k+1] = true
 			l := lines[k]
-			if strings.HasPrefix(l, EveryRouteTop) {
+			if strings.HasPrefix(l, everyRouteTop) {
 				second = true
 				last = nil
 				continue

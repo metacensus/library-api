@@ -145,7 +145,7 @@ func (h *Handlers) CreatePublicationFile(ctx context.Context, req *v1.Publicatio
 		return nil, uerr
 	}
 	if !bytes.HasPrefix(req.GetBytes(), pdfMagic) {
-		return nil, badRequest(routes.CodeNotPdf, "the bytes are not a PDF")
+		return nil, badRequest(routes.CodeNotPDF, "the bytes are not a PDF")
 	}
 	version, err := u.GetPublicationVersion(ctx, req.GetPublicationVersionId())
 	if err != nil {

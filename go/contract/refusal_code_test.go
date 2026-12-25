@@ -19,22 +19,23 @@ const goDir = ".."
 var sessionCode = []string{"auth", filepath.Join("service", "auth_routes.go")}
 
 // literalCodes lists, as file:line, each string literal passed where a refusal
-// code goes: the Code of a server.Error literal, or an argument a function
-// declares as a routes.Code.
+// code goes: the Code of a server.Error literal, an argument a function
+// declares as a routes.Code, or a conversion to routes.Code.
 func literalCodes(fset *token.FileSet, files []*ast.File) []string {
-	params := map[string][]int{} // function name → indexes of its routes.Code parameters
+	params := map[string][]int{} // "pkg.Func" → indexes of its routes.Code parameters
 	for _, f := range files {
 		for _, d := range f.Decls {
 			fn, ok := d.(*ast.FuncDecl)
-			if !ok {
+			if !ok || fn.Recv != nil {
 				continue
 			}
+			name := f.Name.Name + "." + fn.Name.Name
 			i := 0
 			for _, field := range fn.Type.Params.List {
 				n := max(len(field.Names), 1)
-				if isSelector(field.Type, "routes", "Code") {
+				if qualified(f, field.Type) == "routes.Code" {
 					for k := range n {
-						params[fn.Name.Name] = append(params[fn.Name.Name], i+k)
+						params[name] = append(params[name], i+k)
 					}
 				}
 				i += n
@@ -52,7 +53,7 @@ func literalCodes(fset *token.FileSet, files []*ast.File) []string {
 		ast.Inspect(f, func(n ast.Node) bool {
 			switch n := n.(type) {
 			case *ast.CompositeLit:
-				if isSelector(n.Type, "server", "Error") || (f.Name.Name == "server" && isIdent(n.Type, "Error")) {
+				if qualified(f, n.Type) == "server.Error" {
 					for _, el := range n.Elts {
 						if kv, ok := el.(*ast.KeyValueExpr); ok && isIdent(kv.Key, "Code") {
 							flag(kv.Value)
@@ -60,14 +61,11 @@ func literalCodes(fset *token.FileSet, files []*ast.File) []string {
 					}
 				}
 			case *ast.CallExpr:
-				name := ""
-				switch fun := n.Fun.(type) {
-				case *ast.Ident:
-					name = fun.Name
-				case *ast.SelectorExpr:
-					name = fun.Sel.Name
+				fun := qualified(f, n.Fun)
+				if fun == "routes.Code" && len(n.Args) == 1 {
+					flag(n.Args[0])
 				}
-				for _, i := range params[name] {
+				for _, i := range params[fun] {
 					if i < len(n.Args) {
 						flag(n.Args[i])
 					}
@@ -79,18 +77,47 @@ func literalCodes(fset *token.FileSet, files []*ast.File) []string {
 	return found
 }
 
+// qualified names what e refers to as "pkg.Name", pkg the last element of its
+// import path, or "" when e is neither a name in f's package nor one an import
+// qualifies.
+func qualified(f *ast.File, e ast.Expr) string {
+	switch e := e.(type) {
+	case *ast.Ident:
+		return f.Name.Name + "." + e.Name
+	case *ast.SelectorExpr:
+		x, ok := e.X.(*ast.Ident)
+		if !ok {
+			return ""
+		}
+		for _, imp := range f.Imports {
+			path := strings.Trim(imp.Path.Value, `"`)
+			local := path[strings.LastIndex(path, "/")+1:]
+			base := local
+			if imp.Name != nil {
+				local = imp.Name.Name
+			}
+			if local == x.Name {
+				return base + "." + e.Sel.Name
+			}
+		}
+	}
+	return ""
+}
+
 func isIdent(e ast.Expr, name string) bool {
 	id, ok := e.(*ast.Ident)
 	return ok && id.Name == name
 }
 
-func isSelector(e ast.Expr, pkg, name string) bool {
-	sel, ok := e.(*ast.SelectorExpr)
-	return ok && isIdent(sel.X, pkg) && sel.Sel.Name == name
-}
-
 func TestLiteralCodesAreFound(t *testing.T) {
 	const src = `package service
+
+import (
+	"fmt"
+
+	"github.com/metacensus/library-api/go/server"
+	"github.com/metacensus/library-api/go/server/routes"
+)
 
 func badRequest(code routes.Code, msg string) *server.Error { return nil }
 
@@ -98,26 +125,37 @@ func f() {
 	_ = &server.Error{Status: 400, Code: "run_invalid"}
 	_ = server.Errorf(400, "run_invalid", "x")
 	_ = badRequest("run_invalid", "x")
+	_ = routes.Code("run_invalid")
 	_ = badRequest(routes.CodeRunInvalid, "x")
 	_ = &server.Error{Code: routes.CodeRunInvalid}
+	_ = fmt.Errorf("bad %s", "run_invalid")
+	_ = Errorf(400, "run_invalid", "x")
 }
-
-func Errorf(status int, code routes.Code, format string, args ...any) *server.Error { return nil }
 `
 	fset := token.NewFileSet()
 	f, err := parser.ParseFile(fset, "x.go", src, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := literalCodes(fset, []*ast.File{f})
-	want := []string{`x.go:6 "run_invalid"`, `x.go:7 "run_invalid"`, `x.go:8 "run_invalid"`}
+	srv, err := parser.ParseFile(fset, "errors.go", `package server
+
+import "github.com/metacensus/library-api/go/server/routes"
+
+func Errorf(status int, code routes.Code, format string, args ...any) *Error { return nil }
+`, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := literalCodes(fset, []*ast.File{f, srv})
+	want := []string{`x.go:13 "run_invalid"`, `x.go:14 "run_invalid"`, `x.go:15 "run_invalid"`, `x.go:16 "run_invalid"`}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Errorf("literalCodes =\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
 }
 
 // TestRefusalCodesAreConstants holds that handler code names a refusal code by
-// its routes constant, so a code Failure does not list fails to compile.
+// its routes constant, so the compiler checks each code against the generated
+// constants.
 func TestRefusalCodesAreConstants(t *testing.T) {
 	fset := token.NewFileSet()
 	var files []*ast.File

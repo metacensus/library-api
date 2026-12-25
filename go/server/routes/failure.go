@@ -13,7 +13,7 @@ const (
 	CodeBodyInvalid         Code = "body_invalid"
 	CodeBodyTooLarge        Code = "body_too_large"
 	CodeBodyUnreadable      Code = "body_unreadable"
-	CodeDoiInvalid          Code = "doi_invalid"
+	CodeDOIInvalid          Code = "doi_invalid"
 	CodeEncodeFailed        Code = "encode_failed"
 	CodeFieldInvalid        Code = "field_invalid"
 	CodeFieldMissing        Code = "field_missing"
@@ -30,7 +30,7 @@ const (
 	CodeNotFound            Code = "not_found"
 	CodeNotHolder           Code = "not_holder"
 	CodeNotMember           Code = "not_member"
-	CodeNotPdf              Code = "not_pdf"
+	CodeNotPDF              Code = "not_pdf"
 	CodeNotRecorder         Code = "not_recorder"
 	CodeNotRunner           Code = "not_runner"
 	CodePaperFilterInvalid  Code = "paper_filter_invalid"
@@ -38,8 +38,8 @@ const (
 	CodePathContentConflict Code = "path_content_conflict"
 	CodePathParamInvalid    Code = "path_param_invalid"
 	CodePathParamMissing    Code = "path_param_missing"
-	CodePmcidInvalid        Code = "pmcid_invalid"
-	CodePmidInvalid         Code = "pmid_invalid"
+	CodePMCIDInvalid        Code = "pmcid_invalid"
+	CodePMIDInvalid         Code = "pmid_invalid"
 	CodeProtocolInvalid     Code = "protocol_invalid"
 	CodeQueryInvalid        Code = "query_invalid"
 	CodeQueryRepeated       Code = "query_repeated"
@@ -71,7 +71,7 @@ var Codes = map[Code][]int{
 	CodeBodyInvalid:         {400},
 	CodeBodyTooLarge:        {413},
 	CodeBodyUnreadable:      {400},
-	CodeDoiInvalid:          {400},
+	CodeDOIInvalid:          {400},
 	CodeEncodeFailed:        {500},
 	CodeFieldInvalid:        {400},
 	CodeFieldMissing:        {400},
@@ -88,7 +88,7 @@ var Codes = map[Code][]int{
 	CodeNotFound:            {404},
 	CodeNotHolder:           {403},
 	CodeNotMember:           {403},
-	CodeNotPdf:              {400},
+	CodeNotPDF:              {400},
 	CodeNotRecorder:         {403},
 	CodeNotRunner:           {403},
 	CodePaperFilterInvalid:  {400},
@@ -96,8 +96,8 @@ var Codes = map[Code][]int{
 	CodePathContentConflict: {400},
 	CodePathParamInvalid:    {400},
 	CodePathParamMissing:    {400},
-	CodePmcidInvalid:        {400},
-	CodePmidInvalid:         {400},
+	CodePMCIDInvalid:        {400},
+	CodePMIDInvalid:         {400},
 	CodeProtocolInvalid:     {400},
 	CodeQueryInvalid:        {400},
 	CodeQueryRepeated:       {400},

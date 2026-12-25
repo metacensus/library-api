@@ -61,11 +61,20 @@ func statusList(ss []int) string {
 	return strings.Join(parts, ", ")
 }
 
-// pascal turns snake_case into PascalCase: stale_revision → StaleRevision.
+// initialisms are the words Go spells in capitals.
+var initialisms = map[string]string{
+	"doi": "DOI", "http": "HTTP", "id": "ID", "json": "JSON",
+	"pdf": "PDF", "pmcid": "PMCID", "pmid": "PMID", "url": "URL",
+}
+
+// pascal turns snake_case into a Go name: stale_revision → StaleRevision,
+// not_pdf → NotPDF.
 func pascal(snake string) string {
 	var b strings.Builder
 	for _, w := range strings.Split(snake, "_") {
-		if w != "" {
+		if up, ok := initialisms[w]; ok {
+			b.WriteString(up)
+		} else if w != "" {
 			b.WriteString(strings.ToUpper(w[:1]) + w[1:])
 		}
 	}

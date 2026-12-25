@@ -188,11 +188,11 @@ func normalizeIdentifier(id *v1.Identifier) (*v1.Identifier, *server.Error) {
 			}
 		}
 		if !doiShape.MatchString(v) {
-			return nil, badRequest(routes.CodeDoiInvalid, "the DOI is not of the form 10.<registrant>/<suffix>")
+			return nil, badRequest(routes.CodeDOIInvalid, "the DOI is not of the form 10.<registrant>/<suffix>")
 		}
 	case v1.Identifier_Pmid:
 		if !pmidShape.MatchString(v) {
-			return nil, badRequest(routes.CodePmidInvalid, "the PMID is not a positive integer")
+			return nil, badRequest(routes.CodePMIDInvalid, "the PMID is not a positive integer")
 		}
 	case v1.Identifier_Pmcid:
 		v = strings.ToUpper(v)
@@ -200,7 +200,7 @@ func normalizeIdentifier(id *v1.Identifier) (*v1.Identifier, *server.Error) {
 			v = "PMC" + v
 		}
 		if !pmcidShape.MatchString(v) {
-			return nil, badRequest(routes.CodePmcidInvalid, "the PMCID is not \"PMC\" and digits")
+			return nil, badRequest(routes.CodePMCIDInvalid, "the PMCID is not \"PMC\" and digits")
 		}
 	case v1.Identifier_Unspecified:
 		return nil, badRequest(routes.CodeIdentifierInvalid, "the identifier names no scheme")
