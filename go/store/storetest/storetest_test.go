@@ -16,11 +16,13 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-// The suite proves itself on the in-memory store six ways. Fresh and shared
-// show no case leans on an empty store; Soft and Hard show the Hard-only cases
-// are sound where they run, so a Soft store's skip hides nothing untested; one
-// that is no store.Remover passes with the Remover cases skipped; and one that
-// is no store.Unsigned reaches its publications through Harness.Unsigned.
+// The suite proves itself on the in-memory store each way below. Fresh and
+// shared show no case leans on an empty store; Soft and Hard show the Hard-only
+// cases are sound where they run, so a Soft store's skip hides nothing untested;
+// one that is no store.Remover passes with the Remover cases skipped; one that
+// is no store.Unsigned reaches its publications through Harness.Unsigned; and
+// one that answers Unauthenticated for UnknownKey passes without
+// Harness.UnknownKey.
 func TestRun_Memstore(t *testing.T) {
 	hard := signing.ParticipantPolicy(Origin)
 	for _, tt := range []struct {
@@ -30,6 +32,7 @@ func TestRun_Memstore(t *testing.T) {
 		shared     bool
 		noRemover  bool
 		noUnsigned bool
+		lags       bool
 	}{
 		{name: "soft, fresh per case", verify: Soft},
 		{name: "soft, one shared store", verify: Soft, shared: true},
@@ -37,6 +40,7 @@ func TestRun_Memstore(t *testing.T) {
 		{name: "hard, one shared store", policy: &hard, verify: Hard, shared: true},
 		{name: "hard, no Remover", policy: &hard, verify: Hard, noRemover: true},
 		{name: "hard, no Unsigned", policy: &hard, verify: Hard, shared: true, noUnsigned: true},
+		{name: "hard, no UnknownKey", policy: &hard, verify: Hard, lags: true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			shared := memstore.New(tt.policy)
@@ -50,6 +54,8 @@ func TestRun_Memstore(t *testing.T) {
 						}{shared, shared}
 					case tt.shared:
 						return shared
+					case tt.lags:
+						return lagging{memstore.New(tt.policy)}
 					case tt.noRemover:
 						m := memstore.New(tt.policy)
 						return struct {
@@ -61,10 +67,11 @@ func TestRun_Memstore(t *testing.T) {
 				},
 				Signatures:                tt.verify,
 				RefusesForeignTopicAuthor: true,
+				UnknownKey:                !tt.lags,
 			}
 			// Tamper reaches into memstore's own maps, so only the plain memstore
 			// variants set it; the wrapped ones hide the concrete *memstore.Store.
-			if !tt.noUnsigned && !tt.noRemover {
+			if !tt.noUnsigned && !tt.noRemover && !tt.lags {
 				h.Tamper = func(_ *testing.T, s store.Store, record proto.Message) func() {
 					return s.(*memstore.Store).Tamper(record)
 				}
@@ -78,6 +85,16 @@ func TestRun_Memstore(t *testing.T) {
 			Run(t, h)
 		})
 	}
+}
+
+type lagging struct{ *memstore.Store }
+
+func (l lagging) Authenticate(ctx context.Context, keyIDs []string, challenge []byte, assertion *v1.Signature_Assertion) (string, error) {
+	id, err := l.Store.Authenticate(ctx, keyIDs, challenge, assertion)
+	if store.KindOf(err) == store.UnknownKey {
+		return "", store.Unauthenticated
+	}
+	return id, err
 }
 
 func TestRunUnsigned_Memstore(t *testing.T) {

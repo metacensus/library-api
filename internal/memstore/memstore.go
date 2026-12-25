@@ -226,20 +226,23 @@ func (s *Store) CreateUser(_ context.Context, record *v1.UserSigned, publicKey s
 }
 
 func (s *Store) Authenticate(_ context.Context, keyIDs []string, challenge []byte, assertion *v1.Signature_Assertion) (string, error) {
+	if len(keyIDs) == 0 {
+		return "", store.Unauthenticated
+	}
 	for _, keyID := range keyIDs {
 		k, ok := s.keys[keyID]
 		if !ok {
 			continue
 		}
-		if assertion == nil || s.usersByID[k.owner].GetRemoval() != nil {
-			return "", store.Unauthenticated
+		if s.usersByID[k.owner].GetRemoval() != nil {
+			return "", store.UnknownKey
 		}
-		if s.verify != nil && signing.VerifyAssertion(k.pub, assertion, challenge, *s.verify) != nil {
+		if assertion == nil || s.verify != nil && signing.VerifyAssertion(k.pub, assertion, challenge, *s.verify) != nil {
 			return "", store.Unauthenticated
 		}
 		return k.owner, nil
 	}
-	return "", store.Unauthenticated
+	return "", store.UnknownKey
 }
 
 func (s *Store) GetUser(_ context.Context, id string) (*v1.UserSigned, error) {
