@@ -45,6 +45,8 @@
 //
 // Every case mints its own ids (store.NewID) and emails, never deletes, and checks a global
 // list only for its own records, so a store may be fresh or shared; a tamper case restores what it altered.
+// A harness whose cases cannot disturb one another sets Parallel, and they run
+// side by side: a fresh store per case, or a shared one safe for concurrent use.
 //
 // Not covered, as not provokable through the interface: a failure partway
 // through a commit, Unavailable, agreement between replicas, and context
@@ -99,6 +101,15 @@ func (v Verification) String() string {
 }
 
 type Harness struct {
+	// Parallel runs the cases of each method side by side, each in its own
+	// goroutine, so the store is also tested under concurrency and the suite
+	// takes the time of its slowest case. A backend sets it only if its cases
+	// cannot disturb one another: Open returns a store of its own per case, or
+	// a shared one that is safe for concurrent use and whose reads of one
+	// case's records are untouched by another's writes. Without it the cases
+	// run one at a time. Cases that tamper with or alter stored content run
+	// one at a time either way, before the method's other cases.
+	Parallel bool
 	// Open returns the store one case runs against. It is called once per
 	// case, with that case's t, so a backend can register cleanup; it may
 	// return a fresh store or a shared one.
@@ -137,6 +148,14 @@ type Harness struct {
 	UnknownKey bool
 }
 
+// parallel lets c run beside the other cases of its method when on, unless it
+// tampers with or alters what a store holds, which the others would read.
+func (c storeCase) parallel(t *testing.T, on bool) {
+	if on && !c.tamper && !c.alter {
+		t.Parallel()
+	}
+}
+
 // unsigned is the unsigned store a case beside s reaches publications
 // through, or nil if it has none.
 func (h Harness) unsigned(t *testing.T, s store.Store) store.Unsigned {
@@ -148,6 +167,8 @@ func (h Harness) unsigned(t *testing.T, s store.Store) store.Unsigned {
 }
 
 type UnsignedHarness struct {
+	// Parallel runs the cases side by side, as Harness.Parallel does.
+	Parallel bool
 	// Open returns the unsigned store one case runs against, as Harness.Open
 	// does. The cases of its paper methods put their topics in it, so what it
 	// returns is also a store.Store, one that shares its topics with the papers
@@ -179,7 +200,7 @@ func Run(t *testing.T, h Harness) {
 				if c.want == store.UnknownKey && !h.UnknownKey {
 					c.want, c.promise = store.Unauthenticated, "answers Unauthenticated instead of UnknownKey"
 				}
-				t.Run(c.title(), func(t *testing.T) { c.run(t, h, emails) })
+				t.Run(c.title(), func(t *testing.T) { c.parallel(t, h.Parallel); c.run(t, h, emails) })
 			}
 		})
 	}
@@ -195,13 +216,15 @@ func RunUnsigned(t *testing.T, h UnsignedHarness) {
 	for _, method := range unsignedMethods() {
 		t.Run(method, func(t *testing.T) {
 			for _, c := range unsignedSuite[method] {
-				t.Run(c.title(), func(t *testing.T) { c.runUnsigned(t, h) })
+				t.Run(c.title(), func(t *testing.T) { c.parallel(t, h.Parallel); c.runUnsigned(t, h) })
 			}
 		})
 	}
 }
 
 type FilesHarness struct {
+	// Parallel runs the cases side by side, as Harness.Parallel does.
+	Parallel bool
 	// Open returns the files store one case runs against, as Harness.Open
 	// does.
 	Open func(t *testing.T) store.Files
@@ -222,13 +245,15 @@ func RunFiles(t *testing.T, h FilesHarness) {
 	for _, method := range filesMethods() {
 		t.Run(method, func(t *testing.T) {
 			for _, c := range filesSuite[method] {
-				t.Run(c.title(), func(t *testing.T) { c.runFiles(t, h) })
+				t.Run(c.title(), func(t *testing.T) { c.parallel(t, h.Parallel); c.runFiles(t, h) })
 			}
 		})
 	}
 }
 
 type BytesHarness struct {
+	// Parallel runs the cases side by side, as Harness.Parallel does.
+	Parallel bool
 	// Open returns the bytes store one case runs against, as Harness.Open
 	// does.
 	Open func(t *testing.T) store.Bytes
@@ -244,13 +269,15 @@ func RunBytes(t *testing.T, h BytesHarness) {
 	for _, method := range bytesMethods() {
 		t.Run(method, func(t *testing.T) {
 			for _, c := range bytesSuite[method] {
-				t.Run(c.title(), func(t *testing.T) { c.runBytes(t, h) })
+				t.Run(c.title(), func(t *testing.T) { c.parallel(t, h.Parallel); c.runBytes(t, h) })
 			}
 		})
 	}
 }
 
 type ProtocolsHarness struct {
+	// Parallel runs the cases side by side, as Harness.Parallel does.
+	Parallel bool
 	// Open returns the protocols store one case runs against, as Harness.Open
 	// does.
 	Open func(t *testing.T) store.Protocols
@@ -266,13 +293,15 @@ func RunProtocols(t *testing.T, h ProtocolsHarness) {
 	for _, method := range protocolsMethods() {
 		t.Run(method, func(t *testing.T) {
 			for _, c := range protocolsSuite[method] {
-				t.Run(c.title(), func(t *testing.T) { c.runProtocols(t, h) })
+				t.Run(c.title(), func(t *testing.T) { c.parallel(t, h.Parallel); c.runProtocols(t, h) })
 			}
 		})
 	}
 }
 
 type DeviceLinksHarness struct {
+	// Parallel runs the cases side by side, as Harness.Parallel does.
+	Parallel bool
 	// Open returns the device-links store one case runs against, as
 	// Harness.Open does.
 	Open func(t *testing.T) store.DeviceLinks
@@ -302,7 +331,7 @@ func RunDeviceLinks(t *testing.T, h DeviceLinksHarness) {
 	for _, method := range deviceLinksMethods() {
 		t.Run(method, func(t *testing.T) {
 			for _, c := range deviceLinksSuite[method] {
-				t.Run(c.title(), func(t *testing.T) { c.runDeviceLinks(t, h) })
+				t.Run(c.title(), func(t *testing.T) { c.parallel(t, h.Parallel); c.runDeviceLinks(t, h) })
 			}
 			if method == "ClaimDeviceLink" && h.Concurrent {
 				t.Run("success - exactly one of concurrent claims wins", func(t *testing.T) { concurrentClaims(t, h) })
@@ -312,6 +341,8 @@ func RunDeviceLinks(t *testing.T, h DeviceLinksHarness) {
 }
 
 type ReviewsHarness struct {
+	// Parallel runs the cases side by side, as Harness.Parallel does.
+	Parallel bool
 	// Open returns the reviews store one case runs against, as Harness.Open
 	// does.
 	Open func(t *testing.T) store.Reviews
@@ -327,13 +358,15 @@ func RunReviews(t *testing.T, h ReviewsHarness) {
 	for _, method := range reviewsMethods() {
 		t.Run(method, func(t *testing.T) {
 			for _, c := range reviewsSuite[method] {
-				t.Run(c.title(), func(t *testing.T) { c.runReviews(t, h) })
+				t.Run(c.title(), func(t *testing.T) { c.parallel(t, h.Parallel); c.runReviews(t, h) })
 			}
 		})
 	}
 }
 
 type AnalysesHarness struct {
+	// Parallel runs the cases side by side, as Harness.Parallel does.
+	Parallel bool
 	// Open returns the analyses store one case runs against, as Harness.Open
 	// does.
 	Open func(t *testing.T) store.Analyses
@@ -349,13 +382,15 @@ func RunAnalyses(t *testing.T, h AnalysesHarness) {
 	for _, method := range analysesMethods() {
 		t.Run(method, func(t *testing.T) {
 			for _, c := range analysesSuite[method] {
-				t.Run(c.title(), func(t *testing.T) { c.runAnalyses(t, h) })
+				t.Run(c.title(), func(t *testing.T) { c.parallel(t, h.Parallel); c.runAnalyses(t, h) })
 			}
 		})
 	}
 }
 
 type RunsHarness struct {
+	// Parallel runs the cases side by side, as Harness.Parallel does.
+	Parallel bool
 	// Open returns the runs store one case runs against, as Harness.Open does.
 	Open func(t *testing.T) store.Runs
 
@@ -375,7 +410,7 @@ func RunRuns(t *testing.T, h RunsHarness) {
 	for _, method := range runsMethods() {
 		t.Run(method, func(t *testing.T) {
 			for _, c := range runsSuite[method] {
-				t.Run(c.title(), func(t *testing.T) { c.runRuns(t, h) })
+				t.Run(c.title(), func(t *testing.T) { c.parallel(t, h.Parallel); c.runRuns(t, h) })
 			}
 			if method == "UpdateApprovedRun" && h.Concurrent {
 				t.Run("success - exactly one of concurrent saves at one revision wins", func(t *testing.T) { concurrentApprovedSaves(t, h) })
@@ -393,6 +428,8 @@ type RunChatsStore interface {
 }
 
 type RunChatsHarness struct {
+	// Parallel runs the cases side by side, as Harness.Parallel does.
+	Parallel bool
 	// Open returns the store one case runs against, as Harness.Open does.
 	Open func(t *testing.T) RunChatsStore
 
@@ -414,7 +451,7 @@ func RunRunChats(t *testing.T, h RunChatsHarness) {
 	for _, method := range runChatsMethods() {
 		t.Run(method, func(t *testing.T) {
 			for _, c := range runChatsSuite[method] {
-				t.Run(c.title(), func(t *testing.T) { c.runRunChats(t, h) })
+				t.Run(c.title(), func(t *testing.T) { c.parallel(t, h.Parallel); c.runRunChats(t, h) })
 			}
 			if method == "SendRunChatMessage" && h.Concurrent {
 				t.Run("success - concurrent sends take distinct seqs with no gap", func(t *testing.T) { concurrentChatSends(t, h) })
