@@ -1,7 +1,7 @@
 # The MetaCensus API contract. Run from the repository root; see README.md
 # for the two-module layout and the GOWORK/GOTOOLCHAIN pinning.
 
-.PHONY: help all gen generated-paths lint format format-check breaking test check clean seal-testdata registration-testdata deps hooks tools \
+.PHONY: help all gen generated-paths lint format format-check breaking test test-integration check clean seal-testdata registration-testdata deps hooks tools \
         release latest list delete-tag
 
 # Lists targets (from the `## name — what it does` comments below) instead of
@@ -99,6 +99,10 @@ test:
 	go test ./...
 	cd $(ROUTEGEN) && $(TOOLENV) go test ./...
 
+## test-integration — go/valkey against a Valkey container and its Sentinel (needs Docker)
+test-integration:
+	go test -tags=integration -race -count=1 ./go/valkey/...
+
 ## seal-testdata — rebuild the sealed run in go/contract/testdata/run from its records, after a field joins one
 seal-testdata:
 	go test ./go/contract -run 'TestRunSeal_Update$$' -update
@@ -108,8 +112,8 @@ registration-testdata:
 	go test ./go/contract -run 'TestProtocolRegistration_Update$$' -update
 
 ## check — everything CI runs, minus the freshness diff
-check: lint format-check test $(TS_PLUGIN)
-	go build ./... && go vet ./...
+check: lint format-check test test-integration $(TS_PLUGIN)
+	go build ./... && go vet -tags=integration ./...
 	cd $(TS_DIR) && npm run check
 	cd $(TS_DIR) && npm test
 

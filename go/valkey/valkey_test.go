@@ -1,0 +1,95 @@
+package valkey
+
+import (
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/x509"
+	"crypto/x509/pkix"
+	"encoding/pem"
+	"math/big"
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+)
+
+func TestConfig_Options(t *testing.T) {
+	ca := caPEM(t)
+	caFile := filepath.Join(t.TempDir(), "ca.pem")
+	if err := os.WriteFile(caFile, ca, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	valid := func(edit func(*Config)) Config {
+		cfg := Config{
+			Sentinels:        []string{"sentinel-0:26379", "sentinel-1:26379"},
+			MasterSet:        "primary-set",
+			Username:         "standard",
+			Password:         "store-password",
+			SentinelPassword: "sentinel-password",
+			Prefix:           "standard:",
+		}
+		if edit != nil {
+			edit(&cfg)
+		}
+		return cfg
+	}
+	for _, tt := range []struct {
+		name    string
+		cfg     Config
+		wantErr bool
+		wantTLS bool
+	}{
+		{name: "error - no Sentinels", cfg: valid(func(c *Config) { c.Sentinels = nil }), wantErr: true},
+		{name: "error - no MasterSet", cfg: valid(func(c *Config) { c.MasterSet = "" }), wantErr: true},
+		{name: "error - no Prefix", cfg: valid(func(c *Config) { c.Prefix = "" }), wantErr: true},
+		{name: "error - both CAPEM and CAFile", cfg: valid(func(c *Config) { c.CAPEM, c.CAFile = ca, caFile }), wantErr: true},
+		{name: "error - a CAPEM holding no certificate", cfg: valid(func(c *Config) { c.CAPEM = []byte("not a certificate") }), wantErr: true},
+		{name: "error - a CAFile that cannot be read", cfg: valid(func(c *Config) { c.CAFile = filepath.Join(t.TempDir(), "missing.pem") }), wantErr: true},
+		{name: "success - in the clear", cfg: valid(nil)},
+		{name: "success - TLS from CAPEM", cfg: valid(func(c *Config) { c.CAPEM = ca }), wantTLS: true},
+		{name: "success - TLS from CAFile", cfg: valid(func(c *Config) { c.CAFile = caFile }), wantTLS: true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			opt, err := tt.cfg.options()
+			if (err != nil) != tt.wantErr {
+				t.Fatalf("options() = %v, wantErr %v", err, tt.wantErr)
+			}
+			if tt.wantErr {
+				return
+			}
+			s := opt.Sentinel
+			if s.MasterSet != tt.cfg.MasterSet || s.Password != tt.cfg.SentinelPassword ||
+				opt.Username != tt.cfg.Username || opt.Password != tt.cfg.Password ||
+				len(opt.InitAddress) != len(tt.cfg.Sentinels) || !opt.DisableCache {
+				t.Errorf("options() = %+v, not as cfg says", opt)
+			}
+			if gotTLS := opt.TLSConfig != nil && opt.TLSConfig.RootCAs != nil && s.TLSConfig == opt.TLSConfig; gotTLS != tt.wantTLS {
+				t.Errorf("TLS to the store and the Sentinels = %v, want %v", gotTLS, tt.wantTLS)
+			}
+		})
+	}
+}
+
+// caPEM is a self-signed CA certificate in PEM.
+func caPEM(t *testing.T) []byte {
+	t.Helper()
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tmpl := &x509.Certificate{
+		SerialNumber:          big.NewInt(1),
+		Subject:               pkix.Name{CommonName: "test CA"},
+		NotBefore:             time.Now(),
+		NotAfter:              time.Now().Add(time.Hour),
+		IsCA:                  true,
+		BasicConstraintsValid: true,
+		KeyUsage:              x509.KeyUsageCertSign,
+	}
+	der, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, &key.PublicKey, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})
+}
