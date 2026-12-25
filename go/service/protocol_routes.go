@@ -117,6 +117,8 @@ func (h *Handlers) CreateProtocolRegistration(ctx context.Context, req *v1.Proto
 	return record, nil
 }
 
+// ListProtocolRegistrations answers the protocol's registrations oldest first,
+// once the protocol is the topic's.
 func (h *Handlers) ListProtocolRegistrations(ctx context.Context, req *v1.ProtocolRegistrationListRequest) (*v1.ProtocolRegistrationList, error) {
 	ps, perr := h.protocolStore()
 	if perr != nil {

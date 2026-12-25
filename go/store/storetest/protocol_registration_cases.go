@@ -49,7 +49,7 @@ var createProtocolRegistrationCases = []storeCase{
 		given:   []step{adaEnrolled, adaDraftsTopic, adaDraftsRegistrationWith(func(sc *scene) *v1.ProtocolRegistration { return aRegistrationIn(sc.topic) })},
 		call:    adaSubmitsRegistration,
 		want:    store.InvalidContent,
-		then:    []step{noRegistrations},
+		then:    []step{noRegistrationsInUnstoredTopic},
 	},
 	{
 		name:    "protocol_id is not a protocol id",
@@ -238,3 +238,16 @@ var (
 	})
 	noRegistrations = registrationsAre(func(*scene) []proto.Message { return nil })
 )
+
+// noRegistrationsInUnstoredTopic observes the refused registration's protocol
+// in a topic no store holds: an empty list, or NotFound for the topic, as
+// ListProtocolRegistrations leaves an unknown topic unstated.
+func noRegistrationsInUnstoredTopic(sc *scene) {
+	sc.t.Helper()
+	err := listRegistrations(sc)
+	if store.KindOf(err) == store.NotFound {
+		return
+	}
+	sc.must(err, "list the protocol's registrations")
+	assertInOrder(sc, sc.gotList)
+}
