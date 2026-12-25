@@ -526,6 +526,10 @@ func invalidContent(msg string) *server.Error {
 	return &server.Error{Status: http.StatusUnprocessableEntity, Code: routes.CodeInvalidContent, Message: msg}
 }
 
+func sealUnverified(msg string) *server.Error {
+	return &server.Error{Status: http.StatusUnprocessableEntity, Code: routes.CodeSealUnverified, Message: msg}
+}
+
 func unavailable(msg string, err error) *server.Error {
 	return &server.Error{Status: http.StatusServiceUnavailable, Code: routes.CodeUnavailable, Message: msg, Err: err}
 }

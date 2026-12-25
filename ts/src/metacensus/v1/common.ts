@@ -556,6 +556,9 @@ export interface PaperFilterRevision {
  *   - 422 `invalid_content`: the request cannot be satisfied against stored
  *     state.
  *   - 422 `not_approved`: a run no member has saved an approved version of.
+ *   - 422 `seal_unverified`: a run whose seal does not verify: a record no
+ *     longer matches its entry, or the signature does not verify under a key
+ *     the service serves.
  *   - 429 `rate_limited`: a caller past the route's rate; the `Retry-After`
  *     header holds the seconds until it may retry, and the refusal is the same
  *     whichever address or email ran out.
