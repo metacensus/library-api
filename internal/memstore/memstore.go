@@ -68,7 +68,7 @@ type Store struct {
 }
 
 // registration is a stored protocol registration with the keys its content
-// held when written, which a removal leaves in place.
+// held when written: removal clears the content, and listing still finds it by them.
 type registration struct {
 	topicID, protocolID string
 	challenge           []byte

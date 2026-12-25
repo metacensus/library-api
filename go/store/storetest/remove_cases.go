@@ -72,14 +72,7 @@ var removeContentCases = []storeCase{
 		}),
 	removesContentOf("a protocol registration", []step{adaEnrolled, adasTopicExists, adasRegistrationExists},
 		func(sc *scene) proto.Message { return sc.storedRegistration },
-		func(sc *scene) (proto.Message, error) {
-			c := sc.storedRegistration.GetContent()
-			list, err := sc.s.ListProtocolRegistrations(sc.ctx, c.GetTopicId(), c.GetProtocolId())
-			if err != nil || len(list) != 1 {
-				return nil, err
-			}
-			return list[0], nil
-		}),
+		readStoredRegistration),
 }
 
 // removesContentOf is the success case for one anchored record: target names
@@ -124,14 +117,7 @@ var removeAgainCases = slices.Concat(
 		}),
 	removesAgain("a protocol registration", []step{adaEnrolled, adasTopicExists, adasRegistrationExists},
 		func(sc *scene) proto.Message { return sc.storedRegistration },
-		func(sc *scene) (proto.Message, error) {
-			c := sc.storedRegistration.GetContent()
-			list, err := sc.s.ListProtocolRegistrations(sc.ctx, c.GetTopicId(), c.GetProtocolId())
-			if err != nil || len(list) != 1 {
-				return nil, err
-			}
-			return list[0], nil
-		}),
+		readStoredRegistration),
 )
 
 // removesAgain expands to two success cases for one anchored record already
@@ -164,6 +150,17 @@ func removesAgain(name string, given []step, target func(*scene) proto.Message, 
 			sc.target = got
 		}),
 	}
+}
+
+// readStoredRegistration reads back the one registration under the stored
+// registration's topic and protocol, whose content a removal has cleared.
+func readStoredRegistration(sc *scene) (proto.Message, error) {
+	c := sc.storedRegistration.GetContent()
+	list, err := sc.s.ListProtocolRegistrations(sc.ctx, c.GetTopicId(), c.GetProtocolId())
+	if err != nil || len(list) != 1 {
+		return nil, err
+	}
+	return list[0], nil
 }
 
 func removeFirst(sc *scene) { sc.must(removeTarget(sc), "remove the record's content") }
