@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -11,6 +12,8 @@ import (
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/store"
 	"github.com/metacensus/library-api/internal/memstore"
+	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 // conversing is a member's client, a topic of theirs, the memstore holding
@@ -373,17 +376,47 @@ func TestAnalysisConversationNeedsAMember(t *testing.T) {
 	spec := cv.specIn(v1.AnalysisSandbox_StatsPython)
 	decode(t, cv.send(spec, "Why?", nil), &v1.AnalysisChatMessage{})
 	for name, rec := range map[string]*httptest.ResponseRecorder{
-		"send": cv.worker.do("POST", cv.path(spec, "message"), &v1.AnalysisChatMessageSendRequest{TopicId: cv.topicID, AnalysisSpecId: spec.GetId(), Text: "Why?"}),
-		"list": cv.worker.do("GET", cv.path(spec, "message"), nil),
+		"send":    cv.worker.do("POST", cv.path(spec, "message"), &v1.AnalysisChatMessageSendRequest{TopicId: cv.topicID, AnalysisSpecId: spec.GetId(), Text: "Why?"}),
+		"list":    cv.worker.do("GET", cv.path(spec, "message"), nil),
+		"session": cv.worker.do("GET", cv.path(spec, "session"), nil),
 	} {
 		if rec.Code != http.StatusForbidden || errorCode(t, rec) != "not_member" {
 			t.Errorf("a non-member's %s = %d %q, want 403 not_member", name, rec.Code, errorCode(t, rec))
 		}
 	}
 	unknown := &v1.AnalysisSpec{Id: store.NewID(store.AnalysisSpecID)}
-	if rec := cv.member.do("GET", cv.path(unknown, "message"), nil); rec.Code != http.StatusNotFound {
-		t.Errorf("a list of an unknown spec = %d, want 404", rec.Code)
+	for _, leaf := range []string{"message", "session"} {
+		if rec := cv.member.do("GET", cv.path(unknown, leaf), nil); rec.Code != http.StatusNotFound {
+			t.Errorf("a read of an unknown spec's %s = %d, want 404", leaf, rec.Code)
+		}
 	}
+}
+
+// TestGetAnalysisSession: a member reads the session Idle before any message,
+// Reading once one is sent, Failed once the backend reports it, and Idle once
+// the worker replies.
+func TestGetAnalysisSession(t *testing.T) {
+	cv := conversationUp(t)
+	spec := cv.specIn(v1.AnalysisSandbox_StatsPython)
+	session := func(state v1.AnalysisSession_State, since *timestamppb.Timestamp) {
+		t.Helper()
+		var got v1.AnalysisSession
+		decode(t, cv.member.do("GET", cv.path(spec, "session"), nil), &got)
+		want := &v1.AnalysisSession{TopicId: cv.topicID, AnalysisSpecId: spec.GetId(), State: state, Since: since}
+		if !proto.Equal(&got, want) {
+			t.Errorf("session = %v, want %v", &got, want)
+		}
+	}
+	session(v1.AnalysisSession_Idle, nil)
+	decode(t, cv.send(spec, "Why?", nil), &v1.AnalysisChatMessage{})
+	session(v1.AnalysisSession_Reading, timestamppb.New(testNow))
+	failed := testNow.Add(time.Minute)
+	if err := cv.m.FailAnalysisSession(context.Background(), cv.topicID, spec.GetId(), failed); err != nil {
+		t.Fatal(err)
+	}
+	session(v1.AnalysisSession_Failed, timestamppb.New(failed))
+	decode(t, cv.reply(cv.worker, spec, &v1.AnalysisChatMessageReplyRequest{Text: "Because."}), &v1.AnalysisChatMessage{})
+	session(v1.AnalysisSession_Idle, timestamppb.New(testNow))
 }
 
 // finished is a Complete analysis of spec, its receipt holding s1/estimate.

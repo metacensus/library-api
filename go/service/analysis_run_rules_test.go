@@ -308,14 +308,38 @@ func TestSpecChecksItsRun(t *testing.T) {
 		{name: "error - an arm row of another paper", counts: true, want: http.StatusUnprocessableEntity, msg: `no row "arm-b1" of paper papr:a`, fault: arms("papr:a", "arm-a1", "arm-b1")},
 		{name: "error - a counts field that is not an integer or a quantity in the arm rows' entity", counts: true, want: http.StatusUnprocessableEntity, msg: `of entity "slip" is neither an integer nor a quantity`,
 			fault: arms("papr:a", "slip-1", "slip-2")},
-		{name: "error - a counts events field the arm rows' entity lacks", counts: true, want: http.StatusUnprocessableEntity, msg: `the counts field "n_events" is not a field of the arm rows' entity "bare"`,
+		{name: "error - a counts events field the arm rows' entity lacks", counts: true, want: http.StatusUnprocessableEntity, msg: `the counts field "n_events" is not a field of the rows' entity "bare"`,
 			fault: arms("papr:a", "bare-1", "bare-2")},
-		{name: "error - a counts total field the arm rows' entity lacks", counts: true, want: http.StatusUnprocessableEntity, msg: `the counts field "n_total" is not a field of the arm rows' entity "half"`,
+		{name: "error - a counts total field the arm rows' entity lacks", counts: true, want: http.StatusUnprocessableEntity, msg: `the counts field "n_total" is not a field of the rows' entity "half"`,
 			fault: arms("papr:a", "half-1", "half-2")},
-		{name: "error - a comparator arm entity lacking the count fields the exposed arm's has", counts: true, want: http.StatusUnprocessableEntity, msg: `of the arm rows' entity "bare"`,
+		{name: "error - a comparator arm entity lacking the count fields the exposed arm's has", counts: true, want: http.StatusUnprocessableEntity, msg: `of the rows' entity "bare"`,
 			fault: arms("papr:a", "arm-a1", "bare-1")},
-		{name: "error - an exposed arm entity lacking the count fields the comparator arm's has", counts: true, want: http.StatusUnprocessableEntity, msg: `of the arm rows' entity "bare"`,
+		{name: "error - an exposed arm entity lacking the count fields the comparator arm's has", counts: true, want: http.StatusUnprocessableEntity, msg: `of the rows' entity "bare"`,
 			fault: arms("papr:a", "bare-1", "arm-a1")},
+		{name: "success - a tally the study rows' entity holds as a quantity", want: unrefused,
+			fault: func(r *v1.AnalysisSpecCreateRequest) { r.Selection.Tally = "n_total" }},
+		{name: "success - a tally the arm rows' entity holds as an integer", counts: true, want: unrefused,
+			fault: func(r *v1.AnalysisSpecCreateRequest) { r.Selection.Tally = "n_denominator" }},
+		{name: "error - a tally the schema lacks", want: http.StatusUnprocessableEntity, msg: `the tally "nope" is not a field of the schema`,
+			fault: func(r *v1.AnalysisSpecCreateRequest) { r.Selection.Tally = "nope" }},
+		{name: "error - a tally that is no entity's integer or quantity", want: http.StatusUnprocessableEntity, msg: `the tally "note" is an integer or a quantity in no entity`,
+			fault: func(r *v1.AnalysisSpecCreateRequest) { r.Selection.Tally = "note" }},
+		{name: "error - a tally the study row's entity lacks", want: http.StatusUnprocessableEntity, msg: `the tally "n_total" is not a field of the rows' entity "half"`,
+			fault: func(r *v1.AnalysisSpecCreateRequest) {
+				r.Selection.Tally = "n_total"
+				r.Comparability.Studies = []*v1.AnalysisComparability_Study{{PaperId: "papr:a", RowId: "half-1"}}
+			}},
+		{name: "error - a tally that is not an integer or a quantity in the study row's entity", want: http.StatusUnprocessableEntity, msg: `the tally "n_events" of entity "slip" is neither an integer nor a quantity`,
+			fault: func(r *v1.AnalysisSpecCreateRequest) {
+				r.Selection.Tally = "n_events"
+				r.Comparability.Studies = []*v1.AnalysisComparability_Study{{PaperId: "papr:a", RowId: "slip-1"}}
+			}},
+		{name: "error - a tally the arm rows' entity lacks", counts: true, want: http.StatusUnprocessableEntity, msg: `the tally "n_denominator" is not a field of the rows' entity "slip"`,
+			fault: func(r *v1.AnalysisSpecCreateRequest) {
+				r.Selection.Counts.Events = "n_total"
+				r.Selection.Tally = "n_denominator"
+				arms("papr:a", "slip-1", "slip-2")(r)
+			}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			cv := conversationUp(t)

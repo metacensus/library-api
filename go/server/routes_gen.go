@@ -38,6 +38,10 @@ type AnalysisRoutes interface {
 	ReplyAnalysisChatMessage(context.Context, *v1.AnalysisChatMessageReplyRequest) (*v1.AnalysisChatMessage, error)
 	// GET /topic/{topicId}/analysis-spec/{analysisSpecId}/message
 	ListAnalysisChatMessages(context.Context, *v1.AnalysisChatMessageListRequest) (*v1.AnalysisChatMessageList, error)
+	// GET /topic/{topicId}/analysis-spec/{analysisSpecId}/session
+	GetAnalysisSession(context.Context, *v1.AnalysisSessionGetRequest) (*v1.AnalysisSession, error)
+	// GET /analysis-call
+	ListAnalysisCalls(context.Context, *v1.AnalysisCallListRequest) (*v1.AnalysisCallList, error)
 }
 
 // UnimplementedAnalysisRoutes answers every AnalysisRoutes route with 501. Embed it to
@@ -90,6 +94,14 @@ func (UnimplementedAnalysisRoutes) ReplyAnalysisChatMessage(context.Context, *v1
 
 func (UnimplementedAnalysisRoutes) ListAnalysisChatMessages(context.Context, *v1.AnalysisChatMessageListRequest) (*v1.AnalysisChatMessageList, error) {
 	return nil, errNotImplemented("AnalysisRoutes.ListAnalysisChatMessages")
+}
+
+func (UnimplementedAnalysisRoutes) GetAnalysisSession(context.Context, *v1.AnalysisSessionGetRequest) (*v1.AnalysisSession, error) {
+	return nil, errNotImplemented("AnalysisRoutes.GetAnalysisSession")
+}
+
+func (UnimplementedAnalysisRoutes) ListAnalysisCalls(context.Context, *v1.AnalysisCallListRequest) (*v1.AnalysisCallList, error) {
+	return nil, errNotImplemented("AnalysisRoutes.ListAnalysisCalls")
 }
 
 // RegisterAnalysisRoutes registers every AnalysisRoutes route on mux, under rt.Prefix,
@@ -364,6 +376,35 @@ func RegisterAnalysisRoutes(mux Mux, rt *Runtime, impl AnalysisRoutes) {
 			return
 		}
 		resp, err := impl.ListAnalysisChatMessages(r.Context(), req)
+		rt.respond(w, route, resp, err)
+	}))
+	mux.Method("GET", rt.Prefix+"/topic/{topicId}/analysis-spec/{analysisSpecId}/session", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "AnalysisRoutes.GetAnalysisSession"
+		req := new(v1.AnalysisSessionGetRequest)
+		var err error
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		if req.AnalysisSpecId, err = rt.pathParam(r, "analysisSpecId", req.AnalysisSpecId); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		resp, err := impl.GetAnalysisSession(r.Context(), req)
+		rt.respond(w, route, resp, err)
+	}))
+	mux.Method("GET", rt.Prefix+"/analysis-call", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "AnalysisRoutes.ListAnalysisCalls"
+		req := new(v1.AnalysisCallListRequest)
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		resp, err := impl.ListAnalysisCalls(r.Context(), req)
 		rt.respond(w, route, resp, err)
 	}))
 }

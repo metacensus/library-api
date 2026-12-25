@@ -79,6 +79,10 @@ type Config struct {
 	// serves them all. Empty admits none.
 	Worker string
 
+	// Calls lists the stats library's calls. Optional: without it,
+	// ListAnalysisCalls answers 501.
+	Calls Calls
+
 	// RunChats holds each member's conversation with an agent about a run.
 	// Optional: without it, the run chat routes answer 501. It sits beside
 	// Runs, whose approved version a reply's proposal is checked against, so
@@ -200,6 +204,7 @@ type Handlers struct {
 	runs         store.Runs        // nil if no backend holds runs
 	deviceLinks  store.DeviceLinks // nil if no backend holds device links
 	worker       string            // the caller ReplyAnalysisChatMessage admits; empty admits none
+	calls        Calls             // nil if no backend lists the stats library's calls
 	runChats     store.RunChats    // nil if no backend holds run conversations
 	runWorker    string            // the caller ReplyRunChatMessage admits; empty admits none
 	ledger       bool              // whether anchored records' digests are on a ledger
@@ -267,6 +272,7 @@ func New(cfg Config) *Handlers {
 		runs:           cfg.Runs,
 		deviceLinks:    cfg.DeviceLinks,
 		worker:         cfg.Worker,
+		calls:          cfg.Calls,
 		runChats:       cfg.RunChats,
 		runWorker:      cfg.RunWorker,
 		ledger:         cfg.Ledger,

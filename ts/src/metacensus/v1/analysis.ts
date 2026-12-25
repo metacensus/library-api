@@ -32,8 +32,9 @@ export const protobufFileName = "metacensus/v1/analysis.proto";
  * `ReplyAnalysisChatMessage`.
  *
  * `UpdateAnalysis` and `ReplyAnalysisChatMessage` are their bound worker's
- * alone. Every other route is the topic's members', except a worker reading
- * what its binding names. A member reads every member's specs and analyses.
+ * alone, and `ListAnalysisCalls` is any signed-in caller's. Every other route
+ * is the topic's members', except a worker reading what its binding names. A
+ * member reads every member's specs and analyses.
  */
 
 /**
@@ -106,6 +107,7 @@ export enum AnalysisSpec_Part {
   Step = "Step",
   Sandbox = "Sandbox",
   Counts = "Counts",
+  Tally = "Tally",
 }
 
 /** One part of the content a revision added, removed or changed. */
@@ -183,7 +185,15 @@ export interface AnalysisSelection {
    * Set to pool from counts: the fields of each arm row that hold its events
    * and its total.
    */
-  counts?: AnalysisCounts | undefined;
+  counts?:
+    | AnalysisCounts
+    | undefined;
+  /**
+   * A field the page totals beside each value's rows and papers, named as
+   * the data set's schema names it, an integer or a quantity; empty totals
+   * none. It keeps and drops no row.
+   */
+  tally: string;
 }
 
 /**
@@ -287,7 +297,10 @@ export interface AnalysisComparability_Exclusion {
   acts: Provenance[];
 }
 
-/** One call to the stats library, which names its calls and their parameters. */
+/**
+ * One call to the stats library, which names its calls and their parameters;
+ * `ListAnalysisCalls` lists them.
+ */
 export interface AnalysisStep {
   /** Its key within the plan, which a finding's references begin with: "s2". */
   step: string;
@@ -790,4 +803,66 @@ export interface AnalysisChatMessageListRequest {
 
 export interface AnalysisChatMessageList {
   items: AnalysisChatMessage[];
+}
+
+export interface AnalysisSession {
+  topicId: string;
+  analysisSpecId: string;
+  /** Never Unspecified. */
+  state: AnalysisSession_State;
+  /**
+   * When the session entered `state`. A spec whose chat has no message is
+   * `Idle`, with `since` unset.
+   */
+  since?: string | undefined;
+}
+
+export enum AnalysisSession_State {
+  Unspecified = "Unspecified",
+  /** Idle - Every member message has its reply, or none was sent. */
+  Idle = "Idle",
+  /** Reading - A member message reached the agent, and its reply has not posted. */
+  Reading = "Reading",
+  /**
+   * Failed - A member message reached no agent, or the agent stopped without
+   * replying.
+   */
+  Failed = "Failed",
+}
+
+export interface AnalysisSessionGetRequest {
+  topicId: string;
+  analysisSpecId: string;
+}
+
+export interface AnalysisCall {
+  /** As `AnalysisStep.call`: "pool". */
+  call: string;
+  /**
+   * The step in words, each parameter's value in braces: "Pool the studies
+   * of {effect_sizes} by {method}".
+   */
+  reads: string;
+  /** In the order a step lists them. */
+  params: AnalysisCall_Param[];
+}
+
+export interface AnalysisCall_Param {
+  name: string;
+  required: boolean;
+  /** What an unset parameter takes; empty when it has none. */
+  defaultValue: string;
+  /** The values it takes; empty for any. */
+  oneOf: string[];
+  /** The regex its value matches; empty when one_of or refers holds it. */
+  pattern: string;
+  /** The call of the earlier step its value names: "effect_sizes". */
+  refers: string;
+}
+
+export interface AnalysisCallListRequest {
+}
+
+export interface AnalysisCallList {
+  items: AnalysisCall[];
 }

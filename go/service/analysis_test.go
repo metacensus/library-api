@@ -494,6 +494,7 @@ func TestAnalysisRoutesWithoutAStore(t *testing.T) {
 		c.do("POST", "/topic/"+topicID+"/analysis-spec/"+specID+"/message", &v1.AnalysisChatMessageSendRequest{TopicId: topicID, AnalysisSpecId: specID, Text: "Why?"}),
 		c.do("POST", "/topic/"+topicID+"/analysis-spec/"+specID+"/reply", &v1.AnalysisChatMessageReplyRequest{TopicId: topicID, AnalysisSpecId: specID, Text: "Because."}),
 		c.do("GET", "/topic/"+topicID+"/analysis-spec/"+specID+"/message", nil),
+		c.do("GET", "/topic/"+topicID+"/analysis-spec/"+specID+"/session", nil),
 	} {
 		if rec.Code != http.StatusNotImplemented {
 			t.Errorf("with no analyses store = %d, want 501", rec.Code)

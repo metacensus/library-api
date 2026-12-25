@@ -21,6 +21,7 @@ Each message links to two examples of it on the wire: a case, and another with o
 | POST | `/topic/{topicId}/analysis-spec/{analysisSpecId}/message` | SendAnalysisChatMessage | · | [AnalysisChatMessageSendRequest](#analysischatmessagesendrequest) | [AnalysisChatMessage](#analysischatmessage) |
 | POST | `/topic/{topicId}/analysis-spec/{analysisSpecId}/reply` | ReplyAnalysisChatMessage | · | [AnalysisChatMessageReplyRequest](#analysischatmessagereplyrequest) | [AnalysisChatMessage](#analysischatmessage) |
 | GET | `/topic/{topicId}/analysis-spec/{analysisSpecId}/message` | ListAnalysisChatMessages | · | [AnalysisChatMessageListRequest](#analysischatmessagelistrequest) | [AnalysisChatMessageList](#analysischatmessagelist) |
+| GET | `/topic/{topicId}/analysis-spec/{analysisSpecId}/session` | GetAnalysisSession | · | [AnalysisSessionGetRequest](#analysissessiongetrequest) | [AnalysisSession](#analysissession) |
 | POST | `/device-link` | CreateDeviceLink | · | [DeviceLinkCreateRequest](#devicelinkcreaterequest) | [DeviceLink](#devicelink) |
 | GET | `/device-link/{deviceLinkId}` | GetDeviceLink | · | [DeviceLinkGetRequest](#devicelinkgetrequest) | [DeviceLink](#devicelink) |
 | GET | `/device-link` | LookupDeviceLink | · | [DeviceLinkLookupRequest](#devicelinklookuprequest) | [DeviceLink](#devicelink) |
@@ -109,6 +110,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 | Method | Path | RPC | Signed | Request | Response |
 |---|---|---|---|---|---|
+| GET | `/analysis-call` | ListAnalysisCalls | · | [AnalysisCallListRequest](#analysiscalllistrequest) | [AnalysisCallList](#analysiscalllist) |
 | POST | `/login-challenge` | CreateLoginChallenge | · | [LoginChallengeCreateRequest](#loginchallengecreaterequest) | [LoginChallenge](#loginchallenge) |
 | POST | `/login` | Login | · | [LoginRequest](#loginrequest) | [Session](#session) |
 | POST | `/refresh` | Refresh | · | [RefreshRequest](#refreshrequest) | [Session](#session) |
@@ -282,7 +284,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "counts": {
           "events": "<events>",
           "total": "<total>"
-        }
+        },
+        "tally": "<tally>"
       },
       "comparability": {
         "variants": [
@@ -602,7 +605,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "counts": {
           "events": "<events>",
           "total": "<total>"
-        }
+        },
+        "tally": "<tally>"
       },
       "comparability": {
         "variants": [
@@ -944,7 +948,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
     "counts": {
       "events": "<events>",
       "total": "<total>"
-    }
+    },
+    "tally": "<tally>"
   },
   "comparability": {
     "variants": [
@@ -1260,7 +1265,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
     "counts": {
       "events": "<events>",
       "total": "<total>"
-    }
+    },
+    "tally": "<tally>"
   },
   "comparability": {
     "variants": [
@@ -1574,7 +1580,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
     "counts": {
       "events": "<events>",
       "total": "<total>"
-    }
+    },
+    "tally": "<tally>"
   },
   "comparability": {
     "variants": [
@@ -1854,7 +1861,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
     "counts": {
       "events": "<events>",
       "total": "<total>"
-    }
+    },
+    "tally": "<tally>"
   },
   "comparability": {
     "variants": [
@@ -2138,7 +2146,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
     "counts": {
       "events": "<events>",
       "total": "<total>"
-    }
+    },
+    "tally": "<tally>"
   },
   "comparability": {
     "variants": [
@@ -2421,7 +2430,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
     "counts": {
       "events": "<events>",
       "total": "<total>"
-    }
+    },
+    "tally": "<tally>"
   },
   "comparability": {
     "variants": [
@@ -3674,7 +3684,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "counts": {
         "events": "<events>",
         "total": "<total>"
-      }
+      },
+      "tally": "<tally>"
     },
     "comparability": {
       "variants": [
@@ -3974,7 +3985,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "counts": {
         "events": "<events>",
         "total": "<total>"
-      }
+      },
+      "tally": "<tally>"
     },
     "comparability": {
       "variants": [
@@ -4272,7 +4284,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "counts": {
         "events": "<events>",
         "total": "<total>"
-      }
+      },
+      "tally": "<tally>"
     },
     "comparability": {
       "variants": [
@@ -4568,7 +4581,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "counts": {
         "events": "<events>",
         "total": "<total>"
-      }
+      },
+      "tally": "<tally>"
     },
     "comparability": {
       "variants": [
@@ -4894,7 +4908,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
           "counts": {
             "events": "<events>",
             "total": "<total>"
-          }
+          },
+          "tally": "<tally>"
         },
         "comparability": {
           "variants": [
@@ -5198,7 +5213,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
           "counts": {
             "events": "<events>",
             "total": "<total>"
-          }
+          },
+          "tally": "<tally>"
         },
         "comparability": {
           "variants": [
@@ -5343,6 +5359,50 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "inReplyTo": 1
     }
   ]
+}
+```
+
+### AnalysisSessionGetRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "analysisSpecId": "analysisspec:01a27548-4400-7261-868f-5510b60c5d08"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "analysisSpecId": "analysisspec:01a27548-4400-7797-8626-8a0df5a1ec2c"
+}
+```
+
+### AnalysisSession
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "analysisSpecId": "analysisspec:01a27548-4400-7261-868f-5510b60c5d08",
+  "state": "Idle",
+  "since": "2026-12-14T16:00:00Z"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "analysisSpecId": "analysisspec:01a27548-4400-7797-8626-8a0df5a1ec2c",
+  "state": "Reading",
+  "since": "2026-12-14T16:00:00Z"
 }
 ```
 
@@ -12059,6 +12119,45 @@ Session and health routes carry no record, and a route serving bytes answers wit
   ]
 }
 ```
+
+### AnalysisCallListRequest
+
+**1 · a case**
+
+```json
+{}
+```
+
+**2 ·** as 1: nothing in it varies.
+
+### AnalysisCallList
+
+**1 · a case**
+
+```json
+{
+  "items": [
+    {
+      "call": "<call>",
+      "reads": "<reads>",
+      "params": [
+        {
+          "name": "<name>",
+          "required": true,
+          "defaultValue": "<default_value>",
+          "oneOf": [
+            "<one_of>"
+          ],
+          "pattern": "<pattern>",
+          "refers": "<refers>"
+        }
+      ]
+    }
+  ]
+}
+```
+
+**2 ·** as 1: nothing in it varies.
 
 ### LoginChallengeCreateRequest
 

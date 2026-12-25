@@ -12,8 +12,9 @@ import (
 
 // checkRun refuses, as CreateAnalysisSpec's invalid_content lists it, content
 // the selection's run does not hold: the run itself, a schema version, field,
-// value, paper or row; a counts field its arm rows' entity lacks or that is
-// neither an integer nor a quantity; and an arm row of another paper than its study's.
+// value, paper or row; a counts field or tally its rows' entity lacks or that
+// is neither an integer nor a quantity; and an arm row of another paper than
+// its study's.
 // It runs after checkSpec, so the spec's own shape holds. A service with no
 // run store answers 501.
 //
@@ -47,8 +48,9 @@ func (h *Handlers) checkRun(ctx context.Context, topicID string, spec *v1.Analys
 	return checkStudies(ctx, rs, topicID, run, frame, spec)
 }
 
-// checkFilters refuses a clause, filter or counts field the frame holds no
-// field of, and a filter value its field's vocabulary holds no entry of.
+// checkFilters refuses a clause, filter, counts field or tally the frame holds
+// no field of, a counts field or tally that is an integer or a quantity in no
+// entity, and a filter value its field's vocabulary holds no entry of.
 func checkFilters(ctx context.Context, rs store.Runs, topicID, runID string, frame *v1.RunFrame, sel *v1.AnalysisSelection) *server.Error {
 	type clause struct {
 		name   string
@@ -63,15 +65,13 @@ func checkFilters(ctx context.Context, rs store.Runs, topicID, runID string, fra
 	for _, f := range sel.GetFilters() {
 		clauses = append(clauses, clause{"filter", f})
 	}
-	if c := sel.GetCounts(); c != nil {
-		for _, field := range []string{c.GetEvents(), c.GetTotal()} {
-			fields := fieldsNamed(frame, field)
-			switch {
-			case len(fields) == 0:
-				return invalidContent(fmt.Sprintf("the counts field %q is not a field of the schema version", field))
-			case !slices.ContainsFunc(fields, countable):
-				return invalidContent(fmt.Sprintf("the counts field %q is an integer or a quantity in no entity", field))
-			}
+	for _, t := range totaled(sel) {
+		fields := fieldsNamed(frame, t.field)
+		switch {
+		case len(fields) == 0:
+			return invalidContent(fmt.Sprintf("the %s %q is not a field of the schema version", t.as, t.field))
+		case !slices.ContainsFunc(fields, countable):
+			return invalidContent(fmt.Sprintf("the %s %q is an integer or a quantity in no entity", t.as, t.field))
 		}
 	}
 	entries := map[string]map[string]bool{} // by vocabulary name, loaded once
@@ -116,10 +116,10 @@ func checkFilters(ctx context.Context, rs store.Runs, topicID, runID string, fra
 
 // checkStudies refuses a study of a paper the run does not hold, a row its
 // paper's results do not hold, a row the selection does not keep, and a counts
-// field the arm rows' entity lacks or that is neither an integer nor a
-// quantity.
+// field or tally a named row's entity lacks or that is neither an integer nor
+// a quantity.
 func checkStudies(ctx context.Context, rs store.Runs, topicID string, run *v1.Run, frame *v1.RunFrame, spec *v1.AnalysisSpec) *server.Error {
-	counts := spec.GetSelection().GetCounts()
+	totals := totaled(spec.GetSelection())
 	for _, s := range spec.GetComparability().GetStudies() {
 		paper := s.GetPaperId()
 		if !slices.ContainsFunc(run.GetPapers(), func(p *v1.RunPaper) bool { return p.GetPaperId() == paper }) {
@@ -150,14 +150,12 @@ func checkStudies(ctx context.Context, rs store.Runs, topicID string, run *v1.Ru
 				return invalidContent(fmt.Sprintf("the run holds no row %q of paper %s", n.id, paper))
 			}
 		}
-		if counts != nil {
-			for _, n := range named {
-				if n.role == studyRow || len(byKey[n.id]) != 1 {
-					continue
-				}
-				if rerr := checkCountsFields(frame, byKey[n.id][0].GetEntity(), counts); rerr != nil {
-					return rerr
-				}
+		for _, n := range named {
+			if len(byKey[n.id]) != 1 {
+				continue
+			}
+			if rerr := checkTotaled(frame, byKey[n.id][0].GetEntity(), totals); rerr != nil {
+				return rerr
 			}
 		}
 		for _, n := range named {
@@ -169,21 +167,39 @@ func checkStudies(ctx context.Context, rs store.Runs, topicID string, run *v1.Ru
 	return nil
 }
 
-// checkCountsFields refuses a counts field the entity lacks or that is
-// neither an integer nor a quantity.
-func checkCountsFields(frame *v1.RunFrame, entity string, counts *v1.AnalysisCounts) *server.Error {
+// total is a field the selection reads a number from, and what the selection
+// names it as.
+type total struct {
+	as, field string
+}
+
+// totaled is the selection's counts fields and its tally, each when set.
+func totaled(sel *v1.AnalysisSelection) []total {
+	var out []total
+	if c := sel.GetCounts(); c != nil {
+		out = append(out, total{"counts field", c.GetEvents()}, total{"counts field", c.GetTotal()})
+	}
+	if t := sel.GetTally(); t != "" {
+		out = append(out, total{"tally", t})
+	}
+	return out
+}
+
+// checkTotaled refuses a total the entity lacks or that is neither an integer
+// nor a quantity.
+func checkTotaled(frame *v1.RunFrame, entity string, totals []total) *server.Error {
 	i := slices.IndexFunc(frame.GetEntities(), func(e *v1.RunFrame_Entity) bool { return e.GetName() == entity })
 	var fields []*v1.RunFrame_Field
 	if i >= 0 {
 		fields = frame.GetEntities()[i].GetFields()
 	}
-	for _, name := range []string{counts.GetEvents(), counts.GetTotal()} {
-		j := slices.IndexFunc(fields, func(f *v1.RunFrame_Field) bool { return f.GetName() == name })
+	for _, t := range totals {
+		j := slices.IndexFunc(fields, func(f *v1.RunFrame_Field) bool { return f.GetName() == t.field })
 		switch {
 		case j < 0:
-			return invalidContent(fmt.Sprintf("the counts field %q is not a field of the arm rows' entity %q", name, entity))
+			return invalidContent(fmt.Sprintf("the %s %q is not a field of the rows' entity %q", t.as, t.field, entity))
 		case !countable(fields[j]):
-			return invalidContent(fmt.Sprintf("the counts field %q of entity %q is neither an integer nor a quantity", name, entity))
+			return invalidContent(fmt.Sprintf("the %s %q of entity %q is neither an integer nor a quantity", t.as, t.field, entity))
 		}
 	}
 	return nil
