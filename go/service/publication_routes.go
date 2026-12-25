@@ -10,6 +10,7 @@ import (
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/server"
+	"github.com/metacensus/library-api/go/server/routes"
 	"github.com/metacensus/library-api/go/store"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -72,7 +73,7 @@ func (h *Handlers) CreatePublication(ctx context.Context, req *v1.PublicationCre
 		return nil, cerr
 	}
 	if req.GetIdentifier() == nil {
-		return nil, badRequest("identifier_missing", "a publication is created from an identifier")
+		return nil, badRequest(routes.CodeIdentifierMissing, "a publication is created from an identifier")
 	}
 	posted, berr := readIdentifier(req.GetIdentifier())
 	if berr != nil {
@@ -124,7 +125,7 @@ func (h *Handlers) resolve(ctx context.Context, id *v1.Identifier) (*v1.Publicat
 	if !cached {
 		pub, err = h.resolver.Resolve(ctx, id)
 		if errors.Is(err, ErrUnresolved) {
-			return nil, &server.Error{Status: http.StatusNotFound, Code: "not_found", Message: "no provider knows the identifier"}
+			return nil, &server.Error{Status: http.StatusNotFound, Code: routes.CodeNotFound, Message: "no provider knows the identifier"}
 		}
 		if err != nil {
 			return nil, unavailable("the bibliographic provider is unavailable", err)
@@ -187,11 +188,11 @@ func normalizeIdentifier(id *v1.Identifier) (*v1.Identifier, *server.Error) {
 			}
 		}
 		if !doiShape.MatchString(v) {
-			return nil, badRequest("doi_invalid", "the DOI is not of the form 10.<registrant>/<suffix>")
+			return nil, badRequest(routes.CodeDOIInvalid, "the DOI is not of the form 10.<registrant>/<suffix>")
 		}
 	case v1.Identifier_Pmid:
 		if !pmidShape.MatchString(v) {
-			return nil, badRequest("pmid_invalid", "the PMID is not a positive integer")
+			return nil, badRequest(routes.CodePMIDInvalid, "the PMID is not a positive integer")
 		}
 	case v1.Identifier_Pmcid:
 		v = strings.ToUpper(v)
@@ -199,13 +200,13 @@ func normalizeIdentifier(id *v1.Identifier) (*v1.Identifier, *server.Error) {
 			v = "PMC" + v
 		}
 		if !pmcidShape.MatchString(v) {
-			return nil, badRequest("pmcid_invalid", "the PMCID is not \"PMC\" and digits")
+			return nil, badRequest(routes.CodePMCIDInvalid, "the PMCID is not \"PMC\" and digits")
 		}
 	case v1.Identifier_Unspecified:
-		return nil, badRequest("identifier_invalid", "the identifier names no scheme")
+		return nil, badRequest(routes.CodeIdentifierInvalid, "the identifier names no scheme")
 	default:
 		if v == "" {
-			return nil, badRequest("identifier_invalid", "the identifier is empty")
+			return nil, badRequest(routes.CodeIdentifierInvalid, "the identifier is empty")
 		}
 	}
 	return &v1.Identifier{Scheme: id.GetScheme(), Value: v}, nil
@@ -220,11 +221,11 @@ func readIdentifier(id *v1.Identifier) (*v1.Identifier, *server.Error) {
 	}
 	scheme, v, ok := schemeOf(strings.TrimSpace(id.GetValue()))
 	if !ok {
-		return nil, badRequest("identifier_invalid", "the identifier is not a DOI, a PMID or a PMCID")
+		return nil, badRequest(routes.CodeIdentifierInvalid, "the identifier is not a DOI, a PMID or a PMCID")
 	}
 	got, err := normalizeIdentifier(&v1.Identifier{Scheme: scheme, Value: v})
 	if err != nil {
-		return nil, badRequest("identifier_invalid", err.Message)
+		return nil, badRequest(routes.CodeIdentifierInvalid, err.Message)
 	}
 	return got, nil
 }

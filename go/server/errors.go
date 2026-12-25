@@ -3,6 +3,8 @@ package server
 import (
 	"fmt"
 	"net/http"
+
+	"github.com/metacensus/library-api/go/server/routes"
 )
 
 // Error is what a handler returns to choose the response status. Message is
@@ -14,7 +16,7 @@ import (
 // connection down.
 type Error struct {
 	Status  int
-	Code    string
+	Code    routes.Code
 	Message string
 	Header  http.Header
 	Err     error
@@ -37,10 +39,10 @@ func (e *Error) Error() string {
 func (e *Error) Unwrap() error { return e.Err }
 
 // Errorf builds an *Error with a formatted message.
-func Errorf(status int, code, format string, args ...any) *Error {
+func Errorf(status int, code routes.Code, format string, args ...any) *Error {
 	return &Error{Status: status, Code: code, Message: fmt.Sprintf(format, args...)}
 }
 
 func errNotImplemented(rpc string) error {
-	return Errorf(http.StatusNotImplemented, "unimplemented", "%s is not implemented", rpc)
+	return Errorf(http.StatusNotImplemented, routes.CodeUnimplemented, "%s is not implemented", rpc)
 }

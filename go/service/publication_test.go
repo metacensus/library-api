@@ -53,7 +53,7 @@ func TestReadIdentifier(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			got, err := readIdentifier(&v1.Identifier{Value: tt.posted})
 			if tt.code != "" {
-				if err == nil || err.Status != 400 || err.Code != tt.code {
+				if err == nil || err.Status != 400 || string(err.Code) != tt.code {
 					t.Fatalf("got %v, want 400 %s", err, tt.code)
 				}
 				return

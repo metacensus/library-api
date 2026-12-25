@@ -2,7 +2,9 @@
 // and the review view for every contract package from the google.api.http
 // annotations on each service. One walk of the compiled descriptors —
 // internal/model — feeds the renderers: internal/manifestgen,
-// internal/servergen, internal/clientgen, internal/viewgen.
+// internal/servergen, internal/clientgen, internal/viewgen. internal/failuregen
+// renders the refusal codes from `Failure`'s comment, which the descriptors do
+// not carry.
 //
 // It reads the descriptors the generated Go package registers, so it runs
 // after `buf generate`. It never changes the route table; it refuses to
@@ -15,7 +17,9 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/metacensus/library-api/internal/protoscan"
 	"github.com/metacensus/library-api/routegen/internal/clientgen"
+	"github.com/metacensus/library-api/routegen/internal/failuregen"
 	"github.com/metacensus/library-api/routegen/internal/manifestgen"
 	"github.com/metacensus/library-api/routegen/internal/model"
 	"github.com/metacensus/library-api/routegen/internal/servergen"
@@ -30,6 +34,8 @@ const (
 	srvOut    = "go/server/routes_gen.go"
 	clientOut = "ts/src/client.ts"
 	viewOut   = "routes.md"
+	codesGo   = "go/server/routes/failure.go"
+	codesTS   = "ts/src/failure.ts"
 )
 
 func main() {
@@ -87,6 +93,10 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	failure, err := protoscan.ReadFailure(model.ProtoDir)
+	if err != nil {
+		return err
+	}
 
 	// Every renderer runs before anything is written, so a late failure
 	// does not leave partial output on disk.
@@ -99,6 +109,8 @@ func run() error {
 		{srvOut, servergen.Render},
 		{clientOut, clientgen.Render},
 		{viewOut, viewgen.Render},
+		{codesGo, func([]model.Route) ([]byte, error) { return failuregen.RenderGo(failure) }},
+		{codesTS, func([]model.Route) ([]byte, error) { return failuregen.RenderTS(failure) }},
 	}
 	rendered := make([][]byte, len(outputs))
 	for i, o := range outputs {
