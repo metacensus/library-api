@@ -78,8 +78,8 @@ service UserRoutes {
     option (google.api.http) = {get: "/user/{user_id}/key"};
   }
 
-  // Ends keys of the caller's account. From the revocation's `recorded` on,
-  // each named key signs no write, opens no session and vouches for no key,
+  // Ends keys of the caller's account. Once the revocation is stored, each
+  // named key signs no write, opens no session and vouches for no key,
   // and every session of the account ends, this request's included. What a
   // named key signed before stays, and still verifies. A live key of the
   // account signs it, a named key included. A revoked key stays bound, so it
@@ -93,7 +93,8 @@ service UserRoutes {
   //   - 409 `already_exists`: a named key already revoked.
   //   - 409 `too_few_keys`
   //   - 422 `invalid_content`: an empty or repeated `key_ids`, a named key not
-  //     bound to the caller's account, or a `user_id` that is not the caller.
+  //     bound to the caller's account, a `user_id` that is not the caller, or
+  //     fewer than two live keys left once a concurrent revocation is stored.
   //   - 422 `suspect_since_set`
   //   - 501 `unimplemented`: a service that cannot end every session of an
   //     account.

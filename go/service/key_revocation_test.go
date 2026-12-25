@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -158,7 +159,6 @@ func TestKeyRoutes_CreateKeyRevocation(t *testing.T) {
 			signed: true,
 			status: http.StatusConflict,
 			code:   "already_exists",
-			ends:   true,
 		},
 		{
 			name:    "error - user_id is another account",
@@ -169,7 +169,34 @@ func TestKeyRoutes_CreateKeyRevocation(t *testing.T) {
 			signed: true,
 			status: http.StatusUnprocessableEntity,
 			code:   "invalid_content",
-			ends:   true,
+		},
+		{
+			name:    "error - key_ids empty",
+			devices: 2,
+			draft:   func(sc *revocationScene) *v1.KeyRevocationCreateRequest { return revoke(sc.ada, sc.adaID) },
+			signed:  true,
+			status:  http.StatusUnprocessableEntity,
+			code:    "invalid_content",
+		},
+		{
+			name:    "error - a key named twice",
+			devices: 2,
+			draft: func(sc *revocationScene) *v1.KeyRevocationCreateRequest {
+				return revoke(sc.ada, sc.adaID, sc.devices[0].keyID(), sc.devices[0].keyID())
+			},
+			signed: true,
+			status: http.StatusUnprocessableEntity,
+			code:   "invalid_content",
+		},
+		{
+			name:    "error - a live key beside another account's",
+			devices: 2,
+			draft: func(sc *revocationScene) *v1.KeyRevocationCreateRequest {
+				return revoke(sc.ada, sc.adaID, sc.devices[0].keyID(), sc.bob.keyID())
+			},
+			signed: true,
+			status: http.StatusUnprocessableEntity,
+			code:   "invalid_content",
 		},
 		{
 			name:    "success - a sibling, leaving two live keys",
@@ -261,14 +288,50 @@ func TestKeyRoutes_RevokedKey(t *testing.T) {
 	logIn(t, sc.ada)
 	logIn(t, live)
 
-	topic := &v1.Topic{Name: "Revoked", Description: "A topic a revoked key signs."}
-	interp, sig := revoked.sign(topic)
-	assertRefusal(t, sc.ada.do("POST", "/topic", &v1.TopicCreateRequest{Content: topic, Interpretation: interp, UserSignature: sig}), http.StatusUnauthorized, "unauthenticated")
-	assertRefusal(t, sc.ada.do("POST", "/self/key", enrolKey(revoked, newClient(t, sc.mux), sc.adaID)), http.StatusUnauthorized, "unauthenticated")
 	assertRefusal(t, sc.ada.do("POST", "/self/key", enrolKey(sc.ada, revoked, sc.adaID)), http.StatusConflict, "already_exists")
 
-	interp, sig = live.sign(topic)
-	decode(t, live.do("POST", "/topic", &v1.TopicCreateRequest{Content: topic, Interpretation: interp, UserSignature: sig}), &v1.TopicSigned{})
+	// A topic and prop a live key signs, for the writes beneath them.
+	var topic v1.TopicSigned
+	tc := &v1.Topic{Name: "Live", Description: "A topic a live key signs."}
+	interp, sig := live.sign(tc)
+	decode(t, live.do("POST", "/topic", &v1.TopicCreateRequest{Content: tc, Interpretation: interp, UserSignature: sig}), &topic)
+	var prop v1.PropSigned
+	pc := &v1.Prop{TopicId: topic.GetId(), Type: v1.Prop_Statement, Description: "A prop a live key signs."}
+	interp, sig = live.sign(pc)
+	decode(t, live.do("POST", "/topic/"+topic.GetId()+"/prop", &v1.PropCreateRequest{TopicId: topic.GetId(), Content: pc, Interpretation: interp, UserSignature: sig}), &prop)
+
+	for _, w := range []struct {
+		name string
+		do   func(signer *client) *httptest.ResponseRecorder
+	}{
+		{name: "a topic", do: func(signer *client) *httptest.ResponseRecorder {
+			content := &v1.Topic{Name: "Signed", Description: "A topic a key of Ada's signs."}
+			interp, sig := signer.sign(content)
+			return sc.ada.do("POST", "/topic", &v1.TopicCreateRequest{Content: content, Interpretation: interp, UserSignature: sig})
+		}},
+		{name: "a prop", do: func(signer *client) *httptest.ResponseRecorder {
+			content := &v1.Prop{TopicId: topic.GetId(), Type: v1.Prop_Statement, Description: "A prop a key of Ada's signs."}
+			interp, sig := signer.sign(content)
+			return sc.ada.do("POST", "/topic/"+topic.GetId()+"/prop", &v1.PropCreateRequest{TopicId: topic.GetId(), Content: content, Interpretation: interp, UserSignature: sig})
+		}},
+		{name: "a vote", do: func(signer *client) *httptest.ResponseRecorder {
+			content := &v1.Vote{TopicId: topic.GetId(), PropId: prop.GetId(), UserId: sc.adaID, Position: v1.Vote_For}
+			interp, sig := signer.sign(content)
+			return sc.ada.do("POST", "/topic/"+topic.GetId()+"/prop/"+prop.GetId()+"/vote", &v1.VoteSetRequest{TopicId: topic.GetId(), PropId: prop.GetId(), Content: content, Interpretation: interp, UserSignature: sig})
+		}},
+		{name: "an enrolment it vouches for", do: func(signer *client) *httptest.ResponseRecorder {
+			return sc.ada.do("POST", "/self/key", enrolKey(signer, newClient(t, sc.mux), sc.adaID))
+		}},
+	} {
+		t.Run("error - "+w.name+" a revoked key signs", func(t *testing.T) {
+			assertRefusal(t, w.do(revoked), http.StatusUnauthorized, "unauthenticated")
+		})
+		t.Run("success - "+w.name+" a live key signs", func(t *testing.T) {
+			if rec := w.do(live); rec.Code != http.StatusOK {
+				t.Errorf("status %d, want 200; body %s", rec.Code, rec.Body.String())
+			}
+		})
+	}
 }
 
 func TestKeyRoutes_ListKeyRevocations(t *testing.T) {
@@ -334,5 +397,56 @@ func TestKeyRoutes_CreateKeyRevocationUnimplemented(t *testing.T) {
 	assertRefusal(t, ada.do("POST", "/self/key-revocation", revoke(ada, adaID, device.keyID())), http.StatusNotImplemented, "unimplemented")
 	if !signedIn(ada) {
 		t.Error("Ada's session ended, want it untouched")
+	}
+}
+
+// countingSessions counts the times the handler ends an account's sessions.
+type countingSessions struct {
+	*auth.MemorySessions
+	ended int
+}
+
+func (c *countingSessions) RevokeCaller(ctx context.Context, callerID string) error {
+	c.ended++
+	return c.MemorySessions.RevokeCaller(ctx, callerID)
+}
+
+// A revocation ends the account's sessions before the write and again once it
+// is stored; a refusal the handler reads ends none, and one the store makes
+// ends them once.
+func TestKeyRoutes_CreateKeyRevocationEndsSessionsAroundTheWrite(t *testing.T) {
+	for _, tt := range []struct {
+		name  string
+		draft func(ada *client, adaID string, devices []*client) *v1.KeyRevocationCreateRequest
+		ended int
+	}{
+		{name: "error - too few keys, ended before nothing", draft: func(ada *client, adaID string, d []*client) *v1.KeyRevocationCreateRequest {
+			return revoke(ada, adaID, d[0].keyID(), d[1].keyID())
+		}},
+		{name: "error - the store refuses the signature, ended once", ended: 1, draft: func(ada *client, adaID string, d []*client) *v1.KeyRevocationCreateRequest {
+			req := revoke(ada, adaID, d[0].keyID())
+			req.UserSignature = revoke(ada, adaID, d[1].keyID()).GetUserSignature()
+			return req
+		}},
+		{name: "success - ended before the write and after it", ended: 2, draft: func(ada *client, adaID string, d []*client) *v1.KeyRevocationCreateRequest {
+			return revoke(ada, adaID, d[0].keyID())
+		}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			now := func() time.Time { return testNow }
+			sessions := &countingSessions{MemorySessions: auth.NewMemorySessionsWith(auth.MemoryConfig{Now: now})}
+			mux := mount(newInMemory(Config{Store: memstore.New(nil), Now: now, Sessions: sessions}))
+			ada := newClient(t, mux)
+			signUpAs(t, ada, "Ada", "ada@example.com")
+			adaID := userIDOf(t, ada)
+			devices := []*client{newClient(t, mux), newClient(t, mux)}
+			for _, d := range devices {
+				decode(t, ada.do("POST", "/self/key", enrolKey(ada, d, adaID)), &v1.KeySigned{})
+			}
+			ada.do("POST", "/self/key-revocation", tt.draft(ada, adaID, devices))
+			if sessions.ended != tt.ended {
+				t.Errorf("ended the account's sessions %d times, want %d", sessions.ended, tt.ended)
+			}
+		})
 	}
 }

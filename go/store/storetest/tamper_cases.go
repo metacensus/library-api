@@ -15,7 +15,7 @@ var (
 	failsOnTamperedKey = failsOnTampered("a key", []step{adaEnrolled, deviceKeyEnrolled},
 		func(sc *scene) proto.Message { return sc.storedKey },
 		func(sc *scene) error { _, err := sc.s.ListKeys(sc.ctx, sc.ada.user.GetId()); return err })
-	failsOnTamperedRevocation = failsOnTampered("a key revocation", []step{adaEnrolled, deviceKeyEnrolled, deviceRevoked},
+	failsOnTamperedRevocation = failsOnTampered("a key revocation", []step{adaEnrolled, adaHoldsTwoDevices, deviceRevoked},
 		func(sc *scene) proto.Message { return sc.storedRevocation },
 		func(sc *scene) error { _, err := sc.s.ListKeyRevocations(sc.ctx, sc.ada.user.GetId()); return err })
 	failsOnTamperedTopic = failsOnTampered("a topic", []step{adaEnrolled, adasTopicExists},

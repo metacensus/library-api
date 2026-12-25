@@ -87,7 +87,7 @@ var createUserCases = []storeCase{
 	{
 		name:    "key_id revoked",
 		promise: "or key_id is already bound, a revoked key included",
-		given:   []step{adaEnrolled, deviceKeyEnrolled, deviceRevoked, bobOffersTheRevokedDeviceKey},
+		given:   []step{adaEnrolled, adaHoldsTwoDevices, deviceRevoked, bobOffersTheRevokedDeviceKey},
 		call:    enrolBob,
 		want:    store.AlreadyExists,
 		then:    []step{bobIDUnknown},
@@ -154,7 +154,7 @@ var authenticateCases = []storeCase{
 	{
 		name:    "enrolled key revoked",
 		promise: "or the enrolled key is revoked and its owner's content stands",
-		given:   []step{adaEnrolled, deviceKeyEnrolled, deviceRevoked, deviceAssertsLogin},
+		given:   []step{adaEnrolled, adaHoldsTwoDevices, deviceRevoked, deviceAssertsLogin},
 		call:    authenticate,
 		want:    store.Unauthenticated,
 	},

@@ -339,7 +339,7 @@ func (s *Store) CreateKeyRevocation(_ context.Context, callerID string, record *
 			return store.InvalidContent
 		}
 	}
-	if !s.keepsALiveKey(callerID, named) {
+	if s.liveKeysLeft(callerID, named) < 2 {
 		return store.InvalidContent
 	}
 	for _, keyID := range named {
@@ -364,15 +364,15 @@ func (s *Store) CreateKeyRevocation(_ context.Context, callerID string, record *
 	return nil
 }
 
-// keepsALiveKey reports whether userID's account holds a live key beyond those
-// named.
-func (s *Store) keepsALiveKey(userID string, named []string) bool {
+// liveKeysLeft counts the live keys of userID's account beyond those named.
+func (s *Store) liveKeysLeft(userID string, named []string) int {
+	n := 0
 	for keyID, k := range s.keys {
 		if k.owner == userID && !s.revoked[keyID] && !slices.Contains(named, keyID) {
-			return true
+			n++
 		}
 	}
-	return false
+	return n
 }
 
 func (s *Store) ListKeyRevocations(_ context.Context, userID string) ([]*v1.KeyRevocationSigned, error) {

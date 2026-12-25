@@ -87,8 +87,9 @@ type Sessions interface {
 //
 // RevokeCaller ends every lineage of callerID: every access and refresh token
 // minted for it is refused from then on, and every other caller's lineages are
-// untouched. A lineage Issue opens after it is untouched too. Revoking a caller
-// with no session is not an error.
+// untouched. A Refresh concurrent with it mints nothing that outlives it. A
+// lineage Issue opens after it is untouched too. Revoking a caller with no
+// session is not an error.
 type AccountSessions interface {
 	Sessions
 	RevokeCaller(ctx context.Context, callerID string) error

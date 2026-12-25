@@ -42,7 +42,7 @@ var (
 		then:    []step{deviceKeyBound, adaListsTheDeviceKey},
 	})
 	createKeyRevocationWindowCases = windowCases(windowed{
-		given: []step{adaEnrolled, deviceKeyEnrolled, revocationOfDevice},
+		given: []step{adaEnrolled, adaHoldsTwoDevices, revocationOfDevice},
 		draft: func(sc *scene) (*timestamppb.Timestamp, *timestamppb.Timestamp) {
 			return sc.revocation.GetRecorded(), sc.revocation.GetUserSignature().GetTime()
 		},

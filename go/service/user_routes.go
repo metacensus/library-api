@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"net/http"
+	"slices"
 
 	"github.com/metacensus/library-api/go/auth"
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
@@ -109,12 +110,16 @@ func (h *Handlers) ListCredentials(context.Context, *v1.CredentialListRequest) (
 }
 
 // CreateKeyRevocation ends keys of the caller's account. Before it ends any
-// session, it refuses a revocation that sets `suspect_since` and one that
-// would leave the account fewer than two live keys. It then ends every session
-// of the account, this request's included, so a session a revoked key opened
-// ends with it, and the store writes the revocation. The rest, the signature
-// included, is the store's to check. It answers 501 where the sessions cannot
-// end every session of an account.
+// session, it refuses what it can tell from the store's reads: a revocation
+// that sets `suspect_since`, one whose content the store would refuse, and one
+// that would leave the account fewer than two live keys. It then ends every
+// session of the account, this request's included, so a session a revoked key
+// opened ends with it, and the store writes the revocation, checking it again.
+// Once the write is stored, it ends every session of the account a second
+// time, so a login a revoked key began meanwhile keeps none. What remains is a
+// login the store authenticated before the write and whose session is issued
+// after the second ending. It answers 501 where the sessions cannot end every
+// session of an account.
 func (h *Handlers) CreateKeyRevocation(ctx context.Context, req *v1.KeyRevocationCreateRequest) (*v1.KeyRevocationSigned, error) {
 	id, cerr := h.caller(ctx)
 	if cerr != nil {
@@ -124,14 +129,27 @@ func (h *Handlers) CreateKeyRevocation(ctx context.Context, req *v1.KeyRevocatio
 	if !ok {
 		return nil, unimplemented("the service cannot end every session of an account, so it revokes no key")
 	}
-	if req.GetContent().GetSuspectSince() != nil {
+	content := req.GetContent()
+	if content.GetSuspectSince() != nil {
 		return nil, &server.Error{Status: http.StatusUnprocessableEntity, Code: routes.CodeSuspectSinceSet, Message: "no service takes suspect_since"}
 	}
-	live, err := h.liveKeys(ctx, id)
+	named := content.GetKeyIds()
+	if len(named) == 0 || content.GetUserId() != id {
+		return nil, invalidContent("a revocation names at least one key of the caller's own account")
+	}
+	live, revoked, err := h.accountKeys(ctx, id)
 	if err != nil {
 		return nil, err
 	}
-	for _, keyID := range req.GetContent().GetKeyIds() {
+	for i, keyID := range named {
+		switch {
+		case slices.Contains(named[:i], keyID):
+			return nil, invalidContent("a revocation names each key once")
+		case revoked[keyID]:
+			return nil, &server.Error{Status: http.StatusConflict, Code: routes.CodeAlreadyExists, Message: "a named key is already revoked"}
+		case !live[keyID]:
+			return nil, invalidContent("a named key is not the caller's")
+		}
 		delete(live, keyID)
 	}
 	if len(live) < 2 {
@@ -140,7 +158,7 @@ func (h *Handlers) CreateKeyRevocation(ctx context.Context, req *v1.KeyRevocatio
 	record := &v1.KeyRevocationSigned{
 		Id:             store.NewID(store.KeyRevocationID),
 		Recorded:       timestamppb.New(h.now()),
-		Content:        req.GetContent(),
+		Content:        content,
 		Interpretation: req.GetInterpretation(),
 		UserSignature:  req.GetUserSignature(),
 	}
@@ -150,46 +168,69 @@ func (h *Handlers) CreateKeyRevocation(ctx context.Context, req *v1.KeyRevocatio
 	if err := h.store.CreateKeyRevocation(ctx, id, record); err != nil {
 		return nil, mapErr(err)
 	}
+	if err := sessions.RevokeCaller(ctx, id); err != nil {
+		return nil, authStoreErr(err, internal(err))
+	}
 	return record, nil
 }
 
-// liveKeys is the set of userID's live key ids, as the store reads them: the
-// sign-up key and each enrolled key, less every key a revocation names. A
-// removed key or revocation names no key, and no route removes either.
-func (h *Handlers) liveKeys(ctx context.Context, userID string) (map[string]bool, error) {
+// accountKeys is userID's live key ids and revoked key ids, as the store
+// reads them: the sign-up key and each enrolled key, less every key a
+// revocation names. A key or revocation whose content is removed names no key
+// here; no route removes either, and the store holds the floor whatever this
+// counts.
+func (h *Handlers) accountKeys(ctx context.Context, userID string) (live, revoked map[string]bool, err error) {
 	user, err := h.store.GetUser(ctx, userID)
 	if err != nil {
-		return nil, mapErr(err)
+		return nil, nil, mapErr(err)
 	}
 	keys, err := h.store.ListKeys(ctx, userID)
 	if err != nil {
-		return nil, mapErr(err)
+		return nil, nil, mapErr(err)
 	}
-	revocations, err := h.store.ListKeyRevocations(ctx, userID)
+	revoked, err = h.revokedKeys(ctx, userID)
 	if err != nil {
-		return nil, mapErr(err)
+		return nil, nil, err
 	}
-	live := map[string]bool{user.GetUserSignature().GetKeyId(): true}
+	live = map[string]bool{user.GetUserSignature().GetKeyId(): true}
 	for _, k := range keys {
 		if k.GetContent() == nil {
 			continue
 		}
-		pub, err := signing.DecodePublicKey(k.GetContent().GetPublicKey())
+		keyID, err := keyIDOf(k.GetContent().GetPublicKey())
 		if err != nil {
-			return nil, internal(err)
-		}
-		keyID, err := signing.KeyID(pub)
-		if err != nil {
-			return nil, internal(err)
+			return nil, nil, internal(err)
 		}
 		live[keyID] = true
 	}
+	for keyID := range revoked {
+		delete(live, keyID)
+	}
+	return live, revoked, nil
+}
+
+// revokedKeys is the set of key ids userID's revocations name.
+func (h *Handlers) revokedKeys(ctx context.Context, userID string) (map[string]bool, error) {
+	revocations, err := h.store.ListKeyRevocations(ctx, userID)
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	revoked := map[string]bool{}
 	for _, r := range revocations {
 		for _, keyID := range r.GetContent().GetKeyIds() {
-			delete(live, keyID)
+			revoked[keyID] = true
 		}
 	}
-	return live, nil
+	return revoked, nil
+}
+
+// keyIDOf is the key id of publicKey, as a Key's content carries it.
+func keyIDOf(publicKey string) (string, error) {
+	pub, err := signing.DecodePublicKey(publicKey)
+	if err != nil {
+		return "", err
+	}
+	return signing.KeyID(pub)
 }
 
 // ListKeyRevocations answers the caller's account's revocations, oldest

@@ -2,6 +2,7 @@ package sessiontest
 
 import (
 	"crypto/rand"
+	"sync"
 	"testing"
 	"time"
 
@@ -230,6 +231,27 @@ var revokeCallerCases = []sessionsCase{
 			after := sc.issue(ada)
 			sc.resolves(after.Access, ada)
 			sc.refresh(after.Refresh, ada)
+		},
+	},
+	{
+		name:    "a concurrent refresh",
+		promise: "A Refresh concurrent with it mints nothing that outlives it.",
+		account: true,
+		run: func(sc *scene) {
+			for range 20 {
+				ada := sc.caller()
+				tok := sc.issue(ada)
+				var wg sync.WaitGroup
+				var minted auth.Tokens
+				var err error
+				wg.Go(func() { _, minted, err = sc.s.Refresh(sc.t.Context(), tok.Refresh) })
+				sc.revokeCaller(ada)
+				wg.Wait()
+				if err == nil {
+					sc.resolveRefused(minted.Access)
+					sc.refreshRefused(minted.Refresh)
+				}
+			}
 		},
 	},
 	{

@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"math/big"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -193,20 +194,30 @@ func (h *Handlers) CreateDeviceLinkPossession(ctx context.Context, req *v1.Devic
 }
 
 // approval is link, Approved if it is Proven and its key is among its
-// claimant's keys. Approved is derived on every read and never stored.
+// claimant's keys and none of their revocations names it. Approved is derived
+// on every read and never stored.
 func (h *Handlers) approval(ctx context.Context, link *v1.DeviceLink) (*v1.DeviceLink, error) {
 	if link.GetState() != v1.DeviceLink_Proven {
 		return link, nil
 	}
-	keys, err := h.store.ListKeys(ctx, link.GetClaim().GetUserId())
+	userID := link.GetClaim().GetUserId()
+	keys, err := h.store.ListKeys(ctx, userID)
 	if err != nil {
 		return nil, mapErr(err)
 	}
-	for _, k := range keys {
-		if k.GetContent().GetPublicKey() == link.GetPublicKey() {
-			link.State = v1.DeviceLink_Approved
-			break
-		}
+	if !slices.ContainsFunc(keys, func(k *v1.KeySigned) bool { return k.GetContent().GetPublicKey() == link.GetPublicKey() }) {
+		return link, nil
+	}
+	revoked, serr := h.revokedKeys(ctx, userID)
+	if serr != nil {
+		return nil, serr
+	}
+	keyID, err := keyIDOf(link.GetPublicKey())
+	if err != nil {
+		return nil, internal(err)
+	}
+	if !revoked[keyID] {
+		link.State = v1.DeviceLink_Approved
 	}
 	return link, nil
 }

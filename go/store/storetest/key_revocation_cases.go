@@ -15,6 +15,7 @@ const (
 	revokedFirst = "Unauthenticated if the signing key is not a live key of callerID's account; that is checked first."
 	revokedSigns = "it matches no callerID, so every write refuses it as signer"
 	namedSigns   = "A live key of the account signs it, a named key included."
+	floor        = "or if the revocation would leave the account fewer than two live keys"
 )
 
 // refusedRevocation observes a refused revocation: it is not listed, and the
@@ -25,7 +26,7 @@ var createKeyRevocationCases = []storeCase{
 	{
 		name:    "user_signature absent",
 		promise: revokedFirst,
-		given:   []step{adaEnrolled, deviceKeyEnrolled, revocationOfDevice, revocationUnsigned},
+		given:   []step{adaEnrolled, adaHoldsTwoDevices, revocationOfDevice, revocationUnsigned},
 		call:    adaRevokes,
 		want:    store.Unauthenticated,
 		then:    refusedRevocation,
@@ -33,7 +34,7 @@ var createKeyRevocationCases = []storeCase{
 	{
 		name:    "signed by a key of another account",
 		promise: revokedFirst,
-		given:   []step{adaEnrolled, bobEnrolled, deviceKeyEnrolled, revocationOfDeviceByBob},
+		given:   []step{adaEnrolled, bobEnrolled, adaHoldsTwoDevices, revocationOfDeviceByBob},
 		call:    adaRevokes,
 		want:    store.Unauthenticated,
 		then:    refusedRevocation,
@@ -41,7 +42,7 @@ var createKeyRevocationCases = []storeCase{
 	{
 		name:    "caller is not the signer's owner",
 		promise: revokedFirst,
-		given:   []step{adaEnrolled, bobEnrolled, deviceKeyEnrolled, revocationOfDevice},
+		given:   []step{adaEnrolled, bobEnrolled, adaHoldsTwoDevices, revocationOfDevice},
 		call:    bobRevokes,
 		want:    store.Unauthenticated,
 		then:    refusedRevocation,
@@ -58,7 +59,7 @@ var createKeyRevocationCases = []storeCase{
 		name:    "owner's content removed",
 		promise: "A key whose owner's content a Remover removed matches no callerID",
 		remover: true,
-		given:   []step{adaEnrolled, deviceKeyEnrolled, revocationOfDevice, targets(func(sc *scene) proto.Message { return sc.ada.user }), removeFirst},
+		given:   []step{adaEnrolled, adaHoldsTwoDevices, revocationOfDevice, targets(func(sc *scene) proto.Message { return sc.ada.user }), removeFirst},
 		call:    adaRevokes,
 		want:    store.Unauthenticated,
 		then:    []step{adaHasNoRevocations},
@@ -67,7 +68,7 @@ var createKeyRevocationCases = []storeCase{
 		name:    "signature does not stand",
 		promise: "SignatureInvalid if the signature does not stand.",
 		hard:    true,
-		given:   []step{adaEnrolled, deviceKeyEnrolled, revocationOfDevice, revocationAltered},
+		given:   []step{adaEnrolled, adaHoldsTwoDevices, revocationOfDevice, revocationAltered},
 		call:    adaRevokes,
 		want:    store.SignatureInvalid,
 		then:    refusedRevocation,
@@ -75,7 +76,7 @@ var createKeyRevocationCases = []storeCase{
 	{
 		name:    "key_ids empty",
 		promise: "InvalidContent if key_ids is empty or names a key twice",
-		given:   []step{adaEnrolled, deviceKeyEnrolled, revocationOfNoKey},
+		given:   []step{adaEnrolled, adaHoldsTwoDevices, revocationOfNoKey},
 		call:    adaRevokes,
 		want:    store.InvalidContent,
 		then:    refusedRevocation,
@@ -83,7 +84,7 @@ var createKeyRevocationCases = []storeCase{
 	{
 		name:    "a key named twice",
 		promise: "InvalidContent if key_ids is empty or names a key twice",
-		given:   []step{adaEnrolled, deviceKeyEnrolled, revocationOfDeviceTwice},
+		given:   []step{adaEnrolled, adaHoldsTwoDevices, revocationOfDeviceTwice},
 		call:    adaRevokes,
 		want:    store.InvalidContent,
 		then:    refusedRevocation,
@@ -91,7 +92,7 @@ var createKeyRevocationCases = []storeCase{
 	{
 		name:    "a key of another account",
 		promise: "if a named key is not bound to callerID's account",
-		given:   []step{adaEnrolled, bobEnrolled, deviceKeyEnrolled, revocationOfBobsKey},
+		given:   []step{adaEnrolled, bobEnrolled, adaHoldsTwoDevices, revocationOfBobsKey},
 		call:    adaRevokes,
 		want:    store.InvalidContent,
 		then:    []step{adaHasNoRevocations, bobKeyBound},
@@ -99,7 +100,7 @@ var createKeyRevocationCases = []storeCase{
 	{
 		name:    "a key bound to no account",
 		promise: "if a named key is not bound to callerID's account",
-		given:   []step{adaEnrolled, deviceKeyEnrolled, revocationOfAnUnboundKey},
+		given:   []step{adaEnrolled, adaHoldsTwoDevices, revocationOfAnUnboundKey},
 		call:    adaRevokes,
 		want:    store.InvalidContent,
 		then:    refusedRevocation,
@@ -107,7 +108,7 @@ var createKeyRevocationCases = []storeCase{
 	{
 		name:    "user_id is another account",
 		promise: "if content.user_id is not callerID, if the id is not a key revocation id",
-		given:   []step{adaEnrolled, bobEnrolled, deviceKeyEnrolled, revocationOfDeviceForBob},
+		given:   []step{adaEnrolled, bobEnrolled, adaHoldsTwoDevices, revocationOfDeviceForBob},
 		call:    adaRevokes,
 		want:    store.InvalidContent,
 		then:    refusedRevocation,
@@ -115,7 +116,7 @@ var createKeyRevocationCases = []storeCase{
 	{
 		name:    "user_id absent",
 		promise: "if content.user_id is not callerID, if the id is not a key revocation id",
-		given:   []step{adaEnrolled, deviceKeyEnrolled, revocationOfDeviceForNobody},
+		given:   []step{adaEnrolled, adaHoldsTwoDevices, revocationOfDeviceForNobody},
 		call:    adaRevokes,
 		want:    store.InvalidContent,
 		then:    refusedRevocation,
@@ -123,84 +124,108 @@ var createKeyRevocationCases = []storeCase{
 	{
 		name:    "id is not a key revocation id",
 		promise: "if the id is not a key revocation id",
-		given:   []step{adaEnrolled, deviceKeyEnrolled, revocationOfDevice, revocationIDIsAKeyID},
+		given:   []step{adaEnrolled, adaHoldsTwoDevices, revocationOfDevice, revocationIDIsAKeyID},
 		call:    adaRevokes,
 		want:    store.InvalidContent,
 		then:    refusedRevocation,
 	},
 	{
 		name:    "the sign-up key, the account's only key",
-		promise: "or if the revocation would leave the account no live key",
+		promise: floor,
 		given:   []step{adaEnrolled, revocationOfSignUpKey},
 		call:    adaRevokes,
 		want:    store.InvalidContent,
 		then:    []step{adaHasNoRevocations, adaKeyBound, adaLogsIn},
 	},
 	{
-		name:    "every key of the account",
-		promise: "or if the revocation would leave the account no live key",
-		given:   []step{adaEnrolled, deviceKeyEnrolled, revocationOfBothKeys},
+		name:    "one of two keys",
+		promise: floor,
+		given:   []step{adaEnrolled, deviceKeyEnrolled, revocationOfDevice},
+		call:    adaRevokes,
+		want:    store.InvalidContent,
+		then:    refusedRevocation,
+	},
+	{
+		name:    "two of three keys",
+		promise: floor,
+		given:   []step{adaEnrolled, adaHoldsTwoDevices, revocationOfBothKeys},
 		call:    adaRevokes,
 		want:    store.InvalidContent,
 		then:    []step{adaHasNoRevocations, deviceStillSigns, adaKeyBound},
 	},
 	{
+		name:    "a second revocation of another key leaving one live key",
+		promise: "so of two concurrent revocations the one stored second is refused if together they cross it",
+		given:   []step{adaEnrolled, adaHoldsTwoDevices, deviceRevoked, revocationOfSecondDevice},
+		call:    adaRevokes,
+		want:    store.InvalidContent,
+		then:    []step{adaListsOnlyTheStoredRevocation, secondDeviceStillSigns, adaKeyBound},
+	},
+	{
 		name:    "every key the account holds live",
-		promise: "or if the revocation would leave the account no live key",
+		promise: floor,
 		given:   []step{adaEnrolled, adaHoldsTwoDevices, deviceRevoked, revocationOfSignUpKeyAndSecondDevice},
 		call:    adaRevokes,
 		want:    store.InvalidContent,
 		then:    []step{adaListsOnlyTheStoredRevocation, secondDeviceStillSigns, adaKeyBound},
 	},
+	{
+		name:    "a live key beside another account's",
+		promise: "if a named key is not bound to callerID's account",
+		given:   []step{adaEnrolled, bobEnrolled, adaHoldsTwoDevices, revocationOfDeviceAndBobsKey},
+		call:    adaRevokes,
+		want:    store.InvalidContent,
+		then:    []step{adaHasNoRevocations, deviceStillSigns, bobKeyBound},
+	},
 
 	{
 		name:    "a key revokes another of its account",
 		promise: revokedSigns,
-		given:   []step{adaEnrolled, deviceKeyEnrolled, revocationOfDevice},
+		given:   []step{adaEnrolled, adaHoldsTwoDevices, revocationOfDevice},
 		call:    adaRevokes,
 		then:    []step{adaListsTheRevocation, deviceSignsNothing, adaKeyBound},
 	},
 	{
 		name:    "a key revokes itself",
 		promise: namedSigns,
-		given:   []step{adaEnrolled, deviceKeyEnrolled, revocationOfDeviceByDevice},
+		given:   []step{adaEnrolled, adaHoldsTwoDevices, revocationOfDeviceByDevice},
 		call:    adaRevokes,
 		then:    []step{adaListsTheRevocation, deviceSignsNothing, adaKeyBound},
 	},
 	{
 		name:    "a key revokes the sign-up key",
 		promise: namedSigns,
-		given:   []step{adaEnrolled, deviceKeyEnrolled, revocationOfSignUpKeyByDevice},
+		given:   []step{adaEnrolled, adaHoldsTwoDevices, revocationOfSignUpKeyByDevice},
 		call:    adaRevokes,
 		then:    []step{adaListsTheRevocation, signUpKeySignsNothing, deviceStillSigns},
 	},
 	{
 		name:    "a revoked key logs in to nothing",
 		promise: "Authenticate logs it in to nothing",
-		given:   []step{adaEnrolled, deviceKeyEnrolled, revocationOfDevice},
+		given:   []step{adaEnrolled, adaHoldsTwoDevices, revocationOfDevice},
 		call:    adaRevokes,
 		then:    []step{deviceLogsInToNothing, adaLogsIn},
 	},
 	{
 		name:    "a revoked key vouches for no key",
 		promise: "EnrollKey as voucher (Unauthenticated)",
-		given:   []step{adaEnrolled, deviceKeyEnrolled, revocationOfDevice},
+		given:   []step{adaEnrolled, adaHoldsTwoDevices, revocationOfDevice},
 		call:    adaRevokes,
 		then:    []step{deviceVouchesForNoKey},
 	},
 	{
 		name:    "a revoked key is never enrolled again",
 		promise: "EnrollKey and CreateUser refuse it as the key enrolled (AlreadyExists), since it stays bound",
-		given:   []step{adaEnrolled, deviceKeyEnrolled, revocationOfDevice},
+		given:   []step{adaEnrolled, adaHoldsTwoDevices, revocationOfDevice},
 		call:    adaRevokes,
 		then:    []step{deviceIsNeverEnrolledAgain},
 	},
 	{
 		name:    "what a revoked key signed still reads whole",
 		promise: "A read still resolves it, so what it signed verifies.",
-		given:   []step{adaEnrolled, deviceKeyEnrolled, deviceSignedATopic, revocationOfDevice},
+		given:   []step{adaEnrolled, adaHoldsTwoDevices, deviceSignedATopic, revocationOfDevice},
 		call:    adaRevokes,
-		then:    []step{storedTopicUnchanged, adaHasOnlyTheDeviceKey},
+		then:    []step{storedTopicUnchanged, adaListsTheTwoDeviceKeys},
 	},
 
 	{
@@ -212,9 +237,17 @@ var createKeyRevocationCases = []storeCase{
 		then:    []step{adaListsOnlyTheStoredRevocation, secondDeviceStillSigns},
 	},
 	{
+		name:    "a live key beside one already revoked",
+		promise: "or if a named key is already revoked",
+		given:   []step{adaEnrolled, adaHoldsThreeDevices, deviceRevoked, revocationOfSecondDeviceAndDevice},
+		call:    adaRevokes,
+		want:    store.AlreadyExists,
+		then:    []step{adaListsOnlyTheStoredRevocation, secondDeviceStillSigns},
+	},
+	{
 		name:    "id collides",
 		promise: "AlreadyExists on id collision",
-		given:   []step{adaEnrolled, adaHoldsTwoDevices, deviceRevoked, revocationOfSecondDevice, revocationTakesStoredID},
+		given:   []step{adaEnrolled, adaHoldsThreeDevices, deviceRevoked, revocationOfSecondDevice, revocationTakesStoredID},
 		call:    adaRevokes,
 		want:    store.AlreadyExists,
 		then:    []step{adaListsOnlyTheStoredRevocation, secondDeviceStillSigns},
@@ -225,14 +258,14 @@ var listKeyRevocationsCases = []storeCase{
 	{
 		name:    "lists the revocation",
 		promise: "ListKeyRevocations returns userID's revocations",
-		given:   []step{adaEnrolled, deviceKeyEnrolled, deviceRevoked},
+		given:   []step{adaEnrolled, adaHoldsTwoDevices, deviceRevoked},
 		call:    listAdasRevocations,
 		then:    []step{listsTheStoredRevocationOnly},
 	},
 	{
 		name:    "oldest first",
 		promise: "ListKeyRevocations returns userID's revocations, oldest first",
-		given:   []step{adaEnrolled, adaHoldsTwoDevices, deviceRevoked, secondDeviceRevoked},
+		given:   []step{adaEnrolled, adaHoldsThreeDevices, deviceRevoked, secondDeviceRevoked},
 		call:    listAdasRevocations,
 		then:    []step{listsBothRevocationsOldestFirst},
 	},
@@ -246,7 +279,7 @@ var listKeyRevocationsCases = []storeCase{
 	{
 		name:    "not another account's revocations",
 		promise: "ListKeyRevocations returns userID's revocations",
-		given:   []step{adaEnrolled, bobEnrolled, deviceKeyEnrolled, deviceRevoked},
+		given:   []step{adaEnrolled, bobEnrolled, adaHoldsTwoDevices, deviceRevoked},
 		call:    listBobsRevocations,
 		then:    []step{listsNoRevocations},
 	},
@@ -259,6 +292,22 @@ func adaHoldsTwoDevices(sc *scene) {
 	first := sc.dev
 	secondDeviceKeyEnrolled(sc)
 	sc.dev, sc.dev2 = first, sc.dev
+}
+
+// adaHoldsThreeDevices enrols a third device key, dev3's, beside
+// adaHoldsTwoDevices'.
+func adaHoldsThreeDevices(sc *scene) {
+	adaHoldsTwoDevices(sc)
+	sc.dev3 = sc.newParticipant("Ada's third device")
+	sc.keyBy(sc.ada, sc.dev3, sc.ada.user.GetId(), recordedAt.Add(2*time.Second))
+	sc.must(sc.s.EnrollKey(sc.ctx, sc.ada.user.GetId(), sc.key, sc.possession), "enrol Ada's third device key")
+	sc.dev3.account = sc.ada.user.GetId()
+}
+
+func adaListsTheTwoDeviceKeys(sc *scene) {
+	sc.t.Helper()
+	sc.must(listAdasKeys(sc), "list Ada's keys")
+	assertInOrder(sc, sc.gotList, sc.storedKey, sc.secondKey)
 }
 
 // revocationBy drafts the revocation of keyIDs on Ada's account, signed by
@@ -287,6 +336,12 @@ func revocationOfSecondDevice(sc *scene)   { sc.revocationBy(sc.ada, sc.dev2.key
 func revocationOfSignUpKeyByDevice(sc *scene) { sc.revocationBy(sc.dev, sc.ada.keyID) }
 
 func revocationOfSecondDeviceByDevice(sc *scene) { sc.revocationBy(sc.dev, sc.dev2.keyID) }
+
+func revocationOfDeviceAndBobsKey(sc *scene) { sc.revocationBy(sc.ada, sc.dev.keyID, sc.bob.keyID) }
+
+func revocationOfSecondDeviceAndDevice(sc *scene) {
+	sc.revocationBy(sc.ada, sc.dev2.keyID, sc.dev.keyID)
+}
 
 func revocationOfSignUpKeyAndSecondDevice(sc *scene) {
 	sc.revocationBy(sc.ada, sc.ada.keyID, sc.dev2.keyID)
@@ -381,21 +436,60 @@ func adaHasNoRevocations(sc *scene) {
 func deviceStillSigns(sc *scene)       { sc.stillSigns(sc.dev) }
 func secondDeviceStillSigns(sc *scene) { sc.stillSigns(sc.dev2) }
 
-// stillSigns: a write p's key signs for Ada's account is taken.
+// stillSigns: every write p's key signs for Ada's account is taken.
 func (sc *scene) stillSigns(p *participant) {
 	sc.t.Helper()
-	sc.must(sc.s.CreateTopic(sc.ctx, sc.ada.user.GetId(), sc.topicBy(p, aTopic())), "create a topic with a live key of Ada's")
+	for _, w := range sc.writesBy(p, p) {
+		if w.err != nil {
+			sc.t.Fatalf("%s signed by a live key of Ada's: %v\n  promise: %s", w.what, w.err, sc.c.promise)
+		}
+	}
 }
 
-func deviceSignsNothing(sc *scene)    { sc.signsNothing(sc.dev) }
-func signUpKeySignsNothing(sc *scene) { sc.signsNothing(sc.ada) }
+func deviceSignsNothing(sc *scene)    { sc.signsNothing(sc.dev, sc.ada) }
+func signUpKeySignsNothing(sc *scene) { sc.signsNothing(sc.ada, sc.dev) }
 
-// signsNothing: a write p's revoked key signs for Ada's account is refused.
-func (sc *scene) signsNothing(p *participant) {
+// signsNothing: every write p's revoked key signs for Ada's account is
+// refused, beside a topic and prop live, a live key, holds.
+func (sc *scene) signsNothing(p, live *participant) {
 	sc.t.Helper()
-	err := sc.s.CreateTopic(sc.ctx, sc.ada.user.GetId(), sc.topicBy(p, aTopic()))
-	if k := store.KindOf(err); k != store.Unauthenticated {
-		sc.t.Fatalf("a topic signed by a revoked key: got %v (Kind %q), want Unauthenticated\n  promise: %s", err, k, sc.c.promise)
+	for _, w := range sc.writesBy(p, live) {
+		if k := store.KindOf(w.err); k != store.Unauthenticated {
+			sc.t.Fatalf("%s signed by a revoked key: got %v (Kind %q), want Unauthenticated\n  promise: %s", w.what, w.err, k, sc.c.promise)
+		}
+	}
+}
+
+type write struct {
+	what string
+	err  error
+}
+
+// writesBy makes, with p's key for Ada's account, each signed write the
+// fixtures draft: a topic, and a prop, a vote and a protocol registration in a
+// topic and prop live's key stores first, and the enrolment of a new key p
+// vouches for.
+func (sc *scene) writesBy(p, live *participant) []write {
+	sc.t.Helper()
+	ada := sc.ada.user.GetId()
+	topic := sc.topicBy(live, aTopic())
+	sc.must(sc.s.CreateTopic(sc.ctx, ada, topic), "create a topic with a live key of Ada's")
+	prop := sc.propBy(live, aPropIn(topic))
+	sc.must(sc.s.CreateProp(sc.ctx, ada, prop), "create a prop with a live key of Ada's")
+
+	next := sc.newParticipant("Ada's next device")
+	content := &v1.Key{PublicKey: next.publicKey, CredentialId: "credential-of-" + next.keyID, UserId: ada}
+	interp, sig := sc.sign(p.key, p.keyID, content)
+	_, possession := sc.sign(next.key, next.keyID, content)
+	key := &v1.KeySigned{Id: store.NewID(store.KeyID), Recorded: timestamppb.New(recordedAt), Content: content, Interpretation: interp, UserSignature: sig}
+
+	vote := &v1.Vote{TopicId: topic.GetId(), PropId: prop.GetId(), UserId: ada, Position: v1.Vote_For}
+	return []write{
+		{"a topic", sc.s.CreateTopic(sc.ctx, ada, sc.topicBy(p, aTopic()))},
+		{"a prop", sc.s.CreateProp(sc.ctx, ada, sc.propBy(p, aPropIn(topic)))},
+		{"a vote", sc.s.SetVote(sc.ctx, ada, sc.voteBy(p, vote))},
+		{"a protocol registration", sc.s.CreateProtocolRegistration(sc.ctx, ada, sc.registrationBy(p, aRegistrationIn(topic)))},
+		{"an enrolment it vouches for", sc.s.EnrollKey(sc.ctx, ada, key, possession)},
 	}
 }
 

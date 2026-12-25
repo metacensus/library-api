@@ -122,8 +122,8 @@ type Store interface {
 
 	// CreateKeyRevocation ends keys of callerID's account. The record is fully
 	// minted (id `key-revocation:<UUIDv7>`, recorded). A live key of the
-	// account signs it, a named key included. From recorded on, each named key
-	// is revoked: it matches no callerID, so every write refuses it as signer
+	// account signs it, a named key included. Once the revocation is stored,
+	// each named key is revoked: it matches no callerID, so every write refuses it as signer
 	// and EnrollKey as voucher (Unauthenticated), Authenticate logs it in to
 	// nothing, and EnrollKey and CreateUser refuse it as the key enrolled
 	// (AlreadyExists), since it stays bound. A read still resolves it, so what
@@ -134,7 +134,9 @@ type Store interface {
 	// account; that is checked first. InvalidContent if key_ids is empty or
 	// names a key twice, if a named key is not bound to callerID's account, if
 	// content.user_id is not callerID, if the id is not a key revocation id, or
-	// if the revocation would leave the account no live key. AlreadyExists on
+	// if the revocation would leave the account fewer than two live keys, a
+	// floor checked inside the write, so of two concurrent revocations the
+	// one stored second is refused if together they cross it. AlreadyExists on
 	// id collision, or if a named key is already revoked. SignatureInvalid if
 	// the signature does not stand.
 	CreateKeyRevocation(ctx context.Context, callerID string, record *v1.KeyRevocationSigned) error
