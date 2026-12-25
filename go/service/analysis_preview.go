@@ -187,7 +187,8 @@ func holdsNumber(row *v1.ResultRow, field string) bool {
 }
 
 // notPicked reports whether the paper's study names another row, or under
-// counts another pair, than key. A paper with no study picks none.
+// counts another pair, than key. A paper with no study, or a study naming no
+// row, picks none.
 func notPicked(sel *v1.AnalysisSelection, s *v1.AnalysisComparability_Study, key string) bool {
 	switch {
 	case s == nil:
@@ -195,5 +196,5 @@ func notPicked(sel *v1.AnalysisSelection, s *v1.AnalysisComparability_Study, key
 	case sel.GetCounts() != nil:
 		return key != s.GetExposedRowId() && key != s.GetComparatorRowId()
 	}
-	return key != s.GetRowId()
+	return s.GetRowId() != "" && key != s.GetRowId()
 }

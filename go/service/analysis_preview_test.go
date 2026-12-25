@@ -98,6 +98,9 @@ func TestSpecPreview(t *testing.T) {
 				},
 			},
 		}},
+		{"success - a study naming no row picks none", func(c *v1.AnalysisComparability) {
+			c.Studies = []*v1.AnalysisComparability_Study{{PaperId: "papr:a"}}
+		}, &v1.AnalysisPreview{Inclusion: &v1.AnalysisInclusion{Papers: 6, Candidates: 6, Studies: 5}}},
 		{"success - a lone study cannot pool", func(c *v1.AnalysisComparability) {
 			for _, p := range []string{"papr:a", "papr:b", "papr:d", "papr:e"} {
 				c.Exclusions = append(c.Exclusions, &v1.AnalysisComparability_Exclusion{PaperId: p, Why: "x"})
@@ -159,7 +162,7 @@ func TestSpecPreviewCounts(t *testing.T) {
 		}, own...)}
 	}
 	counted := []*v1.ResultCell{numberCell("events", "1"), numberCell("total", "10")}
-	papers := []string{"papr:a", "papr:b", "papr:c", "papr:d", "papr:e", "papr:f"}
+	papers := []string{"papr:a", "papr:b", "papr:c", "papr:d", "papr:e", "papr:f", "papr:g", "papr:h"}
 	rows := map[string][]*v1.ResultRow{
 		// Two pairs under one study: the pair the study names stands.
 		"papr:a": {
@@ -174,6 +177,10 @@ func TestSpecPreviewCounts(t *testing.T) {
 		"papr:f": {arm("calc", "f-x", "p1", "exp", counted...), arm("calc", "f-c", "p1", "cmp", numberCell("total", "10"))},
 		// One arm alone.
 		"papr:d": {arm("group", "d-x", "p1", "exp", counted...)},
+		// An arm pair under no parent.
+		"papr:g": {arm("group", "g-x", "", "exp", counted...), arm("group", "g-c", "", "cmp", counted...)},
+		// A pair of a paper that overlaps an included one.
+		"papr:h": {arm("group", "h-x", "p1", "exp", counted...), arm("group", "h-c", "p1", "cmp", counted...)},
 		// An excluded paper whose arm holds no number.
 		"papr:e": {arm("group", "e-x", "p1", "exp"), arm("group", "e-c", "p1", "cmp", counted...)},
 	}
@@ -185,7 +192,7 @@ func TestSpecPreviewCounts(t *testing.T) {
 	}{
 		{"success - derived counts are left out", false, &v1.AnalysisPreview{
 			Inclusion: &v1.AnalysisInclusion{
-				Papers: 6, Candidates: 13, Studies: 1,
+				Papers: 8, Candidates: 17, Studies: 1,
 				Dropped: []*v1.AnalysisDrop{
 					drop("papr:a", "a-x2", v1.AnalysisDrop_NotPicked), drop("papr:a", "a-c2", v1.AnalysisDrop_NotPicked),
 					drop("papr:b", "b-x", v1.AnalysisDrop_Unpaired), drop("papr:b", "b-c", v1.AnalysisDrop_NoEffect),
@@ -193,19 +200,23 @@ func TestSpecPreviewCounts(t *testing.T) {
 					drop("papr:d", "d-x", v1.AnalysisDrop_Unpaired),
 					drop("papr:e", "e-x", v1.AnalysisDrop_Excluded), drop("papr:e", "e-c", v1.AnalysisDrop_Excluded),
 					drop("papr:f", "f-x", v1.AnalysisDrop_Derived), drop("papr:f", "f-c", v1.AnalysisDrop_Derived),
+					drop("papr:g", "g-x", v1.AnalysisDrop_Unpaired), drop("papr:g", "g-c", v1.AnalysisDrop_Unpaired),
+					drop("papr:h", "h-x", v1.AnalysisDrop_OverlapsIncluded), drop("papr:h", "h-c", v1.AnalysisDrop_OverlapsIncluded),
 				},
 			},
 			NotPoolable: []v1.AnalysisNotPoolable_Reason{v1.AnalysisNotPoolable_FewerThanTwoStudies},
 		}},
 		{"success - derived counts are kept, a second study can pool", true, &v1.AnalysisPreview{
 			Inclusion: &v1.AnalysisInclusion{
-				Papers: 6, Candidates: 13, Studies: 2,
+				Papers: 8, Candidates: 17, Studies: 2,
 				Dropped: []*v1.AnalysisDrop{
 					drop("papr:a", "a-x2", v1.AnalysisDrop_NotPicked), drop("papr:a", "a-c2", v1.AnalysisDrop_NotPicked),
 					drop("papr:b", "b-x", v1.AnalysisDrop_Unpaired), drop("papr:b", "b-c", v1.AnalysisDrop_NoEffect),
 					drop("papr:d", "d-x", v1.AnalysisDrop_Unpaired),
 					drop("papr:e", "e-x", v1.AnalysisDrop_Excluded), drop("papr:e", "e-c", v1.AnalysisDrop_Excluded),
 					drop("papr:f", "f-x", v1.AnalysisDrop_Unpaired), drop("papr:f", "f-c", v1.AnalysisDrop_NoEffect),
+					drop("papr:g", "g-x", v1.AnalysisDrop_Unpaired), drop("papr:g", "g-c", v1.AnalysisDrop_Unpaired),
+					drop("papr:h", "h-x", v1.AnalysisDrop_OverlapsIncluded), drop("papr:h", "h-c", v1.AnalysisDrop_OverlapsIncluded),
 				},
 			},
 		}},
@@ -225,6 +236,7 @@ func TestSpecPreviewCounts(t *testing.T) {
 				Comparability: &v1.AnalysisComparability{
 					Studies:    []*v1.AnalysisComparability_Study{{PaperId: "papr:a", ExposedRowId: "a-x1", ComparatorRowId: "a-c1"}},
 					Exclusions: []*v1.AnalysisComparability_Exclusion{{PaperId: "papr:e", Why: "x"}},
+					Overlaps:   []*v1.AnalysisComparability_Overlap{{KeptPaperId: "papr:a", DroppedPaperId: "papr:h", Why: "x"}},
 				},
 				Plan: []*v1.AnalysisStep{{Step: "s1", Call: "pool"}},
 			}
@@ -258,5 +270,10 @@ func TestUpdateSpecPreview(t *testing.T) {
 	decode(t, c.do("GET", "/topic/"+topicID+"/analysis-spec/"+created.GetId()+"?revision=1", nil), &read)
 	if read.GetPreview().GetInclusion().GetStudies() != 2 {
 		t.Errorf("revision 1 preview = %v, want it as written", read.GetPreview())
+	}
+	var list v1.AnalysisSpecList
+	decode(t, c.do("GET", "/topic/"+topicID+"/analysis-spec", nil), &list)
+	if len(list.GetItems()) != 1 || !samePreview(list.GetItems()[0].GetPreview(), want) {
+		t.Errorf("listed = %v, want the latest revision's preview %v", list.GetItems(), want)
 	}
 }

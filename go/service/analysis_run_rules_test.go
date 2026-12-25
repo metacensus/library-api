@@ -533,10 +533,10 @@ func (r *readingRuns) ListResults(ctx context.Context, topicID, runID, paperID s
 	return r.Store.ListResults(ctx, topicID, runID, paperID)
 }
 
-// A spec's check reads the results of the papers whose studies name a row, one
-// paper at a time, and no others; its preview then reads each paper of the run
-// once.
-func TestSpecChecksReadOnlyItsStudiesResults(t *testing.T) {
+// A spec write's check reads the results of the papers whose studies name a
+// row, one paper at a time, and no others; its preview then reads each paper
+// of the run once.
+func TestSpecWriteReadsStudyPapersThenEachPaperOnce(t *testing.T) {
 	m := memstore.New(nil)
 	runs := &readingRuns{Store: m}
 	c := signedUpWith(t, Config{Store: m, Analyses: m, Runs: runs})
