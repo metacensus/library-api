@@ -199,4 +199,20 @@ type Store interface {
 	// userID is set, only that user's: one per prop they voted on.
 	// NotFound if the topic does not exist.
 	ListTopicVotes(ctx context.Context, topicID, userID string) ([]*v1.VoteSigned, error)
+
+	// CreateProtocolRegistration records a member's signed registration of a
+	// protocol's draft under its content.topic_id; the record is fully minted.
+	// Which protocol the topic holds, and whether the digest is its draft's,
+	// are the caller's to check above the seam (Protocols holds the draft).
+	//
+	// InvalidContent if topic_id names a topic that does not exist, or if the
+	// id is not a protocol registration id. Unauthenticated if callerID is not
+	// the author; that is checked first. Checked after it, InvalidContent also
+	// if author_id is not callerID. AlreadyExists on id collision.
+	// SignatureInvalid if the signature does not stand.
+	CreateProtocolRegistration(ctx context.Context, callerID string, record *v1.ProtocolRegistrationSigned) error
+
+	// ListProtocolRegistrations returns every registration of one protocol,
+	// oldest first.
+	ListProtocolRegistrations(ctx context.Context, topicID, protocolID string) ([]*v1.ProtocolRegistrationSigned, error)
 }

@@ -76,6 +76,11 @@ type scene struct {
 	vote, standingVote, otherVote               *v1.VoteSigned
 	secondVote                                  *v1.VoteSigned
 
+	// The registration the call under test submits, and what earlier steps
+	// stored, of the protocol whose id is protocolID.
+	registration, standingRegistration, otherRegistration *v1.ProtocolRegistrationSigned
+	protocolID                                            string
+
 	publication, storedPublication, otherPublication *v1.Publication
 	paper, storedPaper, secondPaper                  *v1.Paper
 

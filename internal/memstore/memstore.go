@@ -15,6 +15,7 @@ import (
 	"fmt"
 	"regexp"
 	"slices"
+	"strings"
 	"time"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
@@ -37,6 +38,8 @@ type Store struct {
 	topics    map[string]*v1.TopicSigned
 	props     map[string]map[string]*v1.PropSigned            // topicID -> propID -> prop
 	votes     map[string]map[string]map[string]*v1.VoteSigned // topicID -> propID -> userID -> vote
+	// topicID -> protocolID -> registration id -> registration
+	registrations map[string]map[string]map[string]*v1.ProtocolRegistrationSigned
 
 	publications map[string]*v1.Publication
 	papers       map[string]map[string]*v1.Paper // topicID -> paperID -> paper
@@ -81,6 +84,8 @@ func New(verify *signing.Policy) *Store {
 		topics:    map[string]*v1.TopicSigned{},
 		props:     map[string]map[string]*v1.PropSigned{},
 		votes:     map[string]map[string]map[string]*v1.VoteSigned{},
+
+		registrations: map[string]map[string]map[string]*v1.ProtocolRegistrationSigned{},
 
 		publications: map[string]*v1.Publication{},
 		papers:       map[string]map[string]*v1.Paper{},
@@ -508,6 +513,50 @@ func (s *Store) ListTopicVotes(_ context.Context, topicID, userID string) ([]*v1
 	return out, nil
 }
 
+func (s *Store) CreateProtocolRegistration(_ context.Context, callerID string, record *v1.ProtocolRegistrationSigned) error {
+	c := record.GetContent()
+	if err := s.authorize(callerID, c, record.GetInterpretation(), record.GetUserSignature(), record.GetRecorded()); err != nil {
+		return err
+	}
+	if record.GetAuthorId() != callerID {
+		return store.InvalidContent
+	}
+	if _, err := store.ParseID(store.ProtocolRegistrationID, record.GetId()); err != nil {
+		return err
+	}
+	if _, ok := s.topics[c.GetTopicId()]; !ok {
+		return store.InvalidContent
+	}
+	if err := admit(record); err != nil {
+		return err
+	}
+	byProtocol := s.registrations[c.GetTopicId()]
+	if byProtocol == nil {
+		byProtocol = map[string]map[string]*v1.ProtocolRegistrationSigned{}
+		s.registrations[c.GetTopicId()] = byProtocol
+	}
+	for _, held := range byProtocol {
+		if _, taken := held[record.GetId()]; taken {
+			return store.AlreadyExists
+		}
+	}
+	if byProtocol[c.GetProtocolId()] == nil {
+		byProtocol[c.GetProtocolId()] = map[string]*v1.ProtocolRegistrationSigned{}
+	}
+	byProtocol[c.GetProtocolId()][record.GetId()] = clone(record)
+	return nil
+}
+
+// ListProtocolRegistrations orders by id, which is minting order.
+func (s *Store) ListProtocolRegistrations(_ context.Context, topicID, protocolID string) ([]*v1.ProtocolRegistrationSigned, error) {
+	out, err := readAll(s.registrations[topicID][protocolID])
+	if err != nil {
+		return nil, err
+	}
+	slices.SortFunc(out, func(a, b *v1.ProtocolRegistrationSigned) int { return strings.Compare(a.GetId(), b.GetId()) })
+	return out, nil
+}
+
 func (s *Store) CreatePublication(_ context.Context, record *v1.Publication) error {
 	if _, err := store.ParseID(store.PublicationID, record.GetId()); err != nil {
 		return err
@@ -858,6 +907,14 @@ func (s *Store) held(record proto.Message) proto.Message {
 		for _, props := range s.props {
 			if held, ok := props[r.GetId()]; ok {
 				return held
+			}
+		}
+	case *v1.ProtocolRegistrationSigned:
+		for _, protocols := range s.registrations {
+			for _, held := range protocols {
+				if h, ok := held[r.GetId()]; ok {
+					return h
+				}
 			}
 		}
 	case *v1.VoteSigned:

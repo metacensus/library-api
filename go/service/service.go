@@ -187,7 +187,6 @@ type Handlers struct {
 	server.UnimplementedPropRoutes
 	server.UnimplementedPublicationRoutes
 	server.UnimplementedPaperRoutes
-	server.UnimplementedProtocolRoutes
 	server.UnimplementedMethodologyRoutes
 	server.UnimplementedQuestionRoutes
 	server.UnimplementedAnalysisRoutes
