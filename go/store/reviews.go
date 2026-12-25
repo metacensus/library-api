@@ -104,9 +104,10 @@ type Reviews interface {
 	ListAnswers(ctx context.Context, topicID, questionID, callerID, paperID, userID string) ([]*v1.Answer, error)
 
 	// SetGrade replaces the live grade for (question_id, user_id), or sets the
-	// first. It sets record's paper_filter to the question's paper_filter as
-	// the question reads in the same step as the grade's write, whatever the
-	// caller set, so no move lands between the two.
+	// first. It sets paper_filter on record itself, which the caller answers,
+	// to the question's paper_filter as the question reads in the same step as
+	// the grade's write, whatever the caller set, so no move lands between the
+	// two.
 	//
 	// NotFound if the topic holds no such question, NotHolder if the user does
 	// not hold it and Submitted if the user has submitted, each before any
