@@ -3,8 +3,9 @@ name: Release
 # Tags and publishes a commit on main: the Go module (nothing beyond the tag)
 # and the npm package. No container image. Dispatched by `make release`; the
 # tag ruleset lets only the release-bot App create a v* tag, so a pushed tag
-# is refused rather than published. Consumers move to a new release through the
-# organization's central pin fan-out.
+# is refused rather than published. Once published, it opens a bump pull
+# request in each service that merges itself when that service's CI passes; a
+# breaking release's is a draft that waits for a person to reseed staging.
 
 run-name: Release ${{ inputs.version || inputs.type }} at ${{ inputs.sha }}${{ inputs.dry_run && ' (dry run)' || '' }}
 
@@ -187,7 +188,9 @@ jobs:
           fi
           # No --tag: publish defaults to `latest`, safe because prepare
           # validated the version as plain semver.
-          npm publish "$RUNNER_TEMP/metacensus-library-api-${TAG#v}.tgz" --provenance --access public
+          tarball="$RUNNER_TEMP/metacensus-library-api-${TAG#v}.tgz"
+          test -f "$tarball"
+          npm publish "$tarball" --provenance --access public
 
   verify-go-module:
     name: Verify the Go module is published
@@ -242,3 +245,151 @@ jobs:
             --title "$TAG" \
             --generate-notes \
             --verify-tag
+
+  # One self-merging pull request per service, as the release-bot App with a
+  # token scoped to that service. A bump that fails CI waits for a person:
+  # adapting a service to a breaking release is out of scope
+  # (https://github.com/metacensus/library-api/issues/78).
+  bump:
+    name: Bump ${{ matrix.service }}
+    needs: [prepare, github-release]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.github-release.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # reseed: the service gates a breaking bump on a staging reseed and
+        # builds nothing on a draft, so its breaking bump opens as one.
+        include:
+          - service: service-api-standard
+            reseed: true
+          - service: service-api-chain
+    steps:
+      # GITHUB_TOKEN can't reach another repository, and a pull request it
+      # opened would run no workflows, so the required check never reports.
+      - name: Mint a release-bot token for the service
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.RELEASE_BOT_APP_ID }}
+          private-key: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ matrix.service }}
+
+      - name: Checkout the service
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ github.repository_owner }}/${{ matrix.service }}
+          token: ${{ steps.app.outputs.token }}
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      # A service already at or past this version, or with an open bump to a
+      # newer one, gets nothing; an open bump for this same version is rebuilt.
+      - name: Skip unless newer than main and every open bump
+        id: newer
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: |
+          at_most() { [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | head -1)" = "$1" ]; }
+          current=$(go list -m -f '{{.Version}}' github.com/metacensus/library-api)
+          newest=$current
+          bump=true
+          if at_most "$TAG" "$current"; then
+            bump=false
+          else
+            for open in $(gh pr list --state open --json headRefName \
+                -q '.[].headRefName | select(startswith("deps/library-api-v")) | ltrimstr("deps/library-api-")'); do
+              if [ "$open" != "$TAG" ] && at_most "$TAG" "$open"; then
+                bump=false
+                newest=$open
+              fi
+            done
+          fi
+          if [ "$bump" = false ]; then
+            echo "metacensus/library-api $TAG is not newer than $newest; nothing to do."
+          fi
+          echo "bump=$bump" >> "$GITHUB_OUTPUT"
+          echo "current=$current" >> "$GITHUB_OUTPUT"
+
+      # The module proxy indexes a new tag asynchronously.
+      - name: Bump the module
+        if: steps.newer.outputs.bump == 'true'
+        env:
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: |
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            if go get "github.com/metacensus/library-api@$TAG"; then
+              go mod tidy
+              exit 0
+            fi
+            echo "not resolvable yet; retrying in 30s ($i/10)"
+            sleep 30
+          done
+          echo "::error::github.com/metacensus/library-api@$TAG never resolved"
+          exit 1
+
+      - name: Open the pull request and enable auto-merge
+        if: steps.newer.outputs.bump == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          CURRENT: ${{ steps.newer.outputs.current }}
+          RESEED: ${{ matrix.reseed }}
+          SLUG: ${{ steps.app.outputs.app-slug }}
+        run: |
+          branch="deps/library-api-$TAG"
+          id="$(gh api "/users/${SLUG}[bot]" --jq .id)"
+          git config user.name "${SLUG}[bot]"
+          git config user.email "${id}+${SLUG}[bot]@users.noreply.github.com"
+
+          git switch -c "$branch"
+          git commit -am "Bump metacensus/library-api to $TAG."
+          # Forced: a re-run rebuilds the bump on today's main.
+          git push --force origin "$branch"
+
+          # The service's reseed gate's own test: a Breaking-Change trailer between
+          # the service's version and this one. Captured first, so a failed compare
+          # fails the job instead of reading as no break.
+          out=
+          if [ "$RESEED" = true ]; then
+            out=$(gh api --paginate "repos/$GITHUB_REPOSITORY/compare/$CURRENT...$TAG" \
+              --jq '.commits[].commit.message | select(test("(^|\n)Breaking-Change:"))') \
+              || { echo "::error::comparing library-api $CURRENT...$TAG failed"; exit 1; }
+          fi
+          notes="([notes](https://github.com/metacensus/library-api/releases/tag/$TAG))"
+          if [ -n "$out" ]; then
+            draft=--draft
+            body="Opened by metacensus/library-api's release $notes, which carries a Breaking-Change trailer, so it is a draft and its CI waits. Reseed staging from the new release, add the staging-reseeded label, mark this ready for review, and merge it."
+          else
+            draft=
+            body="Opened by metacensus/library-api's release $notes. It merges itself once CI passes; if CI fails, it waits for a person."
+          fi
+
+          pr=$(gh pr list --head "$branch" --state open --json number -q '.[0].number')
+          if [ -z "$pr" ]; then
+            gh pr create --base main --head "$branch" $draft \
+              --title "Bump metacensus/library-api to $TAG" --body "$body"
+            pr=$(gh pr list --head "$branch" --state open --json number -q '.[0].number')
+          elif [ -n "$draft" ]; then
+            # A re-run over a bump opened ready: back to a draft, auto-merge off.
+            gh pr ready --undo "$pr"
+            gh pr edit "$pr" --body "$body"
+          fi
+
+          for old in $(gh pr list --state open --json headRefName \
+              -q '.[].headRefName | select(startswith("deps/library-api-v"))'); do
+            if [ "$old" != "$branch" ]; then
+              gh pr close "$old" --delete-branch --comment "Superseded by #$pr."
+            fi
+          done
+
+          # A draft cannot self-merge: a person merges it once it is ready.
+          if [ -z "$draft" ]; then
+            # Behind a merge queue the queue's own method applies.
+            gh pr merge "$pr" --auto --squash
+          fi
