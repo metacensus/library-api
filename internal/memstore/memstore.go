@@ -10,11 +10,13 @@
 package memstore
 
 import (
+	"bytes"
 	"context"
 	"crypto/ecdsa"
 	"fmt"
 	"regexp"
 	"slices"
+	"strings"
 	"time"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
@@ -46,7 +48,8 @@ type Store struct {
 	files    map[string]*v1.PublicationFile
 	bytes    map[string][]byte // sha256 -> body
 
-	protocols map[string]*v1.Protocol // topicID -> protocol
+	protocols     map[string]*v1.Protocol // topicID -> protocol
+	registrations []registration          // every topic's, in the order written
 
 	methodologies []*v1.Methodology
 	questions     []*v1.Question
@@ -62,6 +65,14 @@ type Store struct {
 
 	links map[string]*v1.DeviceLink // linkID -> the link, expired or not until a create sweeps it
 	now   func() time.Time          // the clock a link's expiry reads
+}
+
+// registration is a stored protocol registration with the keys its content
+// held when written, which a removal leaves in place.
+type registration struct {
+	topicID, protocolID string
+	challenge           []byte
+	record              *v1.ProtocolRegistrationSigned
 }
 
 type enrolledKey struct {
@@ -508,6 +519,53 @@ func (s *Store) ListTopicVotes(_ context.Context, topicID, userID string) ([]*v1
 	return out, nil
 }
 
+func (s *Store) CreateProtocolRegistration(_ context.Context, callerID string, record *v1.ProtocolRegistrationSigned) error {
+	c := record.GetContent()
+	sig := record.GetUserSignature()
+	if err := s.authorize(callerID, c, record.GetInterpretation(), sig, record.GetRecorded()); err != nil {
+		return err
+	}
+	digest, prefixed := strings.CutPrefix(c.GetProtocolSha256(), "sha256:")
+	if _, ok := s.topics[c.GetTopicId()]; !ok || !prefixed || !sha256Shape.MatchString(digest) || record.GetAuthorId() != callerID {
+		return store.InvalidContent
+	}
+	if _, err := store.ParseID(store.ProtocolID, c.GetProtocolId()); err != nil {
+		return err
+	}
+	if _, err := store.ParseID(store.ProtocolRegistrationID, record.GetId()); err != nil {
+		return err
+	}
+	challenge, err := signing.UserChallenge(c, record.GetInterpretation(), sig.GetKeyId(), sig.GetTime())
+	if err != nil {
+		return err
+	}
+	for _, held := range s.registrations {
+		if held.record.GetId() == record.GetId() || held.topicID == c.GetTopicId() && bytes.Equal(held.challenge, challenge) {
+			return store.AlreadyExists
+		}
+	}
+	if err := admit(record); err != nil {
+		return err
+	}
+	s.registrations = append(s.registrations, registration{c.GetTopicId(), c.GetProtocolId(), challenge, clone(record)})
+	return nil
+}
+
+func (s *Store) ListProtocolRegistrations(_ context.Context, topicID, protocolID string) ([]*v1.ProtocolRegistrationSigned, error) {
+	out := []*v1.ProtocolRegistrationSigned{}
+	for _, r := range s.registrations {
+		if r.topicID != topicID || r.protocolID != protocolID {
+			continue
+		}
+		got, err := read(r.record)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, got)
+	}
+	return out, nil
+}
+
 func (s *Store) CreatePublication(_ context.Context, record *v1.Publication) error {
 	if _, err := store.ParseID(store.PublicationID, record.GetId()); err != nil {
 		return err
@@ -858,6 +916,12 @@ func (s *Store) held(record proto.Message) proto.Message {
 		for _, props := range s.props {
 			if held, ok := props[r.GetId()]; ok {
 				return held
+			}
+		}
+	case *v1.ProtocolRegistrationSigned:
+		for _, held := range s.registrations {
+			if held.record.GetId() == r.GetId() {
+				return held.record
 			}
 		}
 	case *v1.VoteSigned:

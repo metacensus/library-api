@@ -355,7 +355,8 @@ func VerifyAssertion(pub *ecdsa.PublicKey, a *v1.Signature_Assertion, challenge 
 		return errors.New("signing: user-verified flag is not set; this layer requires a verified human gesture")
 	}
 	// The rpId hash, authenticatorData[:32], goes unchecked: the browser binds a
-	// participant's to the origin checked above; a countersignature's is bound by nothing (#66).
+	// participant's to the origin checked above; a countersignature's is bound
+	// by nothing (https://github.com/metacensus/library-api/issues/66).
 
 	// The signature over the wrapper.
 	if !ecdsa.VerifyASN1(pub, signedDigest(authData, cdj), sig) {

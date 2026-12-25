@@ -70,6 +70,16 @@ var removeContentCases = []storeCase{
 			}
 			return votes[0], nil
 		}),
+	removesContentOf("a protocol registration", []step{adaEnrolled, adasTopicExists, adasRegistrationExists},
+		func(sc *scene) proto.Message { return sc.storedRegistration },
+		func(sc *scene) (proto.Message, error) {
+			c := sc.storedRegistration.GetContent()
+			list, err := sc.s.ListProtocolRegistrations(sc.ctx, c.GetTopicId(), c.GetProtocolId())
+			if err != nil || len(list) != 1 {
+				return nil, err
+			}
+			return list[0], nil
+		}),
 }
 
 // removesContentOf is the success case for one anchored record: target names
@@ -111,6 +121,16 @@ var removeAgainCases = slices.Concat(
 				return nil, err
 			}
 			return votes[0], nil
+		}),
+	removesAgain("a protocol registration", []step{adaEnrolled, adasTopicExists, adasRegistrationExists},
+		func(sc *scene) proto.Message { return sc.storedRegistration },
+		func(sc *scene) (proto.Message, error) {
+			c := sc.storedRegistration.GetContent()
+			list, err := sc.s.ListProtocolRegistrations(sc.ctx, c.GetTopicId(), c.GetProtocolId())
+			if err != nil || len(list) != 1 {
+				return nil, err
+			}
+			return list[0], nil
 		}),
 )
 
