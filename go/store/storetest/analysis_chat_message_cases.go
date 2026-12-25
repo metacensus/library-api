@@ -1,6 +1,7 @@
 package storetest
 
 import (
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -762,40 +763,62 @@ func concurrentAnalysisReplies(t *testing.T, h AnalysesHarness) {
 
 // concurrentAnalysisReplyAndSend has the agent reply to the one member message
 // as a member sends another: in either order a member message is left
-// unanswered, so the session ends Reading.
+// unanswered, so the session ends Reading. Its rounds alternate which call's
+// goroutine starts last, so that both orders run.
 func concurrentAnalysisReplyAndSend(t *testing.T, h AnalysesHarness) {
+	const rounds = 20
 	const promise = "In the same step, once every member message has its reply, it sets the session Idle since the reply's recorded, and otherwise leaves the session as it is."
-	sc := &scene{t: t, ctx: t.Context(), as: h.Open(t), c: &storeCase{promise: promise}}
-	specHeldIn(v1.AnalysisSandbox_StatsPython)(sc)
-	messageSent(sc)
-	replyDrafted(sc)
-	reply := sc.an.message
-	messageDrafted(sc)
-	send := sc.an.message
+	as := h.Open(t)
+	for round := range rounds {
+		sc := &scene{t: t, ctx: t.Context(), as: as, c: &storeCase{promise: promise}}
+		specHeldIn(v1.AnalysisSandbox_StatsPython)(sc)
+		messageSent(sc)
+		replyDrafted(sc)
+		reply := sc.an.message
+		messageDrafted(sc)
+		send := sc.an.message
 
-	var replyErr, sendErr error
-	start := make(chan struct{})
-	var wg sync.WaitGroup
-	wg.Add(2)
-	go func() {
-		defer wg.Done()
-		<-start
-		replyErr = sc.as.ReplyAnalysisChatMessage(sc.ctx, proto.Clone(reply).(*v1.AnalysisChatMessage))
-	}()
-	go func() {
-		defer wg.Done()
-		<-start
-		sendErr = sc.as.SendAnalysisChatMessage(sc.ctx, proto.Clone(send).(*v1.AnalysisChatMessage))
-	}()
-	close(start)
-	wg.Wait()
+		var replyErr, sendErr error
+		calls := []func(){
+			func() {
+				replyErr = sc.as.ReplyAnalysisChatMessage(sc.ctx, proto.Clone(reply).(*v1.AnalysisChatMessage))
+			},
+			func() {
+				sendErr = sc.as.SendAnalysisChatMessage(sc.ctx, proto.Clone(send).(*v1.AnalysisChatMessage))
+			},
+		}
+		if round%2 == 1 {
+			slices.Reverse(calls)
+		}
+		start := make(chan struct{})
+		var wg sync.WaitGroup
+		for _, call := range calls {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				<-start
+				call()
+			}()
+		}
+		close(start)
+		wg.Wait()
 
-	if replyErr != nil || sendErr != nil {
-		t.Fatalf("reply = %v, send = %v, want both to succeed\n  promise: %s", replyErr, sendErr, promise)
-	}
-	sc.an.topicID = sc.an.held[0].GetTopicId()
-	sc.must(readState(sc), "read the session")
-	if got := sc.an.session.GetState(); got != v1.AnalysisSession_Reading {
-		t.Fatalf("the session is %v, want Reading\n  promise: %s", got, promise)
+		if replyErr != nil || sendErr != nil {
+			t.Fatalf("round %d: reply = %v, send = %v, want both to succeed\n  promise: %s", round, replyErr, sendErr, promise)
+		}
+		list := listedMessages(sc, 0)
+		if len(list) != 3 {
+			t.Fatalf("round %d: the spec holds %d messages, want 3\n  promise: %s", round, len(list), promise)
+		}
+		for i, m := range list {
+			if want := uint32(i) + 1; m.GetSeq() != want { //nolint:gosec // a round's messages are three
+				t.Fatalf("round %d: message %d has seq %d, want %d\n  promise: %s", round, i, m.GetSeq(), want, promise)
+			}
+		}
+		sc.an.topicID = sc.an.held[0].GetTopicId()
+		sc.must(readState(sc), "read the session")
+		if got := sc.an.session.GetState(); got != v1.AnalysisSession_Reading {
+			t.Fatalf("round %d: the session is %v, want Reading\n  promise: %s", round, got, promise)
+		}
 	}
 }

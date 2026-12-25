@@ -338,8 +338,9 @@ type AnalysesHarness struct {
 	// does.
 	Open func(t *testing.T) store.Analyses
 
-	// Concurrent holds the store to replying in one step under concurrent
-	// calls: of concurrent ReplyAnalysisChatMessage calls to one member
+	// Concurrent holds the store to replying in one step: a reply's checks,
+	// write and session update are one step against concurrent sends and
+	// replies, so of concurrent ReplyAnalysisChatMessage calls to one member
 	// message exactly one is stored, and a reply racing a send leaves the
 	// session Reading. Optional, as DeviceLinksHarness.Concurrent is.
 	Concurrent bool
