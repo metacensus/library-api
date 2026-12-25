@@ -25,6 +25,11 @@
 // on purpose, in the same commit as the contract module's own protobuf
 // requirement, not a side effect of tidying.
 //
+// Two sibling contracts hold these same toolchain versions (go, toolchain,
+// buf, protobuf, the tool directives) and the same go/contract/wire.go, and
+// their CI compares them with `GOWORK=off go run ./twin <other contract root>`
+// from this directory. A pin moves in all of them together.
+//
 // chi is required at whatever buf's graph already carries, rather than at a
 // version of its own choosing: declaring a lower one beside it would be a pin
 // nothing honours, since minimal version selection takes the higher.
