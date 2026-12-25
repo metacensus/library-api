@@ -14,17 +14,20 @@ func TestPaginationShape(t *testing.T) {
 		"page": true, "page_size": true, "page_token": true, "next_page_token": true,
 		"total_count": true, "total_size": true, "next_cursor": true,
 		"count": true, "offset": true, "limit": true,
+		"cursor": true, "per_page": true, "skip": true, "take": true, "total": true,
 	}
 
 	// The legitimate uses of those words on this surface.
 	allowed := map[string]bool{
+		// The field of an arm row that holds its denominator.
+		"metacensus.v1.AnalysisCounts.total": true,
 		// The page of a publication version a datum lies on.
 		"metacensus.v1.Anchor.page":      true,
 		"metacensus.v1.Anchor.Quad.page": true,
 	}
 
 	// The messages that page: none yet. A route that pages is added here
-	// beside its request and response, whose triple the loop below then holds.
+	// beside its request and response, whose types the loop below then holds.
 	paging := map[protoreflect.FullName]bool{}
 
 	forEachContractMessage(t, func(md protoreflect.MessageDescriptor) {

@@ -333,7 +333,7 @@ func TestErrorModel(t *testing.T) {
 
 // No route declares a query field, so every query parameter is unknown
 // everywhere; silently ignoring one would let ?page=2 slip past
-// TestNoPaginationFields at the only layer a caller can see.
+// TestPaginationShape at the only layer a caller can see.
 func TestUnknownQueryParamsAreRejectedOnEveryRoute(t *testing.T) {
 	mux := registerAll(t, &server.Runtime{Prefix: routes.Prefix}, &fakeTopics{}, &fakeProps{})
 
