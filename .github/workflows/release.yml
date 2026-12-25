@@ -232,7 +232,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [service-api-standard, service-api-chain]
+        # reseed: the service gates a breaking bump on a staging reseed and
+        # builds nothing on a draft, so its breaking bump opens as one.
+        include:
+          - service: service-api-standard
+            reseed: true
+          - service: service-api-chain
     steps:
       # GITHUB_TOKEN can't reach another repository, and a pull request it
       # opened would run no workflows, so the required check never reports.
@@ -307,6 +312,7 @@ jobs:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           TAG: ${{ needs.prepare.outputs.tag }}
           CURRENT: ${{ steps.newer.outputs.current }}
+          RESEED: ${{ matrix.reseed }}
           SLUG: ${{ steps.app.outputs.app-slug }}
         run: |
           branch="deps/library-api-$TAG"
@@ -322,8 +328,12 @@ jobs:
           # The service's reseed gate's own test: a Breaking-Change trailer between
           # the service's version and this one. Captured first, so a failed compare
           # fails the job instead of reading as no break.
-          out=$(gh api --paginate "repos/$GITHUB_REPOSITORY/compare/$CURRENT...$TAG" \
-            --jq '.commits[].commit.message | select(test("(^|\n)Breaking-Change:"))')
+          out=
+          if [ "$RESEED" = true ]; then
+            out=$(gh api --paginate "repos/$GITHUB_REPOSITORY/compare/$CURRENT...$TAG" \
+              --jq '.commits[].commit.message | select(test("(^|\n)Breaking-Change:"))') \
+              || { echo "::error::comparing library-api $CURRENT...$TAG failed"; exit 1; }
+          fi
           notes="([notes](https://github.com/metacensus/library-api/releases/tag/$TAG))"
           if [ -n "$out" ]; then
             draft=--draft
@@ -338,6 +348,10 @@ jobs:
             gh pr create --base main --head "$branch" $draft \
               --title "Bump metacensus/library-api to $TAG" --body "$body"
             pr=$(gh pr list --head "$branch" --state open --json number -q '.[0].number')
+          elif [ -n "$draft" ]; then
+            # A re-run over a bump opened ready: back to a draft, auto-merge off.
+            gh pr ready --undo "$pr"
+            gh pr edit "$pr" --body "$body"
           fi
 
           for old in $(gh pr list --state open --json headRefName \
