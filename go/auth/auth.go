@@ -180,5 +180,3 @@ func tokenFromHeader(r *http.Request) (string, error) {
 	}
 	return token, nil
 }
-
-// chain-cache probe
