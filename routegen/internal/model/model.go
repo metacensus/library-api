@@ -25,8 +25,8 @@ import (
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 )
 
-// protoDir holds the .proto sources, relative to the repository root.
-const protoDir = "proto"
+// ProtoDir holds the .proto sources, relative to the repository root.
+const ProtoDir = "proto"
 
 // Package is one contract package: a proto package, the path its routes hang
 // off, the generated Go it binds against, and the names each rendering gives
@@ -74,7 +74,7 @@ var Packages = []Package{
 // or a package in Packages has no registered Go import — either way its
 // routes would silently be missing from everything generated here.
 func CheckPackages() error {
-	onDisk, err := protoscan.Packages(protoDir)
+	onDisk, err := protoscan.Packages(ProtoDir)
 	if err != nil {
 		return err
 	}
@@ -94,7 +94,7 @@ func CheckPackages() error {
 		return fmt.Errorf("%s declared under %s/ but not in model.Packages, so their "+
 			"routes would be missing from the manifest, the server and the client. Add "+
 			"an entry naming the prefix each one's routes hang off",
-			strings.Join(stray, ", "), protoDir)
+			strings.Join(stray, ", "), ProtoDir)
 	}
 
 	registered := map[string]bool{}

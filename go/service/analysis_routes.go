@@ -7,6 +7,7 @@ import (
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/server"
+	"github.com/metacensus/library-api/go/server/routes"
 	"github.com/metacensus/library-api/go/store"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -54,7 +55,7 @@ func (h *Handlers) CreateAnalysisSpec(ctx context.Context, req *v1.AnalysisSpecC
 		Sandbox:       req.GetSandbox(),
 	}
 	if err := checkSpec(record); err != nil {
-		return nil, badRequest("spec_invalid", err.Error())
+		return nil, badRequest(routes.CodeSpecInvalid, err.Error())
 	}
 	if rerr := h.checkRun(ctx, req.GetTopicId(), record); rerr != nil {
 		return nil, rerr
@@ -91,7 +92,7 @@ func (h *Handlers) UpdateAnalysisSpec(ctx context.Context, req *v1.AnalysisSpecU
 		FromProposal:  req.GetFromProposal(),
 	}
 	if err := checkSpec(record); err != nil {
-		return nil, badRequest("spec_invalid", err.Error())
+		return nil, badRequest(routes.CodeSpecInvalid, err.Error())
 	}
 	if rerr := h.checkRun(ctx, req.GetTopicId(), record); rerr != nil {
 		return nil, rerr
@@ -265,7 +266,7 @@ func (h *Handlers) UpdateAnalysis(ctx context.Context, req *v1.AnalysisUpdateReq
 // analysisStore is the backend holding analyses, or a 501 if none does.
 func (h *Handlers) analysisStore() (store.Analyses, *server.Error) {
 	if h.analyses == nil {
-		return nil, &server.Error{Status: http.StatusNotImplemented, Code: "unimplemented", Message: "no store for analyses is configured"}
+		return nil, &server.Error{Status: http.StatusNotImplemented, Code: routes.CodeUnimplemented, Message: "no store for analyses is configured"}
 	}
 	return h.analyses, nil
 }
@@ -308,10 +309,10 @@ func anyRemaining(c *v1.AnalysisComparability) bool {
 // analysis's worker calls it before storing anything.
 func CheckAnalysisCreate(ctx context.Context, as store.Analyses, req *v1.AnalysisCreateRequest) (v1.AnalysisSandbox_Kind, error) {
 	if req.GetSpecRevision() == 0 {
-		return 0, badRequest("analysis_invalid", "an analysis needs a spec revision")
+		return 0, badRequest(routes.CodeAnalysisInvalid, "an analysis needs a spec revision")
 	}
 	if req.GetSandbox() != v1.AnalysisSandbox_Unspecified && !known(req.GetSandbox()) {
-		return 0, badRequest("analysis_invalid", "the sandbox is not one the contract names")
+		return 0, badRequest(routes.CodeAnalysisInvalid, "the sandbox is not one the contract names")
 	}
 	spec, err := as.GetAnalysisSpec(ctx, req.GetTopicId(), req.GetAnalysisSpecId(), req.GetSpecRevision())
 	if err != nil {
@@ -324,18 +325,18 @@ func CheckAnalysisCreate(ctx context.Context, as store.Analyses, req *v1.Analysi
 		return 0, incomplete(why)
 	}
 	if len(spec.GetPlan()) == 0 {
-		return 0, badRequest("analysis_invalid", "the revision's plan has no steps")
+		return 0, badRequest(routes.CodeAnalysisInvalid, "the revision's plan has no steps")
 	}
 	switch c := spec.GetComparability(); {
 	case len(c.GetStudies()) == 0:
-		return 0, badRequest("analysis_invalid", "the revision names no study")
+		return 0, badRequest(routes.CodeAnalysisInvalid, "the revision names no study")
 	case !anyRemaining(c):
-		return 0, badRequest("analysis_invalid", "every study the revision names is excluded or dropped for an overlap")
+		return 0, badRequest(routes.CodeAnalysisInvalid, "every study the revision names is excluded or dropped for an overlap")
 	}
 	sandbox, want := spec.GetSandbox(), req.GetSandbox()
 	switch {
 	case want == v1.AnalysisSandbox_Unspecified && sandbox == v1.AnalysisSandbox_Unspecified:
-		return 0, &server.Error{Status: http.StatusConflict, Code: "sandbox_required", Message: "neither the request nor the revision names a sandbox"}
+		return 0, &server.Error{Status: http.StatusConflict, Code: routes.CodeSandboxRequired, Message: "neither the request nor the revision names a sandbox"}
 	case want != v1.AnalysisSandbox_Unspecified && sandbox != v1.AnalysisSandbox_Unspecified && want != sandbox:
 		return 0, invalidContent("the sandbox differs from the revision's")
 	case sandbox == v1.AnalysisSandbox_Unspecified:

@@ -7,6 +7,7 @@ import (
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/server"
+	"github.com/metacensus/library-api/go/server/routes"
 	"github.com/metacensus/library-api/go/store"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -179,7 +180,7 @@ func (h *Handlers) SetQuestionPaperFilter(ctx context.Context, req *v1.QuestionP
 	}
 	q, err := rs.SetQuestionPaperFilter(ctx, req.GetTopicId(), req.GetQuestionId(), revision, kept)
 	if store.KindOf(err) == store.Submitted {
-		return nil, &server.Error{Status: http.StatusConflict, Code: "submitted", Message: "a holder has submitted their review of the question", Err: err}
+		return nil, &server.Error{Status: http.StatusConflict, Code: routes.CodeSubmitted, Message: "a holder has submitted their review of the question", Err: err}
 	}
 	if err != nil {
 		return nil, mapErr(err)

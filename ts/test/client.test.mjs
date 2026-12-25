@@ -4,7 +4,8 @@
 // read comes back in — flat view or signed envelope.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Client, UnsignedClient, ApiError } from "../dist/src/client.js";
+import { Client, UnsignedClient, ApiError, isFailure } from "../dist/src/client.js";
+import { failureCodes } from "../dist/src/failure.js";
 
 const BASE = "https://api.test";
 
@@ -308,6 +309,19 @@ test("a refusal whose body is a Failure carries it decoded, beside the raw body"
     assert.equal(e.body, body);
     return true;
   });
+});
+
+test("isFailure matches a refusal by its code alone", () => {
+  const e = new ApiError("GET", "u", 409, '{"error":"stale","code":"stale_revision"}');
+  assert.equal(isFailure(e, "stale_revision"), true);
+  assert.equal(isFailure(e, "finished"), false);
+  assert.equal(isFailure(new ApiError("GET", "u", 404, "404 page not found\n"), "not_found"), false);
+  assert.equal(isFailure(new Error("stale_revision"), "stale_revision"), false);
+});
+
+test("failureCodes holds each code's statuses, a code shared by two statuses under both", () => {
+  assert.deepEqual(failureCodes.stale_revision, [409]);
+  assert.deepEqual(failureCodes.incomplete, [400, 422]);
 });
 
 test("a refusal whose body is not a Failure has no failure and keeps its raw text", async () => {

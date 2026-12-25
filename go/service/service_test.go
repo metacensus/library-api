@@ -717,7 +717,7 @@ func TestMapErr(t *testing.T) {
 	cases := []struct {
 		kind store.Kind
 		want int
-		code string
+		code routes.Code
 	}{
 		{store.NotFound, http.StatusNotFound, "not_found"},
 		{store.AlreadyExists, http.StatusConflict, "already_exists"},

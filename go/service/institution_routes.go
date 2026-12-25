@@ -9,6 +9,7 @@ import (
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/server"
+	"github.com/metacensus/library-api/go/server/routes"
 	"github.com/metacensus/library-api/go/signing"
 )
 
@@ -17,7 +18,7 @@ import (
 // none.
 func (h *Handlers) ListInstitutionKeys(context.Context, *v1.InstitutionKeyListRequest) (*v1.InstitutionKeyList, error) {
 	if h.institutionKeys == nil {
-		return nil, &server.Error{Status: http.StatusNotImplemented, Code: "unimplemented", Message: "the service holds no institution key"}
+		return nil, &server.Error{Status: http.StatusNotImplemented, Code: routes.CodeUnimplemented, Message: "the service holds no institution key"}
 	}
 	return h.institutionKeys, nil
 }
