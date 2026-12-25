@@ -1,9 +1,11 @@
 name: Chain
 
 # service-api-chain's main, built against this commit, passes its
-# `make api-check` (#94). The merge queue reruns it against chain's main as it
-# stands at merge time (#95). service-api-standard is not checked: it trails,
-# and catches up at its bump pull request (#97).
+# `make api-check` (https://github.com/metacensus/library-api/issues/94).
+# The merge queue reruns it against chain's main as it stands at merge time
+# (https://github.com/metacensus/library-api/issues/95).
+# service-api-standard is not checked: it trails, and catches up at its bump
+# pull request (https://github.com/metacensus/library-api/issues/97).
 
 on:
   pull_request:

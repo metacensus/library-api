@@ -33,6 +33,9 @@ var (
 	failsOnTamperedTopicVote = failsOnTampered("a vote read by topic", []step{adaEnrolled, adasTopicAndPropExist, adaVoted},
 		func(sc *scene) proto.Message { return sc.standingVote },
 		func(sc *scene) error { _, err := sc.s.ListTopicVotes(sc.ctx, sc.storedTopic.GetId(), ""); return err })
+	failsOnTamperedRegistration = failsOnTampered("a protocol registration", []step{adaEnrolled, adasTopicExists, adasRegistrationExists},
+		func(sc *scene) proto.Message { return sc.storedRegistration },
+		func(sc *scene) error { return listRegistrations(sc) })
 	failsOnTamperedMemberTopic = failsOnTampered("a topic read by member", []step{adaEnrolled, adasTopicExists},
 		func(sc *scene) proto.Message { return sc.storedTopic },
 		func(sc *scene) error { _, err := sc.s.ListMemberTopics(sc.ctx, sc.ada.user.GetId()); return err })

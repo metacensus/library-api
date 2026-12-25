@@ -75,6 +75,7 @@ type scene struct {
 	prop, storedProp, secondProp                *v1.PropSigned
 	vote, standingVote, otherVote               *v1.VoteSigned
 	secondVote                                  *v1.VoteSigned
+	registration, storedRegistration            *v1.ProtocolRegistrationSigned
 
 	publication, storedPublication, otherPublication *v1.Publication
 	paper, storedPaper, secondPaper                  *v1.Paper

@@ -178,24 +178,9 @@ type Config struct {
 	RateLimits RateLimits
 }
 
-// Handlers implements every generated server route interface. It embeds each
-// Unimplemented set, so a route with no store behind it answers 501 rather than
-// failing to compile.
+// Handlers implements every generated server route interface, each method by
+// name, so a route the contract adds fails to compile until it is served.
 type Handlers struct {
-	server.UnimplementedAuthRoutes
-	server.UnimplementedHealthRoutes
-	server.UnimplementedUserRoutes
-	server.UnimplementedTopicRoutes
-	server.UnimplementedPropRoutes
-	server.UnimplementedPublicationRoutes
-	server.UnimplementedPaperRoutes
-	server.UnimplementedProtocolRoutes
-	server.UnimplementedMethodologyRoutes
-	server.UnimplementedQuestionRoutes
-	server.UnimplementedAnalysisRoutes
-	server.UnimplementedPaperFilterRoutes
-	server.UnimplementedRunChatRoutes
-
 	store        store.Store
 	unsigned     store.Unsigned    // nil if no backend holds unsigned records
 	files        store.Files       // nil if no backend holds files' records
@@ -231,6 +216,25 @@ type Handlers struct {
 	// institutionKeys is what ListInstitutionKeys answers; nil if the service holds no key.
 	institutionKeys *v1.InstitutionKeyList
 }
+
+var (
+	_ server.AnalysisRoutes    = (*Handlers)(nil)
+	_ server.AuthRoutes        = (*Handlers)(nil)
+	_ server.HealthRoutes      = (*Handlers)(nil)
+	_ server.DeviceLinkRoutes  = (*Handlers)(nil)
+	_ server.InstitutionRoutes = (*Handlers)(nil)
+	_ server.MethodologyRoutes = (*Handlers)(nil)
+	_ server.PaperRoutes       = (*Handlers)(nil)
+	_ server.PaperFilterRoutes = (*Handlers)(nil)
+	_ server.PropRoutes        = (*Handlers)(nil)
+	_ server.ProtocolRoutes    = (*Handlers)(nil)
+	_ server.PublicationRoutes = (*Handlers)(nil)
+	_ server.QuestionRoutes    = (*Handlers)(nil)
+	_ server.RunRoutes         = (*Handlers)(nil)
+	_ server.RunChatRoutes     = (*Handlers)(nil)
+	_ server.TopicRoutes       = (*Handlers)(nil)
+	_ server.UserRoutes        = (*Handlers)(nil)
+)
 
 // New builds the handlers, filling defaults. It panics on a programming error:
 // a nil Store, Sessions or Challenges; InstitutionKey without InstitutionRPID;
@@ -518,4 +522,10 @@ func invalidContent(msg string) *server.Error {
 
 func unavailable(msg string, err error) *server.Error {
 	return &server.Error{Status: http.StatusServiceUnavailable, Code: routes.CodeUnavailable, Message: msg, Err: err}
+}
+
+// unimplemented is a 501 for a route the contract designs and this service
+// does not serve.
+func unimplemented(msg string) *server.Error {
+	return &server.Error{Status: http.StatusNotImplemented, Code: routes.CodeUnimplemented, Message: msg}
 }

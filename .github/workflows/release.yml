@@ -223,7 +223,8 @@ jobs:
 
   # One self-merging pull request per service, as the release-bot App with a
   # token scoped to that service. A bump that fails CI waits for a person:
-  # adapting a service to a breaking release is out of scope (#78).
+  # adapting a service to a breaking release is out of scope
+  # (https://github.com/metacensus/library-api/issues/78).
   bump:
     name: Bump ${{ matrix.service }}
     needs: [prepare, github-release]
