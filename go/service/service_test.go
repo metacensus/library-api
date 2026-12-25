@@ -556,8 +556,6 @@ func TestSignUpStructuralChecks(t *testing.T) {
 	}
 }
 
-// TestLogin: an enrolled key's assertion over an unspent challenge opens a
-// session.
 func TestLogin(t *testing.T) {
 	tests := []struct {
 		name  string
@@ -589,7 +587,7 @@ func TestLogin(t *testing.T) {
 			return req
 		}},
 		{name: "error - a challenge a failed login spent", want: "unauthenticated", login: func(s *loginScene) *v1.LoginRequest {
-			challenge := s.ada.challenge()
+			challenge := s.eve.challenge()
 			if rec := s.eve.do("POST", "/login", &v1.LoginRequest{Assertion: s.eve.assertLogin(challenge)}); rec.Code != http.StatusUnauthorized {
 				s.t.Fatalf("a stranger's login: status %d, want 401", rec.Code)
 			}

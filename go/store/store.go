@@ -78,10 +78,9 @@ type Store interface {
 	//
 	// UnknownKey if none of keyIDs is enrolled, or the enrolled key's owner's
 	// content a Remover removed, whether or not the assertion stands.
-	// Unauthenticated if keyIDs is empty, or the
-	// assertion does not stand over the enrolled key of a live owner. A store
-	// that cannot yet tell an unenrolled key from a read that lags a write
-	// answers Unauthenticated instead of UnknownKey.
+	// Unauthenticated if keyIDs is empty, or the assertion does not stand. A
+	// store that cannot yet tell an unenrolled key from a read that lags a
+	// write answers Unauthenticated instead of UnknownKey.
 	Authenticate(ctx context.Context, keyIDs []string, challenge []byte, assertion *v1.Signature_Assertion) (userID string, err error)
 
 	// GetUser returns one user by id. GetSelf above resolves to

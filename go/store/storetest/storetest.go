@@ -177,7 +177,7 @@ func Run(t *testing.T, h Harness) {
 		t.Run(method, func(t *testing.T) {
 			for _, c := range suite[method] {
 				if c.want == store.UnknownKey && !h.UnknownKey {
-					c.want = store.Unauthenticated
+					c.want, c.promise = store.Unauthenticated, "answers Unauthenticated instead of UnknownKey"
 				}
 				t.Run(c.title(), func(t *testing.T) { c.run(t, h, emails) })
 			}

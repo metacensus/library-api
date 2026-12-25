@@ -104,7 +104,7 @@ var authenticateCases = []storeCase{
 		want:    store.UnknownKey,
 	},
 	{
-		name:    "a removed owner's key with an assertion that does not stand",
+		name:    "owner's content removed, assertion from another origin",
 		promise: "whether or not the assertion stands",
 		hard:    true,
 		remover: true,
