@@ -504,7 +504,7 @@ var reviewsSuite = map[string][]storeCase{
 	"SetHold":           setHoldCases,
 	"SetAnswer":         setAnswerCases,
 	"ListAnswers":       append(listAnswersCases, listAnswersMovedCases...),
-	"SetGrade":          setGradeCases,
+	"SetGrade":          append(setGradeCases, setGradeMovedCases...),
 	"ListGrades":        listGradesCases,
 
 	"SetQuestionPaperFilter": setQuestionPaperFilterCases,

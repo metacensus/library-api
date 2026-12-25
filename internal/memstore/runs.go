@@ -306,7 +306,7 @@ func (s *Store) CreatePaperFilter(_ context.Context, record *v1.PaperFilter) err
 	if record.GetRevision() != 1 {
 		return store.InvalidContent
 	}
-	if slices.ContainsFunc(s.paperFilters, func(revs []*v1.PaperFilter) bool { return revs[0].GetId() == record.GetId() }) {
+	if s.paperFilter(record.GetTopicId(), record.GetId()) != nil {
 		return store.AlreadyExists
 	}
 	s.paperFilters = append(s.paperFilters, []*v1.PaperFilter{clone(record)})
