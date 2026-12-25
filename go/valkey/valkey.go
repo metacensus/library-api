@@ -1,5 +1,5 @@
 // Package valkey keeps a service's short-lived state in Valkey: sessions
-// (auth.Sessions), login challenges (auth.Challenges), rate counts
+// (auth.AccountSessions), login challenges (auth.Challenges), rate counts
 // (service.Counters) and the pacing of calls to an outside provider (Pacer),
 // each shared by every replica that connects to the same store.
 //
