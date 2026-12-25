@@ -1,0 +1,121 @@
+package storetest
+
+import (
+	v1 "github.com/metacensus/library-api/go/metacensus/v1"
+	"github.com/metacensus/library-api/go/store"
+)
+
+const (
+	setQuestionPaperFilterPromise  = "SetQuestionPaperFilter moves a question onto a paper filter's revision: its paper_filter becomes revision and its paper_ids paperIDs, in their order."
+	setQuestionPaperFilterRefusals = "NotFound if the topic holds no such question. Submitted if any member has submitted their review of it; a refusal stores nothing."
+	listAnswersOffThePapers        = "an answer on a paper none of the question's paper_ids name is kept and not read."
+)
+
+var setQuestionPaperFilterCases = []storeCase{
+	{
+		name:    "its revision and papers, in the order given",
+		promise: setQuestionPaperFilterPromise,
+		given:   []step{questionHeld, holding(ana)},
+		call:    movedTo(1, 0),
+		then:    []step{questionIsMoved(1, 0), holdersAre(ana)},
+	},
+	{
+		name:    "a second move replaces the first",
+		promise: setQuestionPaperFilterPromise,
+		given:   []step{questionHeld, moved(0)},
+		call:    movedTo(1),
+		then:    []step{questionIsMoved(1)},
+	},
+	{
+		name:    "a holder who has graded without submitting",
+		promise: setQuestionPaperFilterPromise,
+		given:   []step{questionHeld, holding(ana), grading(ana, "A", "because")},
+		call:    movedTo(0),
+		then:    []step{questionIsMoved(0)},
+	},
+	{
+		name:    "every answer stays stored, and reads again once its paper is kept",
+		promise: "Every answer stays stored.",
+		given:   []step{questionHeld, holding(ana), answering(ana, 0, critDesign, "high", "r"), answering(ana, 1, critDesign, "low", "r"), moved(0)},
+		call:    movedTo(0, 1),
+		then:    []step{listsAs(ana), listed, listedPapersAre(0, 1)},
+	},
+	{
+		name:    "an unknown question",
+		promise: setQuestionPaperFilterRefusals,
+		given:   []step{questionHeld, func(sc *scene) { sc.rv.heldQuestion.Id = store.NewID(store.QuestionID) }},
+		call:    movedTo(0),
+		want:    store.NotFound,
+	},
+	{
+		name:    "a question of another topic",
+		promise: setQuestionPaperFilterRefusals,
+		given:   []step{questionHeld, func(sc *scene) { sc.rv.topic = store.NewID(store.TopicID) }},
+		call:    movedTo(0),
+		want:    store.NotFound,
+	},
+	{
+		name:    "a holder who has submitted",
+		promise: setQuestionPaperFilterRefusals,
+		given:   []step{questionHeld, holding(ana), holding(ben), submitting(ana)},
+		call:    movedTo(0),
+		want:    store.Submitted,
+		then:    []step{questionIsNotMoved},
+	},
+}
+
+var listAnswersMovedCases = []storeCase{
+	{
+		name:    "an answer on a paper the question no longer rests on",
+		promise: listAnswersOffThePapers,
+		given:   []step{questionHeld, holding(ana), answering(ana, 0, critDesign, "high", "r"), answering(ana, 1, critDesign, "low", "r"), moved(1), listsAs(ana)},
+		call:    listAnswers,
+		then:    []step{listedPapersAre(1)},
+	},
+}
+
+// movedTo moves the held question onto a fresh paper filter revision that
+// keeps the papers at papers, in their order.
+func movedTo(papers ...int) func(*scene) error {
+	return func(sc *scene) error {
+		rv := &sc.rv
+		rv.revision = &v1.PaperFilterRevision{PaperFilterId: store.NewID(store.PaperFilterID), Revision: 1}
+		var ids []string
+		for _, i := range papers {
+			ids = append(ids, rv.papers[i])
+		}
+		return sc.rs.SetQuestionPaperFilter(sc.ctx, rv.topic, rv.heldQuestion.GetId(), rv.revision, ids)
+	}
+}
+
+func moved(papers ...int) step {
+	return func(sc *scene) { sc.must(movedTo(papers...)(sc), "move the question") }
+}
+
+func listed(sc *scene) { sc.must(listAnswers(sc), "list the answers") }
+
+// questionIsMoved reads the question back on the last move's revision, resting
+// on the papers at papers.
+func questionIsMoved(papers ...int) step {
+	return func(sc *scene) {
+		sc.t.Helper()
+		sc.must(getHeldQuestion(sc), "read the question back")
+		q := sc.got.(*v1.Question)
+		var ids []string
+		for _, i := range papers {
+			ids = append(ids, sc.rv.papers[i])
+		}
+		want := unclaimed(sc.rv.heldQuestion)
+		want.PaperFilter, want.PaperIds = sc.rv.revision, ids
+		q.Holders = nil
+		assertRecord(sc, q, want)
+	}
+}
+
+func questionIsNotMoved(sc *scene) {
+	sc.t.Helper()
+	sc.must(getHeldQuestion(sc), "read the question back")
+	q := sc.got.(*v1.Question)
+	q.Holders = nil
+	assertRecord(sc, q, unclaimed(sc.rv.heldQuestion))
+}

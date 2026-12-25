@@ -1,0 +1,203 @@
+// Paper filters: a topic's saved filters over the papers its members approved
+// in one run. A revision keeps a paper when one of its rows passes every
+// filter, and says of each paper it does not keep why; a question takes its
+// papers from one revision.
+//
+// Every route is the topic's members'. A member reads every member's filters.
+syntax = "proto3";
+
+package metacensus.v1;
+
+import "google/api/annotations.proto";
+import "google/protobuf/timestamp.proto";
+import "metacensus/v1/analysis.proto";
+import "metacensus/v1/common.proto";
+
+option go_package = "github.com/metacensus/library-api/go/metacensus/v1;metacensusv1";
+
+service PaperFilterRoutes {
+  // Each of the topic's filters at its latest revision, oldest first.
+  //
+  // Refuses:
+  //   - 403 `not_member`
+  //   - 404 `not_found`
+  rpc ListPaperFilters(PaperFilterListRequest) returns (PaperFilterList) {
+    option (google.api.http) = {get: "/topic/{topic_id}/paper-filter"};
+  }
+
+  // The filter at `revision`, or at its latest when `revision` is 0.
+  //
+  // Refuses:
+  //   - 403 `not_member`
+  //   - 404 `not_found`
+  rpc GetPaperFilter(PaperFilterGetRequest) returns (PaperFilter) {
+    option (google.api.http) = {get: "/topic/{topic_id}/paper-filter/{paper_filter_id}"};
+  }
+
+  // Mints the id and revision 1, and fills `papers` from the run's latest
+  // approved revision.
+  //
+  // Refuses:
+  //   - 400 `paper_filter_invalid`: an `Unspecified` operator, a filter
+  //     without values, a field in two filters, or no name.
+  //   - 403 `not_member`
+  //   - 404 `not_found`
+  //   - 422 `invalid_content`: a run the topic does not hold, or a schema
+  //     version, field or value that run does not hold.
+  //   - 422 `not_approved`
+  rpc CreatePaperFilter(PaperFilterCreateRequest) returns (PaperFilter) {
+    option (google.api.http) = {
+      post: "/topic/{topic_id}/paper-filter"
+      body: "*"
+    };
+  }
+
+  // Replaces the filter's content whole, as a new revision over its run's
+  // latest approved revision.
+  //
+  // Refuses:
+  //   - 400 `paper_filter_invalid`: as `CreatePaperFilter`.
+  //   - 403 `not_member`
+  //   - 404 `not_found`
+  //   - 409 `stale_revision`
+  //   - 422 `invalid_content`: as `CreatePaperFilter`.
+  //   - 422 `not_approved`
+  rpc UpdatePaperFilter(PaperFilterUpdateRequest) returns (PaperFilter) {
+    option (google.api.http) = {
+      post: "/topic/{topic_id}/paper-filter/{paper_filter_id}"
+      body: "*"
+    };
+  }
+
+  // The filter `CreatePaperFilter` would store for the content, with an empty
+  // `id` and `revision` 0; nothing is stored.
+  //
+  // Refuses:
+  //   - 400 `paper_filter_invalid`: as `CreatePaperFilter`, a name aside.
+  //   - 403 `not_member`
+  //   - 404 `not_found`
+  //   - 422 `invalid_content`: as `CreatePaperFilter`.
+  //   - 422 `not_approved`
+  rpc PreviewPaperFilter(PaperFilterPreviewRequest) returns (PaperFilter) {
+    option (google.api.http) = {
+      post: "/topic/{topic_id}/paper-filter-preview"
+      body: "*"
+    };
+  }
+}
+
+// One revision of a topic's saved filter over the papers its members approved
+// in one run, and which of them it keeps.
+message PaperFilter {
+  option (form) = Unsigned;
+
+  // Minted by the server, of kind "paperfilter"; the same across the filter's
+  // revisions.
+  string id = 1;
+
+  // Server's observation of this revision.
+  google.protobuf.Timestamp recorded = 2;
+
+  string topic_id = 3;
+
+  // 1 for the first, one more for each write.
+  uint32 revision = 4;
+
+  // The caller whose write made this revision, set by the server.
+  string user_id = 5;
+
+  string name = 6;
+
+  // The run it reads, as `Run.id`; fixed at revision 1.
+  string run_id = 7;
+
+  // As `ApprovedRun.revision`: the run's latest when this revision was saved,
+  // set by the server.
+  uint32 approved_revision = 8;
+
+  // A `RunFrame.version` of the run, which names the fields the filters read.
+  string schema_version = 9;
+
+  // Each field once. Every value is read, derived ones too.
+  repeated AnalysisFilter filters = 10;
+
+  // Each paper considered, in the run's order, set by the server: the papers
+  // the run extracted less the approved revision's removals.
+  repeated Paper papers = 11;
+
+  // One paper considered, and what the filters made of it.
+  message Paper {
+    enum Outcome {
+      Unspecified = 0;
+
+      // One of its rows passes every filter.
+      Kept = 1;
+
+      // Some filter keeps none of its rows.
+      Filtered = 2;
+
+      // Every filter keeps one of its rows, but no row passes them all.
+      NoRow = 3;
+
+      // It has no rows under the schema version.
+      NoResult = 4;
+    }
+
+    // As `ListPapers`'s ids.
+    string paper_id = 1;
+
+    // Never Unspecified.
+    Outcome outcome = 2;
+
+    // Each row every filter keeps, as `ResultRow.key`; only when `Kept`.
+    repeated string row_ids = 3;
+
+    // The field of each filter that keeps none of its rows, in the filters'
+    // order; only when `Filtered`.
+    repeated string dropped_by = 4;
+  }
+}
+
+message PaperFilterListRequest {
+  string topic_id = 1;
+}
+
+message PaperFilterList {
+  repeated PaperFilter items = 1;
+}
+
+message PaperFilterGetRequest {
+  string topic_id = 1;
+  string paper_filter_id = 2;
+
+  // 0 reads the latest.
+  uint32 revision = 3;
+}
+
+message PaperFilterCreateRequest {
+  string topic_id = 1;
+  string name = 2;
+  string run_id = 3;
+  string schema_version = 4;
+  repeated AnalysisFilter filters = 5;
+}
+
+// The run stays the filter's first revision's.
+message PaperFilterUpdateRequest {
+  string topic_id = 1;
+  string paper_filter_id = 2;
+
+  // The revision the content was read at.
+  uint32 expected_revision = 3;
+
+  string name = 4;
+  string schema_version = 5;
+  repeated AnalysisFilter filters = 6;
+}
+
+message PaperFilterPreviewRequest {
+  string topic_id = 1;
+  string run_id = 2;
+  string schema_version = 3;
+  repeated AnalysisFilter filters = 4;
+}

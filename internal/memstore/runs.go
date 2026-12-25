@@ -291,3 +291,59 @@ func (s *Store) UpdateApprovedRun(_ context.Context, record *v1.ApprovedRun, exp
 	r.approved = append(r.approved, proto.Clone(record).(*v1.ApprovedRun))
 	return nil
 }
+
+// paperFilter is the topic's filter's revisions, oldest first, or nil.
+func (s *Store) paperFilter(topicID, id string) []*v1.PaperFilter {
+	return find(s.paperFilters, func(revs []*v1.PaperFilter) bool {
+		return revs[0].GetTopicId() == topicID && revs[0].GetId() == id
+	})
+}
+
+func (s *Store) CreatePaperFilter(_ context.Context, record *v1.PaperFilter) error {
+	if _, err := store.ParseID(store.PaperFilterID, record.GetId()); err != nil {
+		return err
+	}
+	if record.GetRevision() != 1 {
+		return store.InvalidContent
+	}
+	if slices.ContainsFunc(s.paperFilters, func(revs []*v1.PaperFilter) bool { return revs[0].GetId() == record.GetId() }) {
+		return store.AlreadyExists
+	}
+	s.paperFilters = append(s.paperFilters, []*v1.PaperFilter{clone(record)})
+	return nil
+}
+
+func (s *Store) UpdatePaperFilter(_ context.Context, record *v1.PaperFilter) error {
+	i := slices.IndexFunc(s.paperFilters, func(revs []*v1.PaperFilter) bool {
+		return revs[0].GetTopicId() == record.GetTopicId() && revs[0].GetId() == record.GetId()
+	})
+	if i < 0 {
+		return store.NotFound
+	}
+	if record.GetRevision() != uint32(len(s.paperFilters[i]))+1 { //nolint:gosec // revisions fit far under 2^32
+		return store.StaleRevision
+	}
+	s.paperFilters[i] = append(s.paperFilters[i], clone(record))
+	return nil
+}
+
+func (s *Store) GetPaperFilter(_ context.Context, topicID, paperFilterID string, revision uint32) (*v1.PaperFilter, error) {
+	revs := s.paperFilter(topicID, paperFilterID)
+	if revision == 0 {
+		revision = uint32(len(revs)) //nolint:gosec // revisions fit far under 2^32
+	}
+	if revision == 0 || int(revision) > len(revs) {
+		return nil, store.NotFound
+	}
+	return clone(revs[revision-1]), nil
+}
+
+func (s *Store) ListPaperFilters(_ context.Context, topicID string) ([]*v1.PaperFilter, error) {
+	out := []*v1.PaperFilter{}
+	for _, revs := range s.paperFilters {
+		if revs[0].GetTopicId() == topicID {
+			out = append(out, clone(revs[len(revs)-1]))
+		}
+	}
+	return out, nil
+}

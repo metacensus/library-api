@@ -280,16 +280,27 @@ func selectionRefuses(sel *v1.AnalysisSelection, byKey map[string][]*v1.ResultRo
 		clauses = append(clauses, clause{"filter", f})
 	}
 	for _, c := range clauses {
-		held, ok := entriesOf(byKey, row, c.filter.GetField())
+		kept, ok := filterKeeps(byKey, row, c.filter)
 		if !ok {
 			return fmt.Sprintf("the %s on %q reads a parent key the results of the selection's schema version hold more than once", c.name, c.filter.GetField())
 		}
-		in := slices.ContainsFunc(held, func(id string) bool { return slices.Contains(c.filter.GetValues(), id) })
-		if in != (c.filter.GetOperator() == v1.AnalysisFilter_In) {
+		if !kept {
 			return fmt.Sprintf("the %s on %q does not keep it", c.name, c.filter.GetField())
 		}
 	}
 	return ""
+}
+
+// filterKeeps reports whether a filter keeps a row of byKey, the rows of the
+// row's paper at one schema version. It is false and not ok when a parent key
+// on the way up is held more than once, which no filter keeps.
+func filterKeeps(byKey map[string][]*v1.ResultRow, row *v1.ResultRow, f *v1.AnalysisFilter) (kept, ok bool) {
+	held, ok := entriesOf(byKey, row, f.GetField())
+	if !ok {
+		return false, false
+	}
+	in := slices.ContainsFunc(held, func(id string) bool { return slices.Contains(f.GetValues(), id) })
+	return in == (f.GetOperator() == v1.AnalysisFilter_In), true
 }
 
 // entriesOf is the vocabulary entry ids a row names for a field, or else
