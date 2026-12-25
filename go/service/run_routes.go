@@ -10,6 +10,7 @@ import (
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/server"
+	"github.com/metacensus/library-api/go/server/routes"
 	"github.com/metacensus/library-api/go/signing"
 	"github.com/metacensus/library-api/go/store"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -232,7 +233,7 @@ func (h *Handlers) CreateReviewSet(ctx context.Context, req *v1.ReviewSetCreateR
 	if record.GetPaperId() == "" {
 		// The run-wide set completes the run, and the seal commits to it.
 		if h.institution == nil {
-			return nil, &server.Error{Status: http.StatusNotImplemented, Code: "unimplemented", Message: "the service holds no institution key to seal the run with"}
+			return nil, &server.Error{Status: http.StatusNotImplemented, Code: routes.CodeUnimplemented, Message: "the service holds no institution key to seal the run with"}
 		}
 		content, err := store.RunSealSet(run, results, vocabularies, append(sets, record))
 		if err != nil {
@@ -314,7 +315,7 @@ func (h *Handlers) CreateJudgment(ctx context.Context, req *v1.JudgmentCreateReq
 // runStore is the backend holding runs, or a 501 if none does.
 func (h *Handlers) runStore() (store.Runs, *server.Error) {
 	if h.runs == nil {
-		return nil, &server.Error{Status: http.StatusNotImplemented, Code: "unimplemented", Message: "no store for runs is configured"}
+		return nil, &server.Error{Status: http.StatusNotImplemented, Code: routes.CodeUnimplemented, Message: "no store for runs is configured"}
 	}
 	return h.runs, nil
 }
@@ -354,7 +355,7 @@ func (h *Handlers) recorder(ctx context.Context, topicID, runID string) (store.R
 		return nil, nil, rerr
 	}
 	if caller, _ := h.caller(ctx); caller != run.GetUserId() {
-		return nil, nil, &server.Error{Status: http.StatusForbidden, Code: "not_recorder", Message: "only the run's recorder writes what it holds"}
+		return nil, nil, &server.Error{Status: http.StatusForbidden, Code: routes.CodeNotRecorder, Message: "only the run's recorder writes what it holds"}
 	}
 	sets, err := rs.ListReviewSets(ctx, topicID, runID, "")
 	if err != nil {
@@ -366,12 +367,12 @@ func (h *Handlers) recorder(ctx context.Context, topicID, runID string) (store.R
 	return rs, run, nil
 }
 
-func runInvalid(err error) *server.Error { return badRequest("run_invalid", err.Error()) }
+func runInvalid(err error) *server.Error { return badRequest(routes.CodeRunInvalid, err.Error()) }
 
 // incomplete is the 422 for a run that is not complete yet; mapErr answers
 // store.Incomplete 400, as a review's.
 func incomplete(msg string) *server.Error {
-	return &server.Error{Status: http.StatusUnprocessableEntity, Code: "incomplete", Message: msg}
+	return &server.Error{Status: http.StatusUnprocessableEntity, Code: routes.CodeIncomplete, Message: msg}
 }
 
 // shapeError is a fault of the posted content alone, found where the check

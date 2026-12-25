@@ -6,6 +6,7 @@ import (
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/server"
+	"github.com/metacensus/library-api/go/server/routes"
 )
 
 // Calls lists the stats library's calls; an error means the stats worker
@@ -19,7 +20,7 @@ func (h *Handlers) ListAnalysisCalls(ctx context.Context, _ *v1.AnalysisCallList
 		return nil, cerr
 	}
 	if h.calls == nil {
-		return nil, &server.Error{Status: http.StatusNotImplemented, Code: "unimplemented", Message: "no list of the stats library's calls is configured"}
+		return nil, &server.Error{Status: http.StatusNotImplemented, Code: routes.CodeUnimplemented, Message: "no list of the stats library's calls is configured"}
 	}
 	items, err := h.calls.ListAnalysisCalls(ctx)
 	if err != nil {

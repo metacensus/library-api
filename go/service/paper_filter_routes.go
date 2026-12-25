@@ -9,6 +9,7 @@ import (
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/server"
+	"github.com/metacensus/library-api/go/server/routes"
 	"github.com/metacensus/library-api/go/store"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -147,7 +148,7 @@ func checkPaperFilter(filters []*v1.AnalysisFilter) error {
 }
 
 func paperFilterInvalid(err error) *server.Error {
-	return badRequest("paper_filter_invalid", err.Error())
+	return badRequest(routes.CodePaperFilterInvalid, err.Error())
 }
 
 // filterPapers sets f's approved_revision to its run's latest and fills its
@@ -175,7 +176,7 @@ func filterPapers(ctx context.Context, rs store.Runs, f *v1.PaperFilter) *server
 		return mapErr(err)
 	}
 	if approved.GetRevision() == 0 {
-		return &server.Error{Status: http.StatusUnprocessableEntity, Code: "not_approved", Message: "no member has saved an approved version of the run"}
+		return &server.Error{Status: http.StatusUnprocessableEntity, Code: routes.CodeNotApproved, Message: "no member has saved an approved version of the run"}
 	}
 	f.ApprovedRevision = approved.GetRevision()
 	removed := map[string]bool{}

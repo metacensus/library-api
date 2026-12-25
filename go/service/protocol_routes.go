@@ -6,6 +6,7 @@ import (
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/server"
+	"github.com/metacensus/library-api/go/server/routes"
 	"github.com/metacensus/library-api/go/store"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -43,7 +44,7 @@ func (h *Handlers) CreateProtocol(ctx context.Context, req *v1.ProtocolCreateReq
 		}
 	}
 	if err := mintParts(record, &v1.Protocol{}); err != nil {
-		return nil, badRequest("protocol_invalid", err.Error())
+		return nil, badRequest(routes.CodeProtocolInvalid, err.Error())
 	}
 	if err := ps.CreateProtocol(ctx, record); err != nil {
 		return nil, mapErr(err)
@@ -73,7 +74,7 @@ func (h *Handlers) UpdateProtocol(ctx context.Context, req *v1.ProtocolUpdateReq
 		Sections: req.GetSections(),
 	}
 	if err := mintParts(record, held); err != nil {
-		return nil, badRequest("protocol_invalid", err.Error())
+		return nil, badRequest(routes.CodeProtocolInvalid, err.Error())
 	}
 	if err := ps.UpdateProtocol(ctx, record); err != nil {
 		return nil, mapErr(err)

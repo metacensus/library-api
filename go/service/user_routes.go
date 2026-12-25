@@ -4,6 +4,7 @@ import (
 	"context"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
+	"github.com/metacensus/library-api/go/server/routes"
 	"github.com/metacensus/library-api/go/store"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -56,7 +57,7 @@ func (h *Handlers) CreateKey(ctx context.Context, req *v1.KeyCreateRequest) (*v1
 		return nil, cerr
 	}
 	if req.GetPossession() == nil {
-		return nil, badRequest("signature_invalid", "enrolling a key must carry the new key's possession signature")
+		return nil, badRequest(routes.CodeSignatureInvalid, "enrolling a key must carry the new key's possession signature")
 	}
 	record := &v1.KeySigned{
 		Id:             store.NewID(store.KeyID),

@@ -428,7 +428,7 @@ type fileImport struct {
 
 // Render writes ts/src/client.ts: one batteries-included client class per
 // surface, the view types and flatten helpers its reads share, and the
-// ApiError they throw.
+// ApiError they throw with isFailure over it.
 func Render(routes []model.Route) ([]byte, error) {
 	var (
 		surfaces []surface
@@ -447,7 +447,7 @@ func Render(routes []model.Route) ([]byte, error) {
 	}
 	sort.Slice(records, func(i, j int) bool { return records[i].Name < records[j].Name })
 
-	refs = append(refs, refOf((*v1.Failure)(nil).ProtoReflect().Descriptor()))
+	refs = append(refs, refOf((*v1.Failure)(nil).ProtoReflect().Descriptor()), tsRef{Name: "FailureCode", File: "./failure.js"})
 
 	var b bytes.Buffer
 	if err := execute(&b, "header", nil); err != nil {
