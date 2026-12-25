@@ -799,7 +799,7 @@ message ReviewItem {
   // The engine's estimate of the time a person needs.
   uint32 seconds = 7;
 
-  // What is to be judged, for a person.
+  // The paper's words for what is judged; empty when it has none.
   string summary = 8;
 
   // The evidence it shows, as `ResultEvidence.key` in its set's paper's
