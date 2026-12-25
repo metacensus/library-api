@@ -1,4 +1,4 @@
-# go-digest's code is under Apache-2.0 (its LICENSE); only its documentation is under CC-BY-SA-4.0 (its LICENSE.docs), and deps.dev reads the latter.
+# go-digest's code is under Apache-2.0 (its LICENSE) and its documentation under CC-BY-SA-4.0 (its LICENSE.docs); deps.dev reports both, and CC-BY-SA-4.0 is not on the allow-list.
 [[PackageOverrides]]
 name = "github.com/opencontainers/go-digest"
 version = "1.0.0"
