@@ -91,8 +91,10 @@ service UserRoutes {
   //   - 401 `unauthenticated`: a signing key that is not a live key of the
   //     caller's account.
   //   - 409 `already_exists`: a named key already revoked.
-  //   - 422 `invalid_content`: a `key_ids`, `user_id` or `suspect_since` that
-  //     `KeyRevocation` does not hold.
+  //   - 409 `too_few_keys`
+  //   - 422 `invalid_content`: an empty or repeated `key_ids`, a named key not
+  //     bound to the caller's account, or a `user_id` that is not the caller.
+  //   - 422 `suspect_since_set`
   //   - 501 `unimplemented`: a service that cannot end every session of an
   //     account.
   rpc CreateKeyRevocation(KeyRevocationCreateRequest) returns (KeyRevocationSigned) {

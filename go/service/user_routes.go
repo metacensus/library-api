@@ -2,9 +2,13 @@ package service
 
 import (
 	"context"
+	"net/http"
 
+	"github.com/metacensus/library-api/go/auth"
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
+	"github.com/metacensus/library-api/go/server"
 	"github.com/metacensus/library-api/go/server/routes"
+	"github.com/metacensus/library-api/go/signing"
 	"github.com/metacensus/library-api/go/store"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -104,19 +108,114 @@ func (h *Handlers) ListCredentials(context.Context, *v1.CredentialListRequest) (
 	return nil, unimplemented("no store lists an account's credentials")
 }
 
-// CreateKeyRevocation answers 501: key revocation is not offered.
-func (h *Handlers) CreateKeyRevocation(context.Context, *v1.KeyRevocationCreateRequest) (*v1.KeyRevocationSigned, error) {
-	return nil, unimplemented("the service cannot end every session of an account, so it revokes no key")
+// CreateKeyRevocation ends keys of the caller's account. Before it ends any
+// session, it refuses a revocation that sets `suspect_since` and one that
+// would leave the account fewer than two live keys. It then ends every session
+// of the account, this request's included, so a session a revoked key opened
+// ends with it, and the store writes the revocation. The rest, the signature
+// included, is the store's to check. It answers 501 where the sessions cannot
+// end every session of an account.
+func (h *Handlers) CreateKeyRevocation(ctx context.Context, req *v1.KeyRevocationCreateRequest) (*v1.KeyRevocationSigned, error) {
+	id, cerr := h.caller(ctx)
+	if cerr != nil {
+		return nil, cerr
+	}
+	sessions, ok := h.sessions.(auth.AccountSessions)
+	if !ok {
+		return nil, unimplemented("the service cannot end every session of an account, so it revokes no key")
+	}
+	if req.GetContent().GetSuspectSince() != nil {
+		return nil, &server.Error{Status: http.StatusUnprocessableEntity, Code: routes.CodeSuspectSinceSet, Message: "no service takes suspect_since"}
+	}
+	live, err := h.liveKeys(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	for _, keyID := range req.GetContent().GetKeyIds() {
+		delete(live, keyID)
+	}
+	if len(live) < 2 {
+		return nil, &server.Error{Status: http.StatusConflict, Code: routes.CodeTooFewKeys, Message: "an account keeps at least two live keys"}
+	}
+	record := &v1.KeyRevocationSigned{
+		Id:             store.NewID(store.KeyRevocationID),
+		Recorded:       timestamppb.New(h.now()),
+		Content:        req.GetContent(),
+		Interpretation: req.GetInterpretation(),
+		UserSignature:  req.GetUserSignature(),
+	}
+	if err := sessions.RevokeCaller(ctx, id); err != nil {
+		return nil, authStoreErr(err, internal(err))
+	}
+	if err := h.store.CreateKeyRevocation(ctx, id, record); err != nil {
+		return nil, mapErr(err)
+	}
+	return record, nil
 }
 
-// ListKeyRevocations answers 501: revocations are not held.
-func (h *Handlers) ListKeyRevocations(context.Context, *v1.KeyRevocationListRequest) (*v1.KeyRevocationList, error) {
-	return nil, unimplemented("the service holds no key revocations")
+// liveKeys is the set of userID's live key ids, as the store reads them: the
+// sign-up key and each enrolled key, less every key a revocation names. A
+// removed key or revocation names no key, and no route removes either.
+func (h *Handlers) liveKeys(ctx context.Context, userID string) (map[string]bool, error) {
+	user, err := h.store.GetUser(ctx, userID)
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	keys, err := h.store.ListKeys(ctx, userID)
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	revocations, err := h.store.ListKeyRevocations(ctx, userID)
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	live := map[string]bool{user.GetUserSignature().GetKeyId(): true}
+	for _, k := range keys {
+		if k.GetContent() == nil {
+			continue
+		}
+		pub, err := signing.DecodePublicKey(k.GetContent().GetPublicKey())
+		if err != nil {
+			return nil, internal(err)
+		}
+		keyID, err := signing.KeyID(pub)
+		if err != nil {
+			return nil, internal(err)
+		}
+		live[keyID] = true
+	}
+	for _, r := range revocations {
+		for _, keyID := range r.GetContent().GetKeyIds() {
+			delete(live, keyID)
+		}
+	}
+	return live, nil
 }
 
-// ListUserKeyRevocations answers 501: revocations are not held.
-func (h *Handlers) ListUserKeyRevocations(context.Context, *v1.UserKeyRevocationListRequest) (*v1.KeyRevocationList, error) {
-	return nil, unimplemented("the service holds no key revocations")
+// ListKeyRevocations answers the caller's account's revocations, oldest
+// first.
+func (h *Handlers) ListKeyRevocations(ctx context.Context, _ *v1.KeyRevocationListRequest) (*v1.KeyRevocationList, error) {
+	id, cerr := h.caller(ctx)
+	if cerr != nil {
+		return nil, cerr
+	}
+	revocations, err := h.store.ListKeyRevocations(ctx, id)
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	return &v1.KeyRevocationList{Items: revocations}, nil
+}
+
+// ListUserKeyRevocations answers a user's revocations, oldest first.
+func (h *Handlers) ListUserKeyRevocations(ctx context.Context, req *v1.UserKeyRevocationListRequest) (*v1.KeyRevocationList, error) {
+	if _, err := h.store.GetUser(ctx, req.GetUserId()); err != nil {
+		return nil, mapErr(err)
+	}
+	revocations, err := h.store.ListKeyRevocations(ctx, req.GetUserId())
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	return &v1.KeyRevocationList{Items: revocations}, nil
 }
 
 // withoutEmail is u with its content's email empty, leaving the stored record

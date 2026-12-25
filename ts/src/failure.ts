@@ -52,8 +52,10 @@ export type FailureCode =
   | "stage_missing"
   | "stale_revision"
   | "submitted"
+  | "suspect_since_set"
   | "term_missing"
   | "term_too_long"
+  | "too_few_keys"
   | "unauthenticated"
   | "unavailable"
   | "unconfirmed"
@@ -110,8 +112,10 @@ export const failureCodes: Readonly<Record<FailureCode, readonly number[]>> = {
   stage_missing: [400],
   stale_revision: [409],
   submitted: [409],
+  suspect_since_set: [422],
   term_missing: [400],
   term_too_long: [400],
+  too_few_keys: [409],
   unauthenticated: [401],
   unavailable: [503],
   unconfirmed: [409],

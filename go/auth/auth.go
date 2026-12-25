@@ -81,6 +81,19 @@ type Sessions interface {
 	Revoke(ctx context.Context, refresh string) error
 }
 
+// AccountSessions is a Sessions that can end every session of an account. A
+// backend offers it by implementing it, and sessiontest runs its cases only
+// against one that does.
+//
+// RevokeCaller ends every lineage of callerID: every access and refresh token
+// minted for it is refused from then on, and every other caller's lineages are
+// untouched. A lineage Issue opens after it is untouched too. Revoking a caller
+// with no session is not an error.
+type AccountSessions interface {
+	Sessions
+	RevokeCaller(ctx context.Context, callerID string) error
+}
+
 // Challenges is the login-challenge port; go/auth/challengetest checks an
 // implementation against these promises. A refused challenge is a non-nil
 // error.
