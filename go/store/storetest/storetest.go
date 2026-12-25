@@ -503,9 +503,11 @@ var reviewsSuite = map[string][]storeCase{
 	"ListQuestions":     listQuestionsCases,
 	"SetHold":           setHoldCases,
 	"SetAnswer":         setAnswerCases,
-	"ListAnswers":       listAnswersCases,
-	"SetGrade":          setGradeCases,
+	"ListAnswers":       append(listAnswersCases, listAnswersMovedCases...),
+	"SetGrade":          append(setGradeCases, setGradeMovedCases...),
 	"ListGrades":        listGradesCases,
+
+	"SetQuestionPaperFilter": setQuestionPaperFilterCases,
 }
 
 // analysesSuite is every case of RunAnalyses, keyed by the store.Analyses
@@ -526,6 +528,8 @@ var analysesSuite = map[string][]storeCase{
 	"ReplyAnalysisChatMessage": replyAnalysisChatMessageCases,
 	"ListAnalysisChatMessages": listAnalysisChatMessagesCases,
 	"AnalysisSessionSandbox":   analysisSessionSandboxCases,
+	"GetAnalysisSession":       getAnalysisSessionCases,
+	"FailAnalysisSession":      failAnalysisSessionCases,
 }
 
 // runsSuite is every case of RunRuns, keyed by the store.Runs method it
@@ -548,6 +552,10 @@ var runsSuite = map[string][]storeCase{
 	"ListJudgments":       listJudgmentsCases,
 	"GetApprovedRun":      getApprovedRunCases,
 	"UpdateApprovedRun":   updateApprovedRunCases,
+	"CreatePaperFilter":   createPaperFilterCases,
+	"UpdatePaperFilter":   updatePaperFilterCases,
+	"GetPaperFilter":      getPaperFilterCases,
+	"ListPaperFilters":    listPaperFiltersCases,
 }
 
 // runChatsSuite is every case of RunRunChats, keyed by the store.RunChats

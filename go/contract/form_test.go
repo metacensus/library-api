@@ -16,6 +16,7 @@ import (
 // formlessRecords lists the records a route answers with that declare no form,
 // each with its reason; TestEveryRecordNamesAForm fails if either side drifts.
 var formlessRecords = map[protoreflect.FullName]string{
+	"metacensus.v1.AnalysisCall":   "the stats worker's, read through; never stored",
 	"metacensus.v1.LoginChallenge": "minted for one login; never stored as a record",
 	"metacensus.v1.Member":         "derived from its topic's record; never written",
 }

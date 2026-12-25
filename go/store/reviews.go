@@ -9,14 +9,16 @@ import (
 // Reviews is the seam for methodologies, evidence questions and the holds,
 // answers and grades of a topic's members, all Unsigned (FormOf): nothing
 // beneath it verifies a signature, and a chain-backed Store does not implement
-// it. Every record is fully minted above this seam: ids, recorded, user_id as
-// the caller, and Grade.submitted as the caller sets it to submit. Above it
-// are also checked that the caller is a member of the question's topic and that
-// each anchor lies in a version and file of one of the question's papers, as
-// ListPapers' versions give them; the port checks each anchor's shape and
-// acts. A backend keys a question by its id under the topic_id it is
-// given. Each write's NotHolder and Submitted checks and its store happen as
-// one step.
+// it. Every record is fully minted above this seam, but for
+// Grade.paper_filter, which SetGrade sets: ids, recorded, user_id as the
+// caller, and Grade.submitted as the caller sets it to submit. Above it are
+// also checked that the caller is a member of the question's topic, that each
+// anchor lies in a version and file of one of the question's papers, as
+// ListPapers' versions give them, and that a question's paper filter revision
+// is the topic's, with the papers it keeps; the port checks each anchor's
+// shape and acts. A backend keys a question by its id under the topic_id it
+// is given. Each write's NotHolder and Submitted checks and its store happen
+// as one step.
 //
 // Reads follow question.proto's read rule: a caller who holds an unsubmitted
 // question of the topic reads only their own answers and grades on every
@@ -56,6 +58,15 @@ type Reviews interface {
 	// as GetQuestion returns it.
 	ListQuestions(ctx context.Context, topicID string) ([]*v1.Question, error)
 
+	// SetQuestionPaperFilter moves a question onto a paper filter's revision:
+	// its paper_filter becomes revision and its paper_ids paperIDs, in their
+	// order. Every answer stays stored. It returns the question as written,
+	// as GetQuestion returns it, read in the same step as the move.
+	//
+	// NotFound if the topic holds no such question. Submitted if any member
+	// has submitted their review of it; a refusal stores nothing.
+	SetQuestionPaperFilter(ctx context.Context, topicID, questionID string, revision *v1.PaperFilterRevision, paperIDs []string) (*v1.Question, error)
+
 	// SetHold replaces the live hold for (question_id, user_id), or sets the
 	// first; Hold.submitted is ignored on write. A write with held false from
 	// a member with no hold stores nothing. Leaving keeps the member's answers
@@ -86,13 +97,17 @@ type Reviews interface {
 	SetAnswer(ctx context.Context, record *v1.Answer) error
 
 	// ListAnswers returns the answers callerID may read of a question, as the
-	// read rule gives them, in the order each was first set. paperID and
-	// userID narrow them; empty means no filter. NotFound if the topic holds no
-	// such question.
+	// read rule gives them, in the order each was first set; an answer on a
+	// paper none of the question's paper_ids name is kept and not read. paperID
+	// and userID narrow them; empty means no filter. NotFound if the topic
+	// holds no such question.
 	ListAnswers(ctx context.Context, topicID, questionID, callerID, paperID, userID string) ([]*v1.Answer, error)
 
 	// SetGrade replaces the live grade for (question_id, user_id), or sets the
-	// first.
+	// first. It sets paper_filter on record itself, which the caller answers,
+	// to the question's paper_filter as the question reads in the same step as
+	// the grade's write, whatever the caller set, so no move lands between the
+	// two.
 	//
 	// NotFound if the topic holds no such question, NotHolder if the user does
 	// not hold it and Submitted if the user has submitted, each before any

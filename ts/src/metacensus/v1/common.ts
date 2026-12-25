@@ -12,15 +12,6 @@ export const protobufFileName = "metacensus/v1/common.proto";
 
 /** Shared types. */
 
-/** Pagination envelope for list responses; no route paginates yet. */
-export interface ListMetadata {
-  /** 1-based. */
-  page: number;
-  limit: number;
-  /** Across all pages, not just this one. */
-  total: number;
-}
-
 export interface HealthcheckRequest {
 }
 
@@ -486,6 +477,17 @@ export interface Anchor_Quad {
 }
 
 /**
+ * One revision of a paper filter, which a question, a grade or a guideline's
+ * evidence rests on.
+ */
+export interface PaperFilterRevision {
+  /** As `PaperFilter.id`. */
+  paperFilterId: string;
+  /** As `PaperFilter.revision`; never 0. */
+  revision: number;
+}
+
+/**
  * The body of a refusal a handler returns. The HTTP status is the signal;
  * `code` is what a client branches on where refusals share a status. A route's
  * comment ends in a `Refuses:` list, one entry per status and code, and an
@@ -504,6 +506,7 @@ export interface Anchor_Quad {
  *   - 400 `message_invalid`: a message an analysis or run conversation cannot
  *     hold.
  *   - 400 `not_pdf`: a file's bytes that are not a PDF.
+ *   - 400 `paper_filter_invalid`: content a paper filter cannot hold.
  *   - 400 `pmcid_invalid`: a publication identifier that is not of the PMCID
  *     form.
  *   - 400 `pmid_invalid`: a publication identifier that is not of the PMID
@@ -540,12 +543,14 @@ export interface Anchor_Quad {
  *     kind other than its spec's session's.
  *   - 409 `sandbox_required`: no sandbox is named where one is needed.
  *   - 409 `stale_revision`: a write's revision is not the record's latest.
- *   - 409 `submitted`: the caller has submitted their review of the question.
+ *   - 409 `submitted`: the caller, or for a move to another paper filter
+ *     revision any holder, has submitted their review of the question.
  *   - 409 `unconfirmed`: no member has confirmed the spec revision.
  *   - 422 `incomplete`: stored state the request acts on that lacks something
  *     the route requires.
  *   - 422 `invalid_content`: the request cannot be satisfied against stored
  *     state.
+ *   - 422 `not_approved`: a run no member has saved an approved version of.
  *   - 429 `rate_limited`: a caller past the route's rate; the `Retry-After`
  *     header holds the seconds until it may retry, and the refusal is the same
  *     whichever address or email ran out.
@@ -580,7 +585,7 @@ export interface Anchor_Quad {
  *   - 500 `encode_failed`: a response that cannot be encoded.
  *   - 500 `internal`: any other failure.
  *   - 501 `unimplemented`: no backend serves the route; none serves the
- *     analysis or run routes yet.
+ *     analysis, run or paper filter routes yet.
  *   - 503 `unavailable`: a store, provider or agent the route needs is not
  *     configured or cannot be reached; the same request may succeed later.
  */

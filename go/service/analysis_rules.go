@@ -10,6 +10,7 @@ import (
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/server"
+	"github.com/metacensus/library-api/go/server/routes"
 	"github.com/metacensus/library-api/go/store"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
@@ -156,6 +157,7 @@ func changes(was, now *v1.AnalysisSpec) []*v1.AnalysisSpec_Change {
 	out = append(out, keyed(v1.AnalysisSpec_Step, was.GetPlan(), now.GetPlan(), (*v1.AnalysisStep).GetStep)...)
 	single(v1.AnalysisSpec_Sandbox, was.GetSandbox() == now.GetSandbox())
 	single(v1.AnalysisSpec_Counts, proto.Equal(ws.GetCounts(), ns.GetCounts()))
+	single(v1.AnalysisSpec_Tally, ws.GetTally() == ns.GetTally())
 	return out
 }
 
@@ -198,7 +200,7 @@ func keyed[M proto.Message](part v1.AnalysisSpec_Part, was, now []M, key func(M)
 // lists it, reading the spec revisions its fits name.
 func checkResult(ctx context.Context, as store.Analyses, a *v1.Analysis) *server.Error {
 	invalid := func(format string, args ...any) *server.Error {
-		return badRequest("analysis_invalid", fmt.Sprintf(format, args...))
+		return badRequest(routes.CodeAnalysisInvalid, fmt.Sprintf(format, args...))
 	}
 	switch a.GetStatus() {
 	case v1.Analysis_Complete:

@@ -105,11 +105,28 @@ service QuestionRoutes {
       body: "*"
     };
   }
+
+  // Moves the question onto a paper filter's revision, which sets its papers.
+  //
+  // Refuses:
+  //   - 403 `not_member`
+  //   - 404 `not_found`
+  //   - 409 `submitted`: a question one of whose holders has submitted.
+  //   - 422 `invalid_content`: a revision the topic does not hold.
+  //   - 501 `unimplemented`: a service with no runs store configured.
+  //   - 503 `unavailable`: a service with no reviews store configured.
+  rpc SetQuestionPaperFilter(QuestionPaperFilterSetRequest) returns (Question) {
+    option (google.api.http) = {
+      post: "/topic/{topic_id}/question/{question_id}/paper-filter"
+      body: "*"
+    };
+  }
 }
 
 // One statement a topic's members review against the papers it rests on,
-// under one methodology version. Its text, methodology and papers stay as
-// they are once it is held; a new wording is a new question.
+// under one methodology version. Its text and methodology stay as they are
+// once it is held, and its papers once a holder submits; a new wording is a
+// new question.
 message Question {
   option (form) = Unsigned;
 
@@ -132,12 +149,18 @@ message Question {
   string category = 6;
 
   // The papers it rests on, as `ListPapers`'s ids, in the order a reviewer
-  // works them.
+  // works them: `paper_filter`'s kept papers in its order, filled by the
+  // server, or the seed's list where it is unset.
   repeated string paper_ids = 7;
 
   // Its holds whose `held` is true, in the order the members first held it;
   // filled by the server.
   repeated Hold holders = 8;
+
+  // The paper filter revision its papers come from; unset for the seed's
+  // list. A move keeps every answer stored: those on papers in both revisions
+  // carry over, and the rest return if a later revision keeps the paper again.
+  PaperFilterRevision paper_filter = 9;
 }
 
 // One member's hold on one question, keyed by `(questionId, userId)`; a second
@@ -233,6 +256,11 @@ message Grade {
   // Server's observation of the submission; unset until submitted. Once set,
   // the member's answers and grade for the question no longer change.
   google.protobuf.Timestamp submitted = 8;
+
+  // The question's `paper_filter` at the grade's last set, set by the server;
+  // unset when the question has none. A move leaves an unsubmitted grade on
+  // the earlier revision until it is set again.
+  PaperFilterRevision paper_filter = 9;
 }
 
 message QuestionListRequest {
@@ -294,4 +322,10 @@ message GradeSetRequest {
 
   // Submits the caller's review of the question with this grade.
   bool submit = 5;
+}
+
+message QuestionPaperFilterSetRequest {
+  string topic_id = 1;
+  string question_id = 2;
+  PaperFilterRevision paper_filter = 3;
 }

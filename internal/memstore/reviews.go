@@ -210,6 +210,19 @@ func (s *Store) ListQuestions(_ context.Context, topicID string) ([]*v1.Question
 	return out, nil
 }
 
+func (s *Store) SetQuestionPaperFilter(_ context.Context, topicID, questionID string, revision *v1.PaperFilterRevision, paperIDs []string) (*v1.Question, error) {
+	q := s.question(topicID, questionID)
+	if q == nil {
+		return nil, store.NotFound
+	}
+	if slices.ContainsFunc(s.reviews[q.GetId()].grades, func(g *v1.Grade) bool { return g.GetSubmitted() != nil }) {
+		return nil, store.Submitted
+	}
+	q.PaperFilter = clone(revision)
+	q.PaperIds = slices.Clone(paperIDs)
+	return s.filled(q), nil
+}
+
 func (s *Store) SetHold(_ context.Context, record *v1.Hold) error {
 	q := s.question(record.GetTopicId(), record.GetQuestionId())
 	if q == nil {
@@ -345,7 +358,8 @@ func (s *Store) ListAnswers(_ context.Context, topicID, questionID, callerID, pa
 	own := s.readsOnlyOwn(topicID, callerID)
 	var out []*v1.Answer
 	for _, a := range s.reviews[q.GetId()].answers {
-		if (!own || a.GetUserId() == callerID) && (paperID == "" || a.GetPaperId() == paperID) && (userID == "" || a.GetUserId() == userID) {
+		onItsPapers := a.GetPaperId() == "" || slices.Contains(q.GetPaperIds(), a.GetPaperId())
+		if onItsPapers && (!own || a.GetUserId() == callerID) && (paperID == "" || a.GetPaperId() == paperID) && (userID == "" || a.GetUserId() == userID) {
 			out = append(out, clone(a))
 		}
 	}
@@ -367,6 +381,7 @@ func (s *Store) SetGrade(_ context.Context, record *v1.Grade) error {
 	if record.GetSubmitted() != nil && !complete(m, q, rv, record) {
 		return store.Incomplete
 	}
+	record.PaperFilter = clone(q.GetPaperFilter())
 	rv.grades = put(rv.grades, clone(record), func(g *v1.Grade) bool { return g.GetUserId() == record.GetUserId() })
 	return nil
 }

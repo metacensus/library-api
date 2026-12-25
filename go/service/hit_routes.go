@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
+	"github.com/metacensus/library-api/go/server/routes"
 	"github.com/metacensus/library-api/go/store"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -41,9 +42,9 @@ func (h *Handlers) ListHits(ctx context.Context, req *v1.HitListRequest) (*v1.Hi
 	term := strings.Join(strings.Fields(req.GetTerm()), " ")
 	switch {
 	case term == "":
-		return nil, badRequest("term_missing", "a search needs a term")
+		return nil, badRequest(routes.CodeTermMissing, "a search needs a term")
 	case len(term) > maxTermBytes:
-		return nil, badRequest("term_too_long", "the term is over 2000 bytes")
+		return nil, badRequest(routes.CodeTermTooLong, "the term is over 2000 bytes")
 	}
 	if _, err := h.store.GetTopic(ctx, req.GetTopicId()); err != nil {
 		return nil, mapErr(err)

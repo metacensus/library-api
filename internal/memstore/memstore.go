@@ -58,6 +58,8 @@ type Store struct {
 	runs     map[string]*run // runID -> the run and what it holds
 	runOrder []string        // runIDs, oldest first
 
+	paperFilters [][]*v1.PaperFilter // each filter's revisions, oldest first; filters in creation order
+
 	links map[string]*v1.DeviceLink // linkID -> the link, expired or not until a create sweeps it
 	now   func() time.Time          // the clock a link's expiry reads
 }

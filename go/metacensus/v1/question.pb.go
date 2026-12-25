@@ -33,8 +33,9 @@ const (
 )
 
 // One statement a topic's members review against the papers it rests on,
-// under one methodology version. Its text, methodology and papers stay as
-// they are once it is held; a new wording is a new question.
+// under one methodology version. Its text and methodology stay as they are
+// once it is held, and its papers once a holder submits; a new wording is a
+// new question.
 type Question struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Minted by the server.
@@ -50,11 +51,16 @@ type Question struct {
 	// The group the topic puts it in.
 	Category string `protobuf:"bytes,6,opt,name=category,proto3" json:"category,omitempty"`
 	// The papers it rests on, as `ListPapers`'s ids, in the order a reviewer
-	// works them.
+	// works them: `paper_filter`'s kept papers in its order, filled by the
+	// server, or the seed's list where it is unset.
 	PaperIds []string `protobuf:"bytes,7,rep,name=paper_ids,json=paperIds,proto3" json:"paper_ids,omitempty"`
 	// Its holds whose `held` is true, in the order the members first held it;
 	// filled by the server.
-	Holders       []*Hold `protobuf:"bytes,8,rep,name=holders,proto3" json:"holders,omitempty"`
+	Holders []*Hold `protobuf:"bytes,8,rep,name=holders,proto3" json:"holders,omitempty"`
+	// The paper filter revision its papers come from; unset for the seed's
+	// list. A move keeps every answer stored: those on papers in both revisions
+	// carry over, and the rest return if a later revision keeps the paper again.
+	PaperFilter   *PaperFilterRevision `protobuf:"bytes,9,opt,name=paper_filter,json=paperFilter,proto3" json:"paper_filter,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -141,6 +147,13 @@ func (x *Question) GetPaperIds() []string {
 func (x *Question) GetHolders() []*Hold {
 	if x != nil {
 		return x.Holders
+	}
+	return nil
+}
+
+func (x *Question) GetPaperFilter() *PaperFilterRevision {
+	if x != nil {
+		return x.PaperFilter
 	}
 	return nil
 }
@@ -375,7 +388,11 @@ type Grade struct {
 	Reason string `protobuf:"bytes,7,opt,name=reason,proto3" json:"reason,omitempty"`
 	// Server's observation of the submission; unset until submitted. Once set,
 	// the member's answers and grade for the question no longer change.
-	Submitted     *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=submitted,proto3" json:"submitted,omitempty"`
+	Submitted *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=submitted,proto3" json:"submitted,omitempty"`
+	// The question's `paper_filter` at the grade's last set, set by the server;
+	// unset when the question has none. A move leaves an unsubmitted grade on
+	// the earlier revision until it is set again.
+	PaperFilter   *PaperFilterRevision `protobuf:"bytes,9,opt,name=paper_filter,json=paperFilter,proto3" json:"paper_filter,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -455,6 +472,13 @@ func (x *Grade) GetReason() string {
 func (x *Grade) GetSubmitted() *timestamppb.Timestamp {
 	if x != nil {
 		return x.Submitted
+	}
+	return nil
+}
+
+func (x *Grade) GetPaperFilter() *PaperFilterRevision {
+	if x != nil {
+		return x.PaperFilter
 	}
 	return nil
 }
@@ -1045,11 +1069,71 @@ func (x *GradeSetRequest) GetSubmit() bool {
 	return false
 }
 
+type QuestionPaperFilterSetRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TopicId       string                 `protobuf:"bytes,1,opt,name=topic_id,json=topicId,proto3" json:"topic_id,omitempty"`
+	QuestionId    string                 `protobuf:"bytes,2,opt,name=question_id,json=questionId,proto3" json:"question_id,omitempty"`
+	PaperFilter   *PaperFilterRevision   `protobuf:"bytes,3,opt,name=paper_filter,json=paperFilter,proto3" json:"paper_filter,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *QuestionPaperFilterSetRequest) Reset() {
+	*x = QuestionPaperFilterSetRequest{}
+	mi := &file_metacensus_v1_question_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *QuestionPaperFilterSetRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*QuestionPaperFilterSetRequest) ProtoMessage() {}
+
+func (x *QuestionPaperFilterSetRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_metacensus_v1_question_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use QuestionPaperFilterSetRequest.ProtoReflect.Descriptor instead.
+func (*QuestionPaperFilterSetRequest) Descriptor() ([]byte, []int) {
+	return file_metacensus_v1_question_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *QuestionPaperFilterSetRequest) GetTopicId() string {
+	if x != nil {
+		return x.TopicId
+	}
+	return ""
+}
+
+func (x *QuestionPaperFilterSetRequest) GetQuestionId() string {
+	if x != nil {
+		return x.QuestionId
+	}
+	return ""
+}
+
+func (x *QuestionPaperFilterSetRequest) GetPaperFilter() *PaperFilterRevision {
+	if x != nil {
+		return x.PaperFilter
+	}
+	return nil
+}
+
 var File_metacensus_v1_question_proto protoreflect.FileDescriptor
 
 const file_metacensus_v1_question_proto_rawDesc = "" +
 	"\n" +
-	"\x1cmetacensus/v1/question.proto\x12\rmetacensus.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1ametacensus/v1/common.proto\"\x96\x02\n" +
+	"\x1cmetacensus/v1/question.proto\x12\rmetacensus.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1ametacensus/v1/common.proto\"\xdd\x02\n" +
 	"\bQuestion\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x126\n" +
 	"\brecorded\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\brecorded\x12\x19\n" +
@@ -1058,7 +1142,8 @@ const file_metacensus_v1_question_proto_rawDesc = "" +
 	"\x04text\x18\x05 \x01(\tR\x04text\x12\x1a\n" +
 	"\bcategory\x18\x06 \x01(\tR\bcategory\x12\x1b\n" +
 	"\tpaper_ids\x18\a \x03(\tR\bpaperIds\x12-\n" +
-	"\aholders\x18\b \x03(\v2\x13.metacensus.v1.HoldR\aholders:\x04\x80\xb5\x18\x01\"\xed\x01\n" +
+	"\aholders\x18\b \x03(\v2\x13.metacensus.v1.HoldR\aholders\x12E\n" +
+	"\fpaper_filter\x18\t \x01(\v2\".metacensus.v1.PaperFilterRevisionR\vpaperFilter:\x04\x80\xb5\x18\x01\"\xed\x01\n" +
 	"\x04Hold\x126\n" +
 	"\brecorded\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\brecorded\x12\x19\n" +
 	"\btopic_id\x18\x03 \x01(\tR\atopicId\x12\x1f\n" +
@@ -1078,7 +1163,7 @@ const file_metacensus_v1_question_proto_rawDesc = "" +
 	"\x05value\x18\b \x01(\tR\x05value\x12\x16\n" +
 	"\x06reason\x18\t \x01(\tR\x06reason\x12/\n" +
 	"\aanchors\x18\n" +
-	" \x03(\v2\x15.metacensus.v1.AnchorR\aanchors:\x04\x80\xb5\x18\x01J\x04\b\x01\x10\x02\"\x88\x02\n" +
+	" \x03(\v2\x15.metacensus.v1.AnchorR\aanchors:\x04\x80\xb5\x18\x01J\x04\b\x01\x10\x02\"\xcf\x02\n" +
 	"\x05Grade\x126\n" +
 	"\brecorded\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\brecorded\x12\x19\n" +
 	"\btopic_id\x18\x03 \x01(\tR\atopicId\x12\x1f\n" +
@@ -1087,7 +1172,8 @@ const file_metacensus_v1_question_proto_rawDesc = "" +
 	"\auser_id\x18\x05 \x01(\tR\x06userId\x12\x14\n" +
 	"\x05grade\x18\x06 \x01(\tR\x05grade\x12\x16\n" +
 	"\x06reason\x18\a \x01(\tR\x06reason\x128\n" +
-	"\tsubmitted\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\tsubmitted:\x04\x80\xb5\x18\x01J\x04\b\x01\x10\x02\"0\n" +
+	"\tsubmitted\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\tsubmitted\x12E\n" +
+	"\fpaper_filter\x18\t \x01(\v2\".metacensus.v1.PaperFilterRevisionR\vpaperFilter:\x04\x80\xb5\x18\x01J\x04\b\x01\x10\x02\"0\n" +
 	"\x13QuestionListRequest\x12\x19\n" +
 	"\btopic_id\x18\x01 \x01(\tR\atopicId\"=\n" +
 	"\fQuestionList\x12-\n" +
@@ -1132,7 +1218,12 @@ const file_metacensus_v1_question_proto_rawDesc = "" +
 	"questionId\x12\x14\n" +
 	"\x05grade\x18\x03 \x01(\tR\x05grade\x12\x16\n" +
 	"\x06reason\x18\x04 \x01(\tR\x06reason\x12\x16\n" +
-	"\x06submit\x18\x05 \x01(\bR\x06submit2\x81\a\n" +
+	"\x06submit\x18\x05 \x01(\bR\x06submit\"\xa2\x01\n" +
+	"\x1dQuestionPaperFilterSetRequest\x12\x19\n" +
+	"\btopic_id\x18\x01 \x01(\tR\atopicId\x12\x1f\n" +
+	"\vquestion_id\x18\x02 \x01(\tR\n" +
+	"questionId\x12E\n" +
+	"\fpaper_filter\x18\x03 \x01(\v2\".metacensus.v1.PaperFilterRevisionR\vpaperFilter2\xa5\b\n" +
 	"\x0eQuestionRoutes\x12t\n" +
 	"\rListQuestions\x12\".metacensus.v1.QuestionListRequest\x1a\x1b.metacensus.v1.QuestionList\"\"\x82\xd3\xe4\x93\x02\x1c\x12\x1a/topic/{topic_id}/question\x12{\n" +
 	"\vGetQuestion\x12!.metacensus.v1.QuestionGetRequest\x1a\x17.metacensus.v1.Question\"0\x82\xd3\xe4\x93\x02*\x12(/topic/{topic_id}/question/{question_id}\x12w\n" +
@@ -1141,7 +1232,8 @@ const file_metacensus_v1_question_proto_rawDesc = "" +
 	"\tSetAnswer\x12\x1f.metacensus.v1.AnswerSetRequest\x1a\x15.metacensus.v1.Answer\":\x82\xd3\xe4\x93\x024:\x01*\"//topic/{topic_id}/question/{question_id}/answer\x12\x7f\n" +
 	"\n" +
 	"ListGrades\x12\x1f.metacensus.v1.GradeListRequest\x1a\x18.metacensus.v1.GradeList\"6\x82\xd3\xe4\x93\x020\x12./topic/{topic_id}/question/{question_id}/grade\x12{\n" +
-	"\bSetGrade\x12\x1e.metacensus.v1.GradeSetRequest\x1a\x14.metacensus.v1.Grade\"9\x82\xd3\xe4\x93\x023:\x01*\"./topic/{topic_id}/question/{question_id}/gradeBAZ?github.com/metacensus/library-api/go/metacensus/v1;metacensusv1b\x06proto3"
+	"\bSetGrade\x12\x1e.metacensus.v1.GradeSetRequest\x1a\x14.metacensus.v1.Grade\"9\x82\xd3\xe4\x93\x023:\x01*\"./topic/{topic_id}/question/{question_id}/grade\x12\xa1\x01\n" +
+	"\x16SetQuestionPaperFilter\x12,.metacensus.v1.QuestionPaperFilterSetRequest\x1a\x17.metacensus.v1.Question\"@\x82\xd3\xe4\x93\x02::\x01*\"5/topic/{topic_id}/question/{question_id}/paper-filterBAZ?github.com/metacensus/library-api/go/metacensus/v1;metacensusv1b\x06proto3"
 
 var (
 	file_metacensus_v1_question_proto_rawDescOnce sync.Once
@@ -1155,57 +1247,64 @@ func file_metacensus_v1_question_proto_rawDescGZIP() []byte {
 	return file_metacensus_v1_question_proto_rawDescData
 }
 
-var file_metacensus_v1_question_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
+var file_metacensus_v1_question_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
 var file_metacensus_v1_question_proto_goTypes = []any{
-	(*Question)(nil),              // 0: metacensus.v1.Question
-	(*Hold)(nil),                  // 1: metacensus.v1.Hold
-	(*Answer)(nil),                // 2: metacensus.v1.Answer
-	(*Grade)(nil),                 // 3: metacensus.v1.Grade
-	(*QuestionListRequest)(nil),   // 4: metacensus.v1.QuestionListRequest
-	(*QuestionList)(nil),          // 5: metacensus.v1.QuestionList
-	(*QuestionGetRequest)(nil),    // 6: metacensus.v1.QuestionGetRequest
-	(*HoldSetRequest)(nil),        // 7: metacensus.v1.HoldSetRequest
-	(*AnswerListRequest)(nil),     // 8: metacensus.v1.AnswerListRequest
-	(*AnswerList)(nil),            // 9: metacensus.v1.AnswerList
-	(*AnswerSetRequest)(nil),      // 10: metacensus.v1.AnswerSetRequest
-	(*GradeListRequest)(nil),      // 11: metacensus.v1.GradeListRequest
-	(*GradeList)(nil),             // 12: metacensus.v1.GradeList
-	(*GradeSetRequest)(nil),       // 13: metacensus.v1.GradeSetRequest
-	(*timestamppb.Timestamp)(nil), // 14: google.protobuf.Timestamp
-	(*Anchor)(nil),                // 15: metacensus.v1.Anchor
+	(*Question)(nil),                      // 0: metacensus.v1.Question
+	(*Hold)(nil),                          // 1: metacensus.v1.Hold
+	(*Answer)(nil),                        // 2: metacensus.v1.Answer
+	(*Grade)(nil),                         // 3: metacensus.v1.Grade
+	(*QuestionListRequest)(nil),           // 4: metacensus.v1.QuestionListRequest
+	(*QuestionList)(nil),                  // 5: metacensus.v1.QuestionList
+	(*QuestionGetRequest)(nil),            // 6: metacensus.v1.QuestionGetRequest
+	(*HoldSetRequest)(nil),                // 7: metacensus.v1.HoldSetRequest
+	(*AnswerListRequest)(nil),             // 8: metacensus.v1.AnswerListRequest
+	(*AnswerList)(nil),                    // 9: metacensus.v1.AnswerList
+	(*AnswerSetRequest)(nil),              // 10: metacensus.v1.AnswerSetRequest
+	(*GradeListRequest)(nil),              // 11: metacensus.v1.GradeListRequest
+	(*GradeList)(nil),                     // 12: metacensus.v1.GradeList
+	(*GradeSetRequest)(nil),               // 13: metacensus.v1.GradeSetRequest
+	(*QuestionPaperFilterSetRequest)(nil), // 14: metacensus.v1.QuestionPaperFilterSetRequest
+	(*timestamppb.Timestamp)(nil),         // 15: google.protobuf.Timestamp
+	(*PaperFilterRevision)(nil),           // 16: metacensus.v1.PaperFilterRevision
+	(*Anchor)(nil),                        // 17: metacensus.v1.Anchor
 }
 var file_metacensus_v1_question_proto_depIdxs = []int32{
-	14, // 0: metacensus.v1.Question.recorded:type_name -> google.protobuf.Timestamp
+	15, // 0: metacensus.v1.Question.recorded:type_name -> google.protobuf.Timestamp
 	1,  // 1: metacensus.v1.Question.holders:type_name -> metacensus.v1.Hold
-	14, // 2: metacensus.v1.Hold.recorded:type_name -> google.protobuf.Timestamp
-	14, // 3: metacensus.v1.Hold.submitted:type_name -> google.protobuf.Timestamp
-	14, // 4: metacensus.v1.Answer.recorded:type_name -> google.protobuf.Timestamp
-	15, // 5: metacensus.v1.Answer.anchors:type_name -> metacensus.v1.Anchor
-	14, // 6: metacensus.v1.Grade.recorded:type_name -> google.protobuf.Timestamp
-	14, // 7: metacensus.v1.Grade.submitted:type_name -> google.protobuf.Timestamp
-	0,  // 8: metacensus.v1.QuestionList.items:type_name -> metacensus.v1.Question
-	2,  // 9: metacensus.v1.AnswerList.items:type_name -> metacensus.v1.Answer
-	15, // 10: metacensus.v1.AnswerSetRequest.anchors:type_name -> metacensus.v1.Anchor
-	3,  // 11: metacensus.v1.GradeList.items:type_name -> metacensus.v1.Grade
-	4,  // 12: metacensus.v1.QuestionRoutes.ListQuestions:input_type -> metacensus.v1.QuestionListRequest
-	6,  // 13: metacensus.v1.QuestionRoutes.GetQuestion:input_type -> metacensus.v1.QuestionGetRequest
-	7,  // 14: metacensus.v1.QuestionRoutes.SetHold:input_type -> metacensus.v1.HoldSetRequest
-	8,  // 15: metacensus.v1.QuestionRoutes.ListAnswers:input_type -> metacensus.v1.AnswerListRequest
-	10, // 16: metacensus.v1.QuestionRoutes.SetAnswer:input_type -> metacensus.v1.AnswerSetRequest
-	11, // 17: metacensus.v1.QuestionRoutes.ListGrades:input_type -> metacensus.v1.GradeListRequest
-	13, // 18: metacensus.v1.QuestionRoutes.SetGrade:input_type -> metacensus.v1.GradeSetRequest
-	5,  // 19: metacensus.v1.QuestionRoutes.ListQuestions:output_type -> metacensus.v1.QuestionList
-	0,  // 20: metacensus.v1.QuestionRoutes.GetQuestion:output_type -> metacensus.v1.Question
-	1,  // 21: metacensus.v1.QuestionRoutes.SetHold:output_type -> metacensus.v1.Hold
-	9,  // 22: metacensus.v1.QuestionRoutes.ListAnswers:output_type -> metacensus.v1.AnswerList
-	2,  // 23: metacensus.v1.QuestionRoutes.SetAnswer:output_type -> metacensus.v1.Answer
-	12, // 24: metacensus.v1.QuestionRoutes.ListGrades:output_type -> metacensus.v1.GradeList
-	3,  // 25: metacensus.v1.QuestionRoutes.SetGrade:output_type -> metacensus.v1.Grade
-	19, // [19:26] is the sub-list for method output_type
-	12, // [12:19] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	16, // 2: metacensus.v1.Question.paper_filter:type_name -> metacensus.v1.PaperFilterRevision
+	15, // 3: metacensus.v1.Hold.recorded:type_name -> google.protobuf.Timestamp
+	15, // 4: metacensus.v1.Hold.submitted:type_name -> google.protobuf.Timestamp
+	15, // 5: metacensus.v1.Answer.recorded:type_name -> google.protobuf.Timestamp
+	17, // 6: metacensus.v1.Answer.anchors:type_name -> metacensus.v1.Anchor
+	15, // 7: metacensus.v1.Grade.recorded:type_name -> google.protobuf.Timestamp
+	15, // 8: metacensus.v1.Grade.submitted:type_name -> google.protobuf.Timestamp
+	16, // 9: metacensus.v1.Grade.paper_filter:type_name -> metacensus.v1.PaperFilterRevision
+	0,  // 10: metacensus.v1.QuestionList.items:type_name -> metacensus.v1.Question
+	2,  // 11: metacensus.v1.AnswerList.items:type_name -> metacensus.v1.Answer
+	17, // 12: metacensus.v1.AnswerSetRequest.anchors:type_name -> metacensus.v1.Anchor
+	3,  // 13: metacensus.v1.GradeList.items:type_name -> metacensus.v1.Grade
+	16, // 14: metacensus.v1.QuestionPaperFilterSetRequest.paper_filter:type_name -> metacensus.v1.PaperFilterRevision
+	4,  // 15: metacensus.v1.QuestionRoutes.ListQuestions:input_type -> metacensus.v1.QuestionListRequest
+	6,  // 16: metacensus.v1.QuestionRoutes.GetQuestion:input_type -> metacensus.v1.QuestionGetRequest
+	7,  // 17: metacensus.v1.QuestionRoutes.SetHold:input_type -> metacensus.v1.HoldSetRequest
+	8,  // 18: metacensus.v1.QuestionRoutes.ListAnswers:input_type -> metacensus.v1.AnswerListRequest
+	10, // 19: metacensus.v1.QuestionRoutes.SetAnswer:input_type -> metacensus.v1.AnswerSetRequest
+	11, // 20: metacensus.v1.QuestionRoutes.ListGrades:input_type -> metacensus.v1.GradeListRequest
+	13, // 21: metacensus.v1.QuestionRoutes.SetGrade:input_type -> metacensus.v1.GradeSetRequest
+	14, // 22: metacensus.v1.QuestionRoutes.SetQuestionPaperFilter:input_type -> metacensus.v1.QuestionPaperFilterSetRequest
+	5,  // 23: metacensus.v1.QuestionRoutes.ListQuestions:output_type -> metacensus.v1.QuestionList
+	0,  // 24: metacensus.v1.QuestionRoutes.GetQuestion:output_type -> metacensus.v1.Question
+	1,  // 25: metacensus.v1.QuestionRoutes.SetHold:output_type -> metacensus.v1.Hold
+	9,  // 26: metacensus.v1.QuestionRoutes.ListAnswers:output_type -> metacensus.v1.AnswerList
+	2,  // 27: metacensus.v1.QuestionRoutes.SetAnswer:output_type -> metacensus.v1.Answer
+	12, // 28: metacensus.v1.QuestionRoutes.ListGrades:output_type -> metacensus.v1.GradeList
+	3,  // 29: metacensus.v1.QuestionRoutes.SetGrade:output_type -> metacensus.v1.Grade
+	0,  // 30: metacensus.v1.QuestionRoutes.SetQuestionPaperFilter:output_type -> metacensus.v1.Question
+	23, // [23:31] is the sub-list for method output_type
+	15, // [15:23] is the sub-list for method input_type
+	15, // [15:15] is the sub-list for extension type_name
+	15, // [15:15] is the sub-list for extension extendee
+	0,  // [0:15] is the sub-list for field type_name
 }
 
 func init() { file_metacensus_v1_question_proto_init() }
@@ -1220,7 +1319,7 @@ func file_metacensus_v1_question_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_metacensus_v1_question_proto_rawDesc), len(file_metacensus_v1_question_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   14,
+			NumMessages:   15,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

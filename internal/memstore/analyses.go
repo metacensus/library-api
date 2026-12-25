@@ -3,20 +3,25 @@ package memstore
 import (
 	"context"
 	"slices"
+	"time"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/store"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 // spec is one analysis spec's revisions, oldest first, their confirmations by
 // revision, and its conversation: the sandbox its session opened in, which is
-// Unspecified until the first message, and the messages in seq order.
+// Unspecified until the first message, the messages in seq order, and the
+// session's state and since, Unspecified until the first message.
 type spec struct {
 	revisions     []*v1.AnalysisSpec
 	confirmations map[uint32]*v1.AnalysisConfirmation
 	session       v1.AnalysisSandbox_Kind
 	messages      []*v1.AnalysisChatMessage
+	state         v1.AnalysisSession_State
+	since         time.Time
 }
 
 func (s *spec) latest() *v1.AnalysisSpec { return s.revisions[len(s.revisions)-1] }
@@ -200,6 +205,9 @@ func (s *Store) SendAnalysisChatMessage(_ context.Context, record *v1.AnalysisCh
 		sp.session = sp.latest().GetSandbox()
 	}
 	sp.appendMessage(record)
+	if sp.state != v1.AnalysisSession_Reading {
+		sp.state, sp.since = v1.AnalysisSession_Reading, record.GetRecorded().AsTime()
+	}
 	return nil
 }
 
@@ -223,7 +231,17 @@ func (s *Store) ReplyAnalysisChatMessage(_ context.Context, record *v1.AnalysisC
 		}
 	}
 	sp.appendMessage(record)
+	if sp.answered() {
+		sp.state, sp.since = v1.AnalysisSession_Idle, record.GetRecorded().AsTime()
+	}
 	return nil
+}
+
+// answered reports whether every member message has the agent's reply.
+func (sp *spec) answered() bool {
+	return !slices.ContainsFunc(sp.messages, func(m *v1.AnalysisChatMessage) bool {
+		return m.GetRole() == v1.AnalysisChatMessage_Member && answers(sp.messages, m.GetSeq()) == nil
+	})
 }
 
 // appendMessage stores a copy of record as the spec's next message, setting record's
@@ -247,4 +265,28 @@ func (s *Store) AnalysisSessionSandbox(_ context.Context, topicID, specID string
 		return v1.AnalysisSandbox_Unspecified, store.NotFound
 	}
 	return sp.session, nil
+}
+
+func (s *Store) GetAnalysisSession(_ context.Context, topicID, specID string) (*v1.AnalysisSession, error) {
+	sp := s.spec(topicID, specID)
+	if sp == nil {
+		return nil, store.NotFound
+	}
+	out := &v1.AnalysisSession{TopicId: topicID, AnalysisSpecId: specID, State: v1.AnalysisSession_Idle}
+	if sp.state != v1.AnalysisSession_Unspecified {
+		out.State, out.Since = sp.state, timestamppb.New(sp.since)
+	}
+	return out, nil
+}
+
+func (s *Store) FailAnalysisSession(_ context.Context, topicID, specID string, at time.Time) error {
+	sp := s.spec(topicID, specID)
+	switch {
+	case sp == nil:
+		return store.NotFound
+	case sp.answered() || sp.state == v1.AnalysisSession_Failed:
+		return nil
+	}
+	sp.state, sp.since = v1.AnalysisSession_Failed, at
+	return nil
 }

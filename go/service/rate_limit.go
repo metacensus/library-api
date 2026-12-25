@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/metacensus/library-api/go/server"
+	"github.com/metacensus/library-api/go/server/routes"
 )
 
 // Rate is at most Max hits per Window.
@@ -297,7 +298,7 @@ func rateLimited(retry time.Duration) *server.Error {
 	secs := int((retry + time.Second - 1) / time.Second)
 	return &server.Error{
 		Status:  http.StatusTooManyRequests,
-		Code:    "rate_limited",
+		Code:    routes.CodeRateLimited,
 		Message: "too many attempts; retry later",
 		Header:  http.Header{"Retry-After": {strconv.Itoa(secs)}},
 	}

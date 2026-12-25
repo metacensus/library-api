@@ -8,6 +8,7 @@ import (
 	"strconv"
 
 	contract "github.com/metacensus/library-api/go/contract"
+	"github.com/metacensus/library-api/go/server/routes"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
 )
@@ -20,10 +21,10 @@ func (rt *Runtime) readBody(w http.ResponseWriter, r *http.Request, max int64) (
 	if err != nil {
 		var tooLarge *http.MaxBytesError
 		if errors.As(err, &tooLarge) {
-			return nil, Errorf(http.StatusRequestEntityTooLarge, "body_too_large",
+			return nil, Errorf(http.StatusRequestEntityTooLarge, routes.CodeBodyTooLarge,
 				"request body exceeds %d bytes", tooLarge.Limit)
 		}
-		return nil, &Error{Status: http.StatusBadRequest, Code: "body_unreadable",
+		return nil, &Error{Status: http.StatusBadRequest, Code: routes.CodeBodyUnreadable,
 			Message: "could not read request body", Err: err}
 	}
 	return raw, nil
@@ -33,7 +34,7 @@ func (rt *Runtime) readBody(w http.ResponseWriter, r *http.Request, max int64) (
 // more, the rest of the request's share.
 func (rt *Runtime) checkFile(file []byte) error {
 	if int64(len(file)) > rt.maxFile() {
-		return Errorf(http.StatusRequestEntityTooLarge, "file_too_large",
+		return Errorf(http.StatusRequestEntityTooLarge, routes.CodeFileTooLarge,
 			"file exceeds %d bytes", rt.maxFile())
 	}
 	return nil
@@ -47,7 +48,7 @@ func (rt *Runtime) checkFile(file []byte) error {
 // deliberately echoes caller-supplied field names back.
 func (rt *Runtime) decodeBody(raw []byte, m proto.Message) error {
 	if err := contract.UnmarshalOptions.Unmarshal(raw, m); err != nil {
-		return &Error{Status: http.StatusBadRequest, Code: "body_invalid",
+		return &Error{Status: http.StatusBadRequest, Code: routes.CodeBodyInvalid,
 			Message: "request body is not valid " + string(m.ProtoReflect().Descriptor().Name()) + ": " + err.Error(),
 			Err:     err}
 	}
@@ -66,10 +67,10 @@ func (rt *Runtime) pathParam(r *http.Request, name, fromBody string) (string, er
 	if v == "" {
 		// ServeMux never routes here without the segment; this guards a
 		// pattern registered by hand.
-		return "", Errorf(http.StatusBadRequest, "path_param_missing", "path parameter %q is missing", name)
+		return "", Errorf(http.StatusBadRequest, routes.CodePathParamMissing, "path parameter %q is missing", name)
 	}
 	if fromBody != "" && fromBody != v {
-		return "", Errorf(http.StatusBadRequest, "path_body_conflict",
+		return "", Errorf(http.StatusBadRequest, routes.CodePathBodyConflict,
 			"%q is %q in the path and %q in the body", name, v, fromBody)
 	}
 	return v, nil
@@ -79,7 +80,7 @@ func requireField[T any](v *T, jsonName string) error {
 	if v != nil {
 		return nil
 	}
-	return Errorf(http.StatusBadRequest, "field_missing",
+	return Errorf(http.StatusBadRequest, routes.CodeFieldMissing,
 		"%q is required: this route carries signed content", jsonName)
 }
 
@@ -91,14 +92,14 @@ func contentParam(jsonName, fromPath, fromContent string) error {
 	if fromPath == fromContent {
 		return nil
 	}
-	return Errorf(http.StatusBadRequest, "path_content_conflict",
+	return Errorf(http.StatusBadRequest, routes.CodePathContentConflict,
 		"%q is %q in the path and %q in the signed content", jsonName, fromPath, fromContent)
 }
 
 // bindQuery sets the named fields of m from the query string. Only fields in
 // allowed are accepted, each at most once, matching the body's rejection of
 // unknown fields; a route with no query field passes allowed as nil, so any
-// query string on it is a 400 (this is what makes TestNoPaginationFields
+// query string on it is a 400 (this is what makes TestPaginationShape
 // observable). Either spelling of a field name (topicId or topic_id) is
 // accepted, matching protojson's body decoding.
 func (rt *Runtime) bindQuery(r *http.Request, m proto.Message, allowed []string) error {
@@ -115,12 +116,12 @@ func (rt *Runtime) bindQuery(r *http.Request, m proto.Message, allowed []string)
 			fd = fields.ByTextName(key)
 		}
 		if fd == nil || !ok[fd.JSONName()] {
-			return Errorf(http.StatusBadRequest, "query_unknown", "unknown query parameter %q", key)
+			return Errorf(http.StatusBadRequest, routes.CodeQueryUnknown, "unknown query parameter %q", key)
 		}
 		// Two spellings of one field would otherwise both bind, and the
 		// winner would be map iteration order.
 		if prev, dup := seen[fd.Number()]; dup {
-			return Errorf(http.StatusBadRequest, "query_repeated",
+			return Errorf(http.StatusBadRequest, routes.CodeQueryRepeated,
 				"query parameter %q is the same field as %q", key, prev)
 		}
 		seen[fd.Number()] = key
@@ -129,18 +130,18 @@ func (rt *Runtime) bindQuery(r *http.Request, m proto.Message, allowed []string)
 			for _, s := range values {
 				v, err := parseScalar(fd, s)
 				if err != nil {
-					return Errorf(http.StatusBadRequest, "query_invalid", "query parameter %q: %v", key, err)
+					return Errorf(http.StatusBadRequest, routes.CodeQueryInvalid, "query parameter %q: %v", key, err)
 				}
 				list.Append(v)
 			}
 			continue
 		}
 		if len(values) != 1 {
-			return Errorf(http.StatusBadRequest, "query_repeated", "query parameter %q given %d times", key, len(values))
+			return Errorf(http.StatusBadRequest, routes.CodeQueryRepeated, "query parameter %q given %d times", key, len(values))
 		}
 		v, err := parseScalar(fd, values[0])
 		if err != nil {
-			return Errorf(http.StatusBadRequest, "query_invalid", "query parameter %q: %v", key, err)
+			return Errorf(http.StatusBadRequest, routes.CodeQueryInvalid, "query parameter %q: %v", key, err)
 		}
 		msg.Set(fd, v)
 	}

@@ -40,6 +40,7 @@ import (
 	"github.com/metacensus/library-api/go/auth"
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/server"
+	"github.com/metacensus/library-api/go/server/routes"
 	"github.com/metacensus/library-api/go/store"
 )
 
@@ -78,6 +79,10 @@ type Config struct {
 	// service binds to every spec's session, as one stats agent deployment
 	// serves them all. Empty admits none.
 	Worker string
+
+	// Calls lists the stats library's calls. Optional: without it,
+	// ListAnalysisCalls answers 501.
+	Calls Calls
 
 	// RunChats holds each member's conversation with an agent about a run.
 	// Optional: without it, the run chat routes answer 501. It sits beside
@@ -138,9 +143,7 @@ type Config struct {
 	// auth.NewMemoryChallenges is the in-memory one.
 	Challenges auth.Challenges
 
-	// Ledger says whether this backend keeps each anchored record's digest on a
-	// ledger; Healthcheck answers it. A backend that does sets it, and the zero
-	// value answers false.
+	// Ledger says whether this backend keeps each Anchored record's digest on a ledger.
 	Ledger bool
 
 	// Now mints the recorded timestamp. Defaults to time.Now. Injectable so a
@@ -194,6 +197,7 @@ type Handlers struct {
 	server.UnimplementedMethodologyRoutes
 	server.UnimplementedQuestionRoutes
 	server.UnimplementedAnalysisRoutes
+	server.UnimplementedPaperFilterRoutes
 	server.UnimplementedRunChatRoutes
 
 	store        store.Store
@@ -206,9 +210,10 @@ type Handlers struct {
 	runs         store.Runs        // nil if no backend holds runs
 	deviceLinks  store.DeviceLinks // nil if no backend holds device links
 	worker       string            // the caller ReplyAnalysisChatMessage admits; empty admits none
+	calls        Calls             // nil if no backend lists the stats library's calls
 	runChats     store.RunChats    // nil if no backend holds run conversations
 	runWorker    string            // the caller ReplyRunChatMessage admits; empty admits none
-	ledger       bool              // whether anchored records' digests are on a ledger
+	ledger       bool
 	institution  *ecdsa.PrivateKey // seals finished runs and files; nil if the service holds no key
 	rpID         string            // the rpId a seal binds
 	resolver     Resolver
@@ -273,6 +278,7 @@ func New(cfg Config) *Handlers {
 		runs:           cfg.Runs,
 		deviceLinks:    cfg.DeviceLinks,
 		worker:         cfg.Worker,
+		calls:          cfg.Calls,
 		runChats:       cfg.RunChats,
 		runWorker:      cfg.RunWorker,
 		ledger:         cfg.Ledger,
@@ -333,6 +339,7 @@ func (h *Handlers) Register(mux server.Mux, rt *server.Runtime) {
 	server.RegisterQuestionRoutes(authed, rt, h)
 	server.RegisterAnalysisRoutes(authed, rt, h)
 	server.RegisterRunRoutes(authed, rt, h)
+	server.RegisterPaperFilterRoutes(authed, rt, h)
 	server.RegisterRunChatRoutes(authed, rt, h)
 	// The device-link routes serve a device with no key: three need no
 	// session, and two (CreateDeviceLinkClaim and LookupDeviceLink) take
@@ -446,66 +453,66 @@ func (h *Handlers) caller(ctx context.Context) (string, *server.Error) {
 func mapErr(err error) *server.Error {
 	switch store.KindOf(err) {
 	case store.NotFound:
-		return &server.Error{Status: http.StatusNotFound, Code: "not_found", Message: "not found", Err: err}
+		return &server.Error{Status: http.StatusNotFound, Code: routes.CodeNotFound, Message: "not found", Err: err}
 	case store.AlreadyExists:
-		return &server.Error{Status: http.StatusConflict, Code: "already_exists", Message: "already exists", Err: err}
+		return &server.Error{Status: http.StatusConflict, Code: routes.CodeAlreadyExists, Message: "already exists", Err: err}
 	case store.InvalidContent:
-		return &server.Error{Status: http.StatusUnprocessableEntity, Code: "invalid_content", Message: "the request cannot be satisfied against current state", Err: err}
+		return &server.Error{Status: http.StatusUnprocessableEntity, Code: routes.CodeInvalidContent, Message: "the request cannot be satisfied against current state", Err: err}
 	case store.SignatureInvalid:
-		return &server.Error{Status: http.StatusBadRequest, Code: "signature_invalid", Message: "the signature does not verify", Err: err}
+		return &server.Error{Status: http.StatusBadRequest, Code: routes.CodeSignatureInvalid, Message: "the signature does not verify", Err: err}
 	case store.SignatureStale:
-		return &server.Error{Status: http.StatusBadRequest, Code: "signature_stale", Message: "the signature's time is outside the window around the record's recorded time", Err: err}
+		return &server.Error{Status: http.StatusBadRequest, Code: routes.CodeSignatureStale, Message: "the signature's time is outside the window around the record's recorded time", Err: err}
 	case store.Unauthenticated:
-		return &server.Error{Status: http.StatusUnauthorized, Code: "unauthenticated", Message: "authentication required", Err: err}
+		return &server.Error{Status: http.StatusUnauthorized, Code: routes.CodeUnauthenticated, Message: "authentication required", Err: err}
 	case store.UnknownKey:
-		return &server.Error{Status: http.StatusUnauthorized, Code: "unknown_key", Message: "no account holds the key", Err: err}
+		return &server.Error{Status: http.StatusUnauthorized, Code: routes.CodeUnknownKey, Message: "no account holds the key", Err: err}
 	case store.Unavailable:
-		return &server.Error{Status: http.StatusServiceUnavailable, Code: "unavailable", Message: "the backend is temporarily unavailable", Err: err}
+		return &server.Error{Status: http.StatusServiceUnavailable, Code: routes.CodeUnavailable, Message: "the backend is temporarily unavailable", Err: err}
 	case store.NotHolder:
-		return &server.Error{Status: http.StatusForbidden, Code: "not_holder", Message: "the caller does not hold the question", Err: err}
+		return &server.Error{Status: http.StatusForbidden, Code: routes.CodeNotHolder, Message: "the caller does not hold the question", Err: err}
 	case store.Submitted:
-		return &server.Error{Status: http.StatusConflict, Code: "submitted", Message: "the caller has submitted their review of the question", Err: err}
+		return &server.Error{Status: http.StatusConflict, Code: routes.CodeSubmitted, Message: "the caller has submitted their review of the question", Err: err}
 	case store.Incomplete:
-		return &server.Error{Status: http.StatusBadRequest, Code: "incomplete", Message: "the submission lacks the grade, a required answer or a required reason", Err: err}
+		return &server.Error{Status: http.StatusBadRequest, Code: routes.CodeIncomplete, Message: "the submission lacks the grade, a required answer or a required reason", Err: err}
 	case store.ReasonOmitted:
-		return &server.Error{Status: http.StatusBadRequest, Code: "reason_omitted", Message: "a reason is set where the criterion asks none", Err: err}
+		return &server.Error{Status: http.StatusBadRequest, Code: routes.CodeReasonOmitted, Message: "a reason is set where the criterion asks none", Err: err}
 	case store.StaleRevision:
-		return &server.Error{Status: http.StatusConflict, Code: "stale_revision", Message: "the revision is not the record's latest", Err: err}
+		return &server.Error{Status: http.StatusConflict, Code: routes.CodeStaleRevision, Message: "the revision is not the record's latest", Err: err}
 	case store.Unconfirmed:
-		return &server.Error{Status: http.StatusConflict, Code: "unconfirmed", Message: "no member has confirmed the spec revision", Err: err}
+		return &server.Error{Status: http.StatusConflict, Code: routes.CodeUnconfirmed, Message: "no member has confirmed the spec revision", Err: err}
 	case store.NotRunner:
-		return &server.Error{Status: http.StatusForbidden, Code: "not_runner", Message: "the caller is not the worker bound to the write", Err: err}
+		return &server.Error{Status: http.StatusForbidden, Code: routes.CodeNotRunner, Message: "the caller is not the worker bound to the write", Err: err}
 	case store.Finished:
-		return &server.Error{Status: http.StatusConflict, Code: "finished", Message: "the analysis is no longer running, or the run is complete", Err: err}
+		return &server.Error{Status: http.StatusConflict, Code: routes.CodeFinished, Message: "the analysis is no longer running, or the run is complete", Err: err}
 	case store.SandboxRequired:
-		return &server.Error{Status: http.StatusConflict, Code: "sandbox_required", Message: "the spec's latest revision names no sandbox", Err: err}
+		return &server.Error{Status: http.StatusConflict, Code: routes.CodeSandboxRequired, Message: "the spec's latest revision names no sandbox", Err: err}
 	case store.SandboxChanged:
-		return &server.Error{Status: http.StatusConflict, Code: "sandbox_changed", Message: "the sandbox is not the one the spec's session opened in", Err: err}
+		return &server.Error{Status: http.StatusConflict, Code: routes.CodeSandboxChanged, Message: "the sandbox is not the one the spec's session opened in", Err: err}
 	default:
-		return &server.Error{Status: http.StatusInternalServerError, Code: "internal", Message: "internal error", Err: err}
+		return &server.Error{Status: http.StatusInternalServerError, Code: routes.CodeInternal, Message: "internal error", Err: err}
 	}
 }
 
 func unauthenticated(msg string) *server.Error {
-	return &server.Error{Status: http.StatusUnauthorized, Code: "unauthenticated", Message: msg}
+	return &server.Error{Status: http.StatusUnauthorized, Code: routes.CodeUnauthenticated, Message: msg}
 }
 
 func internal(err error) *server.Error {
-	return &server.Error{Status: http.StatusInternalServerError, Code: "internal", Message: "internal error", Err: err}
+	return &server.Error{Status: http.StatusInternalServerError, Code: routes.CodeInternal, Message: "internal error", Err: err}
 }
 
-func badRequest(code, msg string) *server.Error {
+func badRequest(code routes.Code, msg string) *server.Error {
 	return &server.Error{Status: http.StatusBadRequest, Code: code, Message: msg}
 }
 
 func notMember(msg string) *server.Error {
-	return &server.Error{Status: http.StatusForbidden, Code: "not_member", Message: msg}
+	return &server.Error{Status: http.StatusForbidden, Code: routes.CodeNotMember, Message: msg}
 }
 
 func invalidContent(msg string) *server.Error {
-	return &server.Error{Status: http.StatusUnprocessableEntity, Code: "invalid_content", Message: msg}
+	return &server.Error{Status: http.StatusUnprocessableEntity, Code: routes.CodeInvalidContent, Message: msg}
 }
 
 func unavailable(msg string, err error) *server.Error {
-	return &server.Error{Status: http.StatusServiceUnavailable, Code: "unavailable", Message: msg, Err: err}
+	return &server.Error{Status: http.StatusServiceUnavailable, Code: routes.CodeUnavailable, Message: msg, Err: err}
 }

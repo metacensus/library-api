@@ -52,6 +52,27 @@ var sendAnalysisChatMessageCases = []storeCase{
 		want:    store.NotFound,
 	},
 	{
+		name:    "the session reads the message",
+		promise: "In the same step it sets the session Reading since the message's recorded, unless the session is already Reading.",
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageDrafted},
+		call:    sendMessage,
+		then:    []step{stateIs(v1.AnalysisSession_Reading, sinceMessage)},
+	},
+	{
+		name:    "a session already reading keeps its since",
+		promise: "In the same step it sets the session Reading since the message's recorded, unless the session is already Reading.",
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent, messageDrafted},
+		call:    sendMessage,
+		then:    []step{stateIs(v1.AnalysisSession_Reading, sinceSent(0))},
+	},
+	{
+		name:    "a failed session reads the new message",
+		promise: "In the same step it sets the session Reading since the message's recorded, unless the session is already Reading.",
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent, sessionFailed, messageDrafted},
+		call:    sendMessage,
+		then:    []step{stateIs(v1.AnalysisSession_Reading, sinceMessage)},
+	},
+	{
 		name:    "the latest revision names no sandbox",
 		promise: sendAnalysisChatMessageRefusals,
 		given:   []step{specHeld, messageDrafted},
@@ -75,6 +96,42 @@ var replyAnalysisChatMessageCases = []storeCase{
 		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent, replyDrafted, proposed(1, v1.AnalysisSandbox_StatsPython)},
 		call:    replyMessage,
 		then:    []step{messageSeq(2), messagesReadBack},
+	},
+	{
+		name:    "the last reply idles the session",
+		promise: "In the same step, once every member message has its reply, it sets the session Idle since the reply's recorded",
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent, replyDrafted},
+		call:    replyMessage,
+		then:    []step{stateIs(v1.AnalysisSession_Idle, sinceMessage)},
+	},
+	{
+		name:    "a reply with a message still unanswered",
+		promise: "and otherwise leaves the session as it is.",
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent, messageSent, replyDrafted},
+		call:    replyMessage,
+		then:    []step{stateIs(v1.AnalysisSession_Reading, sinceSent(0))},
+	},
+	{
+		name:    "a reply with a message still unanswered leaves a failed session",
+		promise: "and otherwise leaves the session as it is.",
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent, messageSent, sessionFailed, replyDrafted},
+		call:    replyMessage,
+		then:    []step{stateIs(v1.AnalysisSession_Failed, sinceFailed)},
+	},
+	{
+		name:    "the last reply idles a failed session",
+		promise: "In the same step, once every member message has its reply, it sets the session Idle since the reply's recorded",
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent, sessionFailed, replyDrafted},
+		call:    replyMessage,
+		then:    []step{stateIs(v1.AnalysisSession_Idle, sinceMessage)},
+	},
+	{
+		name:    "a refused reply leaves the session as it is",
+		promise: replyAnalysisChatMessageAnswers,
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent, replyDrafted, inReplyTo(0)},
+		call:    replyMessage,
+		want:    store.InvalidContent,
+		then:    []step{stateIs(v1.AnalysisSession_Reading, sinceSent(0))},
 	},
 	{
 		name:    "an unknown spec",
@@ -301,6 +358,87 @@ var analysisSessionSandboxCases = []storeCase{
 	},
 }
 
+var getAnalysisSessionCases = []storeCase{
+	{
+		name:    "a spec with no message",
+		promise: "a spec with no message is Idle, with since unset.",
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython)},
+		call:    readState,
+		then:    []step{gotState(v1.AnalysisSession_Idle, nil)},
+	},
+	{
+		name:    "a spec's session state and since",
+		promise: "GetAnalysisSession returns the spec's session state and since",
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent},
+		call:    readState,
+		then:    []step{gotState(v1.AnalysisSession_Reading, sinceSent(0))},
+	},
+	{
+		name:    "an unknown spec",
+		promise: "NotFound if the topic holds no such spec.",
+		given:   []step{specDrafted},
+		call:    readState,
+		want:    store.NotFound,
+	},
+	{
+		name:    "another topic's spec",
+		promise: "NotFound if the topic holds no such spec.",
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent, func(sc *scene) { sc.an.topicID = store.NewID(store.TopicID) }},
+		call:    readState,
+		want:    store.NotFound,
+	},
+}
+
+const failAnalysisSessionStoresNothing = "unless every member message has its reply, when it stores nothing."
+
+var failAnalysisSessionCases = []storeCase{
+	{
+		name:    "a message with no reply",
+		promise: "it sets the session Failed since at",
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent},
+		call:    failSession,
+		then:    []step{stateIs(v1.AnalysisSession_Failed, sinceFailed)},
+	},
+	{
+		name:    "after the reply landed",
+		promise: failAnalysisSessionStoresNothing,
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent, agentReplied},
+		call:    failSession,
+		then:    []step{stateIs(v1.AnalysisSession_Idle, sinceSent(1))},
+	},
+	{
+		name:    "a spec with no message",
+		promise: failAnalysisSessionStoresNothing,
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython)},
+		call:    failSession,
+		then:    []step{stateIs(v1.AnalysisSession_Idle, nil)},
+	},
+	{
+		name:    "a second failure",
+		promise: "An already Failed session keeps its since.",
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent, sessionFailed},
+		call: func(sc *scene) error {
+			return sc.as.FailAnalysisSession(sc.ctx, sc.an.topicID, sc.an.held[0].GetId(), failedAt.Add(time.Minute))
+		},
+		then: []step{stateIs(v1.AnalysisSession_Failed, sinceFailed)},
+	},
+	{
+		name:    "an unknown spec",
+		promise: "NotFound if the topic holds no such spec.",
+		given:   []step{specDrafted},
+		call:    failSession,
+		want:    store.NotFound,
+	},
+	{
+		name:    "another topic's spec",
+		promise: "NotFound if the topic holds no such spec.",
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), messageSent, func(sc *scene) { sc.an.topicID = store.NewID(store.TopicID) }},
+		call:    failSession,
+		want:    store.NotFound,
+		then:    []step{func(sc *scene) { sc.an.topicID = sc.an.held[0].GetTopicId() }, stateIs(v1.AnalysisSession_Reading, sinceSent(0))},
+	},
+}
+
 // The session's refusals of a revision, held where the spec's own cases are.
 var updateAnalysisSpecSessionCases = []storeCase{
 	{
@@ -517,5 +655,62 @@ func sessionIs(want v1.AnalysisSandbox_Kind) step {
 		sc.an.topicID = sc.an.held[0].GetTopicId()
 		sc.must(readSession(sc), "read the session's sandbox")
 		gotSandbox(want)(sc)
+	}
+}
+
+// failedAt is when sessionFailed and failSession report the session failed.
+var failedAt = recordedAt.Add(time.Hour)
+
+func failSession(sc *scene) error {
+	return sc.as.FailAnalysisSession(sc.ctx, sc.an.topicID, specOf(sc).GetId(), failedAt)
+}
+
+// sessionFailed reports the held spec's session failed at failedAt.
+func sessionFailed(sc *scene) {
+	sc.an.topicID = sc.an.held[0].GetTopicId()
+	sc.must(failSession(sc), "fail the session")
+}
+
+// specOf is the held spec, or the drafted one when none is held.
+func specOf(sc *scene) *v1.AnalysisSpec {
+	if len(sc.an.held) > 0 {
+		return sc.an.held[0]
+	}
+	return sc.an.spec
+}
+
+func readState(sc *scene) (err error) {
+	sc.an.session, err = sc.as.GetAnalysisSession(sc.ctx, sc.an.topicID, specOf(sc).GetId())
+	return err
+}
+
+// since is the expected Since; nil for unset.
+type since func(*scene) *timestamppb.Timestamp
+
+func sinceMessage(sc *scene) *timestamppb.Timestamp { return sc.an.message.GetRecorded() }
+
+func sinceFailed(*scene) *timestamppb.Timestamp { return timestamppb.New(failedAt) }
+
+func sinceSent(i int) since {
+	return func(sc *scene) *timestamppb.Timestamp { return sc.an.sent[i].GetRecorded() }
+}
+
+func gotState(state v1.AnalysisSession_State, at since) step {
+	return func(sc *scene) {
+		sc.t.Helper()
+		want := &v1.AnalysisSession{TopicId: sc.an.topicID, AnalysisSpecId: specOf(sc).GetId(), State: state}
+		if at != nil {
+			want.Since = at(sc)
+		}
+		assertRecord(sc, sc.an.session, want)
+	}
+}
+
+func stateIs(state v1.AnalysisSession_State, at since) step {
+	return func(sc *scene) {
+		sc.t.Helper()
+		sc.an.topicID = sc.an.held[0].GetTopicId()
+		sc.must(readState(sc), "read the session")
+		gotState(state, at)(sc)
 	}
 }

@@ -6,6 +6,7 @@ import (
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/server"
+	"github.com/metacensus/library-api/go/server/routes"
 	"github.com/metacensus/library-api/go/store"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -59,7 +60,7 @@ func (h *Handlers) ReplyAnalysisChatMessage(ctx context.Context, req *v1.Analysi
 			Question: p.GetQuestion(), Selection: p.GetSelection(), Comparability: p.GetComparability(),
 			Plan: p.GetPlan(), Sandbox: p.GetSandbox(),
 		}); err != nil {
-			return nil, badRequest("message_invalid", "the proposal: "+err.Error())
+			return nil, badRequest(routes.CodeMessageInvalid, "the proposal: "+err.Error())
 		}
 	}
 	if herr := h.heldAbout(ctx, as, req.GetTopicId(), req.GetAnalysisSpecId(), req.GetAbout()); herr != nil {
@@ -101,19 +102,31 @@ func (h *Handlers) ListAnalysisChatMessages(ctx context.Context, req *v1.Analysi
 	return &v1.AnalysisChatMessageList{Items: items}, nil
 }
 
+func (h *Handlers) GetAnalysisSession(ctx context.Context, req *v1.AnalysisSessionGetRequest) (*v1.AnalysisSession, error) {
+	as, _, aerr := h.analyst(ctx, req.GetTopicId())
+	if aerr != nil {
+		return nil, aerr
+	}
+	session, err := as.GetAnalysisSession(ctx, req.GetTopicId(), req.GetAnalysisSpecId())
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	return session, nil
+}
+
 // checkMessage refuses what the contract answers 400 message_invalid.
 func checkMessage(text string, about *v1.AnalysisChatMessage_About) *server.Error {
 	switch {
 	case strings.TrimSpace(text) == "":
-		return badRequest("message_invalid", "a message needs text")
+		return badRequest(routes.CodeMessageInvalid, "a message needs text")
 	case about == nil:
 		return nil
 	case about.GetCell() == nil && about.GetAnalysisId() == "" && about.GetQuote() == "":
-		return badRequest("message_invalid", "an about needs a cell, an analysis or a quote")
+		return badRequest(routes.CodeMessageInvalid, "an about needs a cell, an analysis or a quote")
 	case (about.GetStep() != "" || about.GetRef() != "") && about.GetAnalysisId() == "":
-		return badRequest("message_invalid", "an about with a step or a ref needs its analysis")
+		return badRequest(routes.CodeMessageInvalid, "an about with a step or a ref needs its analysis")
 	case about.GetRef() != "" && !strings.HasPrefix(about.GetRef(), about.GetStep()+"/"):
-		return badRequest("message_invalid", "an about's ref does not start with its step")
+		return badRequest(routes.CodeMessageInvalid, "an about's ref does not start with its step")
 	}
 	return nil
 }

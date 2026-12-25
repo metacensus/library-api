@@ -6,7 +6,9 @@ import (
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/server"
+	"github.com/metacensus/library-api/go/server/routes"
 	"github.com/metacensus/library-api/go/store"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -68,28 +70,32 @@ func (h *Handlers) CreateProp(ctx context.Context, req *v1.PropCreateRequest) (*
 func (h *Handlers) checkGuideline(ctx context.Context, c *v1.Prop) *server.Error {
 	g := c.GetGuideline()
 	if (c.GetType() == v1.Prop_GuidelineStatement) != (g != nil) {
-		return badRequest("guideline_invalid", "a guideline is set on a GuidelineStatement and on no other type")
+		return badRequest(routes.CodeGuidelineInvalid, "a guideline is set on a GuidelineStatement and on no other type")
 	}
 	if g == nil {
 		return nil
 	}
-	if g.GetLevel() == "" || len(g.GetQuestionIds()) == 0 {
-		return badRequest("guideline_invalid", "a guideline names its level and at least one question")
+	if g.GetLevel() == "" || len(g.GetEvidence()) == 0 {
+		return badRequest(routes.CodeGuidelineInvalid, "a guideline names its level and at least one question")
 	}
-	if ids := g.GetQuestionIds(); len(slices.Compact(slices.Sorted(slices.Values(ids)))) != len(ids) {
-		return badRequest("guideline_invalid", "a guideline names each question once")
+	ids := make([]string, len(g.GetEvidence()))
+	for i, e := range g.GetEvidence() {
+		ids[i] = e.GetQuestionId()
+	}
+	if len(slices.Compact(slices.Sorted(slices.Values(ids)))) != len(ids) {
+		return badRequest(routes.CodeGuidelineInvalid, "a guideline names each question once")
 	}
 	differs := g.GetPublishedLevel() != "" && g.GetPublishedLevel() != g.GetLevel()
 	if differs != (g.GetReason() != "") {
-		return badRequest("guideline_invalid", "a guideline's reason is set exactly when its published level differs")
+		return badRequest(routes.CodeGuidelineInvalid, "a guideline's reason is set exactly when its published level differs")
 	}
 	rs, _, rerr := h.reviewer(ctx, c.GetTopicId())
 	if rerr != nil {
 		return rerr
 	}
 	var methodologyID string
-	for _, qid := range g.GetQuestionIds() {
-		q, err := rs.GetQuestion(ctx, c.GetTopicId(), qid)
+	for _, e := range g.GetEvidence() {
+		q, err := rs.GetQuestion(ctx, c.GetTopicId(), e.GetQuestionId())
 		if store.KindOf(err) == store.NotFound {
 			return invalidContent("a guideline's question is not the topic's")
 		}
@@ -98,6 +104,9 @@ func (h *Handlers) checkGuideline(ctx context.Context, c *v1.Prop) *server.Error
 		}
 		if !submittedByAll(q) {
 			return invalidContent("a guideline's question has no holder, or a holder who has not submitted")
+		}
+		if !proto.Equal(e.GetPaperFilter(), q.GetPaperFilter()) {
+			return invalidContent("a guideline's question rests on another paper filter revision than its evidence names")
 		}
 		if methodologyID != "" && q.GetMethodologyId() != methodologyID {
 			return invalidContent("a guideline's questions are under different methodologies")

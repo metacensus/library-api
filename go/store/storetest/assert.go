@@ -109,6 +109,7 @@ type scene struct {
 	runs store.Runs
 	rn   runScene
 	ar   approvedScene
+	pf   paperFilterScene
 
 	// The run conversations store a RunRunChats case runs against, and what it
 	// drafts and stores there.

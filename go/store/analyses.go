@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"time"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 )
@@ -78,14 +79,17 @@ type Analyses interface {
 
 	// SendAnalysisChatMessage persists a member's message as the spec's next,
 	// setting its seq, from 1. The first opens the spec's session in its
-	// latest revision's sandbox.
+	// latest revision's sandbox. In the same step it sets the session Reading
+	// since the message's recorded, unless the session is already Reading.
 	//
 	// NotFound if the topic holds no such spec. SandboxRequired if it opens
 	// the session and that sandbox is Unspecified.
 	SendAnalysisChatMessage(ctx context.Context, record *v1.AnalysisChatMessage) error
 
 	// ReplyAnalysisChatMessage persists the agent's reply as the spec's next
-	// message, setting its seq. Its in_reply_to is stored as given.
+	// message, setting its seq. Its in_reply_to is stored as given. In the same
+	// step, once every member message has its reply, it sets the session Idle
+	// since the reply's recorded, and otherwise leaves the session as it is.
 	//
 	// NotFound if the topic holds no such spec. NotRunner if the spec has no
 	// session. Then InvalidContent if in_reply_to is the seq of no member
@@ -106,4 +110,16 @@ type Analyses interface {
 	// or Unspecified when it has none. NotFound if the topic holds no such
 	// spec.
 	AnalysisSessionSandbox(ctx context.Context, topicID, specID string) (v1.AnalysisSandbox_Kind, error)
+
+	// GetAnalysisSession returns the spec's session state and since; a spec
+	// with no message is Idle, with since unset. NotFound if the topic holds
+	// no such spec.
+	GetAnalysisSession(ctx context.Context, topicID, specID string) (*v1.AnalysisSession, error)
+
+	// FailAnalysisSession records the backend's report that a member message
+	// reached no agent, or that the agent stopped without replying: it sets
+	// the session Failed since at, unless every member message has its reply,
+	// when it stores nothing. An already Failed session keeps its since.
+	// NotFound if the topic holds no such spec.
+	FailAnalysisSession(ctx context.Context, topicID, specID string, at time.Time) error
 }

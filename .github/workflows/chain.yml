@@ -8,6 +8,10 @@ name: Chain
 on:
   pull_request:
   merge_group:
+  # Warms the Go cache a pull request's run restores: a cache saved under a
+  # pull request's ref is unreadable to every other one.
+  push:
+    branches: [main]
 
 permissions:
   contents: read
@@ -37,7 +41,9 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
         run: |
-          if git diff --quiet "$BASE" HEAD -- go go.mod go.sum; then
+          if [ -z "$BASE" ]; then
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          elif git diff --quiet "$BASE" HEAD -- go go.mod go.sum; then
             echo "go=false" >> "$GITHUB_OUTPUT"
             echo "No change under go/, go.mod or go.sum; service-api-chain not built." >> "$GITHUB_STEP_SUMMARY"
           else
@@ -68,10 +74,31 @@ jobs:
             echo "built against metacensus/library-api@$(git -C ../library-api rev-parse HEAD)."
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # Its own step, so a registry failure isn't read as a test timeout; as chain's CI does.
-      - name: Pull Microfab
+      # Microfab is frozen, so the digest `latest` served when this was pinned
+      # stays. The pull runs while the build compiles; chain's tests start the
+      # tag `latest`, so the digest is tagged as it.
+      - name: Start pulling Microfab
         if: steps.changed.outputs.go == 'true'
-        run: docker pull ghcr.io/hyperledger-labs/microfab:latest
+        run: |
+          nohup docker pull "$MICROFAB" > "$RUNNER_TEMP/microfab-pull.log" 2>&1 &
+        env:
+          MICROFAB: ghcr.io/hyperledger-labs/microfab@sha256:3e014755c2723b56087fd3cb2296d01b10d4f669e5f84a8907d8958c58384877
+
+      - name: Compile service-api-chain
+        if: steps.changed.outputs.go == 'true'
+        working-directory: chain
+        run: |
+          pin="$(awk '/^toolchain /{t=$2} /^go /{if (g == "") g = "go" $2} END{print (t != "" ? t : g)}' go.mod)"
+          GOWORK=off GOTOOLCHAIN="$pin" GOFLAGS=-mod=mod go test -count=1 -run '^$' ./...
+
+      # Its own step, so a registry failure isn't read as a test timeout; as chain's CI does.
+      - name: Tag Microfab
+        if: steps.changed.outputs.go == 'true'
+        env:
+          MICROFAB: ghcr.io/hyperledger-labs/microfab@sha256:3e014755c2723b56087fd3cb2296d01b10d4f669e5f84a8907d8958c58384877
+        run: |
+          docker pull "$MICROFAB"
+          docker tag "$MICROFAB" ghcr.io/hyperledger-labs/microfab:latest
 
       - name: make api-check
         if: steps.changed.outputs.go == 'true'

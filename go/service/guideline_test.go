@@ -12,9 +12,12 @@ import (
 )
 
 type guidelineRig struct {
-	ada, cat                                *client
-	topicID                                 string
-	cpic, cpic2, plain, held, unheld, other string
+	ada, cat                                          *client
+	topicID                                           string
+	cpic, cpic2, plain, held, unheld, other, filtered string
+
+	// revision is the paper filter revision filtered rests on.
+	revision *v1.PaperFilterRevision
 }
 
 func guidelining(t *testing.T) *guidelineRig {
@@ -49,8 +52,14 @@ func guidelining(t *testing.T) *guidelineRig {
 		}
 		return id
 	}
-	question := func(topicID, methodologyID string, submit bool) string {
+	r.revision = &v1.PaperFilterRevision{PaperFilterId: store.NewID(store.PaperFilterID), Revision: 2}
+	question := func(topicID, methodologyID string, submit bool, revision ...*v1.PaperFilterRevision) string {
 		id := create(topicID, methodologyID)
+		for _, rev := range revision {
+			if _, err := m.SetQuestionPaperFilter(t.Context(), topicID, id, rev, nil); err != nil {
+				t.Fatalf("move a question onto a paper filter: %v", err)
+			}
+		}
 		path := "/topic/" + topicID + "/question/" + id
 		for _, rec := range []*httptest.ResponseRecorder{
 			r.ada.do("POST", path+"/hold", &v1.HoldSetRequest{TopicId: topicID, QuestionId: id, Held: true}),
@@ -68,7 +77,17 @@ func guidelining(t *testing.T) *guidelineRig {
 	r.held = question(r.topicID, cpic, false)
 	r.unheld = create(r.topicID, cpic)
 	r.other = question(otherTopic, cpic, true)
+	r.filtered = question(r.topicID, cpic, true, r.revision)
 	return r
+}
+
+// evidence is each question with the seed's list.
+func evidence(questionIDs ...string) []*v1.PropGuideline_Evidence {
+	out := make([]*v1.PropGuideline_Evidence, len(questionIDs))
+	for i, id := range questionIDs {
+		out[i] = &v1.PropGuideline_Evidence{QuestionId: id}
+	}
+	return out
 }
 
 func options(values ...string) []*v1.MethodologyOption {
@@ -90,19 +109,29 @@ func TestCreatePropChecksAGuideline(t *testing.T) {
 		{"a guideline passing every rule", func(*v1.Prop) {}, http.StatusOK, ""},
 		{"a level agreeing with the published one, without a reason", func(c *v1.Prop) { c.Guideline.Level, c.Guideline.Reason = "High", "" }, http.StatusOK, ""},
 		{"no published level, without a reason", func(c *v1.Prop) { c.Guideline.PublishedLevel, c.Guideline.Reason = "", "" }, http.StatusOK, ""},
-		{"no strength where the methodology grades none", func(c *v1.Prop) { c.Guideline.QuestionIds, c.Guideline.Strength = []string{r.plain}, "" }, http.StatusOK, ""},
+		{"no strength where the methodology grades none", func(c *v1.Prop) { c.Guideline.Evidence, c.Guideline.Strength = evidence(r.plain), "" }, http.StatusOK, ""},
 		{"a GuidelineStatement without a guideline", func(c *v1.Prop) { c.Guideline = nil }, http.StatusBadRequest, "guideline_invalid"},
 		{"a Statement with a guideline", func(c *v1.Prop) { c.Type = v1.Prop_Statement }, http.StatusBadRequest, "guideline_invalid"},
 		{"no level", func(c *v1.Prop) { c.Guideline.Level = "" }, http.StatusBadRequest, "guideline_invalid"},
-		{"no question", func(c *v1.Prop) { c.Guideline.QuestionIds = nil }, http.StatusBadRequest, "guideline_invalid"},
-		{"a question named twice", func(c *v1.Prop) { c.Guideline.QuestionIds = []string{r.cpic, r.cpic} }, http.StatusBadRequest, "guideline_invalid"},
+		{"no question", func(c *v1.Prop) { c.Guideline.Evidence = nil }, http.StatusBadRequest, "guideline_invalid"},
+		{"a question named twice", func(c *v1.Prop) { c.Guideline.Evidence = evidence(r.cpic, r.cpic) }, http.StatusBadRequest, "guideline_invalid"},
 		{"a differing level without a reason", func(c *v1.Prop) { c.Guideline.Reason = "" }, http.StatusBadRequest, "guideline_invalid"},
 		{"an agreeing level with a reason", func(c *v1.Prop) { c.Guideline.Level = "High" }, http.StatusBadRequest, "guideline_invalid"},
 		{"a reason without a published level", func(c *v1.Prop) { c.Guideline.PublishedLevel = "" }, http.StatusBadRequest, "guideline_invalid"},
-		{"another topic's question", func(c *v1.Prop) { c.Guideline.QuestionIds = []string{r.other} }, http.StatusUnprocessableEntity, "invalid_content"},
-		{"a question with a holder who has not submitted", func(c *v1.Prop) { c.Guideline.QuestionIds = []string{r.cpic, r.held} }, http.StatusUnprocessableEntity, "invalid_content"},
-		{"a question with no holder", func(c *v1.Prop) { c.Guideline.QuestionIds = []string{r.unheld} }, http.StatusUnprocessableEntity, "invalid_content"},
-		{"questions under different methodologies", func(c *v1.Prop) { c.Guideline.QuestionIds = []string{r.plain, r.cpic} }, http.StatusUnprocessableEntity, "invalid_content"},
+		{"another topic's question", func(c *v1.Prop) { c.Guideline.Evidence = evidence(r.other) }, http.StatusUnprocessableEntity, "invalid_content"},
+		{"a question with a holder who has not submitted", func(c *v1.Prop) { c.Guideline.Evidence = evidence(r.cpic, r.held) }, http.StatusUnprocessableEntity, "invalid_content"},
+		{"a question with no holder", func(c *v1.Prop) { c.Guideline.Evidence = evidence(r.unheld) }, http.StatusUnprocessableEntity, "invalid_content"},
+		{"questions under different methodologies", func(c *v1.Prop) { c.Guideline.Evidence = evidence(r.plain, r.cpic) }, http.StatusUnprocessableEntity, "invalid_content"},
+		{"a question on a paper filter revision, named with it", func(c *v1.Prop) {
+			c.Guideline.Evidence = append(evidence(r.cpic), &v1.PropGuideline_Evidence{QuestionId: r.filtered, PaperFilter: r.revision})
+		}, http.StatusOK, ""},
+		{"a question on a paper filter revision, named without one", func(c *v1.Prop) { c.Guideline.Evidence = evidence(r.cpic, r.filtered) }, http.StatusUnprocessableEntity, "invalid_content"},
+		{"a question on a paper filter revision, named with another", func(c *v1.Prop) {
+			c.Guideline.Evidence = []*v1.PropGuideline_Evidence{{QuestionId: r.filtered, PaperFilter: &v1.PaperFilterRevision{PaperFilterId: r.revision.GetPaperFilterId(), Revision: 1}}}
+		}, http.StatusUnprocessableEntity, "invalid_content"},
+		{"a question with the seed's list, named with a revision", func(c *v1.Prop) {
+			c.Guideline.Evidence = []*v1.PropGuideline_Evidence{{QuestionId: r.cpic, PaperFilter: r.revision}}
+		}, http.StatusUnprocessableEntity, "invalid_content"},
 		{"a level off the grade scale", func(c *v1.Prop) { c.Guideline.Level = "Low" }, http.StatusUnprocessableEntity, "invalid_content"},
 		{"a level that is the not applicable option", func(c *v1.Prop) { c.Guideline.Level = "NA" }, http.StatusUnprocessableEntity, "invalid_content"},
 		{"a published level off the grade scale", func(c *v1.Prop) { c.Guideline.PublishedLevel = "A" }, http.StatusUnprocessableEntity, "invalid_content"},
@@ -110,13 +139,13 @@ func TestCreatePropChecksAGuideline(t *testing.T) {
 		{"a strength off the strength scale", func(c *v1.Prop) { c.Guideline.Strength = "Moderate" }, http.StatusUnprocessableEntity, "invalid_content"},
 		{"a strength that is the not applicable option", func(c *v1.Prop) { c.Guideline.Strength = "NA" }, http.StatusUnprocessableEntity, "invalid_content"},
 		{"no strength where the methodology grades one", func(c *v1.Prop) { c.Guideline.Strength = "" }, http.StatusUnprocessableEntity, "invalid_content"},
-		{"a strength where the methodology grades none", func(c *v1.Prop) { c.Guideline.QuestionIds = []string{r.plain} }, http.StatusUnprocessableEntity, "invalid_content"},
+		{"a strength where the methodology grades none", func(c *v1.Prop) { c.Guideline.Evidence = evidence(r.plain) }, http.StatusUnprocessableEntity, "invalid_content"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			content := &v1.Prop{
 				TopicId: r.topicID, Type: v1.Prop_GuidelineStatement, Description: "DPYD poor metabolizers: avoid fluoropyrimidines.",
-				Guideline: &v1.PropGuideline{Level: "Moderate", Strength: "Strong", QuestionIds: []string{r.cpic, r.cpic2}, Reason: "Two studies may share patients.", PublishedLevel: "High"},
+				Guideline: &v1.PropGuideline{Level: "Moderate", Strength: "Strong", Evidence: evidence(r.cpic, r.cpic2), Reason: "Two studies may share patients.", PublishedLevel: "High"},
 			}
 			tt.edit(content)
 			if rec := r.propose(r.ada, content); rec.Code != tt.status || (tt.code != "" && errorCode(t, rec) != tt.code) {
@@ -131,7 +160,7 @@ func TestCreatePropRefusesAGuidelineFromANonMember(t *testing.T) {
 	r := guidelining(t)
 	content := &v1.Prop{
 		TopicId: r.topicID, Type: v1.Prop_GuidelineStatement, Description: "DPYD poor metabolizers: avoid fluoropyrimidines.",
-		Guideline: &v1.PropGuideline{Level: "High", Strength: "Strong", QuestionIds: []string{r.cpic}},
+		Guideline: &v1.PropGuideline{Level: "High", Strength: "Strong", Evidence: evidence(r.cpic)},
 	}
 	if rec := r.propose(r.cat, content); rec.Code != http.StatusForbidden || errorCode(t, rec) != "not_member" {
 		t.Fatalf("status %d, body %s; want 403 not_member", rec.Code, rec.Body.String())

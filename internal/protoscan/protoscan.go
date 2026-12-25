@@ -1,7 +1,6 @@
-// Package protoscan lists the proto packages declared under a directory tree.
-//
-// It exists because protoregistry, used previously, holds only what the
-// binary imported — a package nobody imported was silently ungoverned.
+// Package protoscan reads the .proto text under a directory tree for what the
+// compiled descriptors do not hold: every package declared, one no binary
+// imports included, and the refusal lists of `Failure`'s comment.
 package protoscan
 
 import (
