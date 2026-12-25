@@ -34,6 +34,7 @@ message HealthcheckResponse {
   // False: an Anchored record it serves is protected as Signed is.
   bool ledger = 2;
   // The largest file, in bytes, a request may upload; a larger one is a 413.
+  // 0, or the field absent, is a server that does not report its cap.
   uint32 max_file_bytes = 3;
 }
 

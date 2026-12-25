@@ -320,6 +320,7 @@ type HealthcheckResponse struct {
 	// False: an Anchored record it serves is protected as Signed is.
 	Ledger bool `protobuf:"varint,2,opt,name=ledger,proto3" json:"ledger,omitempty"`
 	// The largest file, in bytes, a request may upload; a larger one is a 413.
+	// 0, or the field absent, is a server that does not report its cap.
 	MaxFileBytes  uint32 `protobuf:"varint,3,opt,name=max_file_bytes,json=maxFileBytes,proto3" json:"max_file_bytes,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

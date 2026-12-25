@@ -34,7 +34,9 @@ package service
 import (
 	"context"
 	"crypto/ecdsa"
+	"fmt"
 	"net/http"
+	"sync/atomic"
 	"time"
 
 	"github.com/metacensus/library-api/go/auth"
@@ -147,11 +149,6 @@ type Config struct {
 	// value answers false.
 	Ledger bool
 
-	// MaxFileBytes is the file cap the server mounting these handlers runs
-	// with, as its server.Runtime sets it; Healthcheck answers it. Zero means
-	// server.DefaultMaxFileBytes.
-	MaxFileBytes int64
-
 	// Now mints the recorded timestamp. Defaults to time.Now. Injectable so a
 	// test controls the one clock the server stamps records with.
 	Now func() time.Time
@@ -214,7 +211,7 @@ type Handlers struct {
 	runChats     store.RunChats    // nil if no backend holds run conversations
 	runWorker    string            // the caller ReplyRunChatMessage admits; empty admits none
 	ledger       bool              // whether anchored records' digests are on a ledger
-	maxFileBytes int64             // the file cap Healthcheck answers
+	fileCap      atomic.Int64      // the file cap Register's runtime enforces; Healthcheck answers it
 	institution  *ecdsa.PrivateKey // seals finished runs and files; nil if the service holds no key
 	rpID         string            // the rpId a seal binds
 	resolver     Resolver
@@ -283,7 +280,6 @@ func New(cfg Config) *Handlers {
 		runChats:       cfg.RunChats,
 		runWorker:      cfg.RunWorker,
 		ledger:         cfg.Ledger,
-		maxFileBytes:   cfg.MaxFileBytes,
 		institution:    cfg.InstitutionKey,
 		rpID:           cfg.InstitutionRPID,
 		resolver:       cfg.Resolver,
@@ -314,7 +310,13 @@ func New(cfg Config) *Handlers {
 // and the auth routes mount open; the device-link routes mount behind the optional session
 // middleware, which carries a caller when the token resolves; every other route
 // is wrapped in the session middleware.
+//
+// Healthcheck answers rt's file cap, which every Register call on one Handlers
+// shares: a call whose rt resolves to a different cap panics.
 func (h *Handlers) Register(mux server.Mux, rt *server.Runtime) {
+	if limit := rt.FileLimit(); !h.fileCap.CompareAndSwap(0, limit) && h.fileCap.Load() != limit {
+		panic(fmt.Sprintf("service: Register with a file cap of %d bytes after one of %d", limit, h.fileCap.Load()))
+	}
 	// Wrapping the mux (for the middleware, and for the auth split) hides a
 	// StdMux from the runtime's own path-value inference, which would then
 	// panic. Resolve the convention once, here, from the real mux, so a StdMux

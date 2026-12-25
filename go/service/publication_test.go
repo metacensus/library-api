@@ -26,7 +26,7 @@ func TestNormalizeDOI(t *testing.T) {
 	}
 }
 
-func TestNormalizeIdentifierReadsScheme(t *testing.T) {
+func TestReadIdentifier(t *testing.T) {
 	tests := []struct {
 		name, posted string
 		scheme       v1.Identifier_Scheme
@@ -39,6 +39,9 @@ func TestNormalizeIdentifierReadsScheme(t *testing.T) {
 		{"success - lowercase pmcid", "pmc123", v1.Identifier_Pmcid, "PMC123", ""},
 		{"success - digits", "31452104", v1.Identifier_Pmid, "31452104", ""},
 		{"success - pmid prefix", "pmid: 31452104", v1.Identifier_Pmid, "31452104", ""},
+		{"success - upper case pmid prefix", "PMID:31452104", v1.Identifier_Pmid, "31452104", ""},
+		{"error - eleven digits", "12345678901", 0, "", "identifier_invalid"},
+		{"error - isbn-13", "9780306406157", 0, "", "identifier_invalid"},
 		{"error - leading zero", "0123", 0, "", "identifier_invalid"},
 		{"error - prefixed leading zero", "pmid:0123", 0, "", "identifier_invalid"},
 		{"error - bad doi", "10.1/x", 0, "", "identifier_invalid"},
@@ -48,7 +51,7 @@ func TestNormalizeIdentifierReadsScheme(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := normalizeIdentifier(&v1.Identifier{Value: tt.posted})
+			got, err := readIdentifier(&v1.Identifier{Value: tt.posted})
 			if tt.code != "" {
 				if err == nil || err.Status != 400 || err.Code != tt.code {
 					t.Fatalf("got %v, want 400 %s", err, tt.code)

@@ -74,7 +74,7 @@ func (h *Handlers) CreatePublication(ctx context.Context, req *v1.PublicationCre
 	if req.GetIdentifier() == nil {
 		return nil, badRequest("identifier_missing", "a publication is created from an identifier")
 	}
-	posted, berr := normalizeIdentifier(req.GetIdentifier())
+	posted, berr := readIdentifier(req.GetIdentifier())
 	if berr != nil {
 		return nil, berr
 	}
@@ -172,23 +172,10 @@ var (
 // normalizeIdentifier writes id as its scheme's comment says: a DOI
 // lowercased and stripped of every resolver or `doi:` prefix and the space
 // after it, a PMID as bare digits, a PMCID as "PMC" and digits, any other
-// scheme trimmed. An Unspecified scheme is read from the value first: see
-// schemeOf.
+// scheme trimmed.
 func normalizeIdentifier(id *v1.Identifier) (*v1.Identifier, *server.Error) {
 	v := strings.TrimSpace(id.GetValue())
-	scheme := id.GetScheme()
-	if scheme == v1.Identifier_Unspecified {
-		var ok bool
-		if scheme, v, ok = schemeOf(v); !ok {
-			return nil, badRequest("identifier_invalid", "the identifier is not a DOI, a PMID or a PMCID")
-		}
-		got, err := normalizeIdentifier(&v1.Identifier{Scheme: scheme, Value: v})
-		if err != nil {
-			return nil, badRequest("identifier_invalid", err.Message)
-		}
-		return got, nil
-	}
-	switch scheme {
+	switch id.GetScheme() {
 	case v1.Identifier_Doi:
 		v = strings.ToLower(v)
 		for stripped := true; stripped; {
@@ -214,12 +201,32 @@ func normalizeIdentifier(id *v1.Identifier) (*v1.Identifier, *server.Error) {
 		if !pmcidShape.MatchString(v) {
 			return nil, badRequest("pmcid_invalid", "the PMCID is not \"PMC\" and digits")
 		}
+	case v1.Identifier_Unspecified:
+		return nil, badRequest("identifier_invalid", "the identifier names no scheme")
 	default:
 		if v == "" {
 			return nil, badRequest("identifier_invalid", "the identifier is empty")
 		}
 	}
-	return &v1.Identifier{Scheme: scheme, Value: v}, nil
+	return &v1.Identifier{Scheme: id.GetScheme(), Value: v}, nil
+}
+
+// readIdentifier is normalizeIdentifier over an identifier whose scheme, when
+// Unspecified, is read from its value; a value of no reading, or one that fails
+// its reading's shape, is identifier_invalid.
+func readIdentifier(id *v1.Identifier) (*v1.Identifier, *server.Error) {
+	if id.GetScheme() != v1.Identifier_Unspecified {
+		return normalizeIdentifier(id)
+	}
+	scheme, v, ok := schemeOf(strings.TrimSpace(id.GetValue()))
+	if !ok {
+		return nil, badRequest("identifier_invalid", "the identifier is not a DOI, a PMID or a PMCID")
+	}
+	got, err := normalizeIdentifier(&v1.Identifier{Scheme: scheme, Value: v})
+	if err != nil {
+		return nil, badRequest("identifier_invalid", err.Message)
+	}
+	return got, nil
 }
 
 // schemeOf reads the scheme a bare entry writes: a DOI prefix or a "10."

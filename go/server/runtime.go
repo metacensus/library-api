@@ -76,6 +76,12 @@ func (rt *Runtime) maxBody() int64 {
 	return DefaultMaxBodyBytes
 }
 
+// FileLimit is the largest file a request may upload: MaxFileBytes, or
+// DefaultMaxFileBytes when it is zero.
+func (rt *Runtime) FileLimit() int64 {
+	return rt.maxFile()
+}
+
 func (rt *Runtime) maxFile() int64 {
 	if rt.MaxFileBytes > 0 {
 		return rt.MaxFileBytes
