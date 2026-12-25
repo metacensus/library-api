@@ -84,6 +84,14 @@ var createUserCases = []storeCase{
 		call:    enrolAda,
 		then:    []step{adaReadsBack, adaLogsIn, bobUnchanged},
 	},
+	{
+		name:    "key_id revoked",
+		promise: "or key_id is already bound, a revoked key included",
+		given:   []step{adaEnrolled, adaHoldsTwoDevices, deviceRevoked, bobOffersTheRevokedDeviceKey},
+		call:    enrolBob,
+		want:    store.AlreadyExists,
+		then:    []step{bobIDUnknown},
+	},
 	// Omitted: an empty email has no Kind stated.
 }
 
@@ -140,6 +148,13 @@ var authenticateCases = []storeCase{
 		promise: "its origin and user verification included",
 		hard:    true,
 		given:   []step{adaEnrolled, adaAssertsLoginUnverified},
+		call:    authenticate,
+		want:    store.Unauthenticated,
+	},
+	{
+		name:    "enrolled key revoked",
+		promise: "or the enrolled key is revoked and its owner's content stands",
+		given:   []step{adaEnrolled, adaHoldsTwoDevices, deviceRevoked, deviceAssertsLogin},
 		call:    authenticate,
 		want:    store.Unauthenticated,
 	},

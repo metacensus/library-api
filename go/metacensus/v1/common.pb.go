@@ -1613,6 +1613,8 @@ func (x *PaperFilterRevision) GetRevision() uint32 {
 //   - 409 `stale_revision`: a write's revision is not the record's latest.
 //   - 409 `submitted`: the caller, or for a move to another paper filter
 //     revision any holder, has submitted their review of the question.
+//   - 409 `too_few_keys`: a key revocation that would leave the account fewer
+//     than two live keys.
 //   - 409 `unconfirmed`: no member has confirmed the spec revision.
 //   - 422 `incomplete`: stored state the request acts on that lacks something
 //     the route requires.
@@ -1622,6 +1624,8 @@ func (x *PaperFilterRevision) GetRevision() uint32 {
 //   - 422 `seal_unverified`: a run whose seal does not verify: a record no
 //     longer matches its entry, or the signature does not verify under a key
 //     the service serves.
+//   - 422 `suspect_since_set`: a key revocation that sets `suspect_since`,
+//     which no service takes.
 //   - 429 `rate_limited`: a caller past the route's rate; the `Retry-After`
 //     header holds the seconds until it may retry, and the refusal is the same
 //     whichever address or email ran out.

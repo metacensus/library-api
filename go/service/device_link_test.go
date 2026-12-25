@@ -621,6 +621,15 @@ func TestDeviceLink_JoinsAnAccount(t *testing.T) {
 	// The device may now log in with the key.
 	wantStatus(t, rig.dev.login(), http.StatusOK, "")
 
+	// Once Ada revokes the key, the link no longer reads Approved.
+	decode(t, rig.ada.do("POST", "/self/key", enrolKey(rig.ada, newClient(t, rig.ada.mux), adaID)), &v1.KeySigned{})
+	decode(t, rig.ada.do("POST", "/self/key-revocation", revoke(rig.ada, adaID, keyID)), &v1.KeyRevocationSigned{})
+	logIn(t, rig.ada)
+	decode(t, rig.get(rig.ada, link), &got)
+	if got.GetState() != v1.DeviceLink_Proven {
+		t.Errorf("after the key is revoked the link reads %v, want Proven", got.GetState())
+	}
+
 	rig.now = rig.now.Add(10 * time.Minute)
 	wantStatus(t, rig.get(rig.dev, link), http.StatusNotFound, "not_found")
 }

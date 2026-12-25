@@ -41,6 +41,18 @@ var (
 		call:    adaEnrolsDevice,
 		then:    []step{deviceKeyBound, adaListsTheDeviceKey},
 	})
+	createKeyRevocationWindowCases = windowCases(windowed{
+		given: []step{adaEnrolled, adaHoldsTwoDevices, revocationOfDevice},
+		draft: func(sc *scene) (*timestamppb.Timestamp, *timestamppb.Timestamp) {
+			return sc.revocation.GetRecorded(), sc.revocation.GetUserSignature().GetTime()
+		},
+		forge:   revocationAltered,
+		invalid: "SignatureInvalid if the signature does not stand.",
+		stale:   staleWrite,
+		call:    adaRevokes,
+		landed:  []step{adaListsTheRevocation, deviceSignsNothing},
+		refused: refusedRevocation,
+	})
 	createTopicWindowCases = windowCases(windowed{
 		given: []step{adaEnrolled, adaDraftsTopic},
 		draft: func(sc *scene) (*timestamppb.Timestamp, *timestamppb.Timestamp) {

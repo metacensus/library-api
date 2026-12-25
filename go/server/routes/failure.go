@@ -56,8 +56,10 @@ const (
 	CodeStageMissing        Code = "stage_missing"
 	CodeStaleRevision       Code = "stale_revision"
 	CodeSubmitted           Code = "submitted"
+	CodeSuspectSinceSet     Code = "suspect_since_set"
 	CodeTermMissing         Code = "term_missing"
 	CodeTermTooLong         Code = "term_too_long"
+	CodeTooFewKeys          Code = "too_few_keys"
 	CodeUnauthenticated     Code = "unauthenticated"
 	CodeUnavailable         Code = "unavailable"
 	CodeUnconfirmed         Code = "unconfirmed"
@@ -115,8 +117,10 @@ var Codes = map[Code][]int{
 	CodeStageMissing:        {400},
 	CodeStaleRevision:       {409},
 	CodeSubmitted:           {409},
+	CodeSuspectSinceSet:     {422},
 	CodeTermMissing:         {400},
 	CodeTermTooLong:         {400},
+	CodeTooFewKeys:          {409},
 	CodeUnauthenticated:     {401},
 	CodeUnavailable:         {503},
 	CodeUnconfirmed:         {409},
