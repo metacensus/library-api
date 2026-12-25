@@ -192,6 +192,7 @@ type Handlers struct {
 	server.UnimplementedMethodologyRoutes
 	server.UnimplementedQuestionRoutes
 	server.UnimplementedAnalysisRoutes
+	server.UnimplementedPaperFilterRoutes
 	server.UnimplementedRunChatRoutes
 
 	store        store.Store
@@ -333,6 +334,7 @@ func (h *Handlers) Register(mux server.Mux, rt *server.Runtime) {
 	server.RegisterQuestionRoutes(authed, rt, h)
 	server.RegisterAnalysisRoutes(authed, rt, h)
 	server.RegisterRunRoutes(authed, rt, h)
+	server.RegisterPaperFilterRoutes(authed, rt, h)
 	server.RegisterRunChatRoutes(authed, rt, h)
 	// The device-link routes serve a device with no key: three need no
 	// session, and two (CreateDeviceLinkClaim and LookupDeviceLink) take

@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"net/http"
 	"slices"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
@@ -129,14 +130,19 @@ func (h *Handlers) SetGrade(ctx context.Context, req *v1.GradeSetRequest) (*v1.G
 	if rerr != nil {
 		return nil, rerr
 	}
+	q, err := rs.GetQuestion(ctx, req.GetTopicId(), req.GetQuestionId())
+	if err != nil {
+		return nil, mapErr(err)
+	}
 	at := h.now()
 	record := &v1.Grade{
-		Recorded:   timestamppb.New(at),
-		TopicId:    req.GetTopicId(),
-		QuestionId: req.GetQuestionId(),
-		UserId:     caller,
-		Grade:      req.GetGrade(),
-		Reason:     req.GetReason(),
+		Recorded:    timestamppb.New(at),
+		TopicId:     req.GetTopicId(),
+		QuestionId:  req.GetQuestionId(),
+		UserId:      caller,
+		Grade:       req.GetGrade(),
+		Reason:      req.GetReason(),
+		PaperFilter: q.GetPaperFilter(),
 	}
 	if req.GetSubmit() {
 		record.Submitted = timestamppb.New(at)
@@ -145,6 +151,50 @@ func (h *Handlers) SetGrade(ctx context.Context, req *v1.GradeSetRequest) (*v1.G
 		return nil, mapErr(err)
 	}
 	return record, nil
+}
+
+// SetQuestionPaperFilter answers the question as it reads after the move. A
+// failed read after the move returns its error, though the move was stored.
+func (h *Handlers) SetQuestionPaperFilter(ctx context.Context, req *v1.QuestionPaperFilterSetRequest) (*v1.Question, error) {
+	rs, _, rerr := h.reviewer(ctx, req.GetTopicId())
+	if rerr != nil {
+		return nil, rerr
+	}
+	if _, err := rs.GetQuestion(ctx, req.GetTopicId(), req.GetQuestionId()); err != nil {
+		return nil, mapErr(err)
+	}
+	runs, rerr := h.runStore()
+	if rerr != nil {
+		return nil, rerr
+	}
+	revision := req.GetPaperFilter()
+	if revision.GetRevision() == 0 {
+		return nil, invalidContent("a paper filter revision is never 0")
+	}
+	f, err := runs.GetPaperFilter(ctx, req.GetTopicId(), revision.GetPaperFilterId(), revision.GetRevision())
+	if store.KindOf(err) == store.NotFound {
+		return nil, invalidContent("the topic holds no such paper filter revision")
+	}
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	var kept []string
+	for _, p := range f.GetPapers() {
+		if p.GetOutcome() == v1.PaperFilter_Paper_Kept {
+			kept = append(kept, p.GetPaperId())
+		}
+	}
+	if err := rs.SetQuestionPaperFilter(ctx, req.GetTopicId(), req.GetQuestionId(), revision, kept); err != nil {
+		if store.KindOf(err) == store.Submitted {
+			return nil, &server.Error{Status: http.StatusConflict, Code: "submitted", Message: "a holder has submitted their review of the question", Err: err}
+		}
+		return nil, mapErr(err)
+	}
+	q, err := rs.GetQuestion(ctx, req.GetTopicId(), req.GetQuestionId())
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	return q, nil
 }
 
 // anchorsLieInThePapers is a 422 unless each anchor's version, and its file

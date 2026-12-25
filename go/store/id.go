@@ -38,6 +38,8 @@ const (
 	AnalysisSpecID IDKind = "analysisspec"
 	AnalysisID     IDKind = "analysis"
 
+	PaperFilterID IDKind = "paperfilter"
+
 	// The parts of a methodology.
 	MethodologyScaleID     IDKind = "scal"
 	MethodologyGroupID     IDKind = "mgrp"
@@ -73,6 +75,7 @@ var Kinds = []IDKind{
 	QuestionID,
 	AnalysisSpecID,
 	AnalysisID,
+	PaperFilterID,
 	MethodologyScaleID,
 	MethodologyGroupID,
 	MethodologyCriterionID,

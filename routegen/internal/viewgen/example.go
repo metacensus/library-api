@@ -49,6 +49,7 @@ var idKinds = map[string]store.IDKind{
 	"question":             store.QuestionID,
 	"analysisspec":         store.AnalysisSpecID,
 	"analysis":             store.AnalysisID,
+	"paperfilter":          store.PaperFilterID,
 	"scale":                store.MethodologyScaleID,
 	"strengthscale":        store.MethodologyScaleID,
 	"methodologyscale":     store.MethodologyScaleID,

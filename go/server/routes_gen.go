@@ -917,6 +917,161 @@ func RegisterPaperRoutes(mux Mux, rt *Runtime, impl PaperRoutes) {
 	}))
 }
 
+// PaperFilterRoutes is what an implementation of the PaperFilterRoutes service provides.
+// One method per route; the request carries path, query and body fields
+// already bound. Its routes hang off routes.Prefix.
+type PaperFilterRoutes interface {
+	// GET /topic/{topicId}/paper-filter
+	ListPaperFilters(context.Context, *v1.PaperFilterListRequest) (*v1.PaperFilterList, error)
+	// GET /topic/{topicId}/paper-filter/{paperFilterId}
+	GetPaperFilter(context.Context, *v1.PaperFilterGetRequest) (*v1.PaperFilter, error)
+	// POST /topic/{topicId}/paper-filter
+	CreatePaperFilter(context.Context, *v1.PaperFilterCreateRequest) (*v1.PaperFilter, error)
+	// POST /topic/{topicId}/paper-filter/{paperFilterId}
+	UpdatePaperFilter(context.Context, *v1.PaperFilterUpdateRequest) (*v1.PaperFilter, error)
+	// POST /topic/{topicId}/paper-filter-preview
+	PreviewPaperFilter(context.Context, *v1.PaperFilterPreviewRequest) (*v1.PaperFilter, error)
+}
+
+// UnimplementedPaperFilterRoutes answers every PaperFilterRoutes route with 501. Embed it to
+// implement a service one route at a time.
+type UnimplementedPaperFilterRoutes struct{}
+
+func (UnimplementedPaperFilterRoutes) ListPaperFilters(context.Context, *v1.PaperFilterListRequest) (*v1.PaperFilterList, error) {
+	return nil, errNotImplemented("PaperFilterRoutes.ListPaperFilters")
+}
+
+func (UnimplementedPaperFilterRoutes) GetPaperFilter(context.Context, *v1.PaperFilterGetRequest) (*v1.PaperFilter, error) {
+	return nil, errNotImplemented("PaperFilterRoutes.GetPaperFilter")
+}
+
+func (UnimplementedPaperFilterRoutes) CreatePaperFilter(context.Context, *v1.PaperFilterCreateRequest) (*v1.PaperFilter, error) {
+	return nil, errNotImplemented("PaperFilterRoutes.CreatePaperFilter")
+}
+
+func (UnimplementedPaperFilterRoutes) UpdatePaperFilter(context.Context, *v1.PaperFilterUpdateRequest) (*v1.PaperFilter, error) {
+	return nil, errNotImplemented("PaperFilterRoutes.UpdatePaperFilter")
+}
+
+func (UnimplementedPaperFilterRoutes) PreviewPaperFilter(context.Context, *v1.PaperFilterPreviewRequest) (*v1.PaperFilter, error) {
+	return nil, errNotImplemented("PaperFilterRoutes.PreviewPaperFilter")
+}
+
+// RegisterPaperFilterRoutes registers every PaperFilterRoutes route on mux, under rt.Prefix,
+// which for this service is routes.Prefix.
+//
+// How to mount: see [Mux], [Runtime.Prefix] and [Runtime.PathValue].
+func RegisterPaperFilterRoutes(mux Mux, rt *Runtime, impl PaperFilterRoutes) {
+	rt.checkPathValue(mux)
+	mux.Method("GET", rt.Prefix+"/topic/{topicId}/paper-filter", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "PaperFilterRoutes.ListPaperFilters"
+		req := new(v1.PaperFilterListRequest)
+		var err error
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		resp, err := impl.ListPaperFilters(r.Context(), req)
+		rt.respond(w, route, resp, err)
+	}))
+	mux.Method("GET", rt.Prefix+"/topic/{topicId}/paper-filter/{paperFilterId}", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "PaperFilterRoutes.GetPaperFilter"
+		req := new(v1.PaperFilterGetRequest)
+		var err error
+		if err := rt.bindQuery(r, req, []string{"revision"}); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		if req.PaperFilterId, err = rt.pathParam(r, "paperFilterId", req.PaperFilterId); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		resp, err := impl.GetPaperFilter(r.Context(), req)
+		rt.respond(w, route, resp, err)
+	}))
+	mux.Method("POST", rt.Prefix+"/topic/{topicId}/paper-filter", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "PaperFilterRoutes.CreatePaperFilter"
+		req := new(v1.PaperFilterCreateRequest)
+		raw, err := rt.readBody(w, r, rt.maxBody())
+		if err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		if err := rt.decodeBody(raw, req); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		resp, err := impl.CreatePaperFilter(r.Context(), req)
+		rt.respond(w, route, resp, err)
+	}))
+	mux.Method("POST", rt.Prefix+"/topic/{topicId}/paper-filter/{paperFilterId}", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "PaperFilterRoutes.UpdatePaperFilter"
+		req := new(v1.PaperFilterUpdateRequest)
+		raw, err := rt.readBody(w, r, rt.maxBody())
+		if err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		if err := rt.decodeBody(raw, req); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		if req.PaperFilterId, err = rt.pathParam(r, "paperFilterId", req.PaperFilterId); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		resp, err := impl.UpdatePaperFilter(r.Context(), req)
+		rt.respond(w, route, resp, err)
+	}))
+	mux.Method("POST", rt.Prefix+"/topic/{topicId}/paper-filter-preview", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "PaperFilterRoutes.PreviewPaperFilter"
+		req := new(v1.PaperFilterPreviewRequest)
+		raw, err := rt.readBody(w, r, rt.maxBody())
+		if err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		if err := rt.decodeBody(raw, req); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		resp, err := impl.PreviewPaperFilter(r.Context(), req)
+		rt.respond(w, route, resp, err)
+	}))
+}
+
 // PropRoutes is what an implementation of the PropRoutes service provides.
 // One method per route; the request carries path, query and body fields
 // already bound. Its routes hang off routes.Prefix.
@@ -1533,6 +1688,8 @@ type QuestionRoutes interface {
 	ListGrades(context.Context, *v1.GradeListRequest) (*v1.GradeList, error)
 	// POST /topic/{topicId}/question/{questionId}/grade
 	SetGrade(context.Context, *v1.GradeSetRequest) (*v1.Grade, error)
+	// POST /topic/{topicId}/question/{questionId}/paper-filter
+	SetQuestionPaperFilter(context.Context, *v1.QuestionPaperFilterSetRequest) (*v1.Question, error)
 }
 
 // UnimplementedQuestionRoutes answers every QuestionRoutes route with 501. Embed it to
@@ -1565,6 +1722,10 @@ func (UnimplementedQuestionRoutes) ListGrades(context.Context, *v1.GradeListRequ
 
 func (UnimplementedQuestionRoutes) SetGrade(context.Context, *v1.GradeSetRequest) (*v1.Grade, error) {
 	return nil, errNotImplemented("QuestionRoutes.SetGrade")
+}
+
+func (UnimplementedQuestionRoutes) SetQuestionPaperFilter(context.Context, *v1.QuestionPaperFilterSetRequest) (*v1.Question, error) {
+	return nil, errNotImplemented("QuestionRoutes.SetQuestionPaperFilter")
 }
 
 // RegisterQuestionRoutes registers every QuestionRoutes route on mux, under rt.Prefix,
@@ -1724,6 +1885,33 @@ func RegisterQuestionRoutes(mux Mux, rt *Runtime, impl QuestionRoutes) {
 			return
 		}
 		resp, err := impl.SetGrade(r.Context(), req)
+		rt.respond(w, route, resp, err)
+	}))
+	mux.Method("POST", rt.Prefix+"/topic/{topicId}/question/{questionId}/paper-filter", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "QuestionRoutes.SetQuestionPaperFilter"
+		req := new(v1.QuestionPaperFilterSetRequest)
+		raw, err := rt.readBody(w, r, rt.maxBody())
+		if err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		if err := rt.decodeBody(raw, req); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		if req.QuestionId, err = rt.pathParam(r, "questionId", req.QuestionId); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		resp, err := impl.SetQuestionPaperFilter(r.Context(), req)
 		rt.respond(w, route, resp, err)
 	}))
 }

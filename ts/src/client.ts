@@ -10,10 +10,11 @@ import type { DeviceLink, DeviceLinkClaim, DeviceLinkClaimCreateRequest, DeviceL
 import type { InstitutionKey, InstitutionKeyList, InstitutionKeyListRequest } from "./metacensus/v1/institution.js";
 import type { Methodology, MethodologyGetRequest, MethodologyList, MethodologyListRequest } from "./metacensus/v1/methodology.js";
 import type { Paper, PaperCreateRequest, PaperGetRequest, PaperList, PaperListRequest } from "./metacensus/v1/paper.js";
+import type { PaperFilter, PaperFilterCreateRequest, PaperFilterGetRequest, PaperFilterList, PaperFilterListRequest, PaperFilterPreviewRequest, PaperFilterUpdateRequest } from "./metacensus/v1/paper_filter.js";
 import type { Prop, PropCreateRequest, PropGetRequest, PropList, PropListRequest, PropSigned, TopicVoteListRequest, Vote, VoteList, VoteListRequest, VoteSetRequest, VoteSigned } from "./metacensus/v1/prop.js";
 import type { Protocol, ProtocolCreateRequest, ProtocolGetRequest, ProtocolRegistration, ProtocolRegistrationCreateRequest, ProtocolRegistrationList, ProtocolRegistrationListRequest, ProtocolRegistrationSigned, ProtocolUpdateRequest } from "./metacensus/v1/protocol.js";
 import type { HitList, HitListRequest, Publication, PublicationCreateRequest, PublicationFile, PublicationFileCreateRequest, PublicationFileGetRequest, PublicationFileList, PublicationFileListRequest, PublicationGetRequest, PublicationVersion, PublicationVersionCreateRequest, PublicationVersionList, PublicationVersionListRequest } from "./metacensus/v1/publication.js";
-import type { Answer, AnswerList, AnswerListRequest, AnswerSetRequest, Grade, GradeList, GradeListRequest, GradeSetRequest, Hold, HoldSetRequest, Question, QuestionGetRequest, QuestionList, QuestionListRequest } from "./metacensus/v1/question.js";
+import type { Answer, AnswerList, AnswerListRequest, AnswerSetRequest, Grade, GradeList, GradeListRequest, GradeSetRequest, Hold, HoldSetRequest, Question, QuestionGetRequest, QuestionList, QuestionListRequest, QuestionPaperFilterSetRequest } from "./metacensus/v1/question.js";
 import type { ApprovedRun, ApprovedRunGetRequest, ApprovedRunUpdateRequest, Judgment, JudgmentCreateRequest, JudgmentList, JudgmentListRequest, Result, ResultCreateRequest, ResultGetRequest, ResultList, ResultListRequest, ResultSummary, ReviewSet, ReviewSetCreateRequest, ReviewSetList, ReviewSetListRequest, Run, RunCreateRequest, RunGetRequest, RunList, RunListRequest, Vocabulary, VocabularyCreateRequest, VocabularyList, VocabularyListRequest } from "./metacensus/v1/run.js";
 import type { RunChatMessage, RunChatMessageList, RunChatMessageListRequest, RunChatMessageReplyRequest, RunChatMessageSendRequest } from "./metacensus/v1/run_chat.js";
 import type { Member, MemberGetRequest, MemberList, MemberListRequest, Topic, TopicCreateRequest, TopicGetRequest, TopicList, TopicListRequest, TopicSigned } from "./metacensus/v1/topic.js";
@@ -322,6 +323,31 @@ export class UnsignedClient {
     return this.#request<Paper>("POST", `/topic/${param(req.topicId)}/paper`, JSON.stringify(req));
   }
 
+  // PaperFilterRoutes.ListPaperFilters: GET /topic/{topicId}/paper-filter
+  listPaperFilters(req: PaperFilterListRequest): Promise<PaperFilter[]> {
+    return this.#request<PaperFilterList>("GET", `/topic/${param(req.topicId)}/paper-filter`, undefined).then((r) => r.items);
+  }
+
+  // PaperFilterRoutes.GetPaperFilter: GET /topic/{topicId}/paper-filter/{paperFilterId}
+  getPaperFilter(req: Omit<PaperFilterGetRequest, "revision"> & Partial<Pick<PaperFilterGetRequest, "revision">>): Promise<PaperFilter> {
+    return this.#request<PaperFilter>("GET", `/topic/${param(req.topicId)}/paper-filter/${param(req.paperFilterId)}` + query({ revision: req.revision }), undefined);
+  }
+
+  // PaperFilterRoutes.CreatePaperFilter: POST /topic/{topicId}/paper-filter
+  createPaperFilter(req: PaperFilterCreateRequest): Promise<PaperFilter> {
+    return this.#request<PaperFilter>("POST", `/topic/${param(req.topicId)}/paper-filter`, JSON.stringify(req));
+  }
+
+  // PaperFilterRoutes.UpdatePaperFilter: POST /topic/{topicId}/paper-filter/{paperFilterId}
+  updatePaperFilter(req: PaperFilterUpdateRequest): Promise<PaperFilter> {
+    return this.#request<PaperFilter>("POST", `/topic/${param(req.topicId)}/paper-filter/${param(req.paperFilterId)}`, JSON.stringify(req));
+  }
+
+  // PaperFilterRoutes.PreviewPaperFilter: POST /topic/{topicId}/paper-filter-preview
+  previewPaperFilter(req: PaperFilterPreviewRequest): Promise<PaperFilter> {
+    return this.#request<PaperFilter>("POST", `/topic/${param(req.topicId)}/paper-filter-preview`, JSON.stringify(req));
+  }
+
   // ProtocolRoutes.GetProtocol: GET /topic/{topicId}/protocol
   getProtocol(req: ProtocolGetRequest): Promise<Protocol> {
     return this.#request<Protocol>("GET", `/topic/${param(req.topicId)}/protocol`, undefined);
@@ -405,6 +431,11 @@ export class UnsignedClient {
   // QuestionRoutes.SetGrade: POST /topic/{topicId}/question/{questionId}/grade
   setGrade(req: GradeSetRequest): Promise<Grade> {
     return this.#request<Grade>("POST", `/topic/${param(req.topicId)}/question/${param(req.questionId)}/grade`, JSON.stringify(req));
+  }
+
+  // QuestionRoutes.SetQuestionPaperFilter: POST /topic/{topicId}/question/{questionId}/paper-filter
+  setQuestionPaperFilter(req: QuestionPaperFilterSetRequest): Promise<Question> {
+    return this.#request<Question>("POST", `/topic/${param(req.topicId)}/question/${param(req.questionId)}/paper-filter`, JSON.stringify(req));
   }
 
   // RunRoutes.ListRuns: GET /topic/{topicId}/run
