@@ -110,20 +110,24 @@ func (s *Sessions) Issue(ctx context.Context, callerID string) (auth.Tokens, err
 	if err != nil {
 		return auth.Tokens{}, err
 	}
-	err = issueScript.Exec(ctx, s.c.vk,
+	call, cancel := s.c.bound(ctx)
+	defer cancel()
+	err = issueScript.Exec(call, s.c.vk,
 		[]string{s.accessKey(t.Access), s.refreshKey(t.Refresh), s.c.key("session:lineage", lineage)},
 		[]string{callerID, lineage, millis(t.AccessExpiry), millis(t.RefreshExpiry)},
 	).Error()
 	if err != nil {
-		return auth.Tokens{}, unavailable(err)
+		return auth.Tokens{}, failed(ctx, err)
 	}
 	return t, nil
 }
 
 func (s *Sessions) Resolve(ctx context.Context, access string) (string, error) {
-	rec, err := s.c.vk.Do(ctx, s.c.vk.B().Hmget().Key(s.accessKey(access)).Field("caller", "expires").Build()).ToArray()
+	call, cancel := s.c.bound(ctx)
+	defer cancel()
+	rec, err := s.c.vk.Do(call, s.c.vk.B().Hmget().Key(s.accessKey(access)).Field("caller", "expires").Build()).ToArray()
 	if err != nil {
-		return "", unavailable(err)
+		return "", failed(ctx, err)
 	}
 	caller, cerr := rec[0].ToString()
 	expires, eerr := rec[1].AsInt64()
@@ -141,7 +145,9 @@ func (s *Sessions) Refresh(ctx context.Context, refresh string) (string, auth.To
 	if err != nil {
 		return "", auth.Tokens{}, err
 	}
-	caller, err := refreshScript.Exec(ctx, s.c.vk,
+	call, cancel := s.c.bound(ctx)
+	defer cancel()
+	caller, err := refreshScript.Exec(call, s.c.vk,
 		[]string{s.refreshKey(refresh), s.accessKey(t.Access), s.refreshKey(t.Refresh)},
 		[]string{millis(s.now()), millis(t.AccessExpiry), millis(t.RefreshExpiry), s.c.key("session:lineage", "")},
 	).ToString()
@@ -149,15 +155,17 @@ func (s *Sessions) Refresh(ctx context.Context, refresh string) (string, auth.To
 		return "", auth.Tokens{}, errors.New("valkey: refresh token not found, consumed or expired")
 	}
 	if err != nil {
-		return "", auth.Tokens{}, unavailable(err)
+		return "", auth.Tokens{}, failed(ctx, err)
 	}
 	return caller, t, nil
 }
 
 func (s *Sessions) Revoke(ctx context.Context, refresh string) error {
-	err := revokeScript.Exec(ctx, s.c.vk, []string{s.refreshKey(refresh)}, []string{s.c.key("session:lineage", "")}).Error()
+	call, cancel := s.c.bound(ctx)
+	defer cancel()
+	err := revokeScript.Exec(call, s.c.vk, []string{s.refreshKey(refresh)}, []string{s.c.key("session:lineage", "")}).Error()
 	if err != nil {
-		return unavailable(err)
+		return failed(ctx, err)
 	}
 	return nil
 }

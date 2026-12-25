@@ -1,17 +1,21 @@
 package valkey
 
 import (
+	"context"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"encoding/pem"
+	"errors"
 	"math/big"
 	"os"
 	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/metacensus/library-api/go/auth"
 )
 
 func TestConfig_Options(t *testing.T) {
@@ -66,6 +70,67 @@ func TestConfig_Options(t *testing.T) {
 			}
 			if gotTLS := opt.TLSConfig != nil && opt.TLSConfig.RootCAs != nil && s.TLSConfig == opt.TLSConfig; gotTLS != tt.wantTLS {
 				t.Errorf("TLS to the store and the Sentinels = %v, want %v", gotTLS, tt.wantTLS)
+			}
+		})
+	}
+}
+
+var errConnectionRefused = errors.New("connection refused")
+
+// TestFailed: a caller's own context ending reads as that context's error, and
+// anything else, the Client's timeout passing among them, as a store that could
+// not answer.
+func TestFailed(t *testing.T) {
+	canceled, cancel := context.WithCancel(context.Background())
+	cancel()
+	expired, cancelExpired := context.WithDeadline(context.Background(), time.Now().Add(-time.Second))
+	defer cancelExpired()
+	for _, tt := range []struct {
+		name            string
+		ctx             context.Context
+		err             func() error
+		wantErr         error
+		wantUnavailable bool
+	}{
+		{
+			name:    "success - the caller's context canceled",
+			ctx:     canceled,
+			err:     func() error { return context.Canceled },
+			wantErr: context.Canceled,
+		},
+		{
+			name:    "success - the caller's deadline passed",
+			ctx:     expired,
+			err:     func() error { return context.DeadlineExceeded },
+			wantErr: context.DeadlineExceeded,
+		},
+		{
+			name: "error - the Client's timeout passed",
+			ctx:  context.Background(),
+			err: func() error {
+				call, cancel := (&Client{timeout: time.Nanosecond}).bound(context.Background())
+				defer cancel()
+				<-call.Done()
+				return call.Err()
+			},
+			wantErr:         context.DeadlineExceeded,
+			wantUnavailable: true,
+		},
+		{
+			name:            "error - the store's own error",
+			ctx:             context.Background(),
+			err:             func() error { return errConnectionRefused },
+			wantErr:         errConnectionRefused,
+			wantUnavailable: true,
+		},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			got := failed(tt.ctx, tt.err())
+			if !errors.Is(got, tt.wantErr) {
+				t.Errorf("failed() = %v, want one wrapping %v", got, tt.wantErr)
+			}
+			if gotUnavailable := errors.Is(got, auth.ErrUnavailable); gotUnavailable != tt.wantUnavailable {
+				t.Errorf("failed() = %v, wrapping auth.ErrUnavailable %v; want %v", got, gotUnavailable, tt.wantUnavailable)
 			}
 		})
 	}

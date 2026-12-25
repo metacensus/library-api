@@ -39,22 +39,26 @@ func (ch *Challenges) Issue(ctx context.Context) ([]byte, time.Time, error) {
 		return nil, time.Time{}, err
 	}
 	expires := ch.now().Add(ch.ttl)
+	call, cancel := ch.c.bound(ctx)
+	defer cancel()
 	vk := ch.c.vk
-	err := vk.Do(ctx, vk.B().Set().Key(ch.key(challenge)).Value(millis(expires)).Pxat(expires).Build()).Error()
+	err := vk.Do(call, vk.B().Set().Key(ch.key(challenge)).Value(millis(expires)).Pxat(expires).Build()).Error()
 	if err != nil {
-		return nil, time.Time{}, unavailable(err)
+		return nil, time.Time{}, failed(ctx, err)
 	}
 	return challenge, expires, nil
 }
 
 func (ch *Challenges) Spend(ctx context.Context, challenge []byte) error {
+	call, cancel := ch.c.bound(ctx)
+	defer cancel()
 	vk := ch.c.vk
-	expires, err := vk.Do(ctx, vk.B().Getdel().Key(ch.key(challenge)).Build()).AsInt64()
+	expires, err := vk.Do(call, vk.B().Getdel().Key(ch.key(challenge)).Build()).AsInt64()
 	if refused(err) {
 		return errors.New("valkey: challenge not issued, or already spent")
 	}
 	if err != nil {
-		return unavailable(err)
+		return failed(ctx, err)
 	}
 	if ch.now().UnixMilli() >= expires {
 		return errors.New("valkey: challenge expired")

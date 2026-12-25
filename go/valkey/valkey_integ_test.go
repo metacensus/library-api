@@ -140,7 +140,7 @@ func sentinelClient(t *testing.T) *Client {
 		}
 		return d.DialContext(ctx, "tcp", addr)
 	}
-	c, err := dial(opt, prefix)
+	c, err := dial(opt, prefix, DefaultTimeout)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -234,8 +234,9 @@ func TestPacer_Wait(t *testing.T) {
 }
 
 // TestStopped_IsUnavailable: once the store stops, every method answers an
-// error wrapping auth.ErrUnavailable, never a refusal, and a Pacer with a
-// fallback waits on it instead.
+// error wrapping auth.ErrUnavailable within the Client's timeout, on a context
+// with no deadline of its own, never a refusal, and a Pacer with a fallback
+// waits on it instead.
 func TestStopped_IsUnavailable(t *testing.T) {
 	ctx := t.Context()
 	network := "valkey-test-" + strings.ToLower(rand.Text())
@@ -250,7 +251,7 @@ func TestStopped_IsUnavailable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	c, err := dial(vk.ClientOption{InitAddress: []string{addr}, DisableCache: true}, "test:")
+	c, err := dial(vk.ClientOption{InitAddress: []string{addr}, DisableCache: true}, "test:", DefaultTimeout)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -266,6 +267,8 @@ func TestStopped_IsUnavailable(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	// within is the Client's timeout and the slack a call takes to return.
+	within := DefaultTimeout + time.Second
 	var fellBack bool
 	fallback := func(context.Context) error { fellBack = true; return nil }
 	for _, tt := range []struct {
@@ -286,18 +289,30 @@ func TestStopped_IsUnavailable(t *testing.T) {
 		{name: "error - Pacer.Wait", call: func(ctx context.Context) error { return NewPacer(c, "p", time.Second, nil).Wait(ctx) }},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
-			defer cancel()
-			if err := tt.call(ctx); !errors.Is(err, auth.ErrUnavailable) {
+			if err := returnsWithin(t, within, tt.call); !errors.Is(err, auth.ErrUnavailable) {
 				t.Errorf("err = %v, want one wrapping auth.ErrUnavailable", err)
 			}
 		})
 	}
 	t.Run("success - Pacer.Wait falls back", func(t *testing.T) {
-		ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
-		defer cancel()
-		if err := NewPacer(c, "p", time.Second, fallback).Wait(ctx); err != nil || !fellBack {
+		err := returnsWithin(t, within, NewPacer(c, "p", time.Second, fallback).Wait)
+		if err != nil || !fellBack {
 			t.Errorf("Wait = %v, fell back %v; want nil, true", err, fellBack)
 		}
 	})
+}
+
+// returnsWithin is call's error on a context with no deadline, failing the
+// test if call has not returned once within passes.
+func returnsWithin(t *testing.T, within time.Duration, call func(context.Context) error) error {
+	t.Helper()
+	done := make(chan error, 1)
+	go func() { done <- call(context.Background()) }()
+	select {
+	case err := <-done:
+		return err
+	case <-time.After(within):
+		t.Fatalf("no answer after %v", within)
+		return nil
+	}
 }

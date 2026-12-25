@@ -12,11 +12,13 @@
 // store, so a token or window ends exactly when its expiry says; the Pacer
 // alone reads the store's clock, the one every replica shares.
 //
-// A store that cannot answer is an error wrapping auth.ErrUnavailable, never a
-// refusal.
+// Every call to the store ends within Config.Timeout. A store that cannot
+// answer in it is an error wrapping auth.ErrUnavailable, never a refusal; a
+// caller's own context ending is that context's error, as is.
 package valkey
 
 import (
+	"context"
 	"crypto/sha256"
 	"crypto/tls"
 	"crypto/x509"
@@ -56,13 +58,22 @@ type Config struct {
 	// Prefix begins every key the Client writes, such as "standard:", so
 	// services sharing a store keep apart. Required.
 	Prefix string
+
+	// Timeout bounds each call to the store, its retries included: a read
+	// rides out a failover shorter than it, and a store that cannot answer is
+	// unavailable once it passes. Defaults to DefaultTimeout.
+	Timeout time.Duration
 }
+
+// DefaultTimeout is Config.Timeout's default.
+const DefaultTimeout = time.Second
 
 // Client is a connection to the store, safe for concurrent use. The zero
 // value is not ready; use New.
 type Client struct {
-	vk     vk.Client
-	prefix string
+	vk      vk.Client
+	prefix  string
+	timeout time.Duration
 }
 
 // New connects to the store cfg names.
@@ -71,15 +82,25 @@ func New(cfg Config) (*Client, error) {
 	if err != nil {
 		return nil, err
 	}
-	return dial(opt, cfg.Prefix)
+	timeout := cfg.Timeout
+	if timeout == 0 {
+		timeout = DefaultTimeout
+	}
+	return dial(opt, cfg.Prefix, timeout)
 }
 
-func dial(opt vk.ClientOption, prefix string) (*Client, error) {
+func dial(opt vk.ClientOption, prefix string, timeout time.Duration) (*Client, error) {
 	c, err := vk.NewClient(opt)
 	if err != nil {
 		return nil, fmt.Errorf("valkey: connect: %w", unavailable(err))
 	}
-	return &Client{vk: c, prefix: prefix}, nil
+	return &Client{vk: c, prefix: prefix, timeout: timeout}, nil
+}
+
+// bound is ctx ending by the Client's timeout, under which each call to the
+// store runs.
+func (c *Client) bound(ctx context.Context) (context.Context, context.CancelFunc) {
+	return context.WithTimeout(ctx, c.timeout)
 }
 
 // Close closes the Client's connections.
@@ -145,6 +166,16 @@ func digest(token []byte) string {
 
 // unavailable marks err as a store that could not answer.
 func unavailable(err error) error { return fmt.Errorf("%w: %w", auth.ErrUnavailable, err) }
+
+// failed is err from a call the caller made under ctx: ctx's own error once
+// the caller's context has ended, and otherwise the store's failure to answer,
+// the Client's timeout passing among them.
+func failed(ctx context.Context, err error) error {
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	return unavailable(err)
+}
 
 // refused reports whether err is the store's nil reply, which every script
 // here returns for a refusal; any other error is the store's failure.

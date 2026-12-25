@@ -41,12 +41,17 @@ return slot - now
 
 // Wait returns once the call it precedes may go, or with ctx's error.
 func (p *Pacer) Wait(ctx context.Context) error {
-	ms, err := paceScript.Exec(ctx, p.c.vk, []string{p.key}, []string{strconv.FormatInt(p.interval.Milliseconds(), 10)}).AsInt64()
+	call, cancel := p.c.bound(ctx)
+	ms, err := paceScript.Exec(call, p.c.vk, []string{p.key}, []string{strconv.FormatInt(p.interval.Milliseconds(), 10)}).AsInt64()
+	cancel()
 	if err != nil {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
 		if p.fallback != nil {
 			return p.fallback(ctx)
 		}
-		return unavailable(err)
+		return failed(ctx, err)
 	}
 	if ms <= 0 {
 		return ctx.Err()

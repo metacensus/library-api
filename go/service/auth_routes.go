@@ -191,7 +191,7 @@ func (h *Handlers) issue(ctx context.Context, id string) (*v1.Session, error) {
 }
 
 // authStoreErr answers an error from Sessions or Challenges: a 503 when the
-// store could not answer, else otherwise.
+// store could not answer, and the error it is given for anything else.
 func authStoreErr(err error, otherwise *server.Error) *server.Error {
 	if errors.Is(err, auth.ErrUnavailable) {
 		return unavailable("the backend is temporarily unavailable", err)

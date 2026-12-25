@@ -62,19 +62,23 @@ return 1
 )
 
 func (c *Counters) Take(ctx context.Context, key string, r service.Rate) (bool, time.Duration, error) {
-	got, err := takeScript.Exec(ctx, c.c.vk,
+	call, cancel := c.c.bound(ctx)
+	defer cancel()
+	got, err := takeScript.Exec(call, c.c.vk,
 		[]string{c.key(key)},
 		[]string{millis(c.now()), strconv.Itoa(r.Max), strconv.FormatInt(r.Window.Milliseconds(), 10)},
 	).AsIntSlice()
 	if err != nil {
-		return false, 0, unavailable(err)
+		return false, 0, failed(ctx, err)
 	}
 	return got[0] == 1, time.Duration(got[1]) * time.Millisecond, nil
 }
 
 func (c *Counters) Give(ctx context.Context, key string) error {
-	if err := giveScript.Exec(ctx, c.c.vk, []string{c.key(key)}, []string{millis(c.now())}).Error(); err != nil {
-		return unavailable(err)
+	call, cancel := c.c.bound(ctx)
+	defer cancel()
+	if err := giveScript.Exec(call, c.c.vk, []string{c.key(key)}, []string{millis(c.now())}).Error(); err != nil {
+		return failed(ctx, err)
 	}
 	return nil
 }
