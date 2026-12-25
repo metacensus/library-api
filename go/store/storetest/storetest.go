@@ -486,6 +486,9 @@ var suite = map[string][]storeCase{
 	"ListVotes":        append(listVotesCases, failsOnTamperedVote...),
 	"ListTopicVotes":   append(listTopicVotesCases, failsOnTamperedTopicVote...),
 
+	"CreateProtocolRegistration": append(createProtocolRegistrationCases, createProtocolRegistrationWindowCases...),
+	"ListProtocolRegistrations":  append(listProtocolRegistrationsCases, failsOnTamperedRegistration...),
+
 	"RemoveContent": slices.Concat(removeContentCases, removeAgainCases),
 }
 

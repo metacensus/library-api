@@ -145,8 +145,8 @@ type Store interface {
 	// ListMembers returns a topic's members. A member is derived, never
 	// written: the topic's author is its first member, joined when the topic
 	// was recorded. Passed UserAdmit and UserExpulse props add and remove
-	// members once library-api#132 decides when a prop passes.
-	// NotFound if the topic does not exist.
+	// members once https://github.com/metacensus/library-api/issues/132
+	// decides when a prop passes. NotFound if the topic does not exist.
 	ListMembers(ctx context.Context, topicID string) ([]*v1.Member, error)
 
 	// GetMember returns one member of a topic, derived as ListMembers derives
@@ -207,4 +207,25 @@ type Store interface {
 	// userID is set, only that user's: one per prop they voted on.
 	// NotFound if the topic does not exist.
 	ListTopicVotes(ctx context.Context, topicID, userID string) ([]*v1.VoteSigned, error)
+
+	// CreateProtocolRegistration persists a member's registration of a
+	// protocol's draft under its content's (topic_id, protocol_id); the record
+	// is fully minted. Drafts are store.Protocols', which may be another
+	// backend, so whether the protocol exists and the digest is its draft's are
+	// checked above this seam.
+	//
+	// Unauthenticated if callerID is not the author. InvalidContent if
+	// topic_id names a topic that does not exist, if protocol_id is not a
+	// protocol id, if protocol_sha256 is not "sha256:" and 64 lowercase hex
+	// characters, if author_id is not callerID, or if the id is not a protocol
+	// registration id. AlreadyExists on id collision, or if the topic holds a
+	// registration whose user signature has the same challenge: the list's
+	// order is its ids', which no signature covers, so a replay under a fresh
+	// id would make an older draft stand again. SignatureInvalid if the
+	// signature does not stand.
+	CreateProtocolRegistration(ctx context.Context, callerID string, record *v1.ProtocolRegistrationSigned) error
+
+	// ListProtocolRegistrations returns one protocol's registrations oldest
+	// first, none for a protocol with none.
+	ListProtocolRegistrations(ctx context.Context, topicID, protocolID string) ([]*v1.ProtocolRegistrationSigned, error)
 }

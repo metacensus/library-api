@@ -77,6 +77,18 @@ var (
 		landed:  []step{votesAreTheDraftOnly},
 		refused: []step{noVotes},
 	})
+	createProtocolRegistrationWindowCases = windowCases(windowed{
+		given: []step{adaEnrolled, adasTopicExists, adaDraftsRegistration},
+		draft: func(sc *scene) (*timestamppb.Timestamp, *timestamppb.Timestamp) {
+			return sc.registration.GetRecorded(), sc.registration.GetUserSignature().GetTime()
+		},
+		forge:   registrationAltered,
+		invalid: "SignatureInvalid if the signature does not stand",
+		stale:   staleWrite,
+		call:    adaSubmitsRegistration,
+		landed:  []step{registrationsAreTheDraftOnly},
+		refused: []step{noRegistrations},
+	})
 	proveDeviceLinkWindowCases = windowCases(windowed{
 		given: []step{linkHeld, claimDrafted, linkClaimed, linkPossessionDrafted},
 		draft: func(sc *scene) (*timestamppb.Timestamp, *timestamppb.Timestamp) {

@@ -2,6 +2,7 @@ package service
 
 import (
 	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"google.golang.org/protobuf/proto"
@@ -245,5 +246,25 @@ func TestKeyRoutes_ListCredentials(t *testing.T) {
 	ada.token = ""
 	if rec := ada.do("GET", "/self/credential", nil); rec.Code != http.StatusUnauthorized {
 		t.Errorf("no session = %d, want 401", rec.Code)
+	}
+}
+
+// The service ends no account's every session, so the key-revocation routes
+// answer 501 to a signed-in caller.
+func TestKeyRevocationRoutes(t *testing.T) {
+	_, mux := newTestServer(t)
+	ada := newClient(t, mux)
+	signUpAs(t, ada, "Ada", "ada@example.com")
+
+	revocation := &v1.KeyRevocation{UserId: userIDOf(t, ada)}
+	interp, sig := ada.sign(revocation)
+	for _, rec := range []*httptest.ResponseRecorder{
+		ada.do("POST", "/self/key-revocation", &v1.KeyRevocationCreateRequest{Content: revocation, Interpretation: interp, UserSignature: sig}),
+		ada.do("GET", "/self/key-revocation", nil),
+		ada.do("GET", "/user/"+userIDOf(t, ada)+"/key-revocation", nil),
+	} {
+		if rec.Code != http.StatusNotImplemented || errorCode(t, rec) != "unimplemented" {
+			t.Errorf("%d %s, want 501 unimplemented", rec.Code, rec.Body.String())
+		}
 	}
 }

@@ -3,9 +3,11 @@ package service
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
+	"github.com/metacensus/library-api/go/signing"
 	"github.com/metacensus/library-api/go/store"
 	"github.com/metacensus/library-api/internal/memstore"
 	"google.golang.org/protobuf/proto"
@@ -197,6 +199,99 @@ func TestProtocolWritesNeedAMember(t *testing.T) {
 	other.protocol(ownTopic, study())
 }
 
+// registration posts the caller's signed registration of the protocol by
+// digest.
+func (c *client) registration(topicID, protocolID, digest string) *httptest.ResponseRecorder {
+	c.t.Helper()
+	content := &v1.ProtocolRegistration{TopicId: topicID, ProtocolId: protocolID, ProtocolSha256: digest}
+	interp, sig := c.sign(content)
+	return c.do("POST", "/topic/"+topicID+"/protocol/"+protocolID+"/registration", &v1.ProtocolRegistrationCreateRequest{
+		TopicId: topicID, ProtocolId: protocolID, Content: content, Interpretation: interp, UserSignature: sig,
+	})
+}
+
+func leaf(t *testing.T, p *v1.Protocol) string {
+	t.Helper()
+	digest, err := signing.Leaf(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return digest
+}
+
+// TestProtocolRegistrationJourney registers a draft, edits it, and registers
+// it again: each registration names its author and lists oldest first.
+func TestProtocolRegistrationJourney(t *testing.T) {
+	c, topicID := protocolsUp(t)
+	held := c.protocol(topicID, study())
+	path := "/topic/" + topicID + "/protocol/" + held.GetId() + "/registration"
+
+	var empty v1.ProtocolRegistrationList
+	decode(t, c.do("GET", path, nil), &empty)
+	if len(empty.GetItems()) != 0 {
+		t.Fatalf("a protocol never registered lists %v", empty.GetItems())
+	}
+
+	var first v1.ProtocolRegistrationSigned
+	decode(t, c.registration(topicID, held.GetId(), leaf(t, held)), &first)
+	if _, err := store.ParseID(store.ProtocolRegistrationID, first.GetId()); err != nil {
+		t.Fatalf("minted registration id: %v", err)
+	}
+	if first.GetAuthorId() != userIDOf(t, c) {
+		t.Errorf("authorId = %q, want the caller", first.GetAuthorId())
+	}
+
+	var edited v1.Protocol
+	decode(t, c.do("POST", "/topic/"+topicID+"/protocol/"+held.GetId(), &v1.ProtocolUpdateRequest{
+		TopicId: topicID, ProtocolId: held.GetId(), Sections: append(held.GetSections(), study()),
+	}), &edited)
+	if rec := c.registration(topicID, held.GetId(), leaf(t, held)); rec.Code != http.StatusUnprocessableEntity || errorCode(t, rec) != "invalid_content" {
+		t.Errorf("registering the draft as it stood before an edit = %d %s, want 422 invalid_content", rec.Code, rec.Body.String())
+	}
+	var second v1.ProtocolRegistrationSigned
+	decode(t, c.registration(topicID, held.GetId(), leaf(t, &edited)), &second)
+
+	var list v1.ProtocolRegistrationList
+	decode(t, c.do("GET", path, nil), &list)
+	if items := list.GetItems(); len(items) != 2 || !proto.Equal(items[0], &first) || !proto.Equal(items[1], &second) {
+		t.Errorf("list = %v, want both registrations, oldest first", items)
+	}
+}
+
+func TestProtocolRegistrationRefuses(t *testing.T) {
+	c, topicID := protocolsUp(t)
+	held := c.protocol(topicID, study())
+	digest := leaf(t, held)
+	other := store.NewID(store.ProtocolID)
+
+	signed := c.registration(topicID, held.GetId(), digest)
+	if signed.Code != http.StatusOK {
+		t.Fatalf("register = %d %s", signed.Code, signed.Body.String())
+	}
+	bob := newClient(t, c.mux)
+	signUpAs(t, bob, "Bob", "bob@example.com")
+
+	tests := []struct {
+		name string
+		rec  *httptest.ResponseRecorder
+		code int
+		want string
+	}{
+		{"error - a signed registration posted again", c.registration(topicID, held.GetId(), digest), http.StatusConflict, "already_exists"},
+		{"error - a digest that is not the draft's", c.registration(topicID, held.GetId(), "sha256:"+strings.Repeat("0", 64)), http.StatusUnprocessableEntity, "invalid_content"},
+		{"error - a protocol that is not the topic's", c.registration(topicID, other, digest), http.StatusNotFound, "not_found"},
+		{"error - a list of a protocol that is not the topic's", c.do("GET", "/topic/"+topicID+"/protocol/"+other+"/registration", nil), http.StatusNotFound, "not_found"},
+		{"error - a non-member's registration", bob.registration(topicID, held.GetId(), digest), http.StatusForbidden, "not_member"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if tt.rec.Code != tt.code || errorCode(t, tt.rec) != tt.want {
+				t.Errorf("= %d %s, want %d %s", tt.rec.Code, tt.rec.Body.String(), tt.code, tt.want)
+			}
+		})
+	}
+}
+
 // With no protocols store, every protocol route answers 503.
 func TestProtocolRoutesWithoutAStore(t *testing.T) {
 	c := signedUp(t, nil)
@@ -206,6 +301,8 @@ func TestProtocolRoutesWithoutAStore(t *testing.T) {
 		c.do("GET", "/topic/"+topicID+"/protocol", nil),
 		c.do("POST", "/topic/"+topicID+"/protocol", &v1.ProtocolCreateRequest{TopicId: topicID}),
 		c.do("POST", "/topic/"+topicID+"/protocol/"+protocolID, &v1.ProtocolUpdateRequest{TopicId: topicID, ProtocolId: protocolID}),
+		c.registration(topicID, protocolID, "sha256:"+strings.Repeat("0", 64)),
+		c.do("GET", "/topic/"+topicID+"/protocol/"+protocolID+"/registration", nil),
 	} {
 		if rec.Code != http.StatusServiceUnavailable {
 			t.Errorf("with no protocols store = %d, want 503", rec.Code)

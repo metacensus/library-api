@@ -27,8 +27,9 @@ export const protobufFileName = "metacensus/v1/run.proto";
  * review set, after which the run is complete and takes no more writes. The
  * run's recorder is the member who created it, or a worker the service bound
  * to it; the record names no worker. Revisit: how the service binds a worker
- * is #84's, with starting a run from the app, which may also give `Run` a
- * `Running` status.
+ * is decided with starting a run from the app
+ * (https://github.com/metacensus/library-api/issues/84), which may also give
+ * `Run` a `Running` status.
  *
  * A finished run is sealed: the run, its results, vocabularies and review
  * sets are `Form.Sealed`, and `Run.seal` is MetaCensus's one signature over
@@ -592,8 +593,9 @@ export interface ReviewItem_Claim {
  * thought is a second judgment, and the latest per (item, member) stands.
  *
  * Revisit: a member's job here is to review the run, not to extract blind;
- * a member's own extraction (#198) waits for that to be decided, and would
- * hold the same `Value`.
+ * a member's own extraction
+ * (https://github.com/metacensus/library-api/issues/198) waits for that to be
+ * decided, and would hold the same `Value`.
  *
  * Revisit: unsigned. It records its actor through its act's producer, which
  * says when a model or tool acted for the member. It is not expected ever to
