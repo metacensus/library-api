@@ -4,7 +4,8 @@ name: Release
 # and the npm package. No container image. Dispatched by `make release`; the
 # tag ruleset lets only the release-bot App create a v* tag, so a pushed tag
 # is refused rather than published. Once published, it opens a bump pull
-# request in each service that merges itself when that service's CI passes.
+# request in each service that merges itself when that service's CI passes; a
+# breaking release's is a draft that waits for a person to reseed staging.
 
 run-name: Release ${{ inputs.version || inputs.type }} at ${{ inputs.sha }}${{ inputs.dry_run && ' (dry run)' || '' }}
 
@@ -231,7 +232,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [service-api-standard, service-api-chain]
+        # reseed: the service gates a breaking bump on a staging reseed and
+        # builds nothing on a draft, so its breaking bump opens as one.
+        include:
+          - service: service-api-standard
+            reseed: true
+          - service: service-api-chain
     steps:
       # GITHUB_TOKEN can't reach another repository, and a pull request it
       # opened would run no workflows, so the required check never reports.
@@ -281,6 +287,7 @@ jobs:
             echo "metacensus/library-api $TAG is not newer than $newest; nothing to do."
           fi
           echo "bump=$bump" >> "$GITHUB_OUTPUT"
+          echo "current=$current" >> "$GITHUB_OUTPUT"
 
       # The module proxy indexes a new tag asynchronously.
       - name: Bump the module
@@ -304,6 +311,8 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           TAG: ${{ needs.prepare.outputs.tag }}
+          CURRENT: ${{ steps.newer.outputs.current }}
+          RESEED: ${{ matrix.reseed }}
           SLUG: ${{ steps.app.outputs.app-slug }}
         run: |
           branch="deps/library-api-$TAG"
@@ -316,12 +325,33 @@ jobs:
           # Forced: a re-run rebuilds the bump on today's main.
           git push --force origin "$branch"
 
+          # The service's reseed gate's own test: a Breaking-Change trailer between
+          # the service's version and this one. Captured first, so a failed compare
+          # fails the job instead of reading as no break.
+          out=
+          if [ "$RESEED" = true ]; then
+            out=$(gh api --paginate "repos/$GITHUB_REPOSITORY/compare/$CURRENT...$TAG" \
+              --jq '.commits[].commit.message | select(test("(^|\n)Breaking-Change:"))') \
+              || { echo "::error::comparing library-api $CURRENT...$TAG failed"; exit 1; }
+          fi
+          notes="([notes](https://github.com/metacensus/library-api/releases/tag/$TAG))"
+          if [ -n "$out" ]; then
+            draft=--draft
+            body="Opened by metacensus/library-api's release $notes, which carries a Breaking-Change trailer, so it is a draft and its CI waits. Reseed staging from the new release, add the staging-reseeded label, mark this ready for review, and merge it."
+          else
+            draft=
+            body="Opened by metacensus/library-api's release $notes. It merges itself once CI passes; if CI fails, it waits for a person."
+          fi
+
           pr=$(gh pr list --head "$branch" --state open --json number -q '.[0].number')
           if [ -z "$pr" ]; then
-            gh pr create --base main --head "$branch" \
-              --title "Bump metacensus/library-api to $TAG" \
-              --body "Opened by metacensus/library-api's release ([notes](https://github.com/metacensus/library-api/releases/tag/$TAG)). It merges itself once CI passes; if CI fails, it waits for a person."
+            gh pr create --base main --head "$branch" $draft \
+              --title "Bump metacensus/library-api to $TAG" --body "$body"
             pr=$(gh pr list --head "$branch" --state open --json number -q '.[0].number')
+          elif [ -n "$draft" ]; then
+            # A re-run over a bump opened ready: back to a draft, auto-merge off.
+            gh pr ready --undo "$pr"
+            gh pr edit "$pr" --body "$body"
           fi
 
           for old in $(gh pr list --state open --json headRefName \
@@ -331,5 +361,8 @@ jobs:
             fi
           done
 
-          # Behind a merge queue the queue's own method applies.
-          gh pr merge "$pr" --auto --squash
+          # A draft cannot self-merge: a person merges it once it is ready.
+          if [ -z "$draft" ]; then
+            # Behind a merge queue the queue's own method applies.
+            gh pr merge "$pr" --auto --squash
+          fi
