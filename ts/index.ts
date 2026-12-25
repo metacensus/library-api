@@ -19,6 +19,7 @@ export * from "./src/metacensus/v1/run_chat.js";
 export * from "./src/metacensus/v1/topic.js";
 export * from "./src/metacensus/v1/user.js";
 export * from "./src/route-manifest.js";
+export * from "./src/failure.js";
 
 // Base64 with a fallback where Uint8Array lacks its own codec: the encoding
 // uploads and the signing chain use, for a caller that writes bytes itself.
@@ -33,6 +34,7 @@ export {
   Client,
   UnsignedClient,
   ApiError,
+  isFailure,
   type ClientOptions,
   type UnsignedClientOptions,
   type Signer,

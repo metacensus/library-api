@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
+	"github.com/metacensus/library-api/go/server/routes"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -20,7 +21,7 @@ func TestBindQuery(t *testing.T) {
 		query   string
 		allowed []string
 		msg     func() (any, func() bool)
-		wantErr string
+		wantErr routes.Code
 	}{
 		{
 			name: "uint32 fields", query: "start=3&end=9", allowed: []string{"start", "end"},

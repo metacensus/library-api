@@ -10,6 +10,7 @@ import (
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/server"
+	"github.com/metacensus/library-api/go/server/routes"
 	"github.com/metacensus/library-api/go/signing"
 	"github.com/metacensus/library-api/go/store"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -51,13 +52,13 @@ func (h *Handlers) CreateDeviceLink(ctx context.Context, req *v1.DeviceLinkCreat
 		return nil, err
 	}
 	if _, err := signing.DecodePublicKey(req.GetPublicKey()); err != nil {
-		return nil, badRequest("field_invalid", "public_key must be a base64url SPKI DER P-256 key")
+		return nil, badRequest(routes.CodeFieldInvalid, "public_key must be a base64url SPKI DER P-256 key")
 	}
 	if req.GetCredentialId() == "" {
-		return nil, badRequest("field_invalid", "credential_id is required")
+		return nil, badRequest(routes.CodeFieldInvalid, "credential_id is required")
 	}
 	if utf8.RuneCountInString(req.GetDeviceLabel()) > deviceLinkLabelMax {
-		return nil, badRequest("field_invalid", "device_label is at most 64 characters")
+		return nil, badRequest(routes.CodeFieldInvalid, "device_label is at most 64 characters")
 	}
 	now := h.now()
 	link := &v1.DeviceLink{
@@ -119,7 +120,7 @@ func (h *Handlers) LookupDeviceLink(ctx context.Context, req *v1.DeviceLinkLooku
 	}
 	code := normalizeDeviceLinkCode(req.GetCode())
 	if code == "" {
-		return nil, badRequest("field_missing", "code is required")
+		return nil, badRequest(routes.CodeFieldMissing, "code is required")
 	}
 	if err := takeIP(ctx, h.lookupIP); err != nil {
 		return nil, err
