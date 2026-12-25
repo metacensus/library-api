@@ -60,6 +60,9 @@ func (h *Handlers) CreateAnalysisSpec(ctx context.Context, req *v1.AnalysisSpecC
 	if rerr := h.checkRun(ctx, req.GetTopicId(), record); rerr != nil {
 		return nil, rerr
 	}
+	if rerr := h.previewSpec(ctx, req.GetTopicId(), record); rerr != nil {
+		return nil, rerr
+	}
 	if err := as.CreateAnalysisSpec(ctx, record); err != nil {
 		return nil, mapErr(err)
 	}
@@ -95,6 +98,9 @@ func (h *Handlers) UpdateAnalysisSpec(ctx context.Context, req *v1.AnalysisSpecU
 		return nil, badRequest(routes.CodeSpecInvalid, err.Error())
 	}
 	if rerr := h.checkRun(ctx, req.GetTopicId(), record); rerr != nil {
+		return nil, rerr
+	}
+	if rerr := h.previewSpec(ctx, req.GetTopicId(), record); rerr != nil {
 		return nil, rerr
 	}
 	record.Changes = changes(held, record)
