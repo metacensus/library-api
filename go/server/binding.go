@@ -99,7 +99,7 @@ func contentParam(jsonName, fromPath, fromContent string) error {
 // bindQuery sets the named fields of m from the query string. Only fields in
 // allowed are accepted, each at most once, matching the body's rejection of
 // unknown fields; a route with no query field passes allowed as nil, so any
-// query string on it is a 400 (this is what makes TestNoPaginationFields
+// query string on it is a 400 (this is what makes TestPaginationShape
 // observable). Either spelling of a field name (topicId or topic_id) is
 // accepted, matching protojson's body decoding.
 func (rt *Runtime) bindQuery(r *http.Request, m proto.Message, allowed []string) error {

@@ -15,17 +15,6 @@ service HealthRoutes {
   }
 }
 
-// Pagination envelope for list responses; no route paginates yet.
-message ListMetadata {
-  // 1-based.
-  int32 page = 1;
-
-  int32 limit = 2;
-
-  // Across all pages, not just this one.
-  int32 total = 3;
-}
-
 message HealthcheckRequest {}
 
 message HealthcheckResponse {

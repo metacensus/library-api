@@ -12,15 +12,6 @@ export const protobufFileName = "metacensus/v1/common.proto";
 
 /** Shared types. */
 
-/** Pagination envelope for list responses; no route paginates yet. */
-export interface ListMetadata {
-  /** 1-based. */
-  page: number;
-  limit: number;
-  /** Across all pages, not just this one. */
-  total: number;
-}
-
 export interface HealthcheckRequest {
 }
 
