@@ -299,7 +299,7 @@ type AnalysisDrop_Reason int32
 
 const (
 	AnalysisDrop_Unspecified AnalysisDrop_Reason = 0
-	// Its variant spelling is in no `Variant`.
+	// Its variant spelling is in no `Variant`. No service sets it yet.
 	AnalysisDrop_UnmappedVariant AnalysisDrop_Reason = 1
 	// Another row, or under `counts` another pair of arm rows, stands for its
 	// study.
@@ -310,7 +310,7 @@ const (
 	AnalysisDrop_Excluded AnalysisDrop_Reason = 4
 	// It holds no effect with its interval or, under `counts`, no counts.
 	AnalysisDrop_NoEffect AnalysisDrop_Reason = 5
-	// Its ratio is not the spec's measure.
+	// Its ratio is not the spec's measure. No service sets it yet.
 	AnalysisDrop_OtherMeasure AnalysisDrop_Reason = 6
 	// Its effect is derived, or under `counts` an arm's counts are, and the
 	// selection keeps only reported values. A paper whose only counts are
@@ -1453,7 +1453,8 @@ type AnalysisPreview struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The papers, rows and studies it keeps, and the rows it drops.
 	Inclusion *AnalysisInclusion `protobuf:"bytes,1,opt,name=inclusion,proto3" json:"inclusion,omitempty"`
-	// Why the selection cannot pool; empty when it can.
+	// Why the selection cannot pool; empty when it can. The preview gives only
+	// `FewerThanTwoStudies`, when fewer than two studies remain.
 	NotPoolable   []AnalysisNotPoolable_Reason `protobuf:"varint,2,rep,packed,name=not_poolable,json=notPoolable,proto3,enum=metacensus.v1.AnalysisNotPoolable_Reason" json:"not_poolable,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

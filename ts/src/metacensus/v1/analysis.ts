@@ -323,7 +323,10 @@ export interface AnalysisPreview {
   inclusion?:
     | AnalysisInclusion
     | undefined;
-  /** Why the selection cannot pool; empty when it can. */
+  /**
+   * Why the selection cannot pool; empty when it can. The preview gives only
+   * `FewerThanTwoStudies`, when fewer than two studies remain.
+   */
   notPoolable: AnalysisNotPoolable_Reason[];
 }
 
@@ -353,7 +356,7 @@ export interface AnalysisDrop {
 /** Why a row is not used. */
 export enum AnalysisDrop_Reason {
   Unspecified = "Unspecified",
-  /** UnmappedVariant - Its variant spelling is in no `Variant`. */
+  /** UnmappedVariant - Its variant spelling is in no `Variant`. No service sets it yet. */
   UnmappedVariant = "UnmappedVariant",
   /**
    * NotPicked - Another row, or under `counts` another pair of arm rows, stands for its
@@ -366,7 +369,7 @@ export enum AnalysisDrop_Reason {
   Excluded = "Excluded",
   /** NoEffect - It holds no effect with its interval or, under `counts`, no counts. */
   NoEffect = "NoEffect",
-  /** OtherMeasure - Its ratio is not the spec's measure. */
+  /** OtherMeasure - Its ratio is not the spec's measure. No service sets it yet. */
   OtherMeasure = "OtherMeasure",
   /**
    * Derived - Its effect is derived, or under `counts` an arm's counts are, and the
