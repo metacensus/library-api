@@ -1576,7 +1576,7 @@ type ReviewItem struct {
 	Tier string `protobuf:"bytes,6,opt,name=tier,proto3" json:"tier,omitempty"`
 	// The engine's estimate of the time a person needs.
 	Seconds uint32 `protobuf:"varint,7,opt,name=seconds,proto3" json:"seconds,omitempty"`
-	// What is to be judged, for a person.
+	// The paper's words for what is judged; empty when it has none.
 	Summary string `protobuf:"bytes,8,opt,name=summary,proto3" json:"summary,omitempty"`
 	// The evidence it shows, as `ResultEvidence.key` in its set's paper's
 	// result; empty in the run-wide set.

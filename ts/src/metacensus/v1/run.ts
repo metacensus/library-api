@@ -563,7 +563,7 @@ export interface ReviewItem {
   tier: string;
   /** The engine's estimate of the time a person needs. */
   seconds: number;
-  /** What is to be judged, for a person. */
+  /** The paper's words for what is judged; empty when it has none. */
   summary: string;
   /**
    * The evidence it shows, as `ResultEvidence.key` in its set's paper's
