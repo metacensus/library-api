@@ -533,7 +533,8 @@ message AnalysisPreview {
   // The papers, rows and studies it keeps, and the rows it drops.
   AnalysisInclusion inclusion = 1;
 
-  // Why the selection cannot pool; empty when it can.
+  // Why the selection cannot pool; empty when it can. The preview gives only
+  // `FewerThanTwoStudies`, when fewer than two studies remain.
   repeated AnalysisNotPoolable.Reason not_poolable = 2;
 }
 
@@ -559,7 +560,7 @@ message AnalysisDrop {
   enum Reason {
     Unspecified = 0;
 
-    // Its variant spelling is in no `Variant`.
+    // Its variant spelling is in no `Variant`. No service sets it yet.
     UnmappedVariant = 1;
 
     // Another row, or under `counts` another pair of arm rows, stands for its
@@ -575,7 +576,7 @@ message AnalysisDrop {
     // It holds no effect with its interval or, under `counts`, no counts.
     NoEffect = 5;
 
-    // Its ratio is not the spec's measure.
+    // Its ratio is not the spec's measure. No service sets it yet.
     OtherMeasure = 6;
 
     // Its effect is derived, or under `counts` an arm's counts are, and the
