@@ -142,7 +142,7 @@ make check    # lint, formatting, fresh generated output, tests; stage changes f
 make hooks    # optional: lint, format and freshness checks on commit
 ```
 
-From a fresh clone nothing has to be installed first — `gen` and `check` build the pinned generators and install the npm toolchain as prerequisites. **Generated code is committed, and `make gen` is the only way to write it** — `make gen` clears those paths before it writes, and `make check` fails on a diff or a stray file under them. The written paths are named once in the Makefile's `GENERATED`; `routegen` refuses to run outside the repository root, since its output paths are relative. The toolchain pins, and the traps around them, are in [AGENTS.md](AGENTS.md).
+From a fresh clone nothing has to be installed first — `gen` and `check` build the pinned generators and install the TypeScript toolchain as prerequisites. **Generated code is committed, and `make gen` is the only way to write it** — `make gen` clears those paths before it writes, and `make check` fails on a diff or a stray file under them. The written paths are named once in the Makefile's `GENERATED`; `routegen` refuses to run outside the repository root, since its output paths are relative. The toolchain pins, and the traps around them, are in [AGENTS.md](AGENTS.md).
 
 ## The generated server
 

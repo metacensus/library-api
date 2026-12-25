@@ -1,5 +1,5 @@
 // The publish build. tsconfig.json is the type-check config and emits nothing;
-// this one adds the emit, so `npm run check` and `npm run build` cannot drift.
+// this one adds the emit, so `pnpm check` and `pnpm build` cannot drift.
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {

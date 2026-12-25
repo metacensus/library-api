@@ -58,13 +58,13 @@ $(BIN)/protoc-gen-go: $(ROUTEGEN)/go.mod $(ROUTEGEN)/go.sum
 
 ## deps — reinstall the TypeScript toolchain from the lockfile
 deps:
-	cd $(TS_DIR) && npm ci
+	cd $(TS_DIR) && pnpm install --frozen-lockfile
 
 # A prerequisite so a fresh clone's `make gen` doesn't fail on a missing plugin.
 TS_PLUGIN := $(TS_DIR)/node_modules/.bin/protoc-gen-ts_proto
 
-$(TS_PLUGIN): $(TS_DIR)/package-lock.json
-	cd $(TS_DIR) && npm ci
+$(TS_PLUGIN): $(TS_DIR)/pnpm-lock.yaml
+	cd $(TS_DIR) && pnpm install --frozen-lockfile
 
 ## gen — clear the generated paths, then regenerate Go and TypeScript from the .proto sources
 gen: tools $(TS_PLUGIN)
@@ -136,8 +136,8 @@ fresh:
 ## check — lint, formatting, fresh generated output, the Go and TypeScript tests and builds, go/valkey against a Valkey container; stage changes first; `breaking` runs beside it in CI
 check: lint format-check fresh test test-integration $(TS_PLUGIN)
 	go build ./... && go vet -tags=integration ./...
-	cd $(TS_DIR) && npm run check
-	cd $(TS_DIR) && npm test
+	cd $(TS_DIR) && pnpm -s check
+	cd $(TS_DIR) && pnpm -s test
 
 ## hooks — opt in to the pre-commit hook; unset core.hooksPath to opt out
 hooks:
