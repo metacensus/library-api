@@ -11,7 +11,7 @@ import (
 const (
 	rootMod = "module x\n\ngo 1.27.5\n\nrequire google.golang.org/protobuf v1.36.12\n"
 	genMod  = "module x/routegen\n\ngo 1.27.5\ntoolchain go1.27.5\n\ntool (\n\tgithub.com/bufbuild/buf/cmd/buf\n\tgoogle.golang.org/protobuf/cmd/protoc-gen-go\n)\n\nrequire (\n\tgithub.com/bufbuild/buf v1.57.2 // indirect\n\tgoogle.golang.org/protobuf v1.36.12\n)\n"
-	wire    = "// Package contract is documented.\npackage contract\n\n// Marshal encodes.\nfunc Marshal() {}\n"
+	wire    = "// Package contract is documented.\npackage contract\n\n// Marshal encodes.\nfunc Marshal() {}\n\ntype T struct {\n\tA int\n\tB int\n}\n"
 )
 
 type fixture struct{ root, routegen, wire string }
@@ -44,7 +44,11 @@ func TestCompare(t *testing.T) {
 	}{
 		{"equal", func(f fixture) fixture { return f }, ""},
 		{"comments and doc ignored", func(f fixture) fixture {
-			f.wire = "// Another package doc.\npackage contract\n\n// Other prose.\nfunc Marshal() {} // trailing\n"
+			f.wire = "// Another package doc.\npackage contract\n\n// Other prose.\nfunc Marshal() {} // trailing\n\ntype T struct {\n\tA int\n\tB int\n}\n"
+			return f
+		}, ""},
+		{"comment line in a body ignored", func(f fixture) fixture {
+			f.wire = strings.Replace(f.wire, "\tA int\n", "\tA int\n\t// note\n", 1)
 			return f
 		}, ""},
 		{"root go", func(f fixture) fixture { f.root = strings.Replace(f.root, "go 1.27.5", "go 1.27.4", 1); return f }, "root go.mod go:"},

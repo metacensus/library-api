@@ -7,6 +7,7 @@ import (
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/server"
 	"github.com/metacensus/library-api/go/store"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -73,10 +74,14 @@ func (h *Handlers) checkGuideline(ctx context.Context, c *v1.Prop) *server.Error
 	if g == nil {
 		return nil
 	}
-	if g.GetLevel() == "" || len(g.GetQuestionIds()) == 0 {
+	if g.GetLevel() == "" || len(g.GetEvidence()) == 0 {
 		return badRequest("guideline_invalid", "a guideline names its level and at least one question")
 	}
-	if ids := g.GetQuestionIds(); len(slices.Compact(slices.Sorted(slices.Values(ids)))) != len(ids) {
+	ids := make([]string, len(g.GetEvidence()))
+	for i, e := range g.GetEvidence() {
+		ids[i] = e.GetQuestionId()
+	}
+	if len(slices.Compact(slices.Sorted(slices.Values(ids)))) != len(ids) {
 		return badRequest("guideline_invalid", "a guideline names each question once")
 	}
 	differs := g.GetPublishedLevel() != "" && g.GetPublishedLevel() != g.GetLevel()
@@ -88,8 +93,8 @@ func (h *Handlers) checkGuideline(ctx context.Context, c *v1.Prop) *server.Error
 		return rerr
 	}
 	var methodologyID string
-	for _, qid := range g.GetQuestionIds() {
-		q, err := rs.GetQuestion(ctx, c.GetTopicId(), qid)
+	for _, e := range g.GetEvidence() {
+		q, err := rs.GetQuestion(ctx, c.GetTopicId(), e.GetQuestionId())
 		if store.KindOf(err) == store.NotFound {
 			return invalidContent("a guideline's question is not the topic's")
 		}
@@ -98,6 +103,9 @@ func (h *Handlers) checkGuideline(ctx context.Context, c *v1.Prop) *server.Error
 		}
 		if !submittedByAll(q) {
 			return invalidContent("a guideline's question has no holder, or a holder who has not submitted")
+		}
+		if !proto.Equal(e.GetPaperFilter(), q.GetPaperFilter()) {
+			return invalidContent("a guideline's question rests on another paper filter revision than its evidence names")
 		}
 		if methodologyID != "" && q.GetMethodologyId() != methodologyID {
 			return invalidContent("a guideline's questions are under different methodologies")

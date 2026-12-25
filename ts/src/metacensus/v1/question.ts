@@ -5,7 +5,7 @@
 // source: metacensus/v1/question.proto
 
 /* eslint-disable */
-import type { Anchor } from "./common.js";
+import type { Anchor, PaperFilterRevision } from "./common.js";
 
 export const protobufPackage = "metacensus.v1";
 
@@ -24,8 +24,9 @@ export const protobufFileName = "metacensus/v1/question.proto";
 
 /**
  * One statement a topic's members review against the papers it rests on,
- * under one methodology version. Its text, methodology and papers stay as
- * they are once it is held; a new wording is a new question.
+ * under one methodology version. Its text and methodology stay as they are
+ * once it is held, and its papers once a holder submits; a new wording is a
+ * new question.
  */
 export interface Question {
   /** Minted by the server. */
@@ -44,7 +45,8 @@ export interface Question {
   category: string;
   /**
    * The papers it rests on, as `ListPapers`'s ids, in the order a reviewer
-   * works them.
+   * works them: `paper_filter`'s kept papers in its order, filled by the
+   * server, or the seed's list where it is unset.
    */
   paperIds: string[];
   /**
@@ -52,6 +54,12 @@ export interface Question {
    * filled by the server.
    */
   holders: Hold[];
+  /**
+   * The paper filter revision its papers come from; unset for the seed's
+   * list. A move keeps every answer stored: those on papers in both revisions
+   * carry over, and the rest return if a later revision keeps the paper again.
+   */
+  paperFilter?: PaperFilterRevision | undefined;
 }
 
 /**
@@ -132,7 +140,15 @@ export interface Grade {
    * Server's observation of the submission; unset until submitted. Once set,
    * the member's answers and grade for the question no longer change.
    */
-  submitted?: string | undefined;
+  submitted?:
+    | string
+    | undefined;
+  /**
+   * The question's `paper_filter` at the grade's last set, set by the server;
+   * unset when the question has none. A move leaves an unsubmitted grade on
+   * the earlier revision until it is set again.
+   */
+  paperFilter?: PaperFilterRevision | undefined;
 }
 
 export interface QuestionListRequest {
@@ -193,4 +209,10 @@ export interface GradeSetRequest {
   reason: string;
   /** Submits the caller's review of the question with this grade. */
   submit: boolean;
+}
+
+export interface QuestionPaperFilterSetRequest {
+  topicId: string;
+  questionId: string;
+  paperFilter?: PaperFilterRevision | undefined;
 }

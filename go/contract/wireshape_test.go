@@ -223,6 +223,16 @@ func TestNoMessageFieldCrossesResourceFiles(t *testing.T) {
 	} {
 		aggregates[name] = true
 	}
+	// A paper filter's filters are an analysis selection's, so a filter and
+	// an analysis keep the same rows.
+	for _, name := range []protoreflect.FullName{
+		"metacensus.v1.PaperFilter.filters",
+		"metacensus.v1.PaperFilterCreateRequest.filters",
+		"metacensus.v1.PaperFilterUpdateRequest.filters",
+		"metacensus.v1.PaperFilterPreviewRequest.filters",
+	} {
+		aggregates[name] = true
+	}
 	forEachContractMessage(t, func(md protoreflect.MessageDescriptor) {
 		home := md.ParentFile().Path()
 		homePkg := string(md.ParentFile().Package())

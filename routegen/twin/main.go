@@ -8,14 +8,12 @@
 // It compares, for the root module and routegen's: the go and toolchain
 // directives; the versions of github.com/bufbuild/buf and
 // google.golang.org/protobuf; the tool directives; and go/contract/wire.go
-// parsed without comments, so its package doc and prose are not compared.
+// compared as tokens, so its package doc and prose are not compared.
 package main
 
 import (
-	"bytes"
 	"fmt"
-	"go/parser"
-	"go/printer"
+	"go/scanner"
 	"go/token"
 	"io"
 	"os"
@@ -121,7 +119,7 @@ func modFacts(path string) (map[string]string, error) {
 		case verb == "tool":
 			tools = append(tools, args[0])
 		case verb == "require" && len(args) >= 2:
-			if _, ok := facts[args[0]]; ok && (args[0] == bufPath || args[0] == protobufPath) {
+			if _, ok := facts[args[0]]; ok {
 				facts[args[0]] = args[1]
 			}
 		}
@@ -134,18 +132,27 @@ func modFacts(path string) (map[string]string, error) {
 	return facts, nil
 }
 
-// wireText is the file's syntax printed without comments.
+// wireText is the file's tokens, one per line. The scanner skips comments, so
+// the package doc, prose and the lines they occupy are not compared.
 func wireText(path string) (string, error) {
-	fset := token.NewFileSet()
-	f, err := parser.ParseFile(fset, path, nil, 0)
+	src, err := os.ReadFile(path)
 	if err != nil {
 		return "", err
 	}
-	var buf bytes.Buffer
-	if err := printer.Fprint(&buf, fset, f); err != nil {
-		return "", err
+	fset := token.NewFileSet()
+	file := fset.AddFile(path, fset.Base(), len(src))
+	var s scanner.Scanner
+	var scanErr error
+	s.Init(file, src, func(pos token.Position, msg string) { scanErr = fmt.Errorf("%s: %s", pos, msg) }, 0)
+	var buf strings.Builder
+	for {
+		_, tok, lit := s.Scan()
+		if tok == token.EOF {
+			break
+		}
+		fmt.Fprintf(&buf, "%s %s\n", tok, lit)
 	}
-	return buf.String(), nil
+	return buf.String(), scanErr
 }
 
 func firstDiff(a, b string) string {

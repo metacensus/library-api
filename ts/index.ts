@@ -9,6 +9,7 @@ export * from "./src/metacensus/v1/device_link.js";
 export * from "./src/metacensus/v1/institution.js";
 export * from "./src/metacensus/v1/methodology.js";
 export * from "./src/metacensus/v1/paper.js";
+export * from "./src/metacensus/v1/paper_filter.js";
 export * from "./src/metacensus/v1/prop.js";
 export * from "./src/metacensus/v1/protocol.js";
 export * from "./src/metacensus/v1/publication.js";

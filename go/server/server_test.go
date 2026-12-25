@@ -69,6 +69,7 @@ func registerAll(t *testing.T, rt *server.Runtime, topics server.TopicRoutes, pr
 	server.RegisterInstitutionRoutes(std, rt, server.UnimplementedInstitutionRoutes{})
 	server.RegisterMethodologyRoutes(std, rt, server.UnimplementedMethodologyRoutes{})
 	server.RegisterPaperRoutes(std, rt, server.UnimplementedPaperRoutes{})
+	server.RegisterPaperFilterRoutes(std, rt, server.UnimplementedPaperFilterRoutes{})
 	server.RegisterProtocolRoutes(std, rt, server.UnimplementedProtocolRoutes{})
 	server.RegisterPropRoutes(std, rt, props)
 	server.RegisterPublicationRoutes(std, rt, server.UnimplementedPublicationRoutes{})
