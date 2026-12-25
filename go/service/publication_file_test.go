@@ -153,6 +153,9 @@ func TestCreatePublicationVersionRefuses(t *testing.T) {
 		{"error - an identifier malformed", pub.GetId(), &v1.PublicationVersionCreateRequest{
 			Stage: v1.PublicationVersion_Proof, Identifiers: []*v1.Identifier{{Scheme: v1.Identifier_Doi, Value: "not a doi"}},
 		}, http.StatusBadRequest},
+		{"error - an identifier of no scheme", pub.GetId(), &v1.PublicationVersionCreateRequest{
+			Stage: v1.PublicationVersion_Proof, Identifiers: []*v1.Identifier{{Value: doiOf(pub)}},
+		}, http.StatusBadRequest},
 		{"error - unknown publication", store.NewID(store.PublicationID), &v1.PublicationVersionCreateRequest{Stage: v1.PublicationVersion_Proof}, http.StatusNotFound},
 		{"error - another publication holds an identifier", pub.GetId(), &v1.PublicationVersionCreateRequest{
 			Stage: v1.PublicationVersion_Proof, Identifiers: []*v1.Identifier{{Scheme: v1.Identifier_Doi, Value: doiOf(other)}},

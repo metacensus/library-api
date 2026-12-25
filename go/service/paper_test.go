@@ -373,7 +373,7 @@ func TestCreatePublicationRefuses(t *testing.T) {
 		{name: "not a PMID", res: &fakeResolver{}, identifier: pmidID("PMC123"), wantStatus: http.StatusBadRequest, wantCode: "pmid_invalid"},
 		{name: "unknown to the provider", res: &fakeResolver{}, identifier: pmidID("42"), wantStatus: http.StatusNotFound, wantCode: "not_found"},
 		{name: "a scheme no provider resolves", res: &fakeResolver{}, identifier: &v1.Identifier{Scheme: v1.Identifier_Arxiv, Value: "2101.00001"}, wantStatus: http.StatusNotFound, wantCode: "not_found"},
-		{name: "no scheme", res: &fakeResolver{}, identifier: &v1.Identifier{Value: "42"}, wantStatus: http.StatusBadRequest, wantCode: "identifier_invalid"},
+		{name: "no scheme and no reading", res: &fakeResolver{}, identifier: &v1.Identifier{Value: "a paper"}, wantStatus: http.StatusBadRequest, wantCode: "identifier_invalid"},
 		{name: "an empty value", res: &fakeResolver{}, identifier: &v1.Identifier{Scheme: v1.Identifier_Handle, Value: " "}, wantStatus: http.StatusBadRequest, wantCode: "identifier_invalid"},
 		{name: "not a PMCID", res: &fakeResolver{}, identifier: &v1.Identifier{Scheme: v1.Identifier_Pmcid, Value: "PMCx"}, wantStatus: http.StatusBadRequest, wantCode: "pmcid_invalid"},
 		{name: "a work that does not hold the identifier", res: &fakeResolver{works: []*v1.Publication{dpyd}, answer: ugt}, identifier: pmidID(pmidOf(dpyd)), wantStatus: http.StatusUnprocessableEntity, wantCode: "invalid_content"},

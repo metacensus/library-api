@@ -75,7 +75,7 @@ func (h *Handlers) CreatePublication(ctx context.Context, req *v1.PublicationCre
 	if req.GetIdentifier() == nil {
 		return nil, badRequest(routes.CodeIdentifierMissing, "a publication is created from an identifier")
 	}
-	posted, berr := normalizeIdentifier(req.GetIdentifier())
+	posted, berr := readIdentifier(req.GetIdentifier())
 	if berr != nil {
 		return nil, berr
 	}
@@ -210,4 +210,51 @@ func normalizeIdentifier(id *v1.Identifier) (*v1.Identifier, *server.Error) {
 		}
 	}
 	return &v1.Identifier{Scheme: id.GetScheme(), Value: v}, nil
+}
+
+// readIdentifier is normalizeIdentifier over an identifier whose scheme, when
+// Unspecified, is read from its value; a value of no reading, or one that fails
+// its reading's shape, is identifier_invalid.
+func readIdentifier(id *v1.Identifier) (*v1.Identifier, *server.Error) {
+	if id.GetScheme() != v1.Identifier_Unspecified {
+		return normalizeIdentifier(id)
+	}
+	scheme, v, ok := schemeOf(strings.TrimSpace(id.GetValue()))
+	if !ok {
+		return nil, badRequest(routes.CodeIdentifierInvalid, "the identifier is not a DOI, a PMID or a PMCID")
+	}
+	got, err := normalizeIdentifier(&v1.Identifier{Scheme: scheme, Value: v})
+	if err != nil {
+		return nil, badRequest(routes.CodeIdentifierInvalid, err.Message)
+	}
+	return got, nil
+}
+
+// schemeOf reads the scheme a bare entry writes: a DOI prefix or a "10."
+// shape is a DOI, "PMC" and digits a PMCID, digits or "pmid:" and digits a
+// PMID. It answers the entry with a "pmid:" prefix removed.
+func schemeOf(v string) (v1.Identifier_Scheme, string, bool) {
+	lower := strings.ToLower(v)
+	for _, p := range doiPrefixes {
+		if strings.HasPrefix(lower, p) {
+			return v1.Identifier_Doi, v, true
+		}
+	}
+	if strings.HasPrefix(lower, "10.") {
+		return v1.Identifier_Doi, v, true
+	}
+	if rest, ok := strings.CutPrefix(lower, "pmid:"); ok {
+		v = strings.TrimSpace(rest)
+		if digitsOnly.MatchString(v) {
+			return v1.Identifier_Pmid, v, true
+		}
+		return 0, v, false
+	}
+	if pmcidShape.MatchString(strings.ToUpper(v)) {
+		return v1.Identifier_Pmcid, v, true
+	}
+	if digitsOnly.MatchString(v) {
+		return v1.Identifier_Pmid, v, true
+	}
+	return 0, v, false
 }

@@ -255,7 +255,10 @@ type HealthcheckResponse struct {
 	Status string                 `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"`
 	// Whether this server keeps each Anchored record's digest on a ledger.
 	// False: an Anchored record it serves is protected as Signed is.
-	Ledger        bool `protobuf:"varint,2,opt,name=ledger,proto3" json:"ledger,omitempty"`
+	Ledger bool `protobuf:"varint,2,opt,name=ledger,proto3" json:"ledger,omitempty"`
+	// The largest file, in bytes, a request may upload; a larger one is a 413.
+	// 0, or the field absent, is a server that does not report its cap.
+	MaxFileBytes  uint32 `protobuf:"varint,3,opt,name=max_file_bytes,json=maxFileBytes,proto3" json:"max_file_bytes,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -302,6 +305,13 @@ func (x *HealthcheckResponse) GetLedger() bool {
 		return x.Ledger
 	}
 	return false
+}
+
+func (x *HealthcheckResponse) GetMaxFileBytes() uint32 {
+	if x != nil {
+		return x.MaxFileBytes
+	}
+	return 0
 }
 
 // How to read a stored record: which signing scheme produced it and which
@@ -1924,10 +1934,11 @@ var File_metacensus_v1_common_proto protoreflect.FileDescriptor
 const file_metacensus_v1_common_proto_rawDesc = "" +
 	"\n" +
 	"\x1ametacensus/v1/common.proto\x12\rmetacensus.v1\x1a\x1cgoogle/api/annotations.proto\x1a google/protobuf/descriptor.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x14\n" +
-	"\x12HealthcheckRequest\"E\n" +
+	"\x12HealthcheckRequest\"k\n" +
 	"\x13HealthcheckResponse\x12\x16\n" +
 	"\x06status\x18\x01 \x01(\tR\x06status\x12\x16\n" +
-	"\x06ledger\x18\x02 \x01(\bR\x06ledger\"G\n" +
+	"\x06ledger\x18\x02 \x01(\bR\x06ledger\x12$\n" +
+	"\x0emax_file_bytes\x18\x03 \x01(\rR\fmaxFileBytes\"G\n" +
 	"\x0eInterpretation\x12\x12\n" +
 	"\x04spec\x18\x01 \x01(\tR\x04spec\x12!\n" +
 	"\fcontent_type\x18\x02 \x01(\tR\vcontentType\"\x99\x02\n" +

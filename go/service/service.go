@@ -34,7 +34,9 @@ package service
 import (
 	"context"
 	"crypto/ecdsa"
+	"fmt"
 	"net/http"
+	"sync/atomic"
 	"time"
 
 	"github.com/metacensus/library-api/go/auth"
@@ -208,6 +210,7 @@ type Handlers struct {
 	runChats     store.RunChats    // nil if no backend holds run conversations
 	runWorker    string            // the caller ReplyRunChatMessage admits; empty admits none
 	ledger       bool
+	fileCap      atomic.Int64      // the file cap Register's runtime enforces; Healthcheck answers it
 	institution  *ecdsa.PrivateKey // seals finished runs and files; nil if the service holds no key
 	rpID         string            // the rpId a seal binds
 	resolver     Resolver
@@ -306,7 +309,13 @@ func New(cfg Config) *Handlers {
 // and the auth routes mount open; the device-link routes mount behind the optional session
 // middleware, which carries a caller when the token resolves; every other route
 // is wrapped in the session middleware.
+//
+// Healthcheck answers rt's file cap, which every Register call on one Handlers
+// shares: a call whose rt resolves to a different cap panics.
 func (h *Handlers) Register(mux server.Mux, rt *server.Runtime) {
+	if limit := rt.FileLimit(); !h.fileCap.CompareAndSwap(0, limit) && h.fileCap.Load() != limit {
+		panic(fmt.Sprintf("service: Register with a file cap of %d bytes after one of %d", limit, h.fileCap.Load()))
+	}
 	// Wrapping the mux (for the middleware, and for the auth split) hides a
 	// StdMux from the runtime's own path-value inference, which would then
 	// panic. Resolve the convention once, here, from the real mux, so a StdMux
