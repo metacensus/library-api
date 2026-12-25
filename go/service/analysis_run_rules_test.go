@@ -534,7 +534,8 @@ func (r *readingRuns) ListResults(ctx context.Context, topicID, runID, paperID s
 }
 
 // A spec's check reads the results of the papers whose studies name a row, one
-// paper at a time, and no others.
+// paper at a time, and no others; its preview then reads each paper of the run
+// once.
 func TestSpecChecksReadOnlyItsStudiesResults(t *testing.T) {
 	m := memstore.New(nil)
 	runs := &readingRuns{Store: m}
@@ -544,7 +545,7 @@ func TestSpecChecksReadOnlyItsStudiesResults(t *testing.T) {
 	content.Selection.RunId = holdRun(t, m, topicID).GetId()
 	content.Comparability.Studies = []*v1.AnalysisComparability_Study{{PaperId: "papr:a", RowId: "row-1"}, {PaperId: "papr:d"}}
 	c.spec(content)
-	if want := []string{"papr:a"}; !slices.Equal(runs.papers, want) {
+	if want := []string{"papr:a", "papr:a", "papr:b", "papr:d", "papr:e"}; !slices.Equal(runs.papers, want) {
 		t.Errorf("results read of papers %v, want %v", runs.papers, want)
 	}
 }
