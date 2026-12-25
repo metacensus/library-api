@@ -32,8 +32,11 @@ func (h *Handlers) CreateLoginChallenge(ctx context.Context, _ *v1.LoginChalleng
 // is spent before anything else is checked, so it serves one attempt and an
 // assertion over anything Challenges did not mint, a record's digest among
 // them, is refused. The assertion names no key: the store is asked once for
-// the owner of whichever key recovered from its signature it holds. Every
-// attempt counts against the caller's address.
+// the owner of whichever key recovered from its signature it holds. A key no
+// account holds answers unknown_key, unless a live device link holds it, or
+// the device-link store cannot say: that key joins an account once its link is
+// approved, so it answers unauthenticated. Every attempt counts against the
+// caller's address.
 func (h *Handlers) Login(ctx context.Context, req *v1.LoginRequest) (*v1.Session, error) {
 	if err := takeIP(ctx, h.loginIP); err != nil {
 		return nil, err
@@ -61,7 +64,14 @@ func (h *Handlers) Login(ctx context.Context, req *v1.LoginRequest) (*v1.Session
 	}
 	id, err := h.store.Authenticate(ctx, keyIDs, challenge, assertion)
 	switch store.KindOf(err) {
-	case store.UnknownKey, store.Unavailable, "":
+	case store.UnknownKey:
+		if h.deviceLinks != nil {
+			if linked, lerr := h.deviceLinks.DeviceLinkHoldsKey(ctx, keyIDs); linked || lerr != nil {
+				return nil, refused
+			}
+		}
+		return nil, mapErr(err)
+	case store.Unavailable, "":
 		if err != nil {
 			return nil, mapErr(err)
 		}

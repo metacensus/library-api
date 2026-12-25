@@ -609,11 +609,12 @@ var runChatsSuite = map[string][]storeCase{
 // deviceLinksSuite is every case of RunDeviceLinks, keyed by the
 // store.DeviceLinks method it covers.
 var deviceLinksSuite = map[string][]storeCase{
-	"CreateDeviceLink": createDeviceLinkCases,
-	"GetDeviceLink":    getDeviceLinkCases,
-	"LookupDeviceLink": lookupDeviceLinkCases,
-	"ClaimDeviceLink":  claimDeviceLinkCases,
-	"ProveDeviceLink":  append(proveDeviceLinkCases, proveDeviceLinkWindowCases...),
+	"CreateDeviceLink":   createDeviceLinkCases,
+	"GetDeviceLink":      getDeviceLinkCases,
+	"LookupDeviceLink":   lookupDeviceLinkCases,
+	"ClaimDeviceLink":    claimDeviceLinkCases,
+	"ProveDeviceLink":    append(proveDeviceLinkCases, proveDeviceLinkWindowCases...),
+	"DeviceLinkHoldsKey": deviceLinkHoldsKeyCases,
 }
 
 // storeMethods is every method of store.Store, then of store.Remover.
