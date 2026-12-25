@@ -3,7 +3,7 @@
 // A batteries-included client per MetaCensus surface, over fetch. See README.md,
 // "The generated client", and ts/README.md.
 
-import type { Analysis, AnalysisChatMessage, AnalysisChatMessageList, AnalysisChatMessageListRequest, AnalysisChatMessageReplyRequest, AnalysisChatMessageSendRequest, AnalysisConfirmation, AnalysisConfirmationSetRequest, AnalysisCreateRequest, AnalysisGetRequest, AnalysisList, AnalysisListRequest, AnalysisSpec, AnalysisSpecCreateRequest, AnalysisSpecGetRequest, AnalysisSpecList, AnalysisSpecListRequest, AnalysisSpecUpdateRequest, AnalysisUpdateRequest } from "./metacensus/v1/analysis.js";
+import type { Analysis, AnalysisCall, AnalysisCallList, AnalysisCallListRequest, AnalysisChatMessage, AnalysisChatMessageList, AnalysisChatMessageListRequest, AnalysisChatMessageReplyRequest, AnalysisChatMessageSendRequest, AnalysisConfirmation, AnalysisConfirmationSetRequest, AnalysisCreateRequest, AnalysisGetRequest, AnalysisList, AnalysisListRequest, AnalysisSession, AnalysisSessionGetRequest, AnalysisSpec, AnalysisSpecCreateRequest, AnalysisSpecGetRequest, AnalysisSpecList, AnalysisSpecListRequest, AnalysisSpecUpdateRequest, AnalysisUpdateRequest } from "./metacensus/v1/analysis.js";
 import type { LoginChallenge, LoginChallengeCreateRequest, LoginRequest, LogoutRequest, LogoutResponse, RefreshRequest, Session, SignUpRequest } from "./metacensus/v1/auth.js";
 import type { Failure, HealthcheckRequest, HealthcheckResponse, Interpretation, Signature, User } from "./metacensus/v1/common.js";
 import type { DeviceLink, DeviceLinkClaim, DeviceLinkClaimCreateRequest, DeviceLinkCreateRequest, DeviceLinkGetRequest, DeviceLinkLookupRequest, DeviceLinkPossession, DeviceLinkPossessionCreateRequest } from "./metacensus/v1/device_link.js";
@@ -260,6 +260,11 @@ export class UnsignedClient {
   // AnalysisRoutes.ListAnalysisChatMessages: GET /topic/{topicId}/analysis-spec/{analysisSpecId}/message
   listAnalysisChatMessages(req: Omit<AnalysisChatMessageListRequest, "after"> & Partial<Pick<AnalysisChatMessageListRequest, "after">>): Promise<AnalysisChatMessage[]> {
     return this.#request<AnalysisChatMessageList>("GET", `/topic/${param(req.topicId)}/analysis-spec/${param(req.analysisSpecId)}/message` + query({ after: req.after }), undefined).then((r) => r.items);
+  }
+
+  // AnalysisRoutes.GetAnalysisSession: GET /topic/{topicId}/analysis-spec/{analysisSpecId}/session
+  getAnalysisSession(req: AnalysisSessionGetRequest): Promise<AnalysisSession> {
+    return this.#request<AnalysisSession>("GET", `/topic/${param(req.topicId)}/analysis-spec/${param(req.analysisSpecId)}/session`, undefined);
   }
 
   // DeviceLinkRoutes.CreateDeviceLink: POST /device-link
@@ -524,6 +529,11 @@ export class Client {
       throw new Error("Client: a write needs a signer; construct new Client({ ..., signer })");
     }
     return this.#signer(content, contentType);
+  }
+
+  // AnalysisRoutes.ListAnalysisCalls: GET /analysis-call
+  listAnalysisCalls(req: AnalysisCallListRequest): Promise<AnalysisCall[]> {
+    return this.#request<AnalysisCallList>("GET", "/analysis-call", undefined).then((r) => r.items);
   }
 
   // AuthRoutes.CreateLoginChallenge: POST /login-challenge

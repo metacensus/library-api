@@ -156,6 +156,7 @@ func changes(was, now *v1.AnalysisSpec) []*v1.AnalysisSpec_Change {
 	out = append(out, keyed(v1.AnalysisSpec_Step, was.GetPlan(), now.GetPlan(), (*v1.AnalysisStep).GetStep)...)
 	single(v1.AnalysisSpec_Sandbox, was.GetSandbox() == now.GetSandbox())
 	single(v1.AnalysisSpec_Counts, proto.Equal(ws.GetCounts(), ns.GetCounts()))
+	single(v1.AnalysisSpec_Tally, ws.GetTally() == ns.GetTally())
 	return out
 }
 

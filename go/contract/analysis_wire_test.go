@@ -24,6 +24,8 @@ var analysisExamples = map[string]func() proto.Message{
 	"AnalysisChatMessageSendRequest":  func() proto.Message { return new(v1.AnalysisChatMessageSendRequest) },
 	"AnalysisChatMessageReplyRequest": func() proto.Message { return new(v1.AnalysisChatMessageReplyRequest) },
 	"AnalysisUpdateRequest":           func() proto.Message { return new(v1.AnalysisUpdateRequest) },
+	"AnalysisSession":                 func() proto.Message { return new(v1.AnalysisSession) },
+	"AnalysisCallList":                func() proto.Message { return new(v1.AnalysisCallList) },
 }
 
 func TestAnalysisExamplesRoundTrip(t *testing.T) {

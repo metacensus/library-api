@@ -18,8 +18,9 @@
 // `ReplyAnalysisChatMessage`.
 //
 // `UpdateAnalysis` and `ReplyAnalysisChatMessage` are their bound worker's
-// alone. Every other route is the topic's members', except a worker reading
-// what its binding names. A member reads every member's specs and analyses.
+// alone, and `ListAnalysisCalls` is any signed-in caller's. Every other route
+// is the topic's members', except a worker reading what its binding names. A
+// member reads every member's specs and analyses.
 syntax = "proto3";
 
 package metacensus.v1;
@@ -65,11 +66,11 @@ service AnalysisRoutes {
   //   - 404 `not_found`
   //   - 422 `invalid_content`: a run the topic does not hold, a schema version,
   //     field, value, paper or row that run does not hold, a study's row, or
-  //     each of its arm rows, the selection does not keep, a `counts` field the
-  //     candidate rows' entity lacks or that is neither an integer nor a
-  //     quantity, an exposed row the exposure does not keep, a comparator row
-  //     the comparator does not keep, or two arm rows from different papers or
-  //     different parents.
+  //     each of its arm rows, the selection does not keep, a `counts` field or
+  //     a `tally` the candidate rows' entity lacks or that is neither an
+  //     integer nor a quantity, an exposed row the exposure does not keep, a
+  //     comparator row the comparator does not keep, or two arm rows from
+  //     different papers or different parents.
   rpc CreateAnalysisSpec(AnalysisSpecCreateRequest) returns (AnalysisSpec) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/analysis-spec"
@@ -227,6 +228,20 @@ service AnalysisRoutes {
   rpc ListAnalysisChatMessages(AnalysisChatMessageListRequest) returns (AnalysisChatMessageList) {
     option (google.api.http) = {get: "/topic/{topic_id}/analysis-spec/{analysis_spec_id}/message"};
   }
+
+  // The spec's agent session, as the API last saw it.
+  //
+  // Refuses:
+  //   - 403 `not_member`
+  //   - 404 `not_found`
+  rpc GetAnalysisSession(AnalysisSessionGetRequest) returns (AnalysisSession) {
+    option (google.api.http) = {get: "/topic/{topic_id}/analysis-spec/{analysis_spec_id}/session"};
+  }
+
+  // The stats library's calls, as the stats worker lists them.
+  rpc ListAnalysisCalls(AnalysisCallListRequest) returns (AnalysisCallList) {
+    option (google.api.http) = {get: "/analysis-call"};
+  }
 }
 
 // One revision of a member's statistical question over a topic: which rows,
@@ -298,6 +313,7 @@ message AnalysisSpec {
     Step = 13;
     Sandbox = 14;
     Counts = 15;
+    Tally = 16;
   }
 
   // One part of the content a revision added, removed or changed.
@@ -372,6 +388,11 @@ message AnalysisSelection {
   // Set to pool from counts: the fields of each arm row that hold its events
   // and its total.
   AnalysisCounts counts = 9;
+
+  // A field the page totals beside each value's rows and papers, named as
+  // the data set's schema names it, an integer or a quantity; empty totals
+  // none. It keeps and drops no row.
+  string tally = 10;
 }
 
 // The fields of an arm row that hold its counts, as `RunFrame.Field.name`;
@@ -481,7 +502,8 @@ message AnalysisComparability {
   }
 }
 
-// One call to the stats library, which names its calls and their parameters.
+// One call to the stats library, which names its calls and their parameters;
+// `ListAnalysisCalls` lists them.
 message AnalysisStep {
   // Its key within the plan, which a finding's references begin with: "s2".
   string step = 1;
@@ -1057,4 +1079,72 @@ message AnalysisChatMessageListRequest {
 
 message AnalysisChatMessageList {
   repeated AnalysisChatMessage items = 1;
+}
+
+message AnalysisSession {
+  option (form) = Unsigned;
+
+  string topic_id = 1;
+  string analysis_spec_id = 2;
+
+  // Never Unspecified.
+  State state = 3;
+
+  // When the session entered `state`. A spec whose chat has no message is
+  // `Idle`, with `since` unset.
+  google.protobuf.Timestamp since = 4;
+
+  enum State {
+    Unspecified = 0;
+
+    // Every member message has its reply, or none was sent.
+    Idle = 1;
+
+    // A member message reached the agent, and its reply has not posted.
+    Reading = 2;
+
+    // A member message reached no agent, or the agent stopped without
+    // replying.
+    Failed = 3;
+  }
+}
+
+message AnalysisSessionGetRequest {
+  string topic_id = 1;
+  string analysis_spec_id = 2;
+}
+
+message AnalysisCall {
+  // As `AnalysisStep.call`: "pool".
+  string call = 1;
+
+  // The step in words, each parameter's value in braces: "Pool the studies
+  // of {effect_sizes} by {method}".
+  string reads = 2;
+
+  // In the order a step lists them.
+  repeated Param params = 3;
+
+  message Param {
+    string name = 1;
+    bool required = 2;
+
+    // What an unset parameter takes; empty when it has none.
+    string default_value = 3;
+
+    // The values it takes; empty for any.
+    repeated string one_of = 4;
+
+    // The regex its value matches; empty when one_of or refers holds it.
+    string pattern = 5;
+
+    // The call of the earlier step its value names: "effect_sizes".
+    string refers = 6;
+  }
+}
+
+message AnalysisCallListRequest {}
+
+message AnalysisCallList {
+  repeated AnalysisCall items = 1;
 }

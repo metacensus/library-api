@@ -101,6 +101,18 @@ func (h *Handlers) ListAnalysisChatMessages(ctx context.Context, req *v1.Analysi
 	return &v1.AnalysisChatMessageList{Items: items}, nil
 }
 
+func (h *Handlers) GetAnalysisSession(ctx context.Context, req *v1.AnalysisSessionGetRequest) (*v1.AnalysisSession, error) {
+	as, _, aerr := h.analyst(ctx, req.GetTopicId())
+	if aerr != nil {
+		return nil, aerr
+	}
+	session, err := as.GetAnalysisSession(ctx, req.GetTopicId(), req.GetAnalysisSpecId())
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	return session, nil
+}
+
 // checkMessage refuses what the contract answers 400 message_invalid.
 func checkMessage(text string, about *v1.AnalysisChatMessage_About) *server.Error {
 	switch {

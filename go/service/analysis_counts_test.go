@@ -78,6 +78,7 @@ func TestCountsSpecChanges(t *testing.T) {
 	edited := proto.Clone(content).(*v1.AnalysisSpecCreateRequest)
 	edited.Comparability.Studies[1].ExposedRowId = "arm-b3"
 	edited.Selection.Counts.Total = "n_denominator"
+	edited.Selection.Tally = "n_total"
 	edited.Sandbox = v1.AnalysisSandbox_StatsR
 	var second v1.AnalysisSpec
 	decode(t, c.edit(created, 1, edited), &second)
@@ -85,6 +86,7 @@ func TestCountsSpecChanges(t *testing.T) {
 		{Part: v1.AnalysisSpec_Study, Key: "papr:b", Kind: v1.AnalysisSpec_Change_Changed},
 		{Part: v1.AnalysisSpec_Sandbox, Kind: v1.AnalysisSpec_Change_Changed},
 		{Part: v1.AnalysisSpec_Counts, Kind: v1.AnalysisSpec_Change_Changed},
+		{Part: v1.AnalysisSpec_Tally, Kind: v1.AnalysisSpec_Change_Changed},
 	}
 	if !slices.EqualFunc(second.GetChanges(), want, func(a, b *v1.AnalysisSpec_Change) bool { return proto.Equal(a, b) }) {
 		t.Errorf("changes = %v, want %v", second.GetChanges(), want)
