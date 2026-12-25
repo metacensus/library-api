@@ -130,19 +130,14 @@ func (h *Handlers) SetGrade(ctx context.Context, req *v1.GradeSetRequest) (*v1.G
 	if rerr != nil {
 		return nil, rerr
 	}
-	q, err := rs.GetQuestion(ctx, req.GetTopicId(), req.GetQuestionId())
-	if err != nil {
-		return nil, mapErr(err)
-	}
 	at := h.now()
 	record := &v1.Grade{
-		Recorded:    timestamppb.New(at),
-		TopicId:     req.GetTopicId(),
-		QuestionId:  req.GetQuestionId(),
-		UserId:      caller,
-		Grade:       req.GetGrade(),
-		Reason:      req.GetReason(),
-		PaperFilter: q.GetPaperFilter(),
+		Recorded:   timestamppb.New(at),
+		TopicId:    req.GetTopicId(),
+		QuestionId: req.GetQuestionId(),
+		UserId:     caller,
+		Grade:      req.GetGrade(),
+		Reason:     req.GetReason(),
 	}
 	if req.GetSubmit() {
 		record.Submitted = timestamppb.New(at)
@@ -153,8 +148,6 @@ func (h *Handlers) SetGrade(ctx context.Context, req *v1.GradeSetRequest) (*v1.G
 	return record, nil
 }
 
-// SetQuestionPaperFilter answers the question as it reads after the move. A
-// failed read after the move returns its error, though the move was stored.
 func (h *Handlers) SetQuestionPaperFilter(ctx context.Context, req *v1.QuestionPaperFilterSetRequest) (*v1.Question, error) {
 	rs, _, rerr := h.reviewer(ctx, req.GetTopicId())
 	if rerr != nil {
@@ -184,13 +177,10 @@ func (h *Handlers) SetQuestionPaperFilter(ctx context.Context, req *v1.QuestionP
 			kept = append(kept, p.GetPaperId())
 		}
 	}
-	if err := rs.SetQuestionPaperFilter(ctx, req.GetTopicId(), req.GetQuestionId(), revision, kept); err != nil {
-		if store.KindOf(err) == store.Submitted {
-			return nil, &server.Error{Status: http.StatusConflict, Code: "submitted", Message: "a holder has submitted their review of the question", Err: err}
-		}
-		return nil, mapErr(err)
+	q, err := rs.SetQuestionPaperFilter(ctx, req.GetTopicId(), req.GetQuestionId(), revision, kept)
+	if store.KindOf(err) == store.Submitted {
+		return nil, &server.Error{Status: http.StatusConflict, Code: "submitted", Message: "a holder has submitted their review of the question", Err: err}
 	}
-	q, err := rs.GetQuestion(ctx, req.GetTopicId(), req.GetQuestionId())
 	if err != nil {
 		return nil, mapErr(err)
 	}

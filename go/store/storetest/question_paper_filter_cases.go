@@ -9,6 +9,7 @@ const (
 	setQuestionPaperFilterPromise  = "SetQuestionPaperFilter moves a question onto a paper filter's revision: its paper_filter becomes revision and its paper_ids paperIDs, in their order."
 	setQuestionPaperFilterRefusals = "NotFound if the topic holds no such question. Submitted if any member has submitted their review of it; a refusal stores nothing."
 	listAnswersOffThePapers        = "an answer on a paper none of the question's paper_ids name is kept and not read."
+	setGradeStampsTheMove          = "It sets record's paper_filter to the question's paper_filter as the question reads in the same step as the grade's write, whatever the caller set"
 )
 
 var setQuestionPaperFilterCases = []storeCase{
@@ -41,6 +42,13 @@ var setQuestionPaperFilterCases = []storeCase{
 		then:    []step{listsAs(ana), listed, listedPapersAre(0, 1)},
 	},
 	{
+		name:    "returns the question as written",
+		promise: "It returns the question as written, as GetQuestion returns it, read in the same step as the move.",
+		given:   []step{questionHeld, holding(ana)},
+		call:    movedTo(1, 0),
+		then:    []step{movedQuestionReadsAsReturned},
+	},
+	{
 		name:    "an unknown question",
 		promise: setQuestionPaperFilterRefusals,
 		given:   []step{questionHeld, func(sc *scene) { sc.rv.heldQuestion.Id = store.NewID(store.QuestionID) }},
@@ -64,6 +72,16 @@ var setQuestionPaperFilterCases = []storeCase{
 	},
 }
 
+var setGradeMovedCases = []storeCase{
+	{
+		name:    "a grade written after a move carries the moved revision",
+		promise: setGradeStampsTheMove,
+		given:   []step{questionHeld, holding(ana), moved(0), gradeDrafted(ana, "A", "because", false), gradeOnTheLastMove, moved(0, 1)},
+		call:    setGrade,
+		then:    []step{gradeOnTheLastMove, gradeReadsBack},
+	},
+}
+
 var listAnswersMovedCases = []storeCase{
 	{
 		name:    "an answer on a paper the question no longer rests on",
@@ -84,7 +102,9 @@ func movedTo(papers ...int) func(*scene) error {
 		for _, i := range papers {
 			ids = append(ids, rv.papers[i])
 		}
-		return sc.rs.SetQuestionPaperFilter(sc.ctx, rv.topic, rv.heldQuestion.GetId(), rv.revision, ids)
+		q, err := sc.rs.SetQuestionPaperFilter(sc.ctx, rv.topic, rv.heldQuestion.GetId(), rv.revision, ids)
+		sc.got = q
+		return err
 	}
 }
 
@@ -111,6 +131,19 @@ func questionIsMoved(papers ...int) step {
 		assertRecord(sc, q, want)
 	}
 }
+
+// movedQuestionReadsAsReturned reads the question back as the move returned
+// it.
+func movedQuestionReadsAsReturned(sc *scene) {
+	sc.t.Helper()
+	returned := sc.got
+	sc.must(getHeldQuestion(sc), "read the question back")
+	assertRecord(sc, returned, sc.got)
+}
+
+// gradeOnTheLastMove sets the drafted grade's paper_filter to the last move's
+// revision.
+func gradeOnTheLastMove(sc *scene) { sc.rv.grade.PaperFilter = sc.rv.revision }
 
 func questionIsNotMoved(sc *scene) {
 	sc.t.Helper()
