@@ -199,8 +199,8 @@ func TestKeys_UnderThePrefix(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(keys) != 6 {
-		t.Errorf("keys under the prefix = %q, want a session's access, refresh and lineage, a challenge, a count and a pace", keys)
+	if len(keys) != 7 {
+		t.Errorf("keys under the prefix = %q, want a session's access, refresh, lineage and caller's lineages, a challenge, a count and a pace", keys)
 	}
 	for _, k := range keys {
 		ttl, err := c.vk.Do(ctx, c.vk.B().Pttl().Key(k).Build()).AsInt64()
@@ -211,6 +211,76 @@ func TestKeys_UnderThePrefix(t *testing.T) {
 	if _, err := NewSessions(c, SessionsConfig{}).Resolve(ctx, tok.Access); err != nil {
 		t.Errorf("Resolve: %v", err)
 	}
+}
+
+// TestSessions_CallerLineages: a caller's lineages hold only those still live,
+// so they stay as many as the caller's sessions. Each case issues lineages,
+// ends some, then issues one more, which drops those gone.
+func TestSessions_CallerLineages(t *testing.T) {
+	c := sentinelClient(t)
+	s := NewSessions(c, SessionsConfig{})
+	for _, tt := range []struct {
+		name  string
+		issue int
+		end   func(t *testing.T, ctx context.Context, caller string, issued []auth.Tokens)
+		want  int64
+	}{
+		{name: "success - one per lineage", issue: 2, want: 3},
+		{name: "success - Revoke drops its lineage", issue: 2, end: func(t *testing.T, ctx context.Context, _ string, issued []auth.Tokens) {
+			if err := s.Revoke(ctx, issued[0].Refresh); err != nil {
+				t.Fatal(err)
+			}
+		}, want: 2},
+		{name: "success - Issue drops a lineage gone", issue: 2, end: func(t *testing.T, ctx context.Context, _ string, issued []auth.Tokens) {
+			// As expiry would: every key of the first lineage gone.
+			for _, k := range []string{lineageKey(t, ctx, c, s.refreshKey(issued[0].Refresh)), s.accessKey(issued[0].Access), s.refreshKey(issued[0].Refresh)} {
+				if err := c.vk.Do(ctx, c.vk.B().Del().Key(k).Build()).Error(); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}, want: 2},
+		{name: "success - RevokeCaller drops them all", issue: 2, end: func(t *testing.T, ctx context.Context, caller string, _ []auth.Tokens) {
+			if err := s.RevokeCaller(ctx, caller); err != nil {
+				t.Fatal(err)
+			}
+		}, want: 1},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx := t.Context()
+			caller := "user:" + rand.Text()
+			issued := make([]auth.Tokens, tt.issue)
+			for i := range issued {
+				tok, err := s.Issue(ctx, caller)
+				if err != nil {
+					t.Fatal(err)
+				}
+				issued[i] = tok
+			}
+			if tt.end != nil {
+				tt.end(t, ctx, caller, issued)
+			}
+			if _, err := s.Issue(ctx, caller); err != nil {
+				t.Fatal(err)
+			}
+			got, err := c.vk.Do(ctx, c.vk.B().Scard().Key(c.key("session:caller", caller)).Build()).AsInt64()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got != tt.want {
+				t.Errorf("SCARD of the caller's lineages = %d, want %d", got, tt.want)
+			}
+		})
+	}
+}
+
+// lineageKey is the key of the lineage the token at key belongs to.
+func lineageKey(t *testing.T, ctx context.Context, c *Client, key string) string {
+	t.Helper()
+	id, err := c.vk.Do(ctx, c.vk.B().Hget().Key(key).Field("lineage").Build()).ToString()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return c.key("session:lineage", id)
 }
 
 // TestPacer_Wait: calls through Pacers on two Clients, as two replicas make
@@ -283,6 +353,7 @@ func TestStopped_IsUnavailable(t *testing.T) {
 		{name: "error - Sessions.Resolve", call: func(ctx context.Context) error { _, err := sessions.Resolve(ctx, tok.Access); return err }},
 		{name: "error - Sessions.Refresh", call: func(ctx context.Context) error { _, _, err := sessions.Refresh(ctx, tok.Refresh); return err }},
 		{name: "error - Sessions.Revoke", call: func(ctx context.Context) error { return sessions.Revoke(ctx, tok.Refresh) }},
+		{name: "error - Sessions.RevokeCaller", call: func(ctx context.Context) error { return sessions.RevokeCaller(ctx, "user:ada") }},
 		{name: "error - Challenges.Issue", call: func(ctx context.Context) error { _, _, err := challenges.Issue(ctx); return err }},
 		{name: "error - Challenges.Spend", call: func(ctx context.Context) error { return challenges.Spend(ctx, make([]byte, 32)) }},
 		{name: "error - Counters.Take", call: func(ctx context.Context) error {
