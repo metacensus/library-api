@@ -88,7 +88,7 @@ func run(m *testing.M) int {
 // host's loopback, and waits until its log holds ready. It answers the
 // container's id, once there is one, and the published port's address.
 func start(network, alias, port, ready string, args ...string) (id, addr string, err error) {
-	id, err = docker(append([]string{"run", "-d", "--network", network, "--network-alias", alias, "-p", "127.0.0.1::" + port, image}, args...)...)
+	id, err = docker(append([]string{"run", "-d", "--quiet", "--network", network, "--network-alias", alias, "-p", "127.0.0.1::" + port, image}, args...)...)
 	if err != nil {
 		return "", "", err
 	}
