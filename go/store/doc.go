@@ -22,7 +22,7 @@
 // repository README's open questions.
 //
 // Pagination and sort. No method takes page/limit/cursor or an order, and
-// TestNoPaginationFields guards the contract against it. Lists return
+// TestPaginationShape guards the contract against it. Lists return
 // everything; when a route genuinely needs to page, that is a deliberate
 // per-route decision, not a default this interface bakes in. A filter a route
 // declares as a query field reaches the store as an argument (ListTopicVotes's
