@@ -348,6 +348,30 @@ func TestRunRunChats_Concurrent(t *testing.T) {
 	}})
 }
 
+// lockedAnalyses serializes a memstore's chat writes, as lockedLinks does.
+type lockedAnalyses struct {
+	mu sync.Mutex
+	store.Analyses
+}
+
+func (l *lockedAnalyses) SendAnalysisChatMessage(ctx context.Context, m *v1.AnalysisChatMessage) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.Analyses.SendAnalysisChatMessage(ctx, m)
+}
+
+func (l *lockedAnalyses) ReplyAnalysisChatMessage(ctx context.Context, m *v1.AnalysisChatMessage) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.Analyses.ReplyAnalysisChatMessage(ctx, m)
+}
+
+func TestRunAnalyses_Concurrent(t *testing.T) {
+	RunAnalyses(t, AnalysesHarness{Concurrent: true, Open: func(*testing.T) store.Analyses {
+		return &lockedAnalyses{Analyses: memstore.New(nil)}
+	}})
+}
+
 func TestHarness_Validate(t *testing.T) {
 	open := func(*testing.T) store.Store { return memstore.New(nil) }
 	for _, tt := range []struct {
