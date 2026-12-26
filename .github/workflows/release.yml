@@ -189,7 +189,7 @@ jobs:
           # No --tag: publish defaults to `latest`, safe because prepare
           # validated the version as plain semver.
           tarball="$RUNNER_TEMP/metacensus-library-api-${TAG#v}.tgz"
-          test -f "$tarball"
+          test -f "$tarball" || { echo "no tarball at $tarball"; exit 1; }
           npm publish "$tarball" --provenance --access public
 
   verify-go-module:
