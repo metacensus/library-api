@@ -2,6 +2,7 @@ package sessiontest
 
 import (
 	"crypto/rand"
+	"sync"
 	"testing"
 	"time"
 
@@ -11,15 +12,15 @@ import (
 type sessionsCase struct {
 	name    string
 	promise string
+	account bool // runs only against an auth.AccountSessions
 	run     func(*scene)
 }
 
 type scene struct {
-	t          *testing.T
-	s          auth.Sessions
-	now        *time.Time
-	refreshTTL time.Duration
-	promise    string
+	t       *testing.T
+	s       auth.Sessions
+	now     *time.Time
+	promise string
 }
 
 var issueCases = []sessionsCase{
@@ -96,29 +97,47 @@ var refreshCases = []sessionsCase{
 		},
 	},
 	{
-		name:    "live within the refresh lifetime",
-		promise: "Refresh consumes a refresh token and mints a new pair for the same caller",
+		name:    "live until RefreshExpiry, as Issue minted it",
+		promise: "A refresh token is accepted until its RefreshExpiry",
 		run: func(sc *scene) {
 			ada := sc.caller()
-			minted := *sc.now
 			tok := sc.issue(ada)
-			sc.at(minted.Add(sc.refreshTTL - time.Second))
+			sc.at(sc.refreshExpiry(tok).Add(-time.Second))
 			sc.refresh(tok.Refresh, ada)
 		},
 	},
 	{
-		name:    "refused once the refresh lifetime has passed",
-		promise: "It is refused too once the refresh lifetime has passed since it was minted",
+		name:    "live until RefreshExpiry, as Refresh minted it",
+		promise: "A refresh token is accepted until its RefreshExpiry",
 		run: func(sc *scene) {
-			minted := *sc.now
+			ada := sc.caller()
+			tok := sc.refresh(sc.issue(ada).Refresh, ada)
+			sc.at(sc.refreshExpiry(tok).Add(-time.Second))
+			sc.refresh(tok.Refresh, ada)
+		},
+	},
+	{
+		name:    "refused from RefreshExpiry, as Issue minted it",
+		promise: "and refused from that instant on",
+		run: func(sc *scene) {
 			tok := sc.issue(sc.caller())
-			sc.at(minted.Add(sc.refreshTTL))
+			sc.at(sc.refreshExpiry(tok))
+			sc.refreshRefused(tok.Refresh)
+		},
+	},
+	{
+		name:    "refused from RefreshExpiry, as Refresh minted it",
+		promise: "and refused from that instant on",
+		run: func(sc *scene) {
+			ada := sc.caller()
+			tok := sc.refresh(sc.issue(ada).Refresh, ada)
+			sc.at(sc.refreshExpiry(tok))
 			sc.refreshRefused(tok.Refresh)
 		},
 	},
 	{
 		name:    "unknown",
-		promise: "and when it is unknown",
+		promise: "and refused when it is unknown",
 		run:     func(sc *scene) { sc.refreshRefused(rand.Text()) },
 	},
 	// Omitted: whether replaying a consumed token also ends its lineage is unstated.
@@ -169,6 +188,80 @@ var revokeCases = []sessionsCase{
 	// Omitted: whether a consumed refresh token still names its lineage to Revoke is unstated.
 }
 
+// Each case runs only against an auth.AccountSessions.
+var revokeCallerCases = []sessionsCase{
+	{
+		name:    "ends every lineage of the caller",
+		promise: "every access and refresh token minted for it is refused from then on",
+		account: true,
+		run: func(sc *scene) {
+			ada := sc.caller()
+			first := sc.issue(ada)
+			rotated := sc.refresh(first.Refresh, ada)
+			other := sc.issue(ada)
+			sc.revokeCaller(ada)
+			sc.resolveRefused(first.Access)
+			sc.resolveRefused(rotated.Access)
+			sc.resolveRefused(other.Access)
+			sc.refreshRefused(rotated.Refresh)
+			sc.refreshRefused(other.Refresh)
+		},
+	},
+	{
+		name:    "leaves other callers",
+		promise: "every other caller's lineages are untouched",
+		account: true,
+		run: func(sc *scene) {
+			ada, bob := sc.caller(), sc.caller()
+			sc.issue(ada)
+			bobs := sc.issue(bob)
+			sc.revokeCaller(ada)
+			sc.resolves(bobs.Access, bob)
+			sc.refresh(bobs.Refresh, bob)
+		},
+	},
+	{
+		name:    "a lineage opened after it",
+		promise: "A lineage Issue opens after it is untouched too.",
+		account: true,
+		run: func(sc *scene) {
+			ada := sc.caller()
+			sc.issue(ada)
+			sc.revokeCaller(ada)
+			after := sc.issue(ada)
+			sc.resolves(after.Access, ada)
+			sc.refresh(after.Refresh, ada)
+		},
+	},
+	{
+		name:    "a concurrent refresh",
+		promise: "A Refresh concurrent with it mints nothing that outlives it.",
+		account: true,
+		run: func(sc *scene) {
+			for range 20 {
+				ada := sc.caller()
+				tok := sc.issue(ada)
+				var wg sync.WaitGroup
+				var minted auth.Tokens
+				var err error
+				wg.Go(func() { _, minted, err = sc.s.Refresh(sc.t.Context(), tok.Refresh) })
+				sc.revokeCaller(ada)
+				wg.Wait()
+				if err == nil {
+					sc.resolveRefused(minted.Access)
+					sc.refreshRefused(minted.Refresh)
+				}
+			}
+		},
+	},
+	{
+		name:    "a caller with no session",
+		promise: "Revoking a caller with no session is not an error.",
+		account: true,
+		run:     func(sc *scene) { sc.revokeCaller(sc.caller()) },
+	},
+}
+
 func (sc *scene) caller() string { return "sessiontest-" + rand.Text() }
 
 func (sc *scene) fail(format string, args ...any) {
@@ -182,6 +275,17 @@ func (sc *scene) at(instant time.Time) {
 		sc.fail("clock cannot move back from %v to %v", *sc.now, instant)
 	}
 	*sc.now = instant
+}
+
+// refreshExpiry is tok's RefreshExpiry, which must lie ahead of the suite's
+// clock: a zero or past one cannot be stepped to, since the clock never moves
+// back.
+func (sc *scene) refreshExpiry(tok auth.Tokens) time.Time {
+	sc.t.Helper()
+	if !tok.RefreshExpiry.After(*sc.now) {
+		sc.fail("RefreshExpiry = %v, not after the clock's %v", tok.RefreshExpiry, *sc.now)
+	}
+	return tok.RefreshExpiry
 }
 
 func (sc *scene) issue(caller string) auth.Tokens {
@@ -221,6 +325,13 @@ func (sc *scene) refreshRefused(refresh string) {
 	sc.t.Helper()
 	if got, _, err := sc.s.Refresh(sc.t.Context(), refresh); err == nil {
 		sc.fail("Refresh = %q; want it refused", got)
+	}
+}
+
+func (sc *scene) revokeCaller(caller string) {
+	sc.t.Helper()
+	if err := sc.s.(auth.AccountSessions).RevokeCaller(sc.t.Context(), caller); err != nil {
+		sc.fail("RevokeCaller(%q): %v", caller, err)
 	}
 }
 

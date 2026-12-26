@@ -14,10 +14,11 @@ import (
 type IDKind string
 
 const (
-	UserID  IDKind = "user"
-	TopicID IDKind = "topc"
-	PropID  IDKind = "prop"
-	KeyID   IDKind = "key"
+	UserID          IDKind = "user"
+	TopicID         IDKind = "topc"
+	PropID          IDKind = "prop"
+	KeyID           IDKind = "key"
+	KeyRevocationID IDKind = "key-revocation"
 
 	PublicationID        IDKind = "publ"
 	PublicationVersionID IDKind = "version"
@@ -36,6 +37,8 @@ const (
 
 	AnalysisSpecID IDKind = "analysisspec"
 	AnalysisID     IDKind = "analysis"
+
+	PaperFilterID IDKind = "paperfilter"
 
 	// The parts of a methodology.
 	MethodologyScaleID     IDKind = "scal"
@@ -59,6 +62,7 @@ var Kinds = []IDKind{
 	TopicID,
 	PropID,
 	KeyID,
+	KeyRevocationID,
 	PublicationID,
 	PublicationVersionID,
 	PublicationFileID,
@@ -71,6 +75,7 @@ var Kinds = []IDKind{
 	QuestionID,
 	AnalysisSpecID,
 	AnalysisID,
+	PaperFilterID,
 	MethodologyScaleID,
 	MethodologyGroupID,
 	MethodologyCriterionID,

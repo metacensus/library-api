@@ -14,15 +14,15 @@
 // Key storage and resolution. How a key_id resolves to a public key and its
 // owner, and how a key history lets an old signature resolve against the key in
 // force when it was made, is handled below this seam — each backend stores keys
-// its own way. The enrolling key is bound at EnrollUser and never carried on a
+// its own way. The enrolling key is bound at CreateAccount and never carried on a
 // later record. Which stored timestamp selects the key from the rotation
 // history — recorded, or the signature's own time — is a backend-internal
-// choice this interface does not force. Revocation (retiring a key so it
-// attributes no new record while its old ones stand) is undesigned; see the
-// repository README's open questions.
+// choice this interface does not force. How a backend holds which keys are
+// revoked, apart from the revocation record a Remover may clear, is its own
+// too; CreateKeyRevocation says what a revoked key still does.
 //
 // Pagination and sort. No method takes page/limit/cursor or an order, and
-// TestNoPaginationFields guards the contract against it. Lists return
+// TestPaginationShape guards the contract against it. Lists return
 // everything; when a route genuinely needs to page, that is a deliberate
 // per-route decision, not a default this interface bakes in. A filter a route
 // declares as a query field reaches the store as an argument (ListTopicVotes's

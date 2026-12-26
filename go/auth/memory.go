@@ -16,12 +16,8 @@ const (
 	DefaultRefreshTTL = 30 * 24 * time.Hour
 )
 
-// MemorySessions is the development-placeholder Sessions: opaque access and
-// refresh tokens held in memory, indexed to a caller and a session lineage. It
-// implements the whole token model — short access TTL, rotating single-use
-// refresh tokens, logout that revokes a lineage — but a restart forgets every
-// session and it is not safe across processes. It is not a security boundary;
-// replace it with a persistent Sessions (see the package doc).
+// MemorySessions is the in-memory, one-process AccountSessions (see the package doc):
+// opaque access and refresh tokens indexed to a caller and a session lineage.
 //
 // The zero value is not ready; use NewMemorySessions.
 type MemorySessions struct {
@@ -33,6 +29,8 @@ type MemorySessions struct {
 	refresh    map[string]record // by refresh token
 }
 
+var _ AccountSessions = (*MemorySessions)(nil)
+
 // record is one stored token: whose it is, which login lineage it belongs to
 // (so Revoke can drop the lineage's every token at once), and when it expires.
 type record struct {
@@ -41,9 +39,7 @@ type record struct {
 	expiry  time.Time
 }
 
-// MemoryConfig tunes a MemorySessions. Every field has a default, so the zero
-// value is production-shaped (if not production-ready); tests set a fake clock
-// and short TTLs.
+// MemoryConfig tunes a MemorySessions.
 type MemoryConfig struct {
 	Now        func() time.Time // defaults to time.Now
 	AccessTTL  time.Duration    // defaults to DefaultAccessTTL
@@ -142,6 +138,22 @@ func (m *MemorySessions) Revoke(_ context.Context, refresh string) error {
 	return nil
 }
 
+func (m *MemorySessions) RevokeCaller(_ context.Context, callerID string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for tok, r := range m.access {
+		if r.caller == callerID {
+			delete(m.access, tok)
+		}
+	}
+	for tok, r := range m.refresh {
+		if r.caller == callerID {
+			delete(m.refresh, tok)
+		}
+	}
+	return nil
+}
+
 // mint issues one access+refresh pair on a lineage. The caller holds m.mu.
 func (m *MemorySessions) mint(caller, session string) (Tokens, error) {
 	access, err := randomToken()
@@ -157,7 +169,7 @@ func (m *MemorySessions) mint(caller, session string) (Tokens, error) {
 	refreshExp := now.Add(m.refreshTTL)
 	m.access[access] = record{caller: caller, session: session, expiry: accessExp}
 	m.refresh[refresh] = record{caller: caller, session: session, expiry: refreshExp}
-	return Tokens{Access: access, AccessExpiry: accessExp, Refresh: refresh}, nil
+	return Tokens{Access: access, AccessExpiry: accessExp, Refresh: refresh, RefreshExpiry: refreshExp}, nil
 }
 
 // randomToken is 32 bytes of crypto/rand as base64url, unpadded — the same

@@ -45,6 +45,8 @@
 //
 // Every case mints its own ids (store.NewID) and emails, never deletes, and checks a global
 // list only for its own records, so a store may be fresh or shared; a tamper case restores what it altered.
+// A harness whose cases cannot disturb one another sets Parallel, and they run
+// side by side: a fresh store per case, or a shared one safe for concurrent use.
 //
 // Not covered, as not provokable through the interface: a failure partway
 // through a commit, Unavailable, agreement between replicas, and context
@@ -99,6 +101,15 @@ func (v Verification) String() string {
 }
 
 type Harness struct {
+	// Parallel runs the cases of each method side by side, each in its own
+	// goroutine, so the store is also tested under concurrency and the suite
+	// takes the time of its slowest case. A backend sets it only if its cases
+	// cannot disturb one another: Open returns a store of its own per case, or
+	// a shared one that is safe for concurrent use and whose reads of one
+	// case's records are untouched by another's writes. Without it the cases
+	// run one at a time. Cases that tamper with or alter stored content run
+	// one at a time either way, before the method's other cases.
+	Parallel bool
 	// Open returns the store one case runs against. It is called once per
 	// case, with that case's t, so a backend can register cleanup; it may
 	// return a fresh store or a shared one.
@@ -130,6 +141,19 @@ type Harness struct {
 	// does. A store may refuse it; storetest checks this for a store that sets
 	// the flag, and skips the case by name otherwise.
 	RefusesForeignTopicAuthor bool
+
+	// UnknownKey declares that Authenticate answers UnknownKey where
+	// store.Store allows it; from a store that does not set it, storetest
+	// wants Unauthenticated in its place.
+	UnknownKey bool
+}
+
+// parallel lets c run beside the other cases of its method when on, unless it
+// tampers with or alters what a store holds, which the others would read.
+func (c storeCase) parallel(t *testing.T, on bool) {
+	if on && !c.tamper && !c.alter {
+		t.Parallel()
+	}
 }
 
 // unsigned is the unsigned store a case beside s reaches publications
@@ -143,6 +167,8 @@ func (h Harness) unsigned(t *testing.T, s store.Store) store.Unsigned {
 }
 
 type UnsignedHarness struct {
+	// Parallel runs the cases side by side, as Harness.Parallel does.
+	Parallel bool
 	// Open returns the unsigned store one case runs against, as Harness.Open
 	// does. The cases of its paper methods put their topics in it, so what it
 	// returns is also a store.Store, one that shares its topics with the papers
@@ -171,7 +197,10 @@ func Run(t *testing.T, h Harness) {
 	for _, method := range storeMethods() {
 		t.Run(method, func(t *testing.T) {
 			for _, c := range suite[method] {
-				t.Run(c.title(), func(t *testing.T) { c.run(t, h, emails) })
+				if c.want == store.UnknownKey && !h.UnknownKey {
+					c.want, c.promise = store.Unauthenticated, "answers Unauthenticated instead of UnknownKey"
+				}
+				t.Run(c.title(), func(t *testing.T) { c.parallel(t, h.Parallel); c.run(t, h, emails) })
 			}
 		})
 	}
@@ -187,13 +216,15 @@ func RunUnsigned(t *testing.T, h UnsignedHarness) {
 	for _, method := range unsignedMethods() {
 		t.Run(method, func(t *testing.T) {
 			for _, c := range unsignedSuite[method] {
-				t.Run(c.title(), func(t *testing.T) { c.runUnsigned(t, h) })
+				t.Run(c.title(), func(t *testing.T) { c.parallel(t, h.Parallel); c.runUnsigned(t, h) })
 			}
 		})
 	}
 }
 
 type FilesHarness struct {
+	// Parallel runs the cases side by side, as Harness.Parallel does.
+	Parallel bool
 	// Open returns the files store one case runs against, as Harness.Open
 	// does.
 	Open func(t *testing.T) store.Files
@@ -214,13 +245,15 @@ func RunFiles(t *testing.T, h FilesHarness) {
 	for _, method := range filesMethods() {
 		t.Run(method, func(t *testing.T) {
 			for _, c := range filesSuite[method] {
-				t.Run(c.title(), func(t *testing.T) { c.runFiles(t, h) })
+				t.Run(c.title(), func(t *testing.T) { c.parallel(t, h.Parallel); c.runFiles(t, h) })
 			}
 		})
 	}
 }
 
 type BytesHarness struct {
+	// Parallel runs the cases side by side, as Harness.Parallel does.
+	Parallel bool
 	// Open returns the bytes store one case runs against, as Harness.Open
 	// does.
 	Open func(t *testing.T) store.Bytes
@@ -236,13 +269,15 @@ func RunBytes(t *testing.T, h BytesHarness) {
 	for _, method := range bytesMethods() {
 		t.Run(method, func(t *testing.T) {
 			for _, c := range bytesSuite[method] {
-				t.Run(c.title(), func(t *testing.T) { c.runBytes(t, h) })
+				t.Run(c.title(), func(t *testing.T) { c.parallel(t, h.Parallel); c.runBytes(t, h) })
 			}
 		})
 	}
 }
 
 type ProtocolsHarness struct {
+	// Parallel runs the cases side by side, as Harness.Parallel does.
+	Parallel bool
 	// Open returns the protocols store one case runs against, as Harness.Open
 	// does.
 	Open func(t *testing.T) store.Protocols
@@ -258,13 +293,15 @@ func RunProtocols(t *testing.T, h ProtocolsHarness) {
 	for _, method := range protocolsMethods() {
 		t.Run(method, func(t *testing.T) {
 			for _, c := range protocolsSuite[method] {
-				t.Run(c.title(), func(t *testing.T) { c.runProtocols(t, h) })
+				t.Run(c.title(), func(t *testing.T) { c.parallel(t, h.Parallel); c.runProtocols(t, h) })
 			}
 		})
 	}
 }
 
 type DeviceLinksHarness struct {
+	// Parallel runs the cases side by side, as Harness.Parallel does.
+	Parallel bool
 	// Open returns the device-links store one case runs against, as
 	// Harness.Open does.
 	Open func(t *testing.T) store.DeviceLinks
@@ -294,7 +331,7 @@ func RunDeviceLinks(t *testing.T, h DeviceLinksHarness) {
 	for _, method := range deviceLinksMethods() {
 		t.Run(method, func(t *testing.T) {
 			for _, c := range deviceLinksSuite[method] {
-				t.Run(c.title(), func(t *testing.T) { c.runDeviceLinks(t, h) })
+				t.Run(c.title(), func(t *testing.T) { c.parallel(t, h.Parallel); c.runDeviceLinks(t, h) })
 			}
 			if method == "ClaimDeviceLink" && h.Concurrent {
 				t.Run("success - exactly one of concurrent claims wins", func(t *testing.T) { concurrentClaims(t, h) })
@@ -304,6 +341,8 @@ func RunDeviceLinks(t *testing.T, h DeviceLinksHarness) {
 }
 
 type ReviewsHarness struct {
+	// Parallel runs the cases side by side, as Harness.Parallel does.
+	Parallel bool
 	// Open returns the reviews store one case runs against, as Harness.Open
 	// does.
 	Open func(t *testing.T) store.Reviews
@@ -319,16 +358,25 @@ func RunReviews(t *testing.T, h ReviewsHarness) {
 	for _, method := range reviewsMethods() {
 		t.Run(method, func(t *testing.T) {
 			for _, c := range reviewsSuite[method] {
-				t.Run(c.title(), func(t *testing.T) { c.runReviews(t, h) })
+				t.Run(c.title(), func(t *testing.T) { c.parallel(t, h.Parallel); c.runReviews(t, h) })
 			}
 		})
 	}
 }
 
 type AnalysesHarness struct {
+	// Parallel runs the cases side by side, as Harness.Parallel does.
+	Parallel bool
 	// Open returns the analyses store one case runs against, as Harness.Open
 	// does.
 	Open func(t *testing.T) store.Analyses
+
+	// Concurrent holds the store to replying in one step: a reply's checks,
+	// write and session update are one step against concurrent sends and
+	// replies, so of concurrent ReplyAnalysisChatMessage calls to one member
+	// message exactly one is stored, and a reply racing a send leaves the
+	// session Reading. Optional, as DeviceLinksHarness.Concurrent is.
+	Concurrent bool
 }
 
 // RunAnalyses runs every conformance case of store.Analyses against the
@@ -341,13 +389,19 @@ func RunAnalyses(t *testing.T, h AnalysesHarness) {
 	for _, method := range analysesMethods() {
 		t.Run(method, func(t *testing.T) {
 			for _, c := range analysesSuite[method] {
-				t.Run(c.title(), func(t *testing.T) { c.runAnalyses(t, h) })
+				t.Run(c.title(), func(t *testing.T) { c.parallel(t, h.Parallel); c.runAnalyses(t, h) })
+			}
+			if method == "ReplyAnalysisChatMessage" && h.Concurrent {
+				t.Run("success - of concurrent replies to one message, one is stored", func(t *testing.T) { concurrentAnalysisReplies(t, h) })
+				t.Run("success - a reply racing a send leaves the session Reading", func(t *testing.T) { concurrentAnalysisReplyAndSend(t, h) })
 			}
 		})
 	}
 }
 
 type RunsHarness struct {
+	// Parallel runs the cases side by side, as Harness.Parallel does.
+	Parallel bool
 	// Open returns the runs store one case runs against, as Harness.Open does.
 	Open func(t *testing.T) store.Runs
 
@@ -367,7 +421,7 @@ func RunRuns(t *testing.T, h RunsHarness) {
 	for _, method := range runsMethods() {
 		t.Run(method, func(t *testing.T) {
 			for _, c := range runsSuite[method] {
-				t.Run(c.title(), func(t *testing.T) { c.runRuns(t, h) })
+				t.Run(c.title(), func(t *testing.T) { c.parallel(t, h.Parallel); c.runRuns(t, h) })
 			}
 			if method == "UpdateApprovedRun" && h.Concurrent {
 				t.Run("success - exactly one of concurrent saves at one revision wins", func(t *testing.T) { concurrentApprovedSaves(t, h) })
@@ -385,12 +439,16 @@ type RunChatsStore interface {
 }
 
 type RunChatsHarness struct {
+	// Parallel runs the cases side by side, as Harness.Parallel does.
+	Parallel bool
 	// Open returns the store one case runs against, as Harness.Open does.
 	Open func(t *testing.T) RunChatsStore
 
 	// Concurrent holds the store to numbering atomically under concurrent
 	// calls: concurrent SendRunChatMessage calls on one conversation take
-	// distinct seqs with no gap. Optional, as DeviceLinksHarness.Concurrent is.
+	// distinct seqs with no gap, and of concurrent ReplyRunChatMessage calls
+	// to one member message exactly one is stored. Optional, as
+	// DeviceLinksHarness.Concurrent is.
 	Concurrent bool
 }
 
@@ -404,10 +462,13 @@ func RunRunChats(t *testing.T, h RunChatsHarness) {
 	for _, method := range runChatsMethods() {
 		t.Run(method, func(t *testing.T) {
 			for _, c := range runChatsSuite[method] {
-				t.Run(c.title(), func(t *testing.T) { c.runRunChats(t, h) })
+				t.Run(c.title(), func(t *testing.T) { c.parallel(t, h.Parallel); c.runRunChats(t, h) })
 			}
 			if method == "SendRunChatMessage" && h.Concurrent {
 				t.Run("success - concurrent sends take distinct seqs with no gap", func(t *testing.T) { concurrentChatSends(t, h) })
+			}
+			if method == "ReplyRunChatMessage" && h.Concurrent {
+				t.Run("success - of concurrent replies to one message, one is stored", func(t *testing.T) { concurrentChatReplies(t, h) })
 			}
 		})
 	}
@@ -416,24 +477,31 @@ func RunRunChats(t *testing.T, h RunChatsHarness) {
 // suite is every case of Run, keyed by the store.Store or store.Remover
 // method it covers.
 var suite = map[string][]storeCase{
-	"EnrollUser":       enrollUserCases,
+	"CreateAccount":    append(createAccountCases, createAccountWindowCases...),
 	"Authenticate":     authenticateCases,
 	"GetUser":          append(getUserCases, failsOnTamperedUser...),
 	"ListUsers":        listUsersCases,
-	"EnrollKey":        enrollKeyCases,
+	"EnrollKey":        append(enrollKeyCases, enrollKeyWindowCases...),
 	"ListKeys":         append(listKeysCases, failsOnTamperedKey...),
-	"CreateTopic":      createTopicCases,
+	"ListCredentials":  listCredentialsCases,
+	"CreateTopic":      append(createTopicCases, createTopicWindowCases...),
 	"GetTopic":         append(getTopicCases, failsOnTamperedTopic...),
 	"ListTopics":       listTopicsCases,
 	"ListMemberTopics": append(listMemberTopicsCases, failsOnTamperedMemberTopic...),
 	"ListMembers":      listMembersCases,
 	"GetMember":        getMemberCases,
-	"CreateProp":       createPropCases,
+	"CreateProp":       append(createPropCases, createPropWindowCases...),
 	"GetProp":          append(getPropCases, failsOnTamperedProp...),
 	"ListProps":        listPropsCases,
-	"SetVote":          setVoteCases,
+	"SetVote":          append(setVoteCases, setVoteWindowCases...),
 	"ListVotes":        append(listVotesCases, failsOnTamperedVote...),
 	"ListTopicVotes":   append(listTopicVotesCases, failsOnTamperedTopicVote...),
+
+	"CreateProtocolRegistration": append(createProtocolRegistrationCases, createProtocolRegistrationWindowCases...),
+	"ListProtocolRegistrations":  append(listProtocolRegistrationsCases, failsOnTamperedRegistration...),
+
+	"CreateKeyRevocation": append(createKeyRevocationCases, createKeyRevocationWindowCases...),
+	"ListKeyRevocations":  append(listKeyRevocationsCases, failsOnTamperedRevocation...),
 
 	"RemoveContent": slices.Concat(removeContentCases, removeAgainCases),
 }
@@ -466,8 +534,9 @@ var filesSuite = map[string][]storeCase{
 // bytesSuite is every case of RunBytes, keyed by the store.Bytes method it
 // covers.
 var bytesSuite = map[string][]storeCase{
-	"PutBytes": putBytesCases,
-	"GetBytes": getBytesCases,
+	"PutBytes":    putBytesCases,
+	"GetBytes":    getBytesCases,
+	"DeleteBytes": deleteBytesCases,
 }
 
 // protocolsSuite is every case of RunProtocols, keyed by the store.Protocols
@@ -489,9 +558,11 @@ var reviewsSuite = map[string][]storeCase{
 	"ListQuestions":     listQuestionsCases,
 	"SetHold":           setHoldCases,
 	"SetAnswer":         setAnswerCases,
-	"ListAnswers":       listAnswersCases,
-	"SetGrade":          setGradeCases,
+	"ListAnswers":       append(listAnswersCases, listAnswersMovedCases...),
+	"SetGrade":          append(setGradeCases, setGradeMovedCases...),
 	"ListGrades":        listGradesCases,
+
+	"SetQuestionPaperFilter": setQuestionPaperFilterCases,
 }
 
 // analysesSuite is every case of RunAnalyses, keyed by the store.Analyses
@@ -512,6 +583,8 @@ var analysesSuite = map[string][]storeCase{
 	"ReplyAnalysisChatMessage": replyAnalysisChatMessageCases,
 	"ListAnalysisChatMessages": listAnalysisChatMessagesCases,
 	"AnalysisSessionSandbox":   analysisSessionSandboxCases,
+	"GetAnalysisSession":       getAnalysisSessionCases,
+	"FailAnalysisSession":      failAnalysisSessionCases,
 }
 
 // runsSuite is every case of RunRuns, keyed by the store.Runs method it
@@ -534,6 +607,10 @@ var runsSuite = map[string][]storeCase{
 	"ListJudgments":       listJudgmentsCases,
 	"GetApprovedRun":      getApprovedRunCases,
 	"UpdateApprovedRun":   updateApprovedRunCases,
+	"CreatePaperFilter":   createPaperFilterCases,
+	"UpdatePaperFilter":   updatePaperFilterCases,
+	"GetPaperFilter":      getPaperFilterCases,
+	"ListPaperFilters":    listPaperFiltersCases,
 }
 
 // runChatsSuite is every case of RunRunChats, keyed by the store.RunChats
@@ -551,7 +628,7 @@ var deviceLinksSuite = map[string][]storeCase{
 	"GetDeviceLink":    getDeviceLinkCases,
 	"LookupDeviceLink": lookupDeviceLinkCases,
 	"ClaimDeviceLink":  claimDeviceLinkCases,
-	"ProveDeviceLink":  proveDeviceLinkCases,
+	"ProveDeviceLink":  append(proveDeviceLinkCases, proveDeviceLinkWindowCases...),
 }
 
 // storeMethods is every method of store.Store, then of store.Remover.

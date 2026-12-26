@@ -84,7 +84,7 @@ func signedUpWith(t *testing.T, cfg Config) *client {
 		cfg.Store = memstore.New(nil)
 	}
 	cfg.Now = func() time.Time { return testNow }
-	return signedUpOn(t, mount(New(cfg)), "ada@example.com")
+	return signedUpOn(t, mount(newInMemory(cfg)), "ada@example.com")
 }
 
 // signedUpOn returns a client signed up on mux as the member of email.
@@ -95,7 +95,7 @@ func signedUpOn(t *testing.T, mux http.Handler, email string) *client {
 	interp, sig := c.sign(user)
 	var session v1.Session
 	decode(t, c.do("POST", "/signup", &v1.SignUpRequest{
-		Content: user, Interpretation: interp, PublicKey: c.publicKey(), UserSignature: sig,
+		Content: user, Interpretation: interp, PublicKey: c.publicKey(), CredentialId: c.credentialID, UserHandle: c.userHandle, UserSignature: sig,
 	}), &session)
 	c.token = session.GetToken()
 	return c
@@ -183,7 +183,7 @@ func TestCreatePublication_RecordWithoutTheAskedIDIsRefused(t *testing.T) {
 // existing paper, which keeps the first.
 func TestCreatePaperNamesItsAuthor(t *testing.T) {
 	m := memstore.New(nil)
-	h := New(Config{Store: m, Now: func() time.Time { return testNow }, Resolver: &fakeResolver{works: []*v1.Publication{dpyd}}})
+	h := newInMemory(Config{Store: m, Now: func() time.Time { return testNow }, Resolver: &fakeResolver{works: []*v1.Publication{dpyd}}})
 	ada := signedUpOn(t, mount(h), "ada@example.com")
 	bob := signedUpOn(t, mount(h), "bob@example.com")
 	pub := ada.publication(doiID(doiOf(dpyd)))
@@ -300,7 +300,7 @@ func TestPaperPublicationIsOutsideTheStoredRecord(t *testing.T) {
 		t.Errorf("the stored paper carries a publication: %v", held.GetPublication())
 	}
 
-	bare := New(Config{Store: struct {
+	bare := newInMemory(Config{Store: struct {
 		store.Store
 		store.Remover
 	}{m, m}})
@@ -373,7 +373,7 @@ func TestCreatePublicationRefuses(t *testing.T) {
 		{name: "not a PMID", res: &fakeResolver{}, identifier: pmidID("PMC123"), wantStatus: http.StatusBadRequest, wantCode: "pmid_invalid"},
 		{name: "unknown to the provider", res: &fakeResolver{}, identifier: pmidID("42"), wantStatus: http.StatusNotFound, wantCode: "not_found"},
 		{name: "a scheme no provider resolves", res: &fakeResolver{}, identifier: &v1.Identifier{Scheme: v1.Identifier_Arxiv, Value: "2101.00001"}, wantStatus: http.StatusNotFound, wantCode: "not_found"},
-		{name: "no scheme", res: &fakeResolver{}, identifier: &v1.Identifier{Value: "42"}, wantStatus: http.StatusBadRequest, wantCode: "identifier_invalid"},
+		{name: "no scheme and no reading", res: &fakeResolver{}, identifier: &v1.Identifier{Value: "a paper"}, wantStatus: http.StatusBadRequest, wantCode: "identifier_invalid"},
 		{name: "an empty value", res: &fakeResolver{}, identifier: &v1.Identifier{Scheme: v1.Identifier_Handle, Value: " "}, wantStatus: http.StatusBadRequest, wantCode: "identifier_invalid"},
 		{name: "not a PMCID", res: &fakeResolver{}, identifier: &v1.Identifier{Scheme: v1.Identifier_Pmcid, Value: "PMCx"}, wantStatus: http.StatusBadRequest, wantCode: "pmcid_invalid"},
 		{name: "a work that does not hold the identifier", res: &fakeResolver{works: []*v1.Publication{dpyd}, answer: ugt}, identifier: pmidID(pmidOf(dpyd)), wantStatus: http.StatusUnprocessableEntity, wantCode: "invalid_content"},

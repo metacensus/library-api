@@ -2,7 +2,7 @@
 
 # Routes
 
-Every route, grouped by the form of the record it answers with, or, for a signed route whose response declares none, of the one record that stores its content; [strategy#1044](https://github.com/metacensus/strategy/issues/1044#issuecomment-7682154398) holds why each record takes its form. Paths are relative to `/metacensus/api/v1`, the authenticated API.
+Every route, grouped by the form of the record it answers with, or, for a signed route whose response declares none, of the one record that stores its content. Paths are relative to `/metacensus/api/v1`, the authenticated API.
 Each message links to two examples of it on the wire: a case, and another with other ids, enum values and oneof members, or with its record's content removed.
 
 ## Unsigned
@@ -21,6 +21,7 @@ Each message links to two examples of it on the wire: a case, and another with o
 | POST | `/topic/{topicId}/analysis-spec/{analysisSpecId}/message` | SendAnalysisChatMessage | · | [AnalysisChatMessageSendRequest](#analysischatmessagesendrequest) | [AnalysisChatMessage](#analysischatmessage) |
 | POST | `/topic/{topicId}/analysis-spec/{analysisSpecId}/reply` | ReplyAnalysisChatMessage | · | [AnalysisChatMessageReplyRequest](#analysischatmessagereplyrequest) | [AnalysisChatMessage](#analysischatmessage) |
 | GET | `/topic/{topicId}/analysis-spec/{analysisSpecId}/message` | ListAnalysisChatMessages | · | [AnalysisChatMessageListRequest](#analysischatmessagelistrequest) | [AnalysisChatMessageList](#analysischatmessagelist) |
+| GET | `/topic/{topicId}/analysis-spec/{analysisSpecId}/session` | GetAnalysisSession | · | [AnalysisSessionGetRequest](#analysissessiongetrequest) | [AnalysisSession](#analysissession) |
 | POST | `/device-link` | CreateDeviceLink | · | [DeviceLinkCreateRequest](#devicelinkcreaterequest) | [DeviceLink](#devicelink) |
 | GET | `/device-link/{deviceLinkId}` | GetDeviceLink | · | [DeviceLinkGetRequest](#devicelinkgetrequest) | [DeviceLink](#devicelink) |
 | GET | `/device-link` | LookupDeviceLink | · | [DeviceLinkLookupRequest](#devicelinklookuprequest) | [DeviceLink](#devicelink) |
@@ -32,6 +33,11 @@ Each message links to two examples of it on the wire: a case, and another with o
 | GET | `/topic/{topicId}/paper` | ListPapers | · | [PaperListRequest](#paperlistrequest) | [PaperList](#paperlist) |
 | GET | `/topic/{topicId}/paper/{paperId}` | GetPaper | · | [PaperGetRequest](#papergetrequest) | [Paper](#paper) |
 | POST | `/topic/{topicId}/paper` | CreatePaper | · | [PaperCreateRequest](#papercreaterequest) | [Paper](#paper) |
+| GET | `/topic/{topicId}/paper-filter` | ListPaperFilters | · | [PaperFilterListRequest](#paperfilterlistrequest) | [PaperFilterList](#paperfilterlist) |
+| GET | `/topic/{topicId}/paper-filter/{paperFilterId}` | GetPaperFilter | · | [PaperFilterGetRequest](#paperfiltergetrequest) | [PaperFilter](#paperfilter) |
+| POST | `/topic/{topicId}/paper-filter` | CreatePaperFilter | · | [PaperFilterCreateRequest](#paperfiltercreaterequest) | [PaperFilter](#paperfilter) |
+| POST | `/topic/{topicId}/paper-filter/{paperFilterId}` | UpdatePaperFilter | · | [PaperFilterUpdateRequest](#paperfilterupdaterequest) | [PaperFilter](#paperfilter) |
+| POST | `/topic/{topicId}/paper-filter-preview` | PreviewPaperFilter | · | [PaperFilterPreviewRequest](#paperfilterpreviewrequest) | [PaperFilter](#paperfilter) |
 | GET | `/topic/{topicId}/protocol` | GetProtocol | · | [ProtocolGetRequest](#protocolgetrequest) | [Protocol](#protocol) |
 | POST | `/topic/{topicId}/protocol` | CreateProtocol | · | [ProtocolCreateRequest](#protocolcreaterequest) | [Protocol](#protocol) |
 | POST | `/topic/{topicId}/protocol/{protocolId}` | UpdateProtocol | · | [ProtocolUpdateRequest](#protocolupdaterequest) | [Protocol](#protocol) |
@@ -47,6 +53,7 @@ Each message links to two examples of it on the wire: a case, and another with o
 | POST | `/topic/{topicId}/question/{questionId}/answer` | SetAnswer | · | [AnswerSetRequest](#answersetrequest) | [Answer](#answer) |
 | GET | `/topic/{topicId}/question/{questionId}/grade` | ListGrades | · | [GradeListRequest](#gradelistrequest) | [GradeList](#gradelist) |
 | POST | `/topic/{topicId}/question/{questionId}/grade` | SetGrade | · | [GradeSetRequest](#gradesetrequest) | [Grade](#grade) |
+| POST | `/topic/{topicId}/question/{questionId}/paper-filter` | SetQuestionPaperFilter | · | [QuestionPaperFilterSetRequest](#questionpaperfiltersetrequest) | [Question](#question) |
 | GET | `/topic/{topicId}/run/{runId}/judgment` | ListJudgments | · | [JudgmentListRequest](#judgmentlistrequest) | [JudgmentList](#judgmentlist) |
 | POST | `/topic/{topicId}/run/{runId}/judgment` | CreateJudgment | · | [JudgmentCreateRequest](#judgmentcreaterequest) | [Judgment](#judgment) |
 | GET | `/topic/{topicId}/run/{runId}/approved-run` | GetApprovedRun | · | [ApprovedRunGetRequest](#approvedrungetrequest) | [ApprovedRun](#approvedrun) |
@@ -54,6 +61,7 @@ Each message links to two examples of it on the wire: a case, and another with o
 | POST | `/topic/{topicId}/run/{runId}/message` | SendRunChatMessage | · | [RunChatMessageSendRequest](#runchatmessagesendrequest) | [RunChatMessage](#runchatmessage) |
 | POST | `/topic/{topicId}/run/{runId}/reply` | ReplyRunChatMessage | · | [RunChatMessageReplyRequest](#runchatmessagereplyrequest) | [RunChatMessage](#runchatmessage) |
 | GET | `/topic/{topicId}/run/{runId}/message` | ListRunChatMessages | · | [RunChatMessageListRequest](#runchatmessagelistrequest) | [RunChatMessageList](#runchatmessagelist) |
+| GET | `/self/credential` | ListCredentials | · | [CredentialListRequest](#credentiallistrequest) | [CredentialList](#credentiallist) |
 | GET | `/self/email-verification` | GetEmailVerification | · | [EmailVerificationGetRequest](#emailverificationgetrequest) | [EmailVerification](#emailverification) |
 | POST | `/self/email-verification` | CreateEmailVerification | · | [EmailVerificationCreateRequest](#emailverificationcreaterequest) | [EmailVerification](#emailverification) |
 | POST | `/self/email-verification/code` | CreateEmailVerificationCode | · | [EmailVerificationCodeCreateRequest](#emailverificationcodecreaterequest) | [EmailVerificationCode](#emailverificationcode) |
@@ -84,6 +92,9 @@ No route.
 | POST | `/self/key` | CreateKey | ✅ | [KeyCreateRequest](#keycreaterequest) | [KeySigned](#keysigned) |
 | GET | `/self/key` | ListKeys | · | [KeyListRequest](#keylistrequest) | [KeyList](#keylist) |
 | GET | `/user/{userId}/key` | ListUserKeys | · | [UserKeyListRequest](#userkeylistrequest) | [KeyList](#keylist) |
+| POST | `/self/key-revocation` | CreateKeyRevocation | ✅ | [KeyRevocationCreateRequest](#keyrevocationcreaterequest) | [KeyRevocationSigned](#keyrevocationsigned) |
+| GET | `/self/key-revocation` | ListKeyRevocations | · | [KeyRevocationListRequest](#keyrevocationlistrequest) | [KeyRevocationList](#keyrevocationlist) |
+| GET | `/user/{userId}/key-revocation` | ListUserKeyRevocations | · | [UserKeyRevocationListRequest](#userkeyrevocationlistrequest) | [KeyRevocationList](#keyrevocationlist) |
 
 ## Sealed
 
@@ -104,10 +115,11 @@ No route.
 
 ## None
 
-Session and health routes carry no record, and a route serving bytes answers with the file itself; `Member` is derived from its topic's record and never written ([strategy#1044 § 2](https://github.com/metacensus/strategy/issues/1044#issuecomment-7682154398)).
+Session and health routes carry no record, and a route serving bytes answers with the file itself; `Member` is derived from its topic's record and never written.
 
 | Method | Path | RPC | Signed | Request | Response |
 |---|---|---|---|---|---|
+| GET | `/analysis-call` | ListAnalysisCalls | · | [AnalysisCallListRequest](#analysiscalllistrequest) | [AnalysisCallList](#analysiscalllist) |
 | POST | `/login-challenge` | CreateLoginChallenge | · | [LoginChallengeCreateRequest](#loginchallengecreaterequest) | [LoginChallenge](#loginchallenge) |
 | POST | `/login` | Login | · | [LoginRequest](#loginrequest) | [Session](#session) |
 | POST | `/refresh` | Refresh | · | [RefreshRequest](#refreshrequest) | [Session](#session) |
@@ -281,7 +293,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "counts": {
           "events": "<events>",
           "total": "<total>"
-        }
+        },
+        "tally": "<tally>"
       },
       "comparability": {
         "variants": [
@@ -452,7 +465,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "revision": 1,
         "userId": "user:01a27548-4400-7662-9c25-67d169188e7e"
       },
-      "sandbox": "StatsPython"
+      "sandbox": "StatsPython",
+      "fromProposal": 1
     }
   ]
 }
@@ -600,7 +614,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "counts": {
           "events": "<events>",
           "total": "<total>"
-        }
+        },
+        "tally": "<tally>"
       },
       "comparability": {
         "variants": [
@@ -771,7 +786,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "revision": 1,
         "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3"
       },
-      "sandbox": "StatsR"
+      "sandbox": "StatsR",
+      "fromProposal": 1
     }
   ]
 }
@@ -941,7 +957,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
     "counts": {
       "events": "<events>",
       "total": "<total>"
-    }
+    },
+    "tally": "<tally>"
   },
   "comparability": {
     "variants": [
@@ -1112,7 +1129,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
     "revision": 1,
     "userId": "user:01a27548-4400-7662-9c25-67d169188e7e"
   },
-  "sandbox": "StatsPython"
+  "sandbox": "StatsPython",
+  "fromProposal": 1
 }
 ```
 
@@ -1256,7 +1274,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
     "counts": {
       "events": "<events>",
       "total": "<total>"
-    }
+    },
+    "tally": "<tally>"
   },
   "comparability": {
     "variants": [
@@ -1427,7 +1446,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
     "revision": 1,
     "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3"
   },
-  "sandbox": "StatsR"
+  "sandbox": "StatsR",
+  "fromProposal": 1
 }
 ```
 
@@ -1569,7 +1589,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
     "counts": {
       "events": "<events>",
       "total": "<total>"
-    }
+    },
+    "tally": "<tally>"
   },
   "comparability": {
     "variants": [
@@ -1849,7 +1870,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
     "counts": {
       "events": "<events>",
       "total": "<total>"
-    }
+    },
+    "tally": "<tally>"
   },
   "comparability": {
     "variants": [
@@ -2133,7 +2155,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
     "counts": {
       "events": "<events>",
       "total": "<total>"
-    }
+    },
+    "tally": "<tally>"
   },
   "comparability": {
     "variants": [
@@ -2273,7 +2296,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "why": "<why>"
     }
   ],
-  "sandbox": "StatsPython"
+  "sandbox": "StatsPython",
+  "fromProposal": 1
 }
 ```
 
@@ -2415,7 +2439,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
     "counts": {
       "events": "<events>",
       "total": "<total>"
-    }
+    },
+    "tally": "<tally>"
   },
   "comparability": {
     "variants": [
@@ -2555,7 +2580,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "why": "<why>"
     }
   ],
-  "sandbox": "StatsR"
+  "sandbox": "StatsR",
+  "fromProposal": 1
 }
 ```
 
@@ -3667,7 +3693,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "counts": {
         "events": "<events>",
         "total": "<total>"
-      }
+      },
+      "tally": "<tally>"
     },
     "comparability": {
       "variants": [
@@ -3808,7 +3835,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       }
     ],
     "sandbox": "StatsPython"
-  }
+  },
+  "inReplyTo": 1
 }
 ```
 
@@ -3966,7 +3994,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "counts": {
         "events": "<events>",
         "total": "<total>"
-      }
+      },
+      "tally": "<tally>"
     },
     "comparability": {
       "variants": [
@@ -4107,7 +4136,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       }
     ],
     "sandbox": "StatsR"
-  }
+  },
+  "inReplyTo": 1
 }
 ```
 
@@ -4263,7 +4293,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "counts": {
         "events": "<events>",
         "total": "<total>"
-      }
+      },
+      "tally": "<tally>"
     },
     "comparability": {
       "variants": [
@@ -4404,7 +4435,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       }
     ],
     "sandbox": "StatsPython"
-  }
+  },
+  "inReplyTo": 1
 }
 ```
 
@@ -4558,7 +4590,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "counts": {
         "events": "<events>",
         "total": "<total>"
-      }
+      },
+      "tally": "<tally>"
     },
     "comparability": {
       "variants": [
@@ -4699,7 +4732,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       }
     ],
     "sandbox": "StatsR"
-  }
+  },
+  "inReplyTo": 1
 }
 ```
 
@@ -4883,7 +4917,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
           "counts": {
             "events": "<events>",
             "total": "<total>"
-          }
+          },
+          "tally": "<tally>"
         },
         "comparability": {
           "variants": [
@@ -5024,7 +5059,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
           }
         ],
         "sandbox": "StatsPython"
-      }
+      },
+      "inReplyTo": 1
     }
   ]
 }
@@ -5186,7 +5222,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
           "counts": {
             "events": "<events>",
             "total": "<total>"
-          }
+          },
+          "tally": "<tally>"
         },
         "comparability": {
           "variants": [
@@ -5327,9 +5364,54 @@ Session and health routes carry no record, and a route serving bytes answers wit
           }
         ],
         "sandbox": "StatsR"
-      }
+      },
+      "inReplyTo": 1
     }
   ]
+}
+```
+
+### AnalysisSessionGetRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "analysisSpecId": "analysisspec:01a27548-4400-7261-868f-5510b60c5d08"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "analysisSpecId": "analysisspec:01a27548-4400-7797-8626-8a0df5a1ec2c"
+}
+```
+
+### AnalysisSession
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "analysisSpecId": "analysisspec:01a27548-4400-7261-868f-5510b60c5d08",
+  "state": "Idle",
+  "since": "2026-12-14T16:00:00Z"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "analysisSpecId": "analysisspec:01a27548-4400-7797-8626-8a0df5a1ec2c",
+  "state": "Reading",
+  "since": "2026-12-14T16:00:00Z"
 }
 ```
 
@@ -6101,6 +6183,562 @@ Session and health routes carry no record, and a route serving bytes answers wit
 }
 ```
 
+### PaperFilterListRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef"
+}
+```
+
+### PaperFilterList
+
+**1 · a case**
+
+```json
+{
+  "items": [
+    {
+      "id": "paperfilter:01a27548-4400-7592-b6db-c4c6b41df967",
+      "recorded": "2026-12-14T16:00:00Z",
+      "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+      "revision": 1,
+      "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+      "name": "<name>",
+      "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
+      "approvedRevision": 1,
+      "schemaVersion": "<schema_version>",
+      "filters": [
+        {
+          "field": "<field>",
+          "operator": "In",
+          "values": [
+            "<values>"
+          ],
+          "acts": [
+            {
+              "producer": {
+                "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+                "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
+                "role": "<role>",
+                "model": {
+                  "provider": "<provider>",
+                  "name": "<name>",
+                  "effort": "<effort>"
+                },
+                "tool": "<tool>"
+              },
+              "act": "Produced",
+              "method": "<method>",
+              "confidence": {
+                "grade": "<grade>",
+                "score": 1
+              },
+              "time": "2026-12-14T16:00:00Z",
+              "note": "<note>"
+            }
+          ]
+        }
+      ],
+      "papers": [
+        {
+          "paperId": "papr:01a27548-4400-7e4c-9e3d-d9b4347ff9f4",
+          "outcome": "Kept",
+          "rowIds": [
+            "<row_ids>"
+          ],
+          "droppedBy": [
+            "<dropped_by>"
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "items": [
+    {
+      "id": "paperfilter:01a27548-4400-74e5-bba1-a2f10da7c07c",
+      "recorded": "2026-12-14T16:00:00Z",
+      "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+      "revision": 1,
+      "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+      "name": "<name>",
+      "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
+      "approvedRevision": 1,
+      "schemaVersion": "<schema_version>",
+      "filters": [
+        {
+          "field": "<field>",
+          "operator": "NotIn",
+          "values": [
+            "<values>"
+          ],
+          "acts": [
+            {
+              "producer": {
+                "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+                "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
+                "role": "<role>",
+                "model": {
+                  "provider": "<provider>",
+                  "name": "<name>",
+                  "effort": "<effort>"
+                },
+                "tool": "<tool>"
+              },
+              "act": "Confirmed",
+              "method": "<method>",
+              "confidence": {
+                "grade": "<grade>",
+                "score": 1
+              },
+              "time": "2026-12-14T16:00:00Z",
+              "note": "<note>"
+            }
+          ]
+        }
+      ],
+      "papers": [
+        {
+          "paperId": "papr:01a27548-4400-75fd-97de-47c27a3a7287",
+          "outcome": "Filtered",
+          "rowIds": [
+            "<row_ids>"
+          ],
+          "droppedBy": [
+            "<dropped_by>"
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
+
+### PaperFilterGetRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "paperFilterId": "paperfilter:01a27548-4400-765b-bccc-61fcf22f255c",
+  "revision": 1
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "paperFilterId": "paperfilter:01a27548-4400-7467-85ba-7ab3ae2b7fc4",
+  "revision": 1
+}
+```
+
+### PaperFilter
+
+**1 · a case**
+
+```json
+{
+  "id": "paperfilter:01a27548-4400-7592-b6db-c4c6b41df967",
+  "recorded": "2026-12-14T16:00:00Z",
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "revision": 1,
+  "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+  "name": "<name>",
+  "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
+  "approvedRevision": 1,
+  "schemaVersion": "<schema_version>",
+  "filters": [
+    {
+      "field": "<field>",
+      "operator": "In",
+      "values": [
+        "<values>"
+      ],
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+            "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Produced",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
+      ]
+    }
+  ],
+  "papers": [
+    {
+      "paperId": "papr:01a27548-4400-7e4c-9e3d-d9b4347ff9f4",
+      "outcome": "Kept",
+      "rowIds": [
+        "<row_ids>"
+      ],
+      "droppedBy": [
+        "<dropped_by>"
+      ]
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "id": "paperfilter:01a27548-4400-74e5-bba1-a2f10da7c07c",
+  "recorded": "2026-12-14T16:00:00Z",
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "revision": 1,
+  "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+  "name": "<name>",
+  "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
+  "approvedRevision": 1,
+  "schemaVersion": "<schema_version>",
+  "filters": [
+    {
+      "field": "<field>",
+      "operator": "NotIn",
+      "values": [
+        "<values>"
+      ],
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+            "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Confirmed",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
+      ]
+    }
+  ],
+  "papers": [
+    {
+      "paperId": "papr:01a27548-4400-75fd-97de-47c27a3a7287",
+      "outcome": "Filtered",
+      "rowIds": [
+        "<row_ids>"
+      ],
+      "droppedBy": [
+        "<dropped_by>"
+      ]
+    }
+  ]
+}
+```
+
+### PaperFilterCreateRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "name": "<name>",
+  "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
+  "schemaVersion": "<schema_version>",
+  "filters": [
+    {
+      "field": "<field>",
+      "operator": "In",
+      "values": [
+        "<values>"
+      ],
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+            "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Produced",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
+      ]
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "name": "<name>",
+  "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
+  "schemaVersion": "<schema_version>",
+  "filters": [
+    {
+      "field": "<field>",
+      "operator": "NotIn",
+      "values": [
+        "<values>"
+      ],
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+            "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Confirmed",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
+      ]
+    }
+  ]
+}
+```
+
+### PaperFilterUpdateRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "paperFilterId": "paperfilter:01a27548-4400-765b-bccc-61fcf22f255c",
+  "expectedRevision": 1,
+  "name": "<name>",
+  "schemaVersion": "<schema_version>",
+  "filters": [
+    {
+      "field": "<field>",
+      "operator": "In",
+      "values": [
+        "<values>"
+      ],
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+            "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Produced",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
+      ]
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "paperFilterId": "paperfilter:01a27548-4400-7467-85ba-7ab3ae2b7fc4",
+  "expectedRevision": 1,
+  "name": "<name>",
+  "schemaVersion": "<schema_version>",
+  "filters": [
+    {
+      "field": "<field>",
+      "operator": "NotIn",
+      "values": [
+        "<values>"
+      ],
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+            "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Confirmed",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
+      ]
+    }
+  ]
+}
+```
+
+### PaperFilterPreviewRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
+  "schemaVersion": "<schema_version>",
+  "filters": [
+    {
+      "field": "<field>",
+      "operator": "In",
+      "values": [
+        "<values>"
+      ],
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+            "runId": "run:01a27548-4400-717b-bcba-d9ca38ab1a7c",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Produced",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
+      ]
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
+  "schemaVersion": "<schema_version>",
+  "filters": [
+    {
+      "field": "<field>",
+      "operator": "NotIn",
+      "values": [
+        "<values>"
+      ],
+      "acts": [
+        {
+          "producer": {
+            "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+            "runId": "run:01a27548-4400-72c6-9d9a-966e46d439d8",
+            "role": "<role>",
+            "model": {
+              "provider": "<provider>",
+              "name": "<name>",
+              "effort": "<effort>"
+            },
+            "tool": "<tool>"
+          },
+          "act": "Confirmed",
+          "method": "<method>",
+          "confidence": {
+            "grade": "<grade>",
+            "score": 1
+          },
+          "time": "2026-12-14T16:00:00Z",
+          "note": "<note>"
+        }
+      ]
+    }
+  ]
+}
+```
+
 ### ProtocolGetRequest
 
 **1 · a case**
@@ -6705,7 +7343,11 @@ Session and health routes carry no record, and a route serving bytes answers wit
           "held": true,
           "submitted": "2026-12-14T16:00:00Z"
         }
-      ]
+      ],
+      "paperFilter": {
+        "paperFilterId": "paperfilter:01a27548-4400-765b-bccc-61fcf22f255c",
+        "revision": 1
+      }
     }
   ]
 }
@@ -6735,7 +7377,11 @@ Session and health routes carry no record, and a route serving bytes answers wit
           "held": true,
           "submitted": "2026-12-14T16:00:00Z"
         }
-      ]
+      ],
+      "paperFilter": {
+        "paperFilterId": "paperfilter:01a27548-4400-7467-85ba-7ab3ae2b7fc4",
+        "revision": 1
+      }
     }
   ]
 }
@@ -6785,7 +7431,11 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "held": true,
       "submitted": "2026-12-14T16:00:00Z"
     }
-  ]
+  ],
+  "paperFilter": {
+    "paperFilterId": "paperfilter:01a27548-4400-765b-bccc-61fcf22f255c",
+    "revision": 1
+  }
 }
 ```
 
@@ -6811,7 +7461,11 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "held": true,
       "submitted": "2026-12-14T16:00:00Z"
     }
-  ]
+  ],
+  "paperFilter": {
+    "paperFilterId": "paperfilter:01a27548-4400-7467-85ba-7ab3ae2b7fc4",
+    "revision": 1
+  }
 }
 ```
 
@@ -7277,7 +7931,11 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
       "grade": "<grade>",
       "reason": "<reason>",
-      "submitted": "2026-12-14T16:00:00Z"
+      "submitted": "2026-12-14T16:00:00Z",
+      "paperFilter": {
+        "paperFilterId": "paperfilter:01a27548-4400-765b-bccc-61fcf22f255c",
+        "revision": 1
+      }
     }
   ]
 }
@@ -7295,7 +7953,11 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
       "grade": "<grade>",
       "reason": "<reason>",
-      "submitted": "2026-12-14T16:00:00Z"
+      "submitted": "2026-12-14T16:00:00Z",
+      "paperFilter": {
+        "paperFilterId": "paperfilter:01a27548-4400-7467-85ba-7ab3ae2b7fc4",
+        "revision": 1
+      }
     }
   ]
 }
@@ -7339,7 +8001,11 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
   "grade": "<grade>",
   "reason": "<reason>",
-  "submitted": "2026-12-14T16:00:00Z"
+  "submitted": "2026-12-14T16:00:00Z",
+  "paperFilter": {
+    "paperFilterId": "paperfilter:01a27548-4400-765b-bccc-61fcf22f255c",
+    "revision": 1
+  }
 }
 ```
 
@@ -7353,7 +8019,39 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
   "grade": "<grade>",
   "reason": "<reason>",
-  "submitted": "2026-12-14T16:00:00Z"
+  "submitted": "2026-12-14T16:00:00Z",
+  "paperFilter": {
+    "paperFilterId": "paperfilter:01a27548-4400-7467-85ba-7ab3ae2b7fc4",
+    "revision": 1
+  }
+}
+```
+
+### QuestionPaperFilterSetRequest
+
+**1 · a case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
+  "questionId": "question:01a27548-4400-7031-a430-fff8655a6e78",
+  "paperFilter": {
+    "paperFilterId": "paperfilter:01a27548-4400-765b-bccc-61fcf22f255c",
+    "revision": 1
+  }
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
+  "questionId": "question:01a27548-4400-735d-a28f-1232aaf76aa9",
+  "paperFilter": {
+    "paperFilterId": "paperfilter:01a27548-4400-7467-85ba-7ab3ae2b7fc4",
+    "revision": 1
+  }
 }
 ```
 
@@ -8041,7 +8739,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         ]
       }
     ]
-  }
+  },
+  "inReplyTo": 1
 }
 ```
 
@@ -8097,7 +8796,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         ]
       }
     ]
-  }
+  },
+  "inReplyTo": 1
 }
 ```
 
@@ -8148,7 +8848,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         ]
       }
     ]
-  }
+  },
+  "inReplyTo": 1
 }
 ```
 
@@ -8197,7 +8898,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
         ]
       }
     ]
-  }
+  },
+  "inReplyTo": 1
 }
 ```
 
@@ -8281,7 +8983,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
             ]
           }
         ]
-      }
+      },
+      "inReplyTo": 1
     }
   ]
 }
@@ -8341,9 +9044,50 @@ Session and health routes carry no record, and a route serving bytes answers wit
             ]
           }
         ]
-      }
+      },
+      "inReplyTo": 1
     }
   ]
+}
+```
+
+### CredentialListRequest
+
+**1 · a case**
+
+```json
+{}
+```
+
+**2 ·** as 1: nothing in it varies.
+
+### CredentialList
+
+**1 · a case**
+
+```json
+{
+  "items": [
+    {
+      "credentialId": "06vo7jkogyucAoXTi18LHcpvzCPhWCwwO4TINYPzA5U",
+      "keyId": "ZL68scnzOX3GztCTJuzlj8MG0Nh7lG7G4duACA6C06Y"
+    }
+  ],
+  "userHandle": "C_T0Fnuw6U418ZSgeJEXkEN0Y374rhtldaYDbR7e5tc"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "items": [
+    {
+      "credentialId": "WsF5GIS9lYgeniRy-oDqAvDS8jlaLJ0PXOCPj4PzD_s",
+      "keyId": "ew_zOkgVhcKYUqCGKA8cq2gRmH--M7KA1Wp8JJ9g0LY"
+    }
+  ],
+  "userHandle": "fp5aBH-K9Ax-uQvnrg-aMXm1pBc1Nzal8P05Rz3zIG8"
 }
 ```
 
@@ -8419,7 +9163,6 @@ Session and health routes carry no record, and a route serving bytes answers wit
     "email": "ada@example.org",
     "country": "GB"
   },
-  "password": "correct horse battery staple",
   "interpretation": {
     "spec": "metacensus.sig/2",
     "contentType": "metacensus.v1.User"
@@ -8433,7 +9176,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "clientDataJson": "bf5VLFfKtV22QL-MFZ1VWDsaCX54yrc1FQnbpYuV0uDz1mp09T1994zMSv624c2WLu5oFic0RDoPOFfIUhAiALEvnh1xoaZF81J4z8ZteF2EBSxHK8qZJvWipG8FMWA_VaSPM4JrBhj_gTxItR-HI2PFl3rjLs7e",
       "signature": "WfoDVd-xhcV1QueEao6VgBy5PVlQJXk9NzJ-jm9HOCZ4FL6MKpwLgmoITgyl4AXJjp_ph3a7wBj3INdhqY4VYbxxOt8td6s"
     }
-  }
+  },
+  "credentialId": "06vo7jkogyucAoXTi18LHcpvzCPhWCwwO4TINYPzA5U",
+  "userHandle": "C_T0Fnuw6U418ZSgeJEXkEN0Y374rhtldaYDbR7e5tc"
 }
 ```
 
@@ -8446,7 +9191,6 @@ Session and health routes carry no record, and a route serving bytes answers wit
     "email": "ada@example.org",
     "country": "GB"
   },
-  "password": "correct horse battery staple",
   "interpretation": {
     "spec": "metacensus.sig/2",
     "contentType": "metacensus.v1.User"
@@ -8460,7 +9204,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "clientDataJson": "G3BuUTifHhUA3BoPKjz8KHaSOPe3UFVyPnkiwnhU6E4MY2Cew7XH8kSmtxh_ilGYeug3_xjdi3DLrVGm8ZL3vVEfYdeGdJ5GVYatshMD8gimyXUeukoRw9i0zVJUpfVVe3Uj1z55XlYWOEjobtStt_jatiodMbN6",
       "signature": "iQLv3Yf2zF0trLGFTfs5MVBoTu8btvbUbW23NrySzDp0M7fg3_baQiIJdSvfNWmWJv3omKeLzASunssXP5rVWkm807IH1i0"
     }
-  }
+  },
+  "credentialId": "WsF5GIS9lYgeniRy-oDqAvDS8jlaLJ0PXOCPj4PzD_s",
+  "userHandle": "fp5aBH-K9Ax-uQvnrg-aMXm1pBc1Nzal8P05Rz3zIG8"
 }
 ```
 
@@ -9933,6 +10679,248 @@ Session and health routes carry no record, and a route serving bytes answers wit
 ```
 
 ### UserKeyListRequest
+
+**1 · a case**
+
+```json
+{
+  "userId": "user:01a27548-4400-7662-9c25-67d169188e7e"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3"
+}
+```
+
+### KeyRevocationCreateRequest
+
+**1 · a case**
+
+```json
+{
+  "content": {
+    "keyIds": [
+      "<key_ids>"
+    ],
+    "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+    "suspectSince": "2026-12-14T16:00:00Z"
+  },
+  "interpretation": {
+    "spec": "metacensus.sig/2",
+    "contentType": "metacensus.v1.KeyRevocation"
+  },
+  "userSignature": {
+    "keyId": "y9TZ_qLjNdEir2wlSHUA2BxHNrxfFos37vpzW0BFB1w",
+    "time": "2026-12-14T16:00:00Z",
+    "assertion": {
+      "authenticatorData": "RmvqSDKeUzmGCbtf5Rt6VJYf8GZ8wxPr69Hja0u5MVC1fJu_9w",
+      "clientDataJson": "bf5VLFfKtV22QL-MFZ1VWDsaCX54yrc1FQnbpYuV0uDz1mp09T1994zMSv624c2WLu5oFic0RDoPOFfIUhAiALEvnh1xoaZF81J4z8ZteF2EBSxHK8qZJvWipG8FMWA_VaSPM4JrBhj_gTxItR-HI2PFl3rjLs7e",
+      "signature": "WfoDVd-xhcV1QueEao6VgBy5PVlQJXk9NzJ-jm9HOCZ4FL6MKpwLgmoITgyl4AXJjp_ph3a7wBj3INdhqY4VYbxxOt8td6s"
+    }
+  }
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "content": {
+    "keyIds": [
+      "<key_ids>"
+    ],
+    "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+    "suspectSince": "2026-12-14T16:00:00Z"
+  },
+  "interpretation": {
+    "spec": "metacensus.sig/2",
+    "contentType": "metacensus.v1.KeyRevocation"
+  },
+  "userSignature": {
+    "keyId": "3Ylc-JvvAAxN4Vo89yzVJm4RysxzgAx2gEvnZMOE5NI",
+    "time": "2026-12-14T16:00:00Z",
+    "assertion": {
+      "authenticatorData": "1ci3fu38nZH2CEob4NP_5LfE8f2SMXcIfCEm6kNAmcqGo4-o7w",
+      "clientDataJson": "G3BuUTifHhUA3BoPKjz8KHaSOPe3UFVyPnkiwnhU6E4MY2Cew7XH8kSmtxh_ilGYeug3_xjdi3DLrVGm8ZL3vVEfYdeGdJ5GVYatshMD8gimyXUeukoRw9i0zVJUpfVVe3Uj1z55XlYWOEjobtStt_jatiodMbN6",
+      "signature": "iQLv3Yf2zF0trLGFTfs5MVBoTu8btvbUbW23NrySzDp0M7fg3_baQiIJdSvfNWmWJv3omKeLzASunssXP5rVWkm807IH1i0"
+    }
+  }
+}
+```
+
+### KeyRevocationSigned
+
+**1 · a case**
+
+```json
+{
+  "id": "key-revocation:01a27548-4400-756c-be53-fd11baaf7570",
+  "recorded": "2026-12-14T16:00:00Z",
+  "content": {
+    "keyIds": [
+      "<key_ids>"
+    ],
+    "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+    "suspectSince": "2026-12-14T16:00:00Z"
+  },
+  "interpretation": {
+    "spec": "metacensus.sig/2",
+    "contentType": "metacensus.v1.KeyRevocation"
+  },
+  "userSignature": {
+    "keyId": "y9TZ_qLjNdEir2wlSHUA2BxHNrxfFos37vpzW0BFB1w",
+    "time": "2026-12-14T16:00:00Z",
+    "assertion": {
+      "authenticatorData": "RmvqSDKeUzmGCbtf5Rt6VJYf8GZ8wxPr69Hja0u5MVC1fJu_9w",
+      "clientDataJson": "bf5VLFfKtV22QL-MFZ1VWDsaCX54yrc1FQnbpYuV0uDz1mp09T1994zMSv624c2WLu5oFic0RDoPOFfIUhAiALEvnh1xoaZF81J4z8ZteF2EBSxHK8qZJvWipG8FMWA_VaSPM4JrBhj_gTxItR-HI2PFl3rjLs7e",
+      "signature": "WfoDVd-xhcV1QueEao6VgBy5PVlQJXk9NzJ-jm9HOCZ4FL6MKpwLgmoITgyl4AXJjp_ph3a7wBj3INdhqY4VYbxxOt8td6s"
+    }
+  },
+  "institutionalSignature": {
+    "keyId": "AHWpl1lfa-2rtxHxUU19RA9plQQVqEN3WjIlLFLZbWM",
+    "time": "2026-12-14T16:00:00Z",
+    "assertion": {
+      "authenticatorData": "n_YFBmDh5ORJOl-PbSOMVqm-oDCB7dijjlS334oKo0cMc5G8mw",
+      "clientDataJson": "B4z9McKVZQfjpucIPD3xkQAWko223puCEJ3--ICR1N6U_3ia6EX3JMKmn1mAmq-221dxRU0uMMn1lWHjyp6zhHY7AGW7on4iBRPcKCK4l3noNbQulENccqG-b3Bj1n2BAc3UwYqfuR9jwx0Ax21X_JNxd_IoImZI",
+      "signature": "d-BVp1re9iAK0x3hsif8ftIDuB12oTgha8ORu0j3vKCKuaPO57T8pVKIu-6N1Kds3lAuQHZ_xzGbtgC8LA7I04FV99Bl4-4"
+    }
+  }
+}
+```
+
+**2 · removed: content gone, removal and signatures kept**
+
+```json
+{
+  "id": "key-revocation:01a27548-4400-7ebe-a1e8-68e241e09376",
+  "recorded": "2026-12-14T16:00:00Z",
+  "interpretation": {
+    "spec": "metacensus.sig/2",
+    "contentType": "metacensus.v1.KeyRevocation"
+  },
+  "userSignature": {
+    "keyId": "3Ylc-JvvAAxN4Vo89yzVJm4RysxzgAx2gEvnZMOE5NI",
+    "time": "2026-12-14T16:00:00Z",
+    "assertion": {
+      "authenticatorData": "1ci3fu38nZH2CEob4NP_5LfE8f2SMXcIfCEm6kNAmcqGo4-o7w",
+      "clientDataJson": "G3BuUTifHhUA3BoPKjz8KHaSOPe3UFVyPnkiwnhU6E4MY2Cew7XH8kSmtxh_ilGYeug3_xjdi3DLrVGm8ZL3vVEfYdeGdJ5GVYatshMD8gimyXUeukoRw9i0zVJUpfVVe3Uj1z55XlYWOEjobtStt_jatiodMbN6",
+      "signature": "iQLv3Yf2zF0trLGFTfs5MVBoTu8btvbUbW23NrySzDp0M7fg3_baQiIJdSvfNWmWJv3omKeLzASunssXP5rVWkm807IH1i0"
+    }
+  },
+  "institutionalSignature": {
+    "keyId": "iUmsm64qX8xVbIURbOQf03Xt0SPG39Q68yNC4UwYN2o",
+    "time": "2026-12-14T16:00:00Z",
+    "assertion": {
+      "authenticatorData": "ZIzsPZb2MD_sIoon8MdUwXL8Yxf8hoiZQvmVrB1X--M2VZcLSQ",
+      "clientDataJson": "GjCD7xeXhAUEGYaz4LxzQdojzk1XDmEg0o7XIhERZX7okD3dTnxG03lrmdtNy5VWSSW7c4Kdn8lajs0yacSy4k4x_8hIlMveQEW66aVUvS9sRDOHcFCFUYHCuXZXhANUk42SuZygRG4LoVLR_vra7CnlMARlHAXc",
+      "signature": "7PonKj7Mcl3uJ8RJzXB__khnkQeUbye4yQgmZ9CpMKJs4FL-WUewO1ageV_SQSVZyhJ6UDgp235o4nqQay9FpkLN5pFn8q4"
+    }
+  },
+  "removal": {
+    "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+    "recorded": "2026-12-14T16:00:00Z"
+  }
+}
+```
+
+### KeyRevocationListRequest
+
+**1 · a case**
+
+```json
+{}
+```
+
+**2 ·** as 1: nothing in it varies.
+
+### KeyRevocationList
+
+**1 · a case**
+
+```json
+{
+  "items": [
+    {
+      "id": "key-revocation:01a27548-4400-756c-be53-fd11baaf7570",
+      "recorded": "2026-12-14T16:00:00Z",
+      "content": {
+        "keyIds": [
+          "<key_ids>"
+        ],
+        "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+        "suspectSince": "2026-12-14T16:00:00Z"
+      },
+      "interpretation": {
+        "spec": "metacensus.sig/2",
+        "contentType": "metacensus.v1.KeyRevocation"
+      },
+      "userSignature": {
+        "keyId": "y9TZ_qLjNdEir2wlSHUA2BxHNrxfFos37vpzW0BFB1w",
+        "time": "2026-12-14T16:00:00Z",
+        "assertion": {
+          "authenticatorData": "RmvqSDKeUzmGCbtf5Rt6VJYf8GZ8wxPr69Hja0u5MVC1fJu_9w",
+          "clientDataJson": "bf5VLFfKtV22QL-MFZ1VWDsaCX54yrc1FQnbpYuV0uDz1mp09T1994zMSv624c2WLu5oFic0RDoPOFfIUhAiALEvnh1xoaZF81J4z8ZteF2EBSxHK8qZJvWipG8FMWA_VaSPM4JrBhj_gTxItR-HI2PFl3rjLs7e",
+          "signature": "WfoDVd-xhcV1QueEao6VgBy5PVlQJXk9NzJ-jm9HOCZ4FL6MKpwLgmoITgyl4AXJjp_ph3a7wBj3INdhqY4VYbxxOt8td6s"
+        }
+      },
+      "institutionalSignature": {
+        "keyId": "AHWpl1lfa-2rtxHxUU19RA9plQQVqEN3WjIlLFLZbWM",
+        "time": "2026-12-14T16:00:00Z",
+        "assertion": {
+          "authenticatorData": "n_YFBmDh5ORJOl-PbSOMVqm-oDCB7dijjlS334oKo0cMc5G8mw",
+          "clientDataJson": "B4z9McKVZQfjpucIPD3xkQAWko223puCEJ3--ICR1N6U_3ia6EX3JMKmn1mAmq-221dxRU0uMMn1lWHjyp6zhHY7AGW7on4iBRPcKCK4l3noNbQulENccqG-b3Bj1n2BAc3UwYqfuR9jwx0Ax21X_JNxd_IoImZI",
+          "signature": "d-BVp1re9iAK0x3hsif8ftIDuB12oTgha8ORu0j3vKCKuaPO57T8pVKIu-6N1Kds3lAuQHZ_xzGbtgC8LA7I04FV99Bl4-4"
+        }
+      }
+    }
+  ]
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "items": [
+    {
+      "id": "key-revocation:01a27548-4400-7ebe-a1e8-68e241e09376",
+      "recorded": "2026-12-14T16:00:00Z",
+      "interpretation": {
+        "spec": "metacensus.sig/2",
+        "contentType": "metacensus.v1.KeyRevocation"
+      },
+      "userSignature": {
+        "keyId": "3Ylc-JvvAAxN4Vo89yzVJm4RysxzgAx2gEvnZMOE5NI",
+        "time": "2026-12-14T16:00:00Z",
+        "assertion": {
+          "authenticatorData": "1ci3fu38nZH2CEob4NP_5LfE8f2SMXcIfCEm6kNAmcqGo4-o7w",
+          "clientDataJson": "G3BuUTifHhUA3BoPKjz8KHaSOPe3UFVyPnkiwnhU6E4MY2Cew7XH8kSmtxh_ilGYeug3_xjdi3DLrVGm8ZL3vVEfYdeGdJ5GVYatshMD8gimyXUeukoRw9i0zVJUpfVVe3Uj1z55XlYWOEjobtStt_jatiodMbN6",
+          "signature": "iQLv3Yf2zF0trLGFTfs5MVBoTu8btvbUbW23NrySzDp0M7fg3_baQiIJdSvfNWmWJv3omKeLzASunssXP5rVWkm807IH1i0"
+        }
+      },
+      "institutionalSignature": {
+        "keyId": "iUmsm64qX8xVbIURbOQf03Xt0SPG39Q68yNC4UwYN2o",
+        "time": "2026-12-14T16:00:00Z",
+        "assertion": {
+          "authenticatorData": "ZIzsPZb2MD_sIoon8MdUwXL8Yxf8hoiZQvmVrB1X--M2VZcLSQ",
+          "clientDataJson": "GjCD7xeXhAUEGYaz4LxzQdojzk1XDmEg0o7XIhERZX7okD3dTnxG03lrmdtNy5VWSSW7c4Kdn8lajs0yacSy4k4x_8hIlMveQEW66aVUvS9sRDOHcFCFUYHCuXZXhANUk42SuZygRG4LoVLR_vra7CnlMARlHAXc",
+          "signature": "7PonKj7Mcl3uJ8RJzXB__khnkQeUbye4yQgmZ9CpMKJs4FL-WUewO1ageV_SQSVZyhJ6UDgp235o4nqQay9FpkLN5pFn8q4"
+        }
+      },
+      "removal": {
+        "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+        "recorded": "2026-12-14T16:00:00Z"
+      }
+    }
+  ]
+}
+```
+
+### UserKeyRevocationListRequest
 
 **1 · a case**
 
@@ -11818,6 +12806,45 @@ Session and health routes carry no record, and a route serving bytes answers wit
 }
 ```
 
+### AnalysisCallListRequest
+
+**1 · a case**
+
+```json
+{}
+```
+
+**2 ·** as 1: nothing in it varies.
+
+### AnalysisCallList
+
+**1 · a case**
+
+```json
+{
+  "items": [
+    {
+      "call": "<call>",
+      "reads": "<reads>",
+      "params": [
+        {
+          "name": "<name>",
+          "required": true,
+          "defaultValue": "<default_value>",
+          "oneOf": [
+            "<one_of>"
+          ],
+          "pattern": "<pattern>",
+          "refers": "<refers>"
+        }
+      ]
+    }
+  ]
+}
+```
+
+**2 ·** as 1: nothing in it varies.
+
 ### LoginChallengeCreateRequest
 
 **1 · a case**
@@ -11929,7 +12956,9 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "status": "ok"
+  "status": "healthy",
+  "ledger": true,
+  "maxFileBytes": 1
 }
 ```
 

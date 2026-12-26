@@ -70,6 +70,20 @@ var removeContentCases = []storeCase{
 			}
 			return votes[0], nil
 		}),
+	removesContentOf("a protocol registration", []step{adaEnrolled, adasTopicExists, adasRegistrationExists},
+		func(sc *scene) proto.Message { return sc.storedRegistration },
+		readStoredRegistration),
+	removesContentOf("a key revocation", []step{adaEnrolled, adaHoldsTwoDevices, deviceRevoked},
+		func(sc *scene) proto.Message { return sc.storedRevocation },
+		readStoredRevocation),
+	{
+		name:    "a key revocation's content removed leaves its keys revoked",
+		promise: "A content removal of the revocation leaves its keys revoked",
+		remover: true,
+		given:   []step{adaEnrolled, adaHoldsTwoDevices, deviceRevoked, targets(func(sc *scene) proto.Message { return sc.storedRevocation })},
+		call:    removeTarget,
+		then:    []step{deviceSignsNothing, deviceLogsInToNothing, deviceVouchesForNoKey},
+	},
 }
 
 // removesContentOf is the success case for one anchored record: target names
@@ -112,6 +126,12 @@ var removeAgainCases = slices.Concat(
 			}
 			return votes[0], nil
 		}),
+	removesAgain("a protocol registration", []step{adaEnrolled, adasTopicExists, adasRegistrationExists},
+		func(sc *scene) proto.Message { return sc.storedRegistration },
+		readStoredRegistration),
+	removesAgain("a key revocation", []step{adaEnrolled, adaHoldsTwoDevices, deviceRevoked},
+		func(sc *scene) proto.Message { return sc.storedRevocation },
+		readStoredRevocation),
 )
 
 // removesAgain expands to two success cases for one anchored record already
@@ -144,6 +164,17 @@ func removesAgain(name string, given []step, target func(*scene) proto.Message, 
 			sc.target = got
 		}),
 	}
+}
+
+// readStoredRegistration reads back the one registration under the stored
+// registration's topic and protocol, whose content a removal has cleared.
+func readStoredRegistration(sc *scene) (proto.Message, error) {
+	c := sc.storedRegistration.GetContent()
+	list, err := sc.s.ListProtocolRegistrations(sc.ctx, c.GetTopicId(), c.GetProtocolId())
+	if err != nil || len(list) != 1 {
+		return nil, err
+	}
+	return list[0], nil
 }
 
 func removeFirst(sc *scene) { sc.must(removeTarget(sc), "remove the record's content") }

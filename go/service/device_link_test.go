@@ -32,7 +32,7 @@ func newLinkRig(t *testing.T, limits RateLimits) *linkRig {
 	rig := &linkRig{t: t, now: time.Unix(1_700_000_000, 0).UTC()}
 	clock := func() time.Time { return rig.now }
 	mem := memstore.New(nil).WithClock(clock)
-	rig.mux = mount(New(Config{Store: mem, DeviceLinks: mem, Now: clock, RateLimits: limits}))
+	rig.mux = mount(newInMemory(Config{Store: mem, DeviceLinks: mem, Now: clock, RateLimits: limits}))
 	rig.ada, rig.bob, rig.dev = newClient(t, rig.mux), newClient(t, rig.mux), newClient(t, rig.mux)
 	signUpAs(t, rig.ada, "Ada", "ada@example.com")
 	signUpAs(t, rig.bob, "Bob", "bob@example.com")
@@ -536,7 +536,7 @@ func (alwaysTaken) CreateDeviceLink(context.Context, *v1.DeviceLink) error {
 // CreateDeviceLink tries 3 codes, then answers 503.
 func TestDeviceLinkRoutes_CreateDeviceLinkGivesUpOnCollisions(t *testing.T) {
 	mem := memstore.New(nil)
-	mux := mount(New(Config{Store: mem, DeviceLinks: alwaysTaken{}}))
+	mux := mount(newInMemory(Config{Store: mem, DeviceLinks: alwaysTaken{}}))
 	dev := newClient(t, mux)
 	wantStatus(t, dev.do("POST", "/device-link", &v1.DeviceLinkCreateRequest{PublicKey: dev.publicKey(), CredentialId: linkCredential}), http.StatusServiceUnavailable, "unavailable")
 }
@@ -620,6 +620,15 @@ func TestDeviceLink_JoinsAnAccount(t *testing.T) {
 
 	// The device may now log in with the key.
 	wantStatus(t, rig.dev.login(), http.StatusOK, "")
+
+	// Once Ada revokes the key, the link no longer reads Approved.
+	decode(t, rig.ada.do("POST", "/self/key", enrolKey(rig.ada, newClient(t, rig.ada.mux), adaID)), &v1.KeySigned{})
+	decode(t, rig.ada.do("POST", "/self/key-revocation", revoke(rig.ada, adaID, keyID)), &v1.KeyRevocationSigned{})
+	logIn(t, rig.ada)
+	decode(t, rig.get(rig.ada, link), &got)
+	if got.GetState() != v1.DeviceLink_Proven {
+		t.Errorf("after the key is revoked the link reads %v, want Proven", got.GetState())
+	}
 
 	rig.now = rig.now.Add(10 * time.Minute)
 	wantStatus(t, rig.get(rig.dev, link), http.StatusNotFound, "not_found")

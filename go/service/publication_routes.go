@@ -10,6 +10,7 @@ import (
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/server"
+	"github.com/metacensus/library-api/go/server/routes"
 	"github.com/metacensus/library-api/go/store"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -72,9 +73,9 @@ func (h *Handlers) CreatePublication(ctx context.Context, req *v1.PublicationCre
 		return nil, cerr
 	}
 	if req.GetIdentifier() == nil {
-		return nil, badRequest("identifier_missing", "a publication is created from an identifier")
+		return nil, badRequest(routes.CodeIdentifierMissing, "a publication is created from an identifier")
 	}
-	posted, berr := normalizeIdentifier(req.GetIdentifier())
+	posted, berr := readIdentifier(req.GetIdentifier())
 	if berr != nil {
 		return nil, berr
 	}
@@ -124,7 +125,7 @@ func (h *Handlers) resolve(ctx context.Context, id *v1.Identifier) (*v1.Publicat
 	if !cached {
 		pub, err = h.resolver.Resolve(ctx, id)
 		if errors.Is(err, ErrUnresolved) {
-			return nil, &server.Error{Status: http.StatusNotFound, Code: "not_found", Message: "no provider knows the identifier"}
+			return nil, &server.Error{Status: http.StatusNotFound, Code: routes.CodeNotFound, Message: "no provider knows the identifier"}
 		}
 		if err != nil {
 			return nil, unavailable("the bibliographic provider is unavailable", err)
@@ -187,11 +188,11 @@ func normalizeIdentifier(id *v1.Identifier) (*v1.Identifier, *server.Error) {
 			}
 		}
 		if !doiShape.MatchString(v) {
-			return nil, badRequest("doi_invalid", "the DOI is not of the form 10.<registrant>/<suffix>")
+			return nil, badRequest(routes.CodeDOIInvalid, "the DOI is not of the form 10.<registrant>/<suffix>")
 		}
 	case v1.Identifier_Pmid:
 		if !pmidShape.MatchString(v) {
-			return nil, badRequest("pmid_invalid", "the PMID is not a positive integer")
+			return nil, badRequest(routes.CodePMIDInvalid, "the PMID is not a positive integer")
 		}
 	case v1.Identifier_Pmcid:
 		v = strings.ToUpper(v)
@@ -199,14 +200,61 @@ func normalizeIdentifier(id *v1.Identifier) (*v1.Identifier, *server.Error) {
 			v = "PMC" + v
 		}
 		if !pmcidShape.MatchString(v) {
-			return nil, badRequest("pmcid_invalid", "the PMCID is not \"PMC\" and digits")
+			return nil, badRequest(routes.CodePMCIDInvalid, "the PMCID is not \"PMC\" and digits")
 		}
 	case v1.Identifier_Unspecified:
-		return nil, badRequest("identifier_invalid", "the identifier names no scheme")
+		return nil, badRequest(routes.CodeIdentifierInvalid, "the identifier names no scheme")
 	default:
 		if v == "" {
-			return nil, badRequest("identifier_invalid", "the identifier is empty")
+			return nil, badRequest(routes.CodeIdentifierInvalid, "the identifier is empty")
 		}
 	}
 	return &v1.Identifier{Scheme: id.GetScheme(), Value: v}, nil
+}
+
+// readIdentifier is normalizeIdentifier over an identifier whose scheme, when
+// Unspecified, is read from its value; a value of no reading, or one that fails
+// its reading's shape, is identifier_invalid.
+func readIdentifier(id *v1.Identifier) (*v1.Identifier, *server.Error) {
+	if id.GetScheme() != v1.Identifier_Unspecified {
+		return normalizeIdentifier(id)
+	}
+	scheme, v, ok := schemeOf(strings.TrimSpace(id.GetValue()))
+	if !ok {
+		return nil, badRequest(routes.CodeIdentifierInvalid, "the identifier is not a DOI, a PMID or a PMCID")
+	}
+	got, err := normalizeIdentifier(&v1.Identifier{Scheme: scheme, Value: v})
+	if err != nil {
+		return nil, badRequest(routes.CodeIdentifierInvalid, err.Message)
+	}
+	return got, nil
+}
+
+// schemeOf reads the scheme a bare entry writes: a DOI prefix or a "10."
+// shape is a DOI, "PMC" and digits a PMCID, digits or "pmid:" and digits a
+// PMID. It answers the entry with a "pmid:" prefix removed.
+func schemeOf(v string) (v1.Identifier_Scheme, string, bool) {
+	lower := strings.ToLower(v)
+	for _, p := range doiPrefixes {
+		if strings.HasPrefix(lower, p) {
+			return v1.Identifier_Doi, v, true
+		}
+	}
+	if strings.HasPrefix(lower, "10.") {
+		return v1.Identifier_Doi, v, true
+	}
+	if rest, ok := strings.CutPrefix(lower, "pmid:"); ok {
+		v = strings.TrimSpace(rest)
+		if digitsOnly.MatchString(v) {
+			return v1.Identifier_Pmid, v, true
+		}
+		return 0, v, false
+	}
+	if pmcidShape.MatchString(strings.ToUpper(v)) {
+		return v1.Identifier_Pmcid, v, true
+	}
+	if digitsOnly.MatchString(v) {
+		return v1.Identifier_Pmid, v, true
+	}
+	return 0, v, false
 }

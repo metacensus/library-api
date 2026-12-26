@@ -11,10 +11,9 @@ import (
 	"time"
 )
 
-// MemoryVerifications is the development-placeholder Verifications: each open
-// verification held in memory. A restart forgets them, which verifies every
-// account that had one, and it is not safe across processes (see the package
-// doc).
+// MemoryVerifications is the in-memory, one-process Verifications (see the
+// package doc): each open verification held until it is confirmed. A restart
+// forgets them, which verifies every account that had one.
 //
 // The zero value is not ready; use NewMemoryVerifications.
 type MemoryVerifications struct {

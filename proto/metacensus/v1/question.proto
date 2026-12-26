@@ -1,14 +1,11 @@
 // Evidence questions: a topic's members hold a question, answer its
 // methodology's criteria paper by paper, and grade it across its papers.
 //
-// Every route answers 403 `not_member` when the caller is not the topic's
-// member, 404 for an unknown topic or question, and 503 `unavailable` where no
-// reviews store is configured; `SetAnswer` and `SetGrade` answer 403
-// `not_holder` when the caller does not hold the question, and 409 `submitted`
-// once the caller has submitted. A member who holds a question of the topic and
-// has not submitted their review of it reads only their own answers and grades
-// on every question of the topic; every other member reads every member's. A
-// known limit: a member can leave a question, read every member's, and rejoin.
+// Every route is the topic's members', and `SetAnswer` and `SetGrade` are the
+// question's holders'. A member who holds a question of the topic and has not
+// submitted their review of it reads only their own answers and grades on every
+// question of the topic; every other member reads every member's. A known
+// limit: a member can leave a question, read every member's, and rejoin.
 syntax = "proto3";
 
 package metacensus.v1;
@@ -22,23 +19,29 @@ option go_package = "github.com/metacensus/library-api/go/metacensus/v1;metacens
 service QuestionRoutes {
   // In the topic's order, which the seed sets.
   //
-  // Answers 401 `unauthenticated`, 403 `not_member`, 404 `not_found` and 503
-  // `unavailable`.
+  // Refuses:
+  //   - 403 `not_member`
+  //   - 404 `not_found`
+  //   - 503 `unavailable`: a service with no reviews store configured.
   rpc ListQuestions(QuestionListRequest) returns (QuestionList) {
     option (google.api.http) = {get: "/topic/{topic_id}/question"};
   }
 
-  // Answers 401 `unauthenticated`, 403 `not_member`, 404 `not_found` and 503
-  // `unavailable`.
+  // Refuses:
+  //   - 403 `not_member`
+  //   - 404 `not_found`
+  //   - 503 `unavailable`: a service with no reviews store configured.
   rpc GetQuestion(QuestionGetRequest) returns (Question) {
     option (google.api.http) = {get: "/topic/{topic_id}/question/{question_id}"};
   }
 
-  // Claims or joins the question, or leaves it. 409 `submitted` for a holder
-  // leaving after submitting.
+  // Claims or joins the question, or leaves it.
   //
-  // Answers 401 `unauthenticated`, 403 `not_member`, 404 `not_found`, 409
-  // `submitted` and 503 `unavailable`.
+  // Refuses:
+  //   - 403 `not_member`
+  //   - 404 `not_found`
+  //   - 409 `submitted`
+  //   - 503 `unavailable`: a service with no reviews store configured.
   rpc SetHold(HoldSetRequest) returns (Hold) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/question/{question_id}/hold"
@@ -48,20 +51,25 @@ service QuestionRoutes {
 
   // The answers the caller may read, filtered by the query fields.
   //
-  // Answers 401 `unauthenticated`, 403 `not_member`, 404 `not_found` and 503
-  // `unavailable`.
+  // Refuses:
+  //   - 403 `not_member`
+  //   - 404 `not_found`
+  //   - 503 `unavailable`: a service with no reviews store configured.
   rpc ListAnswers(AnswerListRequest) returns (AnswerList) {
     option (google.api.http) = {get: "/topic/{topic_id}/question/{question_id}/answer"};
   }
 
-  // Replaces the caller's answer to one criterion on one paper. 422
-  // `invalid_content` for a paper, criterion, value or anchor the question and
-  // its methodology do not hold; 400 `reason_omitted` for a reason the
-  // criterion omits.
+  // Replaces the caller's answer to one criterion on one paper.
   //
-  // Answers 400 `reason_omitted`, 401 `unauthenticated`, 403 `not_member`, 403
-  // `not_holder`, 404 `not_found`, 409 `submitted`, 422 `invalid_content` and 503
-  // `unavailable`.
+  // Refuses:
+  //   - 400 `reason_omitted`
+  //   - 403 `not_holder`
+  //   - 403 `not_member`
+  //   - 404 `not_found`
+  //   - 409 `submitted`
+  //   - 422 `invalid_content`: a paper, criterion, value or anchor the question
+  //     and its methodology do not hold.
+  //   - 503 `unavailable`: a service with no reviews store configured.
   rpc SetAnswer(AnswerSetRequest) returns (Answer) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/question/{question_id}/answer"
@@ -71,32 +79,54 @@ service QuestionRoutes {
 
   // The grades the caller may read, filtered by the query field.
   //
-  // Answers 401 `unauthenticated`, 403 `not_member`, 404 `not_found` and 503
-  // `unavailable`.
+  // Refuses:
+  //   - 403 `not_member`
+  //   - 404 `not_found`
+  //   - 503 `unavailable`: a service with no reviews store configured.
   rpc ListGrades(GradeListRequest) returns (GradeList) {
     option (google.api.http) = {get: "/topic/{topic_id}/question/{question_id}/grade"};
   }
 
   // Replaces the caller's grade, and with `submit` submits their review of the
-  // question. 422 `invalid_content` for a grade not on the methodology's grade
-  // scale; 400 `reason_omitted` for a reason the grade omits; 400 `incomplete`
-  // for a submission missing the grade, a required answer or a required
-  // reason.
+  // question.
   //
-  // Answers 400 `incomplete`, 400 `reason_omitted`, 401 `unauthenticated`, 403
-  // `not_member`, 403 `not_holder`, 404 `not_found`, 409 `submitted`, 422
-  // `invalid_content` and 503 `unavailable`.
+  // Refuses:
+  //   - 400 `incomplete`
+  //   - 400 `reason_omitted`
+  //   - 403 `not_holder`
+  //   - 403 `not_member`
+  //   - 404 `not_found`
+  //   - 409 `submitted`
+  //   - 422 `invalid_content`: a grade not on the methodology's grade scale.
+  //   - 503 `unavailable`: a service with no reviews store configured.
   rpc SetGrade(GradeSetRequest) returns (Grade) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/question/{question_id}/grade"
       body: "*"
     };
   }
+
+  // Moves the question onto a paper filter's revision, which sets its papers.
+  //
+  // Refuses:
+  //   - 403 `not_member`
+  //   - 404 `not_found`
+  //   - 409 `submitted`: a question one of whose holders has submitted.
+  //   - 422 `invalid_content`: a revision the topic does not hold.
+  //   - 501 `unimplemented`: a service with no runs store configured.
+  //   - 503 `unavailable`: a service with no reviews store configured.
+  rpc SetQuestionPaperFilter(QuestionPaperFilterSetRequest) returns (Question) {
+    option (google.api.http) = {
+      post: "/topic/{topic_id}/question/{question_id}/paper-filter"
+      body: "*"
+    };
+  }
 }
 
 // One statement a topic's members review against the papers it rests on,
-// under one methodology version. Its text, methodology and papers stay as
-// they are once it is held; a new wording is a new question.
+// under one methodology version. Its text and methodology stay as they are
+// once it is held, and its papers once a holder submits; a new wording is a
+// new question.
 message Question {
   option (form) = Unsigned;
 
@@ -119,12 +149,18 @@ message Question {
   string category = 6;
 
   // The papers it rests on, as `ListPapers`'s ids, in the order a reviewer
-  // works them.
+  // works them: `paper_filter`'s kept papers in its order, filled by the
+  // server, or the seed's list where it is unset.
   repeated string paper_ids = 7;
 
   // Its holds whose `held` is true, in the order the members first held it;
   // filled by the server.
   repeated Hold holders = 8;
+
+  // The paper filter revision its papers come from; unset for the seed's
+  // list. A move keeps every answer stored: those on papers in both revisions
+  // carry over, and the rest return if a later revision keeps the paper again.
+  PaperFilterRevision paper_filter = 9;
 }
 
 // One member's hold on one question, keyed by `(questionId, userId)`; a second
@@ -220,6 +256,11 @@ message Grade {
   // Server's observation of the submission; unset until submitted. Once set,
   // the member's answers and grade for the question no longer change.
   google.protobuf.Timestamp submitted = 8;
+
+  // The question's `paper_filter` at the grade's last set, set by the server;
+  // unset when the question has none. A move leaves an unsubmitted grade on
+  // the earlier revision until it is set again.
+  PaperFilterRevision paper_filter = 9;
 }
 
 message QuestionListRequest {
@@ -281,4 +322,10 @@ message GradeSetRequest {
 
   // Submits the caller's review of the question with this grade.
   bool submit = 5;
+}
+
+message QuestionPaperFilterSetRequest {
+  string topic_id = 1;
+  string question_id = 2;
+  PaperFilterRevision paper_filter = 3;
 }

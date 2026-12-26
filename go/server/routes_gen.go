@@ -38,6 +38,10 @@ type AnalysisRoutes interface {
 	ReplyAnalysisChatMessage(context.Context, *v1.AnalysisChatMessageReplyRequest) (*v1.AnalysisChatMessage, error)
 	// GET /topic/{topicId}/analysis-spec/{analysisSpecId}/message
 	ListAnalysisChatMessages(context.Context, *v1.AnalysisChatMessageListRequest) (*v1.AnalysisChatMessageList, error)
+	// GET /topic/{topicId}/analysis-spec/{analysisSpecId}/session
+	GetAnalysisSession(context.Context, *v1.AnalysisSessionGetRequest) (*v1.AnalysisSession, error)
+	// GET /analysis-call
+	ListAnalysisCalls(context.Context, *v1.AnalysisCallListRequest) (*v1.AnalysisCallList, error)
 }
 
 // UnimplementedAnalysisRoutes answers every AnalysisRoutes route with 501. Embed it to
@@ -90,6 +94,14 @@ func (UnimplementedAnalysisRoutes) ReplyAnalysisChatMessage(context.Context, *v1
 
 func (UnimplementedAnalysisRoutes) ListAnalysisChatMessages(context.Context, *v1.AnalysisChatMessageListRequest) (*v1.AnalysisChatMessageList, error) {
 	return nil, errNotImplemented("AnalysisRoutes.ListAnalysisChatMessages")
+}
+
+func (UnimplementedAnalysisRoutes) GetAnalysisSession(context.Context, *v1.AnalysisSessionGetRequest) (*v1.AnalysisSession, error) {
+	return nil, errNotImplemented("AnalysisRoutes.GetAnalysisSession")
+}
+
+func (UnimplementedAnalysisRoutes) ListAnalysisCalls(context.Context, *v1.AnalysisCallListRequest) (*v1.AnalysisCallList, error) {
+	return nil, errNotImplemented("AnalysisRoutes.ListAnalysisCalls")
 }
 
 // RegisterAnalysisRoutes registers every AnalysisRoutes route on mux, under rt.Prefix,
@@ -364,6 +376,35 @@ func RegisterAnalysisRoutes(mux Mux, rt *Runtime, impl AnalysisRoutes) {
 			return
 		}
 		resp, err := impl.ListAnalysisChatMessages(r.Context(), req)
+		rt.respond(w, route, resp, err)
+	}))
+	mux.Method("GET", rt.Prefix+"/topic/{topicId}/analysis-spec/{analysisSpecId}/session", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "AnalysisRoutes.GetAnalysisSession"
+		req := new(v1.AnalysisSessionGetRequest)
+		var err error
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		if req.AnalysisSpecId, err = rt.pathParam(r, "analysisSpecId", req.AnalysisSpecId); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		resp, err := impl.GetAnalysisSession(r.Context(), req)
+		rt.respond(w, route, resp, err)
+	}))
+	mux.Method("GET", rt.Prefix+"/analysis-call", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "AnalysisRoutes.ListAnalysisCalls"
+		req := new(v1.AnalysisCallListRequest)
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		resp, err := impl.ListAnalysisCalls(r.Context(), req)
 		rt.respond(w, route, resp, err)
 	}))
 }
@@ -872,6 +913,161 @@ func RegisterPaperRoutes(mux Mux, rt *Runtime, impl PaperRoutes) {
 			return
 		}
 		resp, err := impl.CreatePaper(r.Context(), req)
+		rt.respond(w, route, resp, err)
+	}))
+}
+
+// PaperFilterRoutes is what an implementation of the PaperFilterRoutes service provides.
+// One method per route; the request carries path, query and body fields
+// already bound. Its routes hang off routes.Prefix.
+type PaperFilterRoutes interface {
+	// GET /topic/{topicId}/paper-filter
+	ListPaperFilters(context.Context, *v1.PaperFilterListRequest) (*v1.PaperFilterList, error)
+	// GET /topic/{topicId}/paper-filter/{paperFilterId}
+	GetPaperFilter(context.Context, *v1.PaperFilterGetRequest) (*v1.PaperFilter, error)
+	// POST /topic/{topicId}/paper-filter
+	CreatePaperFilter(context.Context, *v1.PaperFilterCreateRequest) (*v1.PaperFilter, error)
+	// POST /topic/{topicId}/paper-filter/{paperFilterId}
+	UpdatePaperFilter(context.Context, *v1.PaperFilterUpdateRequest) (*v1.PaperFilter, error)
+	// POST /topic/{topicId}/paper-filter-preview
+	PreviewPaperFilter(context.Context, *v1.PaperFilterPreviewRequest) (*v1.PaperFilter, error)
+}
+
+// UnimplementedPaperFilterRoutes answers every PaperFilterRoutes route with 501. Embed it to
+// implement a service one route at a time.
+type UnimplementedPaperFilterRoutes struct{}
+
+func (UnimplementedPaperFilterRoutes) ListPaperFilters(context.Context, *v1.PaperFilterListRequest) (*v1.PaperFilterList, error) {
+	return nil, errNotImplemented("PaperFilterRoutes.ListPaperFilters")
+}
+
+func (UnimplementedPaperFilterRoutes) GetPaperFilter(context.Context, *v1.PaperFilterGetRequest) (*v1.PaperFilter, error) {
+	return nil, errNotImplemented("PaperFilterRoutes.GetPaperFilter")
+}
+
+func (UnimplementedPaperFilterRoutes) CreatePaperFilter(context.Context, *v1.PaperFilterCreateRequest) (*v1.PaperFilter, error) {
+	return nil, errNotImplemented("PaperFilterRoutes.CreatePaperFilter")
+}
+
+func (UnimplementedPaperFilterRoutes) UpdatePaperFilter(context.Context, *v1.PaperFilterUpdateRequest) (*v1.PaperFilter, error) {
+	return nil, errNotImplemented("PaperFilterRoutes.UpdatePaperFilter")
+}
+
+func (UnimplementedPaperFilterRoutes) PreviewPaperFilter(context.Context, *v1.PaperFilterPreviewRequest) (*v1.PaperFilter, error) {
+	return nil, errNotImplemented("PaperFilterRoutes.PreviewPaperFilter")
+}
+
+// RegisterPaperFilterRoutes registers every PaperFilterRoutes route on mux, under rt.Prefix,
+// which for this service is routes.Prefix.
+//
+// How to mount: see [Mux], [Runtime.Prefix] and [Runtime.PathValue].
+func RegisterPaperFilterRoutes(mux Mux, rt *Runtime, impl PaperFilterRoutes) {
+	rt.checkPathValue(mux)
+	mux.Method("GET", rt.Prefix+"/topic/{topicId}/paper-filter", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "PaperFilterRoutes.ListPaperFilters"
+		req := new(v1.PaperFilterListRequest)
+		var err error
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		resp, err := impl.ListPaperFilters(r.Context(), req)
+		rt.respond(w, route, resp, err)
+	}))
+	mux.Method("GET", rt.Prefix+"/topic/{topicId}/paper-filter/{paperFilterId}", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "PaperFilterRoutes.GetPaperFilter"
+		req := new(v1.PaperFilterGetRequest)
+		var err error
+		if err := rt.bindQuery(r, req, []string{"revision"}); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		if req.PaperFilterId, err = rt.pathParam(r, "paperFilterId", req.PaperFilterId); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		resp, err := impl.GetPaperFilter(r.Context(), req)
+		rt.respond(w, route, resp, err)
+	}))
+	mux.Method("POST", rt.Prefix+"/topic/{topicId}/paper-filter", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "PaperFilterRoutes.CreatePaperFilter"
+		req := new(v1.PaperFilterCreateRequest)
+		raw, err := rt.readBody(w, r, rt.maxBody())
+		if err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		if err := rt.decodeBody(raw, req); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		resp, err := impl.CreatePaperFilter(r.Context(), req)
+		rt.respond(w, route, resp, err)
+	}))
+	mux.Method("POST", rt.Prefix+"/topic/{topicId}/paper-filter/{paperFilterId}", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "PaperFilterRoutes.UpdatePaperFilter"
+		req := new(v1.PaperFilterUpdateRequest)
+		raw, err := rt.readBody(w, r, rt.maxBody())
+		if err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		if err := rt.decodeBody(raw, req); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		if req.PaperFilterId, err = rt.pathParam(r, "paperFilterId", req.PaperFilterId); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		resp, err := impl.UpdatePaperFilter(r.Context(), req)
+		rt.respond(w, route, resp, err)
+	}))
+	mux.Method("POST", rt.Prefix+"/topic/{topicId}/paper-filter-preview", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "PaperFilterRoutes.PreviewPaperFilter"
+		req := new(v1.PaperFilterPreviewRequest)
+		raw, err := rt.readBody(w, r, rt.maxBody())
+		if err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		if err := rt.decodeBody(raw, req); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		resp, err := impl.PreviewPaperFilter(r.Context(), req)
 		rt.respond(w, route, resp, err)
 	}))
 }
@@ -1492,6 +1688,8 @@ type QuestionRoutes interface {
 	ListGrades(context.Context, *v1.GradeListRequest) (*v1.GradeList, error)
 	// POST /topic/{topicId}/question/{questionId}/grade
 	SetGrade(context.Context, *v1.GradeSetRequest) (*v1.Grade, error)
+	// POST /topic/{topicId}/question/{questionId}/paper-filter
+	SetQuestionPaperFilter(context.Context, *v1.QuestionPaperFilterSetRequest) (*v1.Question, error)
 }
 
 // UnimplementedQuestionRoutes answers every QuestionRoutes route with 501. Embed it to
@@ -1524,6 +1722,10 @@ func (UnimplementedQuestionRoutes) ListGrades(context.Context, *v1.GradeListRequ
 
 func (UnimplementedQuestionRoutes) SetGrade(context.Context, *v1.GradeSetRequest) (*v1.Grade, error) {
 	return nil, errNotImplemented("QuestionRoutes.SetGrade")
+}
+
+func (UnimplementedQuestionRoutes) SetQuestionPaperFilter(context.Context, *v1.QuestionPaperFilterSetRequest) (*v1.Question, error) {
+	return nil, errNotImplemented("QuestionRoutes.SetQuestionPaperFilter")
 }
 
 // RegisterQuestionRoutes registers every QuestionRoutes route on mux, under rt.Prefix,
@@ -1683,6 +1885,33 @@ func RegisterQuestionRoutes(mux Mux, rt *Runtime, impl QuestionRoutes) {
 			return
 		}
 		resp, err := impl.SetGrade(r.Context(), req)
+		rt.respond(w, route, resp, err)
+	}))
+	mux.Method("POST", rt.Prefix+"/topic/{topicId}/question/{questionId}/paper-filter", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "QuestionRoutes.SetQuestionPaperFilter"
+		req := new(v1.QuestionPaperFilterSetRequest)
+		raw, err := rt.readBody(w, r, rt.maxBody())
+		if err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		if err := rt.decodeBody(raw, req); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		if req.TopicId, err = rt.pathParam(r, "topicId", req.TopicId); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		if req.QuestionId, err = rt.pathParam(r, "questionId", req.QuestionId); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		resp, err := impl.SetQuestionPaperFilter(r.Context(), req)
 		rt.respond(w, route, resp, err)
 	}))
 }
@@ -2359,8 +2588,16 @@ type UserRoutes interface {
 	CreateKey(context.Context, *v1.KeyCreateRequest) (*v1.KeySigned, error)
 	// GET /self/key
 	ListKeys(context.Context, *v1.KeyListRequest) (*v1.KeyList, error)
+	// GET /self/credential
+	ListCredentials(context.Context, *v1.CredentialListRequest) (*v1.CredentialList, error)
 	// GET /user/{userId}/key
 	ListUserKeys(context.Context, *v1.UserKeyListRequest) (*v1.KeyList, error)
+	// POST /self/key-revocation
+	CreateKeyRevocation(context.Context, *v1.KeyRevocationCreateRequest) (*v1.KeyRevocationSigned, error)
+	// GET /self/key-revocation
+	ListKeyRevocations(context.Context, *v1.KeyRevocationListRequest) (*v1.KeyRevocationList, error)
+	// GET /user/{userId}/key-revocation
+	ListUserKeyRevocations(context.Context, *v1.UserKeyRevocationListRequest) (*v1.KeyRevocationList, error)
 	// GET /self/email-verification
 	GetEmailVerification(context.Context, *v1.EmailVerificationGetRequest) (*v1.EmailVerification, error)
 	// POST /self/email-verification
@@ -2393,8 +2630,24 @@ func (UnimplementedUserRoutes) ListKeys(context.Context, *v1.KeyListRequest) (*v
 	return nil, errNotImplemented("UserRoutes.ListKeys")
 }
 
+func (UnimplementedUserRoutes) ListCredentials(context.Context, *v1.CredentialListRequest) (*v1.CredentialList, error) {
+	return nil, errNotImplemented("UserRoutes.ListCredentials")
+}
+
 func (UnimplementedUserRoutes) ListUserKeys(context.Context, *v1.UserKeyListRequest) (*v1.KeyList, error) {
 	return nil, errNotImplemented("UserRoutes.ListUserKeys")
+}
+
+func (UnimplementedUserRoutes) CreateKeyRevocation(context.Context, *v1.KeyRevocationCreateRequest) (*v1.KeyRevocationSigned, error) {
+	return nil, errNotImplemented("UserRoutes.CreateKeyRevocation")
+}
+
+func (UnimplementedUserRoutes) ListKeyRevocations(context.Context, *v1.KeyRevocationListRequest) (*v1.KeyRevocationList, error) {
+	return nil, errNotImplemented("UserRoutes.ListKeyRevocations")
+}
+
+func (UnimplementedUserRoutes) ListUserKeyRevocations(context.Context, *v1.UserKeyRevocationListRequest) (*v1.KeyRevocationList, error) {
+	return nil, errNotImplemented("UserRoutes.ListUserKeyRevocations")
 }
 
 func (UnimplementedUserRoutes) GetEmailVerification(context.Context, *v1.EmailVerificationGetRequest) (*v1.EmailVerification, error) {
@@ -2490,6 +2743,16 @@ func RegisterUserRoutes(mux Mux, rt *Runtime, impl UserRoutes) {
 		resp, err := impl.ListKeys(r.Context(), req)
 		rt.respond(w, route, resp, err)
 	}))
+	mux.Method("GET", rt.Prefix+"/self/credential", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "UserRoutes.ListCredentials"
+		req := new(v1.CredentialListRequest)
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		resp, err := impl.ListCredentials(r.Context(), req)
+		rt.respond(w, route, resp, err)
+	}))
 	mux.Method("GET", rt.Prefix+"/user/{userId}/key", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		const route = "UserRoutes.ListUserKeys"
 		req := new(v1.UserKeyListRequest)
@@ -2503,6 +2766,61 @@ func RegisterUserRoutes(mux Mux, rt *Runtime, impl UserRoutes) {
 			return
 		}
 		resp, err := impl.ListUserKeys(r.Context(), req)
+		rt.respond(w, route, resp, err)
+	}))
+	mux.Method("POST", rt.Prefix+"/self/key-revocation", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "UserRoutes.CreateKeyRevocation"
+		req := new(v1.KeyRevocationCreateRequest)
+		raw, err := rt.readBody(w, r, rt.maxBody())
+		if err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		if err := rt.decodeBody(raw, req); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		// Signed route: both halves present, each path id matching its
+		// signed copy. Neither validates the signature — that is persistence's.
+		// See requireField and contentParam.
+		if err := requireField(req.Content, "content"); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		if err := requireField(req.UserSignature, "userSignature"); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		resp, err := impl.CreateKeyRevocation(r.Context(), req)
+		rt.respond(w, route, resp, err)
+	}))
+	mux.Method("GET", rt.Prefix+"/self/key-revocation", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "UserRoutes.ListKeyRevocations"
+		req := new(v1.KeyRevocationListRequest)
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		resp, err := impl.ListKeyRevocations(r.Context(), req)
+		rt.respond(w, route, resp, err)
+	}))
+	mux.Method("GET", rt.Prefix+"/user/{userId}/key-revocation", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "UserRoutes.ListUserKeyRevocations"
+		req := new(v1.UserKeyRevocationListRequest)
+		var err error
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		if req.UserId, err = rt.pathParam(r, "userId", req.UserId); err != nil {
+			rt.writeError(w, route, err)
+			return
+		}
+		resp, err := impl.ListUserKeyRevocations(r.Context(), req)
 		rt.respond(w, route, resp, err)
 	}))
 	mux.Method("GET", rt.Prefix+"/self/email-verification", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

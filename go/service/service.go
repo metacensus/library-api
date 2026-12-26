@@ -34,16 +34,19 @@ package service
 import (
 	"context"
 	"crypto/ecdsa"
+	"fmt"
 	"net/http"
+	"sync/atomic"
 	"time"
 
 	"github.com/metacensus/library-api/go/auth"
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/server"
+	"github.com/metacensus/library-api/go/server/routes"
 	"github.com/metacensus/library-api/go/store"
 )
 
-// Config is the composition root's input. Only Store is required.
+// Config is the composition root's input.
 type Config struct {
 	// Store is the persistence backend. Required.
 	Store store.Store
@@ -78,6 +81,10 @@ type Config struct {
 	// service binds to every spec's session, as one stats agent deployment
 	// serves them all. Empty admits none.
 	Worker string
+
+	// Calls lists the stats library's calls. Optional: without it,
+	// ListAnalysisCalls answers 501.
+	Calls Calls
 
 	// RunChats holds each member's conversation with an agent about a run.
 	// Optional: without it, the run chat routes answer 501. It sits beside
@@ -130,15 +137,16 @@ type Config struct {
 	// routes answer 503.
 	DeviceLinks store.DeviceLinks
 
-	// Sessions resolves a token to a caller. Defaults to
-	// auth.NewMemorySessions — a development placeholder, not a security
-	// boundary (see go/auth).
+	// Sessions resolves a token to a caller. Required, on Now's clock;
+	// auth.NewMemorySessionsWith is the in-memory one.
 	Sessions auth.Sessions
 
-	// Challenges mints and spends login challenges. Defaults to
-	// auth.NewMemoryChallenges — a development placeholder, as Sessions'
-	// default is.
+	// Challenges mints and spends login challenges. Required, on Now's clock;
+	// auth.NewMemoryChallenges is the in-memory one.
 	Challenges auth.Challenges
+
+	// Ledger says whether this backend keeps each Anchored record's digest on a ledger.
+	Ledger bool
 
 	// Sender emails a new account the code that verifies its address.
 	// Optional: without it, sign-up verifies no address, and every account
@@ -146,18 +154,9 @@ type Config struct {
 	Sender Sender
 
 	// Verifications holds each account's verification while its address is
-	// unverified. Used only with Sender, and defaults to
-	// auth.NewMemoryVerifications — a development placeholder, as Sessions'
-	// default is.
+	// unverified. Required with Sender, on Now's clock;
+	// auth.NewMemoryVerifications is the in-memory one.
 	Verifications auth.Verifications
-
-	// RefreshTTL is how long a refresh token — and the browser cookie that
-	// carries it — lives. Defaults to auth.DefaultRefreshTTL. It sets the cookie
-	// Max-Age and, when Sessions is left to default, the store's refresh lifetime,
-	// so the two cannot drift. A caller supplying its own Sessions must set this
-	// to that backend's refresh TTL, or the cookie and the server-side token will
-	// disagree on how long the session lasts.
-	RefreshTTL time.Duration
 
 	// Now mints the recorded timestamp. Defaults to time.Now. Injectable so a
 	// test controls the one clock the server stamps records with.
@@ -187,25 +186,17 @@ type Config struct {
 	// RateLimits sets how fast logins and SignUp may be attempted; the zero
 	// value takes the defaults, and RateLimits.Disabled turns them off.
 	RateLimits RateLimits
+
+	// Counters counts the rate limits every replica shares, on Now's clock.
+	// Optional: without it, each limit counts in this process's memory, as it
+	// does call by call while Counters errors. The limits keyed by what a
+	// caller chooses freely (an email, a device link) count in memory always.
+	Counters Counters
 }
 
-// Handlers implements every generated server route interface. It embeds each
-// Unimplemented set, so a route with no store behind it answers 501 rather than
-// failing to compile.
+// Handlers implements every generated server route interface, each method by
+// name, so a route the contract adds fails to compile until it is served.
 type Handlers struct {
-	server.UnimplementedAuthRoutes
-	server.UnimplementedHealthRoutes
-	server.UnimplementedUserRoutes
-	server.UnimplementedTopicRoutes
-	server.UnimplementedPropRoutes
-	server.UnimplementedPublicationRoutes
-	server.UnimplementedPaperRoutes
-	server.UnimplementedProtocolRoutes
-	server.UnimplementedMethodologyRoutes
-	server.UnimplementedQuestionRoutes
-	server.UnimplementedAnalysisRoutes
-	server.UnimplementedRunChatRoutes
-
 	store        store.Store
 	unsigned     store.Unsigned    // nil if no backend holds unsigned records
 	files        store.Files       // nil if no backend holds files' records
@@ -216,8 +207,11 @@ type Handlers struct {
 	runs         store.Runs        // nil if no backend holds runs
 	deviceLinks  store.DeviceLinks // nil if no backend holds device links
 	worker       string            // the caller ReplyAnalysisChatMessage admits; empty admits none
+	calls        Calls             // nil if no backend lists the stats library's calls
 	runChats     store.RunChats    // nil if no backend holds run conversations
 	runWorker    string            // the caller ReplyRunChatMessage admits; empty admits none
+	ledger       bool
+	fileCap      atomic.Int64      // the file cap Register's runtime enforces; Healthcheck answers it
 	institution  *ecdsa.PrivateKey // seals finished runs and files; nil if the service holds no key
 	rpID         string            // the rpId a seal binds
 	resolver     Resolver
@@ -228,7 +222,6 @@ type Handlers struct {
 	now          func() time.Time
 	cookieName   string
 	cookieSecure bool
-	refreshTTL   time.Duration
 
 	// Both nil if the service sends no email.
 	sender        Sender
@@ -244,14 +237,42 @@ type Handlers struct {
 	institutionKeys *v1.InstitutionKeyList
 }
 
-// New builds the handlers, filling defaults. It panics if Store is nil, because
-// a server with no persistence is a programming error, not a runtime condition,
-// if InstitutionKey is set without InstitutionRPID, if InstitutionKey or
-// EarlierInstitutionKeys is not as its field says, and if Worker and RunWorker
-// are the same identity.
+var (
+	_ server.AnalysisRoutes    = (*Handlers)(nil)
+	_ server.AuthRoutes        = (*Handlers)(nil)
+	_ server.HealthRoutes      = (*Handlers)(nil)
+	_ server.DeviceLinkRoutes  = (*Handlers)(nil)
+	_ server.InstitutionRoutes = (*Handlers)(nil)
+	_ server.MethodologyRoutes = (*Handlers)(nil)
+	_ server.PaperRoutes       = (*Handlers)(nil)
+	_ server.PaperFilterRoutes = (*Handlers)(nil)
+	_ server.PropRoutes        = (*Handlers)(nil)
+	_ server.ProtocolRoutes    = (*Handlers)(nil)
+	_ server.PublicationRoutes = (*Handlers)(nil)
+	_ server.QuestionRoutes    = (*Handlers)(nil)
+	_ server.RunRoutes         = (*Handlers)(nil)
+	_ server.RunChatRoutes     = (*Handlers)(nil)
+	_ server.TopicRoutes       = (*Handlers)(nil)
+	_ server.UserRoutes        = (*Handlers)(nil)
+)
+
+// New builds the handlers, filling defaults. It panics on a programming error:
+// a nil Store, Sessions or Challenges; Sender without Verifications;
+// InstitutionKey without InstitutionRPID;
+// InstitutionKey or EarlierInstitutionKeys not as its field says; Worker equal
+// to RunWorker.
 func New(cfg Config) *Handlers {
 	if cfg.Store == nil {
 		panic("service: Config.Store is required")
+	}
+	if cfg.Sessions == nil {
+		panic("service: Config.Sessions is required")
+	}
+	if cfg.Challenges == nil {
+		panic("service: Config.Challenges is required")
+	}
+	if cfg.Sender != nil && cfg.Verifications == nil {
+		panic("service: Config.Verifications is required with Config.Sender")
 	}
 	if cfg.InstitutionKey != nil && cfg.InstitutionRPID == "" {
 		panic("service: Config.InstitutionRPID is required with Config.InstitutionKey")
@@ -263,28 +284,9 @@ func New(cfg Config) *Handlers {
 	if now == nil {
 		now = time.Now
 	}
-	refreshTTL := cfg.RefreshTTL
-	if refreshTTL == 0 {
-		refreshTTL = auth.DefaultRefreshTTL
-	}
-	sessions := cfg.Sessions
-	if sessions == nil {
-		// Share the service's clock and refresh TTL: expires_in is the access
-		// token's expiry (minted by Sessions) minus now (read here), so the two
-		// must agree, and the cookie Max-Age is this same refreshTTL. A caller
-		// supplying its own Sessions must align it with Config.Now and
-		// Config.RefreshTTL.
-		sessions = auth.NewMemorySessionsWith(auth.MemoryConfig{Now: now, RefreshTTL: refreshTTL})
-	}
-	challenges := cfg.Challenges
-	if challenges == nil {
-		challenges = auth.NewMemoryChallenges(auth.ChallengeConfig{Now: now})
-	}
 	verifications := cfg.Verifications
 	if cfg.Sender == nil {
 		verifications = nil
-	} else if verifications == nil {
-		verifications = auth.NewMemoryVerifications(now)
 	}
 	cookieName := cfg.RefreshCookieName
 	if cookieName == "" {
@@ -305,32 +307,33 @@ func New(cfg Config) *Handlers {
 		runs:           cfg.Runs,
 		deviceLinks:    cfg.DeviceLinks,
 		worker:         cfg.Worker,
+		calls:          cfg.Calls,
 		runChats:       cfg.RunChats,
 		runWorker:      cfg.RunWorker,
+		ledger:         cfg.Ledger,
 		institution:    cfg.InstitutionKey,
 		rpID:           cfg.InstitutionRPID,
 		resolver:       cfg.Resolver,
 		searcher:       cfg.Searcher,
 		answers:        cfg.Answers,
-		sessions:       sessions,
-		challenges:     challenges,
+		sessions:       cfg.Sessions,
+		challenges:     cfg.Challenges,
 		sender:         cfg.Sender,
 		verifications:  verifications,
 		now:            now,
 		cookieName:     cookieName,
 		cookieSecure:   !cfg.InsecureCookies,
-		refreshTTL:     refreshTTL,
 		trustedHops:    cfg.RateLimits.TrustedProxyHops,
-		runChatUser:    cfg.RateLimits.limiterFor(cfg.RateLimits.RunChatPerUser, defaultRates.RunChatPerUser, now),
-		loginIP:        cfg.RateLimits.limiterFor(cfg.RateLimits.LoginPerIP, defaultRates.LoginPerIP, now),
-		signUpIP:       cfg.RateLimits.limiterFor(cfg.RateLimits.SignUpPerIP, defaultRates.SignUpPerIP, now),
-		signUpEmail:    failingOpen(cfg.RateLimits.limiterFor(cfg.RateLimits.SignUpPerEmail, defaultRates.SignUpPerEmail, now)),
-		linkIP:         cfg.RateLimits.limiterFor(cfg.RateLimits.DeviceLinkPerIP, defaultRates.DeviceLinkPerIP, now),
-		linkPoll:       failingOpen(cfg.RateLimits.limiterFor(cfg.RateLimits.DeviceLinkPerLink, defaultRates.DeviceLinkPerLink, now)),
-		linkPossession: failingOpen(cfg.RateLimits.limiterFor(cfg.RateLimits.DeviceLinkPossessionPerLink, defaultRates.DeviceLinkPossessionPerLink, now)),
-		claimIP:        cfg.RateLimits.limiterFor(cfg.RateLimits.DeviceLinkClaimPerIP, defaultRates.DeviceLinkClaimPerIP, now),
-		lookupMiss:     cfg.RateLimits.limiterFor(cfg.RateLimits.LookupMissPerUser, defaultRates.LookupMissPerUser, now),
-		lookupIP:       cfg.RateLimits.limiterFor(cfg.RateLimits.LookupPerIP, defaultRates.LookupPerIP, now),
+		runChatUser:    cfg.RateLimits.limiterFor("run-chat-user", cfg.RateLimits.RunChatPerUser, defaultRates.RunChatPerUser, now, cfg.Counters),
+		loginIP:        cfg.RateLimits.limiterFor("login-ip", cfg.RateLimits.LoginPerIP, defaultRates.LoginPerIP, now, cfg.Counters),
+		signUpIP:       cfg.RateLimits.limiterFor("signup-ip", cfg.RateLimits.SignUpPerIP, defaultRates.SignUpPerIP, now, cfg.Counters),
+		signUpEmail:    failingOpen(cfg.RateLimits.limiterFor("signup-email", cfg.RateLimits.SignUpPerEmail, defaultRates.SignUpPerEmail, now, cfg.Counters)),
+		linkIP:         cfg.RateLimits.limiterFor("link-ip", cfg.RateLimits.DeviceLinkPerIP, defaultRates.DeviceLinkPerIP, now, cfg.Counters),
+		linkPoll:       failingOpen(cfg.RateLimits.limiterFor("link-poll", cfg.RateLimits.DeviceLinkPerLink, defaultRates.DeviceLinkPerLink, now, cfg.Counters)),
+		linkPossession: failingOpen(cfg.RateLimits.limiterFor("link-possession", cfg.RateLimits.DeviceLinkPossessionPerLink, defaultRates.DeviceLinkPossessionPerLink, now, cfg.Counters)),
+		claimIP:        cfg.RateLimits.limiterFor("claim-ip", cfg.RateLimits.DeviceLinkClaimPerIP, defaultRates.DeviceLinkClaimPerIP, now, cfg.Counters),
+		lookupMiss:     cfg.RateLimits.limiterFor("lookup-miss", cfg.RateLimits.LookupMissPerUser, defaultRates.LookupMissPerUser, now, cfg.Counters),
+		lookupIP:       cfg.RateLimits.limiterFor("lookup-ip", cfg.RateLimits.LookupPerIP, defaultRates.LookupPerIP, now, cfg.Counters),
 
 		institutionKeys: institutionKeys(cfg.InstitutionKey, cfg.EarlierInstitutionKeys),
 	}
@@ -340,7 +343,13 @@ func New(cfg Config) *Handlers {
 // and the auth routes mount open; the device-link routes mount behind the optional session
 // middleware, which carries a caller when the token resolves; every other route
 // is wrapped in the session middleware.
+//
+// Healthcheck answers rt's file cap, which every Register call on one Handlers
+// shares: a call whose rt resolves to a different cap panics.
 func (h *Handlers) Register(mux server.Mux, rt *server.Runtime) {
+	if limit := rt.FileLimit(); !h.fileCap.CompareAndSwap(0, limit) && h.fileCap.Load() != limit {
+		panic(fmt.Sprintf("service: Register with a file cap of %d bytes after one of %d", limit, h.fileCap.Load()))
+	}
 	// Wrapping the mux (for the middleware, and for the auth split) hides a
 	// StdMux from the runtime's own path-value inference, which would then
 	// panic. Resolve the convention once, here, from the real mux, so a StdMux
@@ -369,6 +378,7 @@ func (h *Handlers) Register(mux server.Mux, rt *server.Runtime) {
 	server.RegisterQuestionRoutes(authed, rt, h)
 	server.RegisterAnalysisRoutes(authed, rt, h)
 	server.RegisterRunRoutes(authed, rt, h)
+	server.RegisterPaperFilterRoutes(authed, rt, h)
 	server.RegisterRunChatRoutes(authed, rt, h)
 	// The device-link routes serve a device with no key: three need no
 	// session, and two (CreateDeviceLinkClaim and LookupDeviceLink) take
@@ -401,7 +411,6 @@ func (h *Handlers) cookieConfig(rt *server.Runtime) auth.CookieConfig {
 	return auth.CookieConfig{
 		Name:     h.cookieName,
 		Path:     path,
-		MaxAge:   h.refreshTTL,
 		Secure:   h.cookieSecure,
 		SameSite: http.SameSiteStrictMode,
 	}
@@ -483,62 +492,76 @@ func (h *Handlers) caller(ctx context.Context) (string, *server.Error) {
 func mapErr(err error) *server.Error {
 	switch store.KindOf(err) {
 	case store.NotFound:
-		return &server.Error{Status: http.StatusNotFound, Code: "not_found", Message: "not found", Err: err}
+		return &server.Error{Status: http.StatusNotFound, Code: routes.CodeNotFound, Message: "not found", Err: err}
 	case store.AlreadyExists:
-		return &server.Error{Status: http.StatusConflict, Code: "already_exists", Message: "already exists", Err: err}
+		return &server.Error{Status: http.StatusConflict, Code: routes.CodeAlreadyExists, Message: "already exists", Err: err}
 	case store.InvalidContent:
-		return &server.Error{Status: http.StatusUnprocessableEntity, Code: "invalid_content", Message: "the request cannot be satisfied against current state", Err: err}
+		return &server.Error{Status: http.StatusUnprocessableEntity, Code: routes.CodeInvalidContent, Message: "the request cannot be satisfied against current state", Err: err}
 	case store.SignatureInvalid:
-		return &server.Error{Status: http.StatusBadRequest, Code: "signature_invalid", Message: "the signature does not verify", Err: err}
+		return &server.Error{Status: http.StatusBadRequest, Code: routes.CodeSignatureInvalid, Message: "the signature does not verify", Err: err}
+	case store.SignatureStale:
+		return &server.Error{Status: http.StatusBadRequest, Code: routes.CodeSignatureStale, Message: "the signature's time is outside the window around the record's recorded time", Err: err}
 	case store.Unauthenticated:
-		return &server.Error{Status: http.StatusUnauthorized, Code: "unauthenticated", Message: "authentication required", Err: err}
+		return &server.Error{Status: http.StatusUnauthorized, Code: routes.CodeUnauthenticated, Message: "authentication required", Err: err}
+	case store.UnknownKey:
+		return &server.Error{Status: http.StatusUnauthorized, Code: routes.CodeUnknownKey, Message: "no account holds the key", Err: err}
 	case store.Unavailable:
-		return &server.Error{Status: http.StatusServiceUnavailable, Code: "unavailable", Message: "the backend is temporarily unavailable", Err: err}
+		return &server.Error{Status: http.StatusServiceUnavailable, Code: routes.CodeUnavailable, Message: "the backend is temporarily unavailable", Err: err}
 	case store.NotHolder:
-		return &server.Error{Status: http.StatusForbidden, Code: "not_holder", Message: "the caller does not hold the question", Err: err}
+		return &server.Error{Status: http.StatusForbidden, Code: routes.CodeNotHolder, Message: "the caller does not hold the question", Err: err}
 	case store.Submitted:
-		return &server.Error{Status: http.StatusConflict, Code: "submitted", Message: "the caller has submitted their review of the question", Err: err}
+		return &server.Error{Status: http.StatusConflict, Code: routes.CodeSubmitted, Message: "the caller has submitted their review of the question", Err: err}
 	case store.Incomplete:
-		return &server.Error{Status: http.StatusBadRequest, Code: "incomplete", Message: "the submission lacks the grade, a required answer or a required reason", Err: err}
+		return &server.Error{Status: http.StatusBadRequest, Code: routes.CodeIncomplete, Message: "the submission lacks the grade, a required answer or a required reason", Err: err}
 	case store.ReasonOmitted:
-		return &server.Error{Status: http.StatusBadRequest, Code: "reason_omitted", Message: "a reason is set where the criterion asks none", Err: err}
+		return &server.Error{Status: http.StatusBadRequest, Code: routes.CodeReasonOmitted, Message: "a reason is set where the criterion asks none", Err: err}
 	case store.StaleRevision:
-		return &server.Error{Status: http.StatusConflict, Code: "stale_revision", Message: "the revision is not the record's latest", Err: err}
+		return &server.Error{Status: http.StatusConflict, Code: routes.CodeStaleRevision, Message: "the revision is not the record's latest", Err: err}
 	case store.Unconfirmed:
-		return &server.Error{Status: http.StatusConflict, Code: "unconfirmed", Message: "no member has confirmed the spec revision", Err: err}
+		return &server.Error{Status: http.StatusConflict, Code: routes.CodeUnconfirmed, Message: "no member has confirmed the spec revision", Err: err}
 	case store.NotRunner:
-		return &server.Error{Status: http.StatusForbidden, Code: "not_runner", Message: "the caller is not the worker bound to the write", Err: err}
+		return &server.Error{Status: http.StatusForbidden, Code: routes.CodeNotRunner, Message: "the caller is not the worker bound to the write", Err: err}
 	case store.Finished:
-		return &server.Error{Status: http.StatusConflict, Code: "finished", Message: "the analysis is no longer running, or the run is complete", Err: err}
+		return &server.Error{Status: http.StatusConflict, Code: routes.CodeFinished, Message: "the analysis is no longer running, or the run is complete", Err: err}
 	case store.SandboxRequired:
-		return &server.Error{Status: http.StatusConflict, Code: "sandbox_required", Message: "the spec's latest revision names no sandbox", Err: err}
+		return &server.Error{Status: http.StatusConflict, Code: routes.CodeSandboxRequired, Message: "the spec's latest revision names no sandbox", Err: err}
 	case store.SandboxChanged:
-		return &server.Error{Status: http.StatusConflict, Code: "sandbox_changed", Message: "the sandbox is not the one the spec's session opened in", Err: err}
+		return &server.Error{Status: http.StatusConflict, Code: routes.CodeSandboxChanged, Message: "the sandbox is not the one the spec's session opened in", Err: err}
 	default:
-		return &server.Error{Status: http.StatusInternalServerError, Code: "internal", Message: "internal error", Err: err}
+		return &server.Error{Status: http.StatusInternalServerError, Code: routes.CodeInternal, Message: "internal error", Err: err}
 	}
 }
 
 func unauthenticated(msg string) *server.Error {
-	return &server.Error{Status: http.StatusUnauthorized, Code: "unauthenticated", Message: msg}
+	return &server.Error{Status: http.StatusUnauthorized, Code: routes.CodeUnauthenticated, Message: msg}
 }
 
 func internal(err error) *server.Error {
-	return &server.Error{Status: http.StatusInternalServerError, Code: "internal", Message: "internal error", Err: err}
+	return &server.Error{Status: http.StatusInternalServerError, Code: routes.CodeInternal, Message: "internal error", Err: err}
 }
 
-func badRequest(code, msg string) *server.Error {
+func badRequest(code routes.Code, msg string) *server.Error {
 	return &server.Error{Status: http.StatusBadRequest, Code: code, Message: msg}
 }
 
 func notMember(msg string) *server.Error {
-	return &server.Error{Status: http.StatusForbidden, Code: "not_member", Message: msg}
+	return &server.Error{Status: http.StatusForbidden, Code: routes.CodeNotMember, Message: msg}
 }
 
 func invalidContent(msg string) *server.Error {
-	return &server.Error{Status: http.StatusUnprocessableEntity, Code: "invalid_content", Message: msg}
+	return &server.Error{Status: http.StatusUnprocessableEntity, Code: routes.CodeInvalidContent, Message: msg}
+}
+
+func sealUnverified(msg string) *server.Error {
+	return &server.Error{Status: http.StatusUnprocessableEntity, Code: routes.CodeSealUnverified, Message: msg}
 }
 
 func unavailable(msg string, err error) *server.Error {
-	return &server.Error{Status: http.StatusServiceUnavailable, Code: "unavailable", Message: msg, Err: err}
+	return &server.Error{Status: http.StatusServiceUnavailable, Code: routes.CodeUnavailable, Message: msg, Err: err}
+}
+
+// unimplemented is a 501 for a route the contract designs and this service
+// does not serve.
+func unimplemented(msg string) *server.Error {
+	return &server.Error{Status: http.StatusNotImplemented, Code: routes.CodeUnimplemented, Message: msg}
 }

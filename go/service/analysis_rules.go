@@ -10,13 +10,15 @@ import (
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/server"
+	"github.com/metacensus/library-api/go/server/routes"
 	"github.com/metacensus/library-api/go/store"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
 // checkSpec refuses content a spec cannot hold, as CreateAnalysisSpec's
-// spec_invalid lists it.
+// spec_invalid lists it. A clause or measure left unset is not refused: a
+// draft holds it, and confirmedParts is what refuses it at confirmation.
 func checkSpec(spec *v1.AnalysisSpec) error {
 	sel := spec.GetSelection()
 	clauses := []struct {
@@ -25,17 +27,16 @@ func checkSpec(spec *v1.AnalysisSpec) error {
 	}{{"outcome", sel.GetOutcome()}, {"exposure", sel.GetExposure()}, {"comparator", sel.GetComparator()}}
 	var filters []*v1.AnalysisFilter
 	for _, c := range clauses {
-		if c.filter == nil {
-			return fmt.Errorf("the selection has no %s", c.name)
+		if c.filter != nil {
+			filters = append(filters, c.filter)
 		}
-		filters = append(filters, c.filter)
 	}
 	filters = append(filters, sel.GetFilters()...)
 	if sb := spec.GetSandbox(); sb != v1.AnalysisSandbox_Unspecified && !known(sb) {
 		return errors.New("the sandbox is not one the contract names")
 	}
-	if !known(sel.GetMeasure()) {
-		return errors.New("the selection has no measure")
+	if m := sel.GetMeasure(); m != v1.AnalysisMeasure_Unspecified && !known(m) {
+		return errors.New("the measure is not one the contract names")
 	}
 	counts := sel.GetCounts()
 	if counts != nil && (counts.GetEvents() == "" || counts.GetTotal() == "") {
@@ -96,6 +97,23 @@ func checkSpec(spec *v1.AnalysisSpec) error {
 	return nil
 }
 
+// confirmedParts is why a revision cannot be confirmed, and "" when it holds
+// its outcome, exposure, comparator and measure.
+func confirmedParts(spec *v1.AnalysisSpec) string {
+	sel := spec.GetSelection()
+	switch {
+	case sel.GetOutcome() == nil:
+		return "the selection has no outcome"
+	case sel.GetExposure() == nil:
+		return "the selection has no exposure"
+	case sel.GetComparator() == nil:
+		return "the selection has no comparator"
+	case sel.GetMeasure() == v1.AnalysisMeasure_Unspecified:
+		return "the selection has no measure"
+	}
+	return ""
+}
+
 // shared is a value both lists hold, or "" when none.
 func shared(a, b []string) string {
 	for _, v := range a {
@@ -139,6 +157,7 @@ func changes(was, now *v1.AnalysisSpec) []*v1.AnalysisSpec_Change {
 	out = append(out, keyed(v1.AnalysisSpec_Step, was.GetPlan(), now.GetPlan(), (*v1.AnalysisStep).GetStep)...)
 	single(v1.AnalysisSpec_Sandbox, was.GetSandbox() == now.GetSandbox())
 	single(v1.AnalysisSpec_Counts, proto.Equal(ws.GetCounts(), ns.GetCounts()))
+	single(v1.AnalysisSpec_Tally, ws.GetTally() == ns.GetTally())
 	return out
 }
 
@@ -181,7 +200,7 @@ func keyed[M proto.Message](part v1.AnalysisSpec_Part, was, now []M, key func(M)
 // lists it, reading the spec revisions its fits name.
 func checkResult(ctx context.Context, as store.Analyses, a *v1.Analysis) *server.Error {
 	invalid := func(format string, args ...any) *server.Error {
-		return badRequest("analysis_invalid", fmt.Sprintf(format, args...))
+		return badRequest(routes.CodeAnalysisInvalid, fmt.Sprintf(format, args...))
 	}
 	switch a.GetStatus() {
 	case v1.Analysis_Complete:

@@ -60,6 +60,9 @@ type reviewScene struct {
 	// Whether the steps address the second question.
 	onSecond bool
 
+	// The paper filter revision the last move set.
+	revision *v1.PaperFilterRevision
+
 	// The topic a list reads under, where not the question's own.
 	readTopic string
 

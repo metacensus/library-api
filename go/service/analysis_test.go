@@ -134,15 +134,54 @@ func TestAnalysisSpecJourney(t *testing.T) {
 	}
 }
 
+// TestAnalysisSpecDraft saves a spec with no outcome, exposure, comparator or
+// measure, and confirms it only once it holds them.
+func TestAnalysisSpecDraft(t *testing.T) {
+	c, topicID, _ := analysesUp(t)
+	draft := specContent(topicID)
+	draft.Selection.Outcome, draft.Selection.Exposure, draft.Selection.Comparator = nil, nil, nil
+	draft.Selection.Measure = v1.AnalysisMeasure_Unspecified
+	created := c.spec(draft)
+	if created.GetRevision() != 1 || created.GetSelection().GetOutcome() != nil || created.GetSelection().GetMeasure() != v1.AnalysisMeasure_Unspecified {
+		t.Fatalf("draft = %v", created)
+	}
+	for _, fault := range []func(*v1.AnalysisSpecCreateRequest){
+		func(r *v1.AnalysisSpecCreateRequest) { r.Selection.RunId = "" },
+		func(r *v1.AnalysisSpecCreateRequest) { r.Selection.SchemaVersion = "" },
+	} {
+		req := proto.Clone(draft).(*v1.AnalysisSpecCreateRequest)
+		fault(req)
+		if rec := c.do("POST", "/topic/"+topicID+"/analysis-spec", req); rec.Code != http.StatusUnprocessableEntity || errorCode(t, rec) != "invalid_content" {
+			t.Errorf("a draft without its run or schema version = %d %q, want 422 invalid_content", rec.Code, errorCode(t, rec))
+		}
+	}
+	// A filter with a field and no values is still refused in a draft.
+	bad := proto.Clone(draft).(*v1.AnalysisSpecCreateRequest)
+	bad.Selection.Filters[0].Values = nil
+	if rec := c.do("POST", "/topic/"+topicID+"/analysis-spec", bad); rec.Code != http.StatusBadRequest {
+		t.Errorf("a draft with a filter without values = %d, want 400", rec.Code)
+	}
+
+	if rec := c.confirm(created, 2); rec.Code != http.StatusConflict {
+		t.Errorf("confirming a stale revision of a draft = %d, want 409", rec.Code)
+	}
+	if rec := c.confirm(created, 1); rec.Code != http.StatusUnprocessableEntity || errorCode(t, rec) != "incomplete" {
+		t.Errorf("confirming a draft = %d %q, want 422 incomplete", rec.Code, errorCode(t, rec))
+	}
+	var second v1.AnalysisSpec
+	decode(t, c.edit(created, 1, specContent(topicID)), &second)
+	if rec := c.confirm(&second, 2); rec.Code != http.StatusOK {
+		t.Errorf("confirming a complete revision = %d, want 200", rec.Code)
+	}
+}
+
 func TestCreateAnalysisSpecRefuses(t *testing.T) {
 	for _, tt := range []struct {
 		name  string
 		fault func(*v1.AnalysisSpecCreateRequest)
 	}{
-		{"a missing clause", func(r *v1.AnalysisSpecCreateRequest) { r.Selection.Exposure = nil }},
-		{"no selection", func(r *v1.AnalysisSpecCreateRequest) { r.Selection = nil }},
 		{"a sandbox the contract does not name", func(r *v1.AnalysisSpecCreateRequest) { r.Sandbox = v1.AnalysisSandbox_Kind(9) }},
-		{"a missing measure", func(r *v1.AnalysisSpecCreateRequest) { r.Selection.Measure = v1.AnalysisMeasure_Unspecified }},
+		{"a measure the contract does not name", func(r *v1.AnalysisSpecCreateRequest) { r.Selection.Measure = v1.AnalysisMeasure_Kind(99) }},
 		{"an Unspecified operator", func(r *v1.AnalysisSpecCreateRequest) { r.Selection.Filters[0].Operator = v1.AnalysisFilter_Unspecified }},
 		{"an unknown operator", func(r *v1.AnalysisSpecCreateRequest) { r.Selection.Filters[0].Operator = v1.AnalysisFilter_Operator(7) }},
 		{"a filter without values", func(r *v1.AnalysisSpecCreateRequest) { r.Selection.Outcome.Values = nil }},
@@ -206,6 +245,40 @@ func TestCreateAnalysis(t *testing.T) {
 	noPlan := c.spec(emptied)
 	c.confirm(noPlan, 1)
 	check("error - a revision whose plan has no steps", noPlan, 1, v1.AnalysisSandbox_StatsR, http.StatusBadRequest, "analysis_invalid")
+	studyless := func(name, message string, fault func(*v1.AnalysisComparability)) {
+		t.Helper()
+		content := specContent(topicID)
+		fault(content.Comparability)
+		held := c.spec(content)
+		c.confirm(held, 1)
+		rec := c.do("POST", "/topic/"+topicID+"/analysis", &v1.AnalysisCreateRequest{
+			TopicId: topicID, AnalysisSpecId: held.GetId(), SpecRevision: 1, Sandbox: v1.AnalysisSandbox_StatsR,
+		})
+		var body struct{ Code, Error string }
+		_ = json.Unmarshal(rec.Body.Bytes(), &body)
+		if message == "" {
+			if rec.Code != http.StatusServiceUnavailable {
+				t.Errorf("%s: %d, want 503", name, rec.Code)
+			}
+			return
+		}
+		if rec.Code != http.StatusBadRequest || body.Code != "analysis_invalid" || body.Error != message {
+			t.Errorf("%s: %d %q %q, want 400 analysis_invalid %q", name, rec.Code, body.Code, body.Error, message)
+		}
+	}
+	studyless("error - a revision naming no study", "the revision names no study", func(c *v1.AnalysisComparability) { c.Studies = nil })
+	studyless("error - every study excluded", "every study the revision names is excluded or dropped for an overlap", func(c *v1.AnalysisComparability) {
+		c.Exclusions = []*v1.AnalysisComparability_Exclusion{{PaperId: "papr:a", Why: "Retracted"}, {PaperId: "papr:b", Why: "Retracted"}}
+	})
+	studyless("error - every study dropped for an overlap", "every study the revision names is excluded or dropped for an overlap", func(c *v1.AnalysisComparability) {
+		c.Overlaps = []*v1.AnalysisComparability_Overlap{
+			{KeptPaperId: "papr:c", DroppedPaperId: "papr:a", Why: "Same patients"},
+			{KeptPaperId: "papr:c", DroppedPaperId: "papr:b", Why: "Same patients"},
+		}
+	})
+	studyless("a revision with one study remaining", "", func(c *v1.AnalysisComparability) {
+		c.Exclusions = []*v1.AnalysisComparability_Exclusion{{PaperId: "papr:a", Why: "Retracted"}}
+	})
 	check("a confirmed revision with no runner", spec, 1, v1.AnalysisSandbox_StatsPython, http.StatusServiceUnavailable, "unavailable")
 	check("error - no sandbox in the request or the revision", spec, 1, v1.AnalysisSandbox_Unspecified, http.StatusConflict, "sandbox_required")
 	check("a request reading the revision's sandbox", withSandbox, 1, v1.AnalysisSandbox_Unspecified, http.StatusServiceUnavailable, "unavailable")
@@ -382,7 +455,7 @@ func TestAnalysisRoutesNeedAMember(t *testing.T) {
 	interp, sig := other.sign(user)
 	var session v1.Session
 	decode(t, other.do("POST", "/signup", &v1.SignUpRequest{
-		Content: user, Interpretation: interp, PublicKey: other.publicKey(), UserSignature: sig,
+		Content: user, Interpretation: interp, PublicKey: other.publicKey(), CredentialId: other.credentialID, UserHandle: other.userHandle, UserSignature: sig,
 	}), &session)
 	other.token = session.GetToken()
 
@@ -421,6 +494,7 @@ func TestAnalysisRoutesWithoutAStore(t *testing.T) {
 		c.do("POST", "/topic/"+topicID+"/analysis-spec/"+specID+"/message", &v1.AnalysisChatMessageSendRequest{TopicId: topicID, AnalysisSpecId: specID, Text: "Why?"}),
 		c.do("POST", "/topic/"+topicID+"/analysis-spec/"+specID+"/reply", &v1.AnalysisChatMessageReplyRequest{TopicId: topicID, AnalysisSpecId: specID, Text: "Because."}),
 		c.do("GET", "/topic/"+topicID+"/analysis-spec/"+specID+"/message", nil),
+		c.do("GET", "/topic/"+topicID+"/analysis-spec/"+specID+"/session", nil),
 	} {
 		if rec.Code != http.StatusNotImplemented {
 			t.Errorf("with no analyses store = %d, want 501", rec.Code)

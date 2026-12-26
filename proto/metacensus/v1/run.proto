@@ -13,8 +13,9 @@
 // review set, after which the run is complete and takes no more writes. The
 // run's recorder is the member who created it, or a worker the service bound
 // to it; the record names no worker. Revisit: how the service binds a worker
-// is #84's, with starting a run from the app, which may also give `Run` a
-// `Running` status.
+// is decided with starting a run from the app
+// (https://github.com/metacensus/library-api/issues/84), which may also give
+// `Run` a `Running` status.
 //
 // A finished run is sealed: the run, its results, vocabularies and review
 // sets are `Form.Sealed`, and `Run.seal` is MetaCensus's one signature over
@@ -38,13 +39,11 @@
 // format can be published. Check them against a real run's output on the
 // current format before a store is built behind them.
 //
-// Every route answers 403 `not_member` when the caller is neither the
-// topic's member nor the worker bound to the run, which reads the run and
-// makes its recorder's writes, nor, on `ListResults` and `GetResult` alone, a
-// worker bound as `analysis.proto` says, nor, on `GetRun`, `ListResults`,
-// `GetResult`, `ListVocabularies`, `ListReviewSets`, `ListJudgments` and
-// `GetApprovedRun`, the agent `run_chat.proto` binds; and 404 for an unknown topic, run or
-// result.
+// Every route is the topic's members' and the run's bound worker's, which reads
+// the run and makes its recorder's writes. `GetRun`, `ListResults` and
+// `GetResult` also serve a worker bound as `analysis.proto` says, and `GetRun`,
+// `ListResults`, `GetResult`, `ListVocabularies`, `ListReviewSets`,
+// `ListJudgments` and `GetApprovedRun` the agent `run_chat.proto` binds.
 syntax = "proto3";
 
 package metacensus.v1;
@@ -58,28 +57,31 @@ option go_package = "github.com/metacensus/library-api/go/metacensus/v1;metacens
 service RunRoutes {
   // The topic's runs, oldest first.
   //
-  // Answers 401 `unauthenticated`, 403 `not_member`, 404 `not_found`, 503
-  // `unavailable` and 501 `unimplemented`.
+  // Refuses:
+  //   - 403 `not_member`
+  //   - 404 `not_found`
   rpc ListRuns(RunListRequest) returns (RunList) {
     option (google.api.http) = {get: "/topic/{topic_id}/run"};
   }
 
-  // Answers 401 `unauthenticated`, 403 `not_member`, 404 `not_found`, 503
-  // `unavailable` and 501 `unimplemented`.
+  // Refuses:
+  //   - 403 `not_member`
+  //   - 404 `not_found`
   rpc GetRun(RunGetRequest) returns (Run) {
     option (google.api.http) = {get: "/topic/{topic_id}/run/{run_id}"};
   }
 
-  // Records a run and mints its id; the caller becomes its recorder. 400
-  // `run_invalid` for an engine without a name, two roles or frames of one
-  // name or version, a paper listed twice, a `Failed` paper without a reason
-  // or with pins, an `Unspecified` outcome, or a digest not of the "sha256:"
-  // form. 422 `invalid_content` for a paper that is not the topic's, or a
-  // file that is not the paper's.
+  // Records a run and mints its id; the caller becomes its recorder.
   //
-  // Answers 400 `run_invalid`, 401 `unauthenticated`, 403 `not_member`, 404
-  // `not_found`, 422 `invalid_content`, 503 `unavailable` and 501
-  // `unimplemented`.
+  // Refuses:
+  //   - 400 `run_invalid`: an engine without a name, two roles or frames of one
+  //     name or version, a paper listed twice, a `Failed` paper without a
+  //     reason or with pins, an `Unspecified` outcome, or a digest not of the
+  //     "sha256:" form.
+  //   - 403 `not_member`
+  //   - 404 `not_found`
+  //   - 422 `invalid_content`: a paper that is not the topic's, or a file that
+  //     is not the paper's.
   rpc CreateRun(RunCreateRequest) returns (Run) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/run"
@@ -90,36 +92,39 @@ service RunRoutes {
   // A summary of each of the run's results, in the order they landed;
   // `paper_id` keeps one paper's. `GetResult` reads a result whole.
   //
-  // Answers 401 `unauthenticated`, 403 `not_member`, 404 `not_found`, 503
-  // `unavailable` and 501 `unimplemented`.
+  // Refuses:
+  //   - 403 `not_member`
+  //   - 404 `not_found`
   rpc ListResults(ResultListRequest) returns (ResultList) {
     option (google.api.http) = {get: "/topic/{topic_id}/run/{run_id}/result"};
   }
 
-  // Answers 401 `unauthenticated`, 403 `not_member`, 404 `not_found`, 503
-  // `unavailable` and 501 `unimplemented`.
+  // Refuses:
+  //   - 403 `not_member`
+  //   - 404 `not_found`
   rpc GetResult(ResultGetRequest) returns (Result) {
     option (google.api.http) = {get: "/topic/{topic_id}/run/{run_id}/result/{result_id}"};
   }
 
-  // Stores what the run read from one paper, whole, and mints its id. 403
-  // `not_recorder` when the caller is not the run's recorder; 409
-  // `already_exists` when the run holds the paper's result, and 409
-  // `finished` once the run is complete. 400 `run_invalid` for an evidence
-  // key given twice, a cell or a derivation citing a key the result does not
-  // hold, a derivation without a rule, a cell holding a migration and
-  // evidence keys, a row whose parent comes after it or is not a row of the
-  // parent entity, two rows of one key or two cells of one field, or a value
-  // without its kind's field or with another kind's. 422 `invalid_content`
-  // for a paper the run did not extract, a schema version or a migration's
-  // version the run has no frame of, an entity, field, a field a derivation
-  // names or vocabulary that frame does not hold, a row key another result
-  // of the run holds, or a `Missing` value whose reason is not among its
-  // field's.
+  // Stores what the run read from one paper, whole, and mints its id.
   //
-  // Answers 400 `run_invalid`, 401 `unauthenticated`, 403 `not_member`, 403
-  // `not_recorder`, 404 `not_found`, 409 `already_exists`, 409 `finished`,
-  // 422 `invalid_content`, 503 `unavailable` and 501 `unimplemented`.
+  // Refuses:
+  //   - 400 `run_invalid`: an evidence key given twice, a cell or a derivation
+  //     citing a key the result does not hold, a derivation without a rule, a
+  //     cell holding a migration and evidence keys, a row whose parent comes
+  //     after it or is not a row of the parent entity, two rows of one key or
+  //     two cells of one field, or a value without its kind's field or with
+  //     another kind's.
+  //   - 403 `not_member`
+  //   - 403 `not_recorder`
+  //   - 404 `not_found`
+  //   - 409 `already_exists`
+  //   - 409 `finished`
+  //   - 422 `invalid_content`: a paper the run did not extract, a schema
+  //     version or a migration's version the run has no frame of, an entity,
+  //     field, a field a derivation names or vocabulary that frame does not
+  //     hold, a row key another result of the run holds, or a `Missing` value
+  //     whose reason is not among its field's.
   rpc CreateResult(ResultCreateRequest) returns (Result) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/run/{run_id}/result"
@@ -129,22 +134,25 @@ service RunRoutes {
 
   // The run's vocabularies, oldest first; `name` keeps one.
   //
-  // Answers 401 `unauthenticated`, 403 `not_member`, 404 `not_found`, 503
-  // `unavailable` and 501 `unimplemented`.
+  // Refuses:
+  //   - 403 `not_member`
+  //   - 404 `not_found`
   rpc ListVocabularies(VocabularyListRequest) returns (VocabularyList) {
     option (google.api.http) = {get: "/topic/{topic_id}/run/{run_id}/vocabulary"};
   }
 
   // Stores one of the run's vocabularies as the run ended, and mints its id.
-  // 403 `not_recorder`, 409 `already_exists` for a name the run holds, and
-  // 409 `finished`, as `CreateResult`. 400 `run_invalid` for an entry or
-  // retired id given twice or in both lists, an `Unspecified` status, or a
-  // `replaced_by` or `consider` the vocabulary does not hold. 422
-  // `invalid_content` for a name no frame of the run names.
   //
-  // Answers 400 `run_invalid`, 401 `unauthenticated`, 403 `not_member`, 403
-  // `not_recorder`, 404 `not_found`, 409 `already_exists`, 409 `finished`,
-  // 422 `invalid_content`, 503 `unavailable` and 501 `unimplemented`.
+  // Refuses:
+  //   - 400 `run_invalid`: an entry or retired id given twice or in both lists,
+  //     an `Unspecified` status, or a `replaced_by` or `consider` the
+  //     vocabulary does not hold.
+  //   - 403 `not_member`
+  //   - 403 `not_recorder`
+  //   - 404 `not_found`
+  //   - 409 `already_exists`
+  //   - 409 `finished`
+  //   - 422 `invalid_content`: a name no frame of the run names.
   rpc CreateVocabulary(VocabularyCreateRequest) returns (Vocabulary) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/run/{run_id}/vocabulary"
@@ -154,31 +162,34 @@ service RunRoutes {
 
   // The run's review sets, oldest first; `paper_id` keeps one paper's.
   //
-  // Answers 401 `unauthenticated`, 403 `not_member`, 404 `not_found`, 503
-  // `unavailable` and 501 `unimplemented`.
+  // Refuses:
+  //   - 403 `not_member`
+  //   - 404 `not_found`
   rpc ListReviewSets(ReviewSetListRequest) returns (ReviewSetList) {
     option (google.api.http) = {get: "/topic/{topic_id}/run/{run_id}/review-set"};
   }
 
   // Stores one paper's review set, or the run-wide one, and mints its id.
   // The run-wide set is the run's last write: it completes the run and seals
-  // it, stored with the set in one step. 403
-  // `not_recorder`, 409 `already_exists` for a set the run holds, and 409
-  // `finished`, as `CreateResult`. 422 `incomplete` for the run-wide set
-  // while an extracted paper lacks its result or its set, or a vocabulary a
-  // frame names is missing. 400 `run_invalid` for an item key given twice,
-  // an item without a kind, or evidence keys on an item of the run-wide
-  // set. 422 `invalid_content` for a paper whose result the run does not
-  // hold, an item key another set of the run holds, or a covered row or
-  // evidence key the results do not hold; and for the run-wide set when a
-  // record of the run lands while it is being sealed, which a retry seals as
-  // the run now stands. 501 `unimplemented` for the run-wide set when the
-  // service holds no institution key.
+  // it, stored with the set in one step.
   //
-  // Answers 400 `run_invalid`, 401 `unauthenticated`, 403 `not_member`, 403
-  // `not_recorder`, 404 `not_found`, 409 `already_exists`, 409 `finished`,
-  // 422 `incomplete`, 422 `invalid_content`, 503 `unavailable` and 501
-  // `unimplemented`.
+  // Refuses:
+  //   - 400 `run_invalid`: an item key given twice, an item without a kind, or
+  //     evidence keys on an item of the run-wide set.
+  //   - 403 `not_member`
+  //   - 403 `not_recorder`
+  //   - 404 `not_found`
+  //   - 409 `already_exists`
+  //   - 409 `finished`
+  //   - 422 `incomplete`: the run-wide set while an extracted paper lacks its
+  //     result or its set, or a vocabulary a frame names is missing.
+  //   - 422 `invalid_content`: a paper whose result the run does not hold, an
+  //     item key another set of the run holds, or a covered row or evidence key
+  //     the results do not hold; for the run-wide set, a record of the run that
+  //     lands while it is being sealed, which a retry seals as the run now
+  //     stands.
+  //   - 501 `unimplemented`: the run-wide set where the service holds no
+  //     institution key.
   rpc CreateReviewSet(ReviewSetCreateRequest) returns (ReviewSet) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/run/{run_id}/review-set"
@@ -190,24 +201,25 @@ service RunRoutes {
   // member's, or one item's. The engine reads members' judgments back
   // through it.
   //
-  // Answers 401 `unauthenticated`, 403 `not_member`, 404 `not_found`, 503
-  // `unavailable` and 501 `unimplemented`.
+  // Refuses:
+  //   - 403 `not_member`
+  //   - 404 `not_found`
   rpc ListJudgments(JudgmentListRequest) returns (JudgmentList) {
     option (google.api.http) = {get: "/topic/{topic_id}/run/{run_id}/judgment"};
   }
 
-  // Records the caller's act on one review item, and mints its id. 400
-  // `run_invalid` for acts other than exactly one, an act other than
-  // `Confirmed`, `Corrected` or `Rejected`, a method other than "read" or
-  // "recomputed", a producer whose `user_id` is not the caller or that names
-  // a run, or `corrected` values given when the act is not `Corrected` or
-  // missing when it is, or more than one. 422 `invalid_content` for an item
-  // key no review set of the run holds, or a `Corrected` act on an item
-  // whose kind is not "value".
+  // Records the caller's act on one review item, and mints its id.
   //
-  // Answers 400 `run_invalid`, 401 `unauthenticated`, 403 `not_member`, 404
-  // `not_found`, 422 `invalid_content`, 503 `unavailable` and 501
-  // `unimplemented`.
+  // Refuses:
+  //   - 400 `run_invalid`: acts other than exactly one, an act other than
+  //     `Confirmed`, `Corrected` or `Rejected`, a method other than "read" or
+  //     "recomputed", a producer whose `user_id` is not the caller or that
+  //     names a run, or `corrected` values given when the act is not
+  //     `Corrected` or missing when it is, or more than one.
+  //   - 403 `not_member`
+  //   - 404 `not_found`
+  //   - 422 `invalid_content`: an item key no review set of the run holds, or a
+  //     `Corrected` act on an item whose kind is not "value".
   rpc CreateJudgment(JudgmentCreateRequest) returns (Judgment) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/run/{run_id}/judgment"
@@ -217,29 +229,35 @@ service RunRoutes {
 
   // The run's approved version at `revision`, or at its latest when `revision`
   // is 0. A run no member has saved a version of answers revision 0 with no
-  // removals; any other revision it does not hold answers 404.
+  // removals.
   //
-  // Answers 401 `unauthenticated`, 403 `not_member`, 404 `not_found`, 503
-  // `unavailable` and 501 `unimplemented`.
+  // Refuses:
+  //   - 403 `not_member`
+  //   - 404 `not_found`: a revision the run does not hold.
   rpc GetApprovedRun(ApprovedRunGetRequest) returns (ApprovedRun) {
     option (google.api.http) = {get: "/topic/{topic_id}/run/{run_id}/approved-run"};
   }
 
   // Saves the caller's version of the run as its next revision, the list of
-  // removals replacing the last whole. 409 `stale_revision` when
-  // `expected_revision` is not the latest, refused before any removal is read
-  // against it. 422 `incomplete` while the run is unfinished. 400 `run_invalid`
-  // for a paper listed twice, a removal without `why`, acts other than
-  // `Confirmed` or `Produced` then `Confirmed`, a `Confirmed` act whose
-  // producer has no `user_id` or names a run, a `Produced` act whose producer
-  // is not that user or names a run, or a removal the latest version
-  // does not hold as it is whose `Confirmed` act is not the caller's: a removal
-  // the latest version holds as it is stays, with its member's act. 422
-  // `invalid_content` for a paper the run did not extract.
+  // removals replacing the last whole. A removal the latest version holds as it
+  // is stays, with its member's act.
   //
-  // Answers 400 `run_invalid`, 401 `unauthenticated`, 403 `not_member`, 404
-  // `not_found`, 409 `stale_revision`, 422 `incomplete`, 422 `invalid_content`,
-  // 503 `unavailable` and 501 `unimplemented`.
+  // Refuses:
+  //   - 400 `run_invalid`: a paper listed twice, a removal without `why`, acts
+  //     other than `Confirmed` or `Produced` then `Confirmed`, a `Confirmed`
+  //     act whose producer has no `user_id` or names a run, a `Produced` act
+  //     whose producer is not that user or names a run, or a removal the latest
+  //     version does not hold as it is whose `Confirmed` act is not the
+  //     caller's.
+  //   - 403 `not_member`
+  //   - 404 `not_found`
+  //   - 409 `stale_revision`: an `expected_revision` that is not the latest,
+  //     refused before any removal is read against it.
+  //   - 422 `incomplete`: a run that is unfinished.
+  //   - 422 `invalid_content`: a paper the run did not extract.
+  //   - 422 `seal_unverified`: a run whose seal does not verify: a record no
+  //     longer matches its entry, or the signature does not verify under a key
+  //     `ListInstitutionKeys` serves.
   rpc UpdateApprovedRun(ApprovedRunUpdateRequest) returns (ApprovedRun) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/run/{run_id}/approved-run"
@@ -423,8 +441,8 @@ message RunFrame {
     // Where the field's value comes from, in the engine's words: "free", a
     // sourced value carried for review until a rule can express it;
     // "stated", printed, and checked by a rule; "read", mapped from a
-    // reading; "computed", made by a rule. Whether a value is reported or
-    // derived is read here, or from `computed` when it is set.
+    // reading; "computed", made by a rule. A value is derived when this is
+    // "computed" or "read", or `computed` is set.
     string mode = 4;
 
     bool required = 5;
@@ -783,7 +801,7 @@ message ReviewItem {
   // The engine's estimate of the time a person needs.
   uint32 seconds = 7;
 
-  // What is to be judged, for a person.
+  // The paper's words for what is judged; empty when it has none.
   string summary = 8;
 
   // The evidence it shows, as `ResultEvidence.key` in its set's paper's
@@ -810,8 +828,9 @@ message ReviewItem {
 // thought is a second judgment, and the latest per (item, member) stands.
 //
 // Revisit: a member's job here is to review the run, not to extract blind;
-// a member's own extraction (#198) waits for that to be decided, and would
-// hold the same `Value`.
+// a member's own extraction
+// (https://github.com/metacensus/library-api/issues/198) waits for that to be
+// decided, and would hold the same `Value`.
 //
 // Revisit: unsigned. It records its actor through its act's producer, which
 // says when a model or tool acted for the member. It is not expected ever to

@@ -10,6 +10,7 @@ import (
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/server"
+	"github.com/metacensus/library-api/go/server/routes"
 	"github.com/metacensus/library-api/go/signing"
 	"github.com/metacensus/library-api/go/store"
 	"google.golang.org/genproto/googleapis/api/httpbody"
@@ -41,7 +42,7 @@ func (h *Handlers) CreatePublicationVersion(ctx context.Context, req *v1.Publica
 		return nil, cerr
 	}
 	if req.GetStage() == v1.PublicationVersion_Unspecified {
-		return nil, badRequest("stage_missing", "a version names its stage")
+		return nil, badRequest(routes.CodeStageMissing, "a version names its stage")
 	}
 	u, uerr := h.unsignedStore()
 	if uerr != nil {
@@ -120,14 +121,16 @@ func (h *Handlers) ListPublicationFiles(ctx context.Context, req *v1.Publication
 // bytes that are not held. The digest is the server's own, of the bytes it
 // holds, and the record's author the caller. A version already holding those
 // bytes answers with its existing file, which keeps the name and the member
-// of the first upload.
+// of the first upload. A refused seal or record write leaves bytes no file
+// names. The handler never deletes them, since another upload of the same
+// bytes may have named them since; store.Bytes says who reclaims them.
 func (h *Handlers) CreatePublicationFile(ctx context.Context, req *v1.PublicationFileCreateRequest) (*v1.PublicationFile, error) {
 	id, cerr := h.caller(ctx)
 	if cerr != nil {
 		return nil, cerr
 	}
 	if h.institution == nil {
-		return nil, &server.Error{Status: http.StatusNotImplemented, Code: "unimplemented", Message: "the service holds no institution key to seal the file with"}
+		return nil, &server.Error{Status: http.StatusNotImplemented, Code: routes.CodeUnimplemented, Message: "the service holds no institution key to seal the file with"}
 	}
 	fs, ferr := h.fileStore()
 	if ferr != nil {
@@ -142,7 +145,7 @@ func (h *Handlers) CreatePublicationFile(ctx context.Context, req *v1.Publicatio
 		return nil, uerr
 	}
 	if !bytes.HasPrefix(req.GetBytes(), pdfMagic) {
-		return nil, badRequest("not_pdf", "the bytes are not a PDF")
+		return nil, badRequest(routes.CodeNotPDF, "the bytes are not a PDF")
 	}
 	version, err := u.GetPublicationVersion(ctx, req.GetPublicationVersionId())
 	if err != nil {

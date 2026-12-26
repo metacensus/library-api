@@ -2,10 +2,12 @@ package service
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/server"
+	"github.com/metacensus/library-api/go/server/routes"
 	"github.com/metacensus/library-api/go/store"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -53,9 +55,12 @@ func (h *Handlers) CreateAnalysisSpec(ctx context.Context, req *v1.AnalysisSpecC
 		Sandbox:       req.GetSandbox(),
 	}
 	if err := checkSpec(record); err != nil {
-		return nil, badRequest("spec_invalid", err.Error())
+		return nil, badRequest(routes.CodeSpecInvalid, err.Error())
 	}
 	if rerr := h.checkRun(ctx, req.GetTopicId(), record); rerr != nil {
+		return nil, rerr
+	}
+	if rerr := h.previewSpec(ctx, req.GetTopicId(), record); rerr != nil {
 		return nil, rerr
 	}
 	if err := as.CreateAnalysisSpec(ctx, record); err != nil {
@@ -87,24 +92,96 @@ func (h *Handlers) UpdateAnalysisSpec(ctx context.Context, req *v1.AnalysisSpecU
 		Comparability: req.GetComparability(),
 		Plan:          req.GetPlan(),
 		Sandbox:       req.GetSandbox(),
+		FromProposal:  req.GetFromProposal(),
 	}
 	if err := checkSpec(record); err != nil {
-		return nil, badRequest("spec_invalid", err.Error())
+		return nil, badRequest(routes.CodeSpecInvalid, err.Error())
 	}
 	if rerr := h.checkRun(ctx, req.GetTopicId(), record); rerr != nil {
 		return nil, rerr
 	}
+	if rerr := h.previewSpec(ctx, req.GetTopicId(), record); rerr != nil {
+		return nil, rerr
+	}
 	record.Changes = changes(held, record)
+	if rerr := h.checkFromProposal(ctx, as, req, held, record); rerr != nil {
+		return nil, rerr
+	}
 	if err := as.UpdateAnalysisSpec(ctx, record); err != nil {
 		return nil, mapErr(err)
 	}
 	return record, nil
 }
 
+// checkFromProposal refuses as UpdateAnalysisSpec's comment says. A part the
+// update changes is compared with the parts the proposal changes from the
+// revision it was made at, which is the revision held, and must hold the
+// proposal's value, so applying a subset of the proposal passes.
+func (h *Handlers) checkFromProposal(ctx context.Context, as store.Analyses, req *v1.AnalysisSpecUpdateRequest, held, record *v1.AnalysisSpec) *server.Error {
+	seq := req.GetFromProposal()
+	if seq == 0 {
+		return nil
+	}
+	msgs, err := as.ListAnalysisChatMessages(ctx, req.GetTopicId(), req.GetAnalysisSpecId(), seq-1)
+	if err != nil {
+		return mapErr(err)
+	}
+	var proposal *v1.AnalysisChatMessage_Proposal
+	for _, m := range msgs {
+		if m.GetSeq() == seq && m.GetRole() == v1.AnalysisChatMessage_Agent {
+			proposal = m.GetProposal()
+		}
+	}
+	switch {
+	case proposal == nil:
+		return invalidContent("from_proposal names no agent proposal of the spec")
+	case proposal.GetBaseRevision() != req.GetExpectedRevision():
+		return invalidContent("the proposal was made at another revision than expected_revision")
+	}
+	type part struct {
+		part v1.AnalysisSpec_Part
+		key  string
+	}
+	proposedSpec := &v1.AnalysisSpec{
+		Question: proposal.GetQuestion(), Selection: proposal.GetSelection(), Comparability: proposal.GetComparability(),
+		Plan: proposal.GetPlan(), Sandbox: proposal.GetSandbox(),
+	}
+	proposed := map[part]bool{}
+	for _, c := range changes(held, proposedSpec) {
+		proposed[part{c.GetPart(), c.GetKey()}] = true
+	}
+	// A part the update holds as the proposal does differs from the proposal's
+	// in no change, a removed step's included.
+	differs := map[part]bool{}
+	for _, c := range changes(record, proposedSpec) {
+		differs[part{c.GetPart(), c.GetKey()}] = true
+	}
+	for _, c := range record.GetChanges() {
+		at := part{c.GetPart(), c.GetKey()}
+		switch {
+		case !proposed[at]:
+			return invalidContent(fmt.Sprintf("the update changes a part the proposal does not: %s", c.GetPart()))
+		case differs[at]:
+			return invalidContent(fmt.Sprintf("the update holds %s %q other than the proposal does", c.GetPart(), c.GetKey()))
+		}
+	}
+	return nil
+}
+
 func (h *Handlers) SetAnalysisConfirmation(ctx context.Context, req *v1.AnalysisConfirmationSetRequest) (*v1.AnalysisConfirmation, error) {
 	as, caller, aerr := h.analyst(ctx, req.GetTopicId())
 	if aerr != nil {
 		return nil, aerr
+	}
+	latest, err := as.GetAnalysisSpec(ctx, req.GetTopicId(), req.GetAnalysisSpecId(), 0)
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	// A stale revision is the store's 409, so only the latest is read here.
+	if req.GetRevision() == latest.GetRevision() {
+		if why := confirmedParts(latest); why != "" {
+			return nil, incomplete(why)
+		}
 	}
 	record := &v1.AnalysisConfirmation{
 		Recorded:       timestamppb.New(h.now()),
@@ -206,7 +283,7 @@ func (h *Handlers) UpdateAnalysis(ctx context.Context, req *v1.AnalysisUpdateReq
 // analysisStore is the backend holding analyses, or a 501 if none does.
 func (h *Handlers) analysisStore() (store.Analyses, *server.Error) {
 	if h.analyses == nil {
-		return nil, &server.Error{Status: http.StatusNotImplemented, Code: "unimplemented", Message: "no store for analyses is configured"}
+		return nil, &server.Error{Status: http.StatusNotImplemented, Code: routes.CodeUnimplemented, Message: "no store for analyses is configured"}
 	}
 	return h.analyses, nil
 }
@@ -225,16 +302,34 @@ func (h *Handlers) analyst(ctx context.Context, topicID string) (store.Analyses,
 	return as, caller, nil
 }
 
+// anyRemaining reports whether a study's paper is neither an exclusion's
+// paper nor an overlap's dropped paper.
+func anyRemaining(c *v1.AnalysisComparability) bool {
+	left := map[string]bool{}
+	for _, e := range c.GetExclusions() {
+		left[e.GetPaperId()] = true
+	}
+	for _, o := range c.GetOverlaps() {
+		left[o.GetDroppedPaperId()] = true
+	}
+	for _, s := range c.GetStudies() {
+		if !left[s.GetPaperId()] {
+			return true
+		}
+	}
+	return false
+}
+
 // CheckAnalysisCreate refuses a request CreateAnalysis answers with a 400, 404,
 // 409 or 422, and answers the sandbox the analysis runs in: the revision's,
 // or the request's when the revision names none. A service that starts the
 // analysis's worker calls it before storing anything.
 func CheckAnalysisCreate(ctx context.Context, as store.Analyses, req *v1.AnalysisCreateRequest) (v1.AnalysisSandbox_Kind, error) {
 	if req.GetSpecRevision() == 0 {
-		return 0, badRequest("analysis_invalid", "an analysis needs a spec revision")
+		return 0, badRequest(routes.CodeAnalysisInvalid, "an analysis needs a spec revision")
 	}
 	if req.GetSandbox() != v1.AnalysisSandbox_Unspecified && !known(req.GetSandbox()) {
-		return 0, badRequest("analysis_invalid", "the sandbox is not one the contract names")
+		return 0, badRequest(routes.CodeAnalysisInvalid, "the sandbox is not one the contract names")
 	}
 	spec, err := as.GetAnalysisSpec(ctx, req.GetTopicId(), req.GetAnalysisSpecId(), req.GetSpecRevision())
 	if err != nil {
@@ -243,13 +338,22 @@ func CheckAnalysisCreate(ctx context.Context, as store.Analyses, req *v1.Analysi
 	if spec.GetConfirmation() == nil {
 		return 0, mapErr(store.Unconfirmed)
 	}
+	if why := confirmedParts(spec); why != "" {
+		return 0, incomplete(why)
+	}
 	if len(spec.GetPlan()) == 0 {
-		return 0, badRequest("analysis_invalid", "the revision's plan has no steps")
+		return 0, badRequest(routes.CodeAnalysisInvalid, "the revision's plan has no steps")
+	}
+	switch c := spec.GetComparability(); {
+	case len(c.GetStudies()) == 0:
+		return 0, badRequest(routes.CodeAnalysisInvalid, "the revision names no study")
+	case !anyRemaining(c):
+		return 0, badRequest(routes.CodeAnalysisInvalid, "every study the revision names is excluded or dropped for an overlap")
 	}
 	sandbox, want := spec.GetSandbox(), req.GetSandbox()
 	switch {
 	case want == v1.AnalysisSandbox_Unspecified && sandbox == v1.AnalysisSandbox_Unspecified:
-		return 0, &server.Error{Status: http.StatusConflict, Code: "sandbox_required", Message: "neither the request nor the revision names a sandbox"}
+		return 0, &server.Error{Status: http.StatusConflict, Code: routes.CodeSandboxRequired, Message: "neither the request nor the revision names a sandbox"}
 	case want != v1.AnalysisSandbox_Unspecified && sandbox != v1.AnalysisSandbox_Unspecified && want != sandbox:
 		return 0, invalidContent("the sandbox differs from the revision's")
 	case sandbox == v1.AnalysisSandbox_Unspecified:

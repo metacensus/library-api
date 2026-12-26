@@ -4,7 +4,8 @@ name: Release
 # and the npm package. No container image. Dispatched by `make release`; the
 # tag ruleset lets only the release-bot App create a v* tag, so a pushed tag
 # is refused rather than published. Once published, it opens a bump pull
-# request in each service that merges itself when that service's CI passes.
+# request in each service that merges itself when that service's CI passes; a
+# breaking release's is a draft that waits for a person to reseed staging.
 
 run-name: Release ${{ inputs.version || inputs.type }} at ${{ inputs.sha }}${{ inputs.dry_run && ' (dry run)' || '' }}
 
@@ -74,18 +75,34 @@ jobs:
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
 
-  # Same suite as every PR, re-run at the commit being released.
+  # The release trusts main's green CI run at the commit; only a commit with
+  # no such run, as when a merge skipped CI, runs the suite here.
   verify:
-    name: Verify
+    name: Verify main's CI
     needs: prepare
+    permissions:
+      actions: read
+      contents: read
+    uses: metacensus/skills/.github/workflows/verify-main-ci.yml@4536c44251b39327db6294ff47aa78a4c4c1a846 # main
+    with:
+      workflow: ci.yml
+      sha: ${{ needs.prepare.outputs.sha }}
+
+  gate:
+    name: Verify
+    needs: [prepare, verify]
+    if: needs.verify.outputs.found == 'false'
+    permissions:
+      contents: read
     uses: ./.github/workflows/ci.yml
     with:
       ref: ${{ needs.prepare.outputs.sha }}
 
   tag:
     name: Create the tag
-    needs: [prepare, verify]
-    if: ${{ !inputs.dry_run }}
+    needs: [prepare, verify, gate]
+    # Never without green CI at the commit: main's run, else the gate's.
+    if: ${{ !cancelled() && !inputs.dry_run && needs.verify.result == 'success' && (needs.gate.result == 'success' || needs.gate.result == 'skipped') }}
     runs-on: ubuntu-latest
     steps:
       - name: Mint a release-bot token
@@ -116,6 +133,7 @@ jobs:
   publish-npm:
     name: Publish the npm package
     needs: [prepare, tag]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.tag.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -128,11 +146,14 @@ jobs:
         with:
           ref: ${{ needs.prepare.outputs.tag }}
 
+      - name: Install corepack
+        run: npm install -g corepack@0.36.0 && corepack enable
+
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: ts/.nvmrc
-          cache: npm
-          cache-dependency-path: ts/package-lock.json
+          cache: pnpm
+          cache-dependency-path: ts/pnpm-lock.yaml
           # Public npm; GITHUB_TOKEN only authenticates GitHub Packages.
           registry-url: 'https://registry.npmjs.org'
 
@@ -140,7 +161,7 @@ jobs:
         working-directory: ts
         # --ignore-scripts, not `make deps`: this job holds id-token: write,
         # so a compromised install script must not run next to that credential.
-        run: npm ci --ignore-scripts
+        run: pnpm install --frozen-lockfile --ignore-scripts
 
       - name: Set the package version from the tag
         working-directory: ts
@@ -151,12 +172,15 @@ jobs:
           echo "Publishing version $version"
           npm version "$version" --no-git-tag-version --allow-same-version
 
-      - name: Build the package
+      - name: Pack the package
         working-directory: ts
-        run: npm run build
+        run: pnpm pack --pack-destination "$RUNNER_TEMP"
 
       - name: Publish to npm
         working-directory: ts
+        env:
+          TAG: ${{ needs.prepare.outputs.tag }}
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           npm --version
           if [ -z "${NODE_AUTH_TOKEN}" ]; then
@@ -164,13 +188,14 @@ jobs:
           fi
           # No --tag: publish defaults to `latest`, safe because prepare
           # validated the version as plain semver.
-          npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          tarball="$RUNNER_TEMP/metacensus-library-api-${TAG#v}.tgz"
+          test -f "$tarball" || { echo "no tarball at $tarball"; exit 1; }
+          npm publish "$tarball" --provenance --access public
 
   verify-go-module:
     name: Verify the Go module is published
     needs: [prepare, tag]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.tag.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -206,6 +231,7 @@ jobs:
   github-release:
     name: Create the GitHub release
     needs: [prepare, publish-npm, verify-go-module]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.publish-npm.result == 'success' && needs.verify-go-module.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -222,16 +248,23 @@ jobs:
 
   # One self-merging pull request per service, as the release-bot App with a
   # token scoped to that service. A bump that fails CI waits for a person:
-  # adapting a service to a breaking release is out of scope (#78).
+  # adapting a service to a breaking release is out of scope
+  # (https://github.com/metacensus/library-api/issues/78).
   bump:
     name: Bump ${{ matrix.service }}
     needs: [prepare, github-release]
+    if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.github-release.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        service: [service-api-standard, service-api-chain]
+        # reseed: the service gates a breaking bump on a staging reseed and
+        # builds nothing on a draft, so its breaking bump opens as one.
+        include:
+          - service: service-api-standard
+            reseed: true
+          - service: service-api-chain
     steps:
       # GITHUB_TOKEN can't reach another repository, and a pull request it
       # opened would run no workflows, so the required check never reports.
@@ -281,6 +314,7 @@ jobs:
             echo "metacensus/library-api $TAG is not newer than $newest; nothing to do."
           fi
           echo "bump=$bump" >> "$GITHUB_OUTPUT"
+          echo "current=$current" >> "$GITHUB_OUTPUT"
 
       # The module proxy indexes a new tag asynchronously.
       - name: Bump the module
@@ -304,6 +338,8 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
           TAG: ${{ needs.prepare.outputs.tag }}
+          CURRENT: ${{ steps.newer.outputs.current }}
+          RESEED: ${{ matrix.reseed }}
           SLUG: ${{ steps.app.outputs.app-slug }}
         run: |
           branch="deps/library-api-$TAG"
@@ -316,12 +352,33 @@ jobs:
           # Forced: a re-run rebuilds the bump on today's main.
           git push --force origin "$branch"
 
+          # The service's reseed gate's own test: a Breaking-Change trailer between
+          # the service's version and this one. Captured first, so a failed compare
+          # fails the job instead of reading as no break.
+          out=
+          if [ "$RESEED" = true ]; then
+            out=$(gh api --paginate "repos/$GITHUB_REPOSITORY/compare/$CURRENT...$TAG" \
+              --jq '.commits[].commit.message | select(test("(^|\n)Breaking-Change:"))') \
+              || { echo "::error::comparing library-api $CURRENT...$TAG failed"; exit 1; }
+          fi
+          notes="([notes](https://github.com/metacensus/library-api/releases/tag/$TAG))"
+          if [ -n "$out" ]; then
+            draft=--draft
+            body="Opened by metacensus/library-api's release $notes, which carries a Breaking-Change trailer, so it is a draft and its CI waits. Reseed staging from the new release, add the staging-reseeded label, mark this ready for review, and merge it."
+          else
+            draft=
+            body="Opened by metacensus/library-api's release $notes. It merges itself once CI passes; if CI fails, it waits for a person."
+          fi
+
           pr=$(gh pr list --head "$branch" --state open --json number -q '.[0].number')
           if [ -z "$pr" ]; then
-            gh pr create --base main --head "$branch" \
-              --title "Bump metacensus/library-api to $TAG" \
-              --body "Opened by metacensus/library-api's release ([notes](https://github.com/metacensus/library-api/releases/tag/$TAG)). It merges itself once CI passes; if CI fails, it waits for a person."
+            gh pr create --base main --head "$branch" $draft \
+              --title "Bump metacensus/library-api to $TAG" --body "$body"
             pr=$(gh pr list --head "$branch" --state open --json number -q '.[0].number')
+          elif [ -n "$draft" ]; then
+            # A re-run over a bump opened ready: back to a draft, auto-merge off.
+            gh pr ready --undo "$pr"
+            gh pr edit "$pr" --body "$body"
           fi
 
           for old in $(gh pr list --state open --json headRefName \
@@ -331,5 +388,8 @@ jobs:
             fi
           done
 
-          # Behind a merge queue the queue's own method applies.
-          gh pr merge "$pr" --auto --squash
+          # A draft cannot self-merge: a person merges it once it is ready.
+          if [ -z "$draft" ]; then
+            # Behind a merge queue the queue's own method applies.
+            gh pr merge "$pr" --auto --squash
+          fi

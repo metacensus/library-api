@@ -2,10 +2,12 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -28,7 +30,7 @@ func limitedServer(t *testing.T) (http.Handler, *time.Time) {
 func limitedServerWith(t *testing.T, limits RateLimits) (http.Handler, *time.Time) {
 	t.Helper()
 	now := time.Unix(1_700_000_000, 0).UTC()
-	h := New(Config{Store: memstore.New(nil), Now: func() time.Time { return now }, RateLimits: limits})
+	h := newInMemory(Config{Store: memstore.New(nil), Now: func() time.Time { return now }, RateLimits: limits})
 	return h.handler(slog.New(slog.DiscardHandler)), &now
 }
 
@@ -171,18 +173,18 @@ func TestLimiterHoldsBoundedKeys(t *testing.T) {
 	now := time.Unix(1_700_000_000, 0).UTC()
 	l := newLimiter(Rate{Max: 5, Window: time.Minute}, func() time.Time { return now })
 	for i := range maxKeys {
-		if err := l.take(fmt.Sprint(i)); err != nil {
+		if err := l.take(t.Context(), fmt.Sprint(i)); err != nil {
 			t.Fatalf("key %d refused: %v", i, err)
 		}
 	}
-	if err := l.take("new"); err == nil || err.Status != http.StatusTooManyRequests {
+	if err := l.take(t.Context(), "new"); err == nil || err.Status != http.StatusTooManyRequests {
 		t.Errorf("a new key past the bound: %v, want 429", err)
 	}
-	if err := l.take("0"); err != nil {
+	if err := l.take(t.Context(), "0"); err != nil {
 		t.Errorf("a counted key: %v, want served", err)
 	}
 	now = now.Add(time.Minute)
-	if err := l.take("new"); err != nil {
+	if err := l.take(t.Context(), "new"); err != nil {
 		t.Errorf("after the windows ended: %v, want served", err)
 	}
 }
@@ -218,9 +220,9 @@ func TestEmailLimiterFailsOpenWhenFull(t *testing.T) {
 	now := time.Unix(1_700_000_000, 0).UTC()
 	l := failingOpen(newLimiter(Rate{Max: 5, Window: time.Minute}, func() time.Time { return now }))
 	for i := range maxKeys {
-		l.take(fmt.Sprint(i))
+		l.take(t.Context(), fmt.Sprint(i))
 	}
-	if err := l.take("new"); err != nil {
+	if err := l.take(t.Context(), "new"); err != nil {
 		t.Errorf("a new key at the bound: %v, want served", err)
 	}
 }
@@ -234,5 +236,97 @@ func TestSeedLoadFitsTheDefaults(t *testing.T) {
 		if rec := from(t, mux, "10.0.0.7", "/signup", req); rec.Code == http.StatusTooManyRequests {
 			t.Fatalf("sign-up %d refused: %s", i, rec.Body.String())
 		}
+	}
+}
+
+// recordingCounters is a MemoryCounters that records the keys it is asked for.
+type recordingCounters struct {
+	*MemoryCounters
+	keys []string
+}
+
+func (r *recordingCounters) Take(ctx context.Context, key string, rate Rate) (bool, time.Duration, error) {
+	r.keys = append(r.keys, key)
+	return r.MemoryCounters.Take(ctx, key, rate)
+}
+
+// downCounters is a Counters whose store cannot answer.
+type downCounters struct{}
+
+func (downCounters) Take(context.Context, string, Rate) (bool, time.Duration, error) {
+	return false, 0, errors.New("connection refused")
+}
+func (downCounters) Give(context.Context, string) error { return errors.New("connection refused") }
+
+// TestLimiter_Take: a limiter counts in the shared Counters under its name, in
+// memory while they error, and in memory alone when it fails open.
+func TestLimiter_Take(t *testing.T) {
+	rate := Rate{Max: 2, Window: time.Minute}
+	for _, tt := range []struct {
+		name      string
+		shared    func(now func() time.Time) Counters
+		failsOpen bool
+		wantKeys  []string
+	}{
+		{
+			name:     "success - counts in the shared Counters under its name",
+			shared:   func(now func() time.Time) Counters { return &recordingCounters{MemoryCounters: NewMemoryCounters(now)} },
+			wantKeys: []string{"login-ip:k", "login-ip:k", "login-ip:k", "login-ip:k"},
+		},
+		{
+			name:   "success - counts in memory while the shared Counters error",
+			shared: func(func() time.Time) Counters { return downCounters{} },
+		},
+		{
+			name:      "success - a limiter failing open counts in memory alone",
+			shared:    func(now func() time.Time) Counters { return &recordingCounters{MemoryCounters: NewMemoryCounters(now)} },
+			failsOpen: true,
+		},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			now := time.Unix(1_700_000_000, 0).UTC()
+			clock := func() time.Time { return now }
+			shared := tt.shared(clock)
+			l := RateLimits{}.limiterFor("login-ip", rate, rate, clock, shared)
+			if tt.failsOpen {
+				l = failingOpen(l)
+			}
+			ctx := t.Context()
+			for i := range rate.Max {
+				if err := l.take(ctx, "k"); err != nil {
+					t.Fatalf("hit %d refused: %v", i, err)
+				}
+			}
+			l.give(ctx, "k")
+			if err := l.take(ctx, "k"); err != nil {
+				t.Fatalf("the hit given back refused: %v", err)
+			}
+			if err := l.take(ctx, "k"); err == nil || err.Status != http.StatusTooManyRequests {
+				t.Errorf("a hit past the rate: %v, want 429", err)
+			}
+			var keys []string
+			if r, ok := shared.(*recordingCounters); ok {
+				keys = r.keys
+			}
+			if !slices.Equal(keys, tt.wantKeys) {
+				t.Errorf("shared keys = %q, want %q", keys, tt.wantKeys)
+			}
+		})
+	}
+}
+
+// TestNew_CountersReachTheRoutes: an address limit counts in Config.Counters.
+func TestNew_CountersReachTheRoutes(t *testing.T) {
+	now := time.Unix(1_700_000_000, 0).UTC()
+	shared := &recordingCounters{MemoryCounters: NewMemoryCounters(func() time.Time { return now })}
+	mux := newInMemory(Config{
+		Store:      memstore.New(nil),
+		Now:        func() time.Time { return now },
+		RateLimits: RateLimits{TrustedProxyHops: 1},
+		Counters:   shared,
+	}).handler(slog.New(slog.DiscardHandler))
+	from(t, mux, "10.0.0.1", "/login-challenge", &v1.LoginChallengeCreateRequest{})
+	if want := []string{"login-ip:10.0.0.1"}; !slices.Equal(shared.keys, want) {
+		t.Errorf("shared keys = %q, want %q", shared.keys, want)
 	}
 }

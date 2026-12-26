@@ -45,7 +45,7 @@ func (h *Handlers) CreateEmailVerification(ctx context.Context, req *v1.EmailVer
 	}
 	switch err := h.verifications.Confirm(ctx, id, req.GetCode()); {
 	case errors.Is(err, auth.ErrCodeWrong):
-		return nil, &server.Error{Status: http.StatusUnprocessableEntity, Code: "code_wrong", Message: "the code is wrong"}
+		return nil, &server.Error{Status: http.StatusUnprocessableEntity, Code: routes.CodeCodeWrong, Message: "the code is wrong"}
 	case errors.Is(err, auth.ErrCodeSpent):
 		return nil, codeSpent()
 	case err != nil:
@@ -110,7 +110,7 @@ func emailVerification(v auth.Verification) *v1.EmailVerification {
 }
 
 func codeSpent() *server.Error {
-	return &server.Error{Status: http.StatusUnprocessableEntity, Code: "code_spent", Message: "the code expired, used its last try or was already used; ask for a new one"}
+	return &server.Error{Status: http.StatusUnprocessableEntity, Code: routes.CodeCodeSpent, Message: "the code expired, used its last try or was already used; ask for a new one"}
 }
 
 // unverifiedExempt are the writes an account makes before its address is
@@ -154,7 +154,7 @@ func (m verifiedMux) Method(method, pattern string, handler http.Handler) {
 			return
 		}
 		if !v.Verified {
-			server.WriteError(w, &server.Error{Status: http.StatusForbidden, Code: "email_unverified", Message: "verify the account's email address before writing"})
+			server.WriteError(w, &server.Error{Status: http.StatusForbidden, Code: routes.CodeEmailUnverified, Message: "verify the account's email address before writing"})
 			return
 		}
 		handler.ServeHTTP(w, r)

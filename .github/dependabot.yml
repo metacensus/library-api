@@ -6,6 +6,10 @@ updates:
       - /routegen
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: github.com/metacensus/*
+      - dependency-name: github.com/bufbuild/buf
+      - dependency-name: google.golang.org/protobuf
     groups:
       go-modules:
         applies-to: version-updates
@@ -18,6 +22,8 @@ updates:
     cooldown:
       default-days: 1
       exclude: ["@metacensus/*"]
+    ignore:
+      - dependency-name: "@metacensus/*"
     groups:
       npm-packages:
         applies-to: version-updates

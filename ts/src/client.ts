@@ -3,21 +3,23 @@
 // A batteries-included client per MetaCensus surface, over fetch. See README.md,
 // "The generated client", and ts/README.md.
 
-import type { Analysis, AnalysisChatMessage, AnalysisChatMessageList, AnalysisChatMessageListRequest, AnalysisChatMessageReplyRequest, AnalysisChatMessageSendRequest, AnalysisConfirmation, AnalysisConfirmationSetRequest, AnalysisCreateRequest, AnalysisGetRequest, AnalysisList, AnalysisListRequest, AnalysisSpec, AnalysisSpecCreateRequest, AnalysisSpecGetRequest, AnalysisSpecList, AnalysisSpecListRequest, AnalysisSpecUpdateRequest, AnalysisUpdateRequest } from "./metacensus/v1/analysis.js";
+import type { FailureCode } from "./failure.js";
+import type { Analysis, AnalysisCall, AnalysisCallList, AnalysisCallListRequest, AnalysisChatMessage, AnalysisChatMessageList, AnalysisChatMessageListRequest, AnalysisChatMessageReplyRequest, AnalysisChatMessageSendRequest, AnalysisConfirmation, AnalysisConfirmationSetRequest, AnalysisCreateRequest, AnalysisGetRequest, AnalysisList, AnalysisListRequest, AnalysisSession, AnalysisSessionGetRequest, AnalysisSpec, AnalysisSpecCreateRequest, AnalysisSpecGetRequest, AnalysisSpecList, AnalysisSpecListRequest, AnalysisSpecUpdateRequest, AnalysisUpdateRequest } from "./metacensus/v1/analysis.js";
 import type { LoginChallenge, LoginChallengeCreateRequest, LoginRequest, LogoutRequest, LogoutResponse, RefreshRequest, Session, SignUpRequest } from "./metacensus/v1/auth.js";
 import type { Failure, HealthcheckRequest, HealthcheckResponse, Interpretation, Signature, User } from "./metacensus/v1/common.js";
 import type { DeviceLink, DeviceLinkClaim, DeviceLinkClaimCreateRequest, DeviceLinkCreateRequest, DeviceLinkGetRequest, DeviceLinkLookupRequest, DeviceLinkPossession, DeviceLinkPossessionCreateRequest } from "./metacensus/v1/device_link.js";
 import type { InstitutionKey, InstitutionKeyList, InstitutionKeyListRequest } from "./metacensus/v1/institution.js";
 import type { Methodology, MethodologyGetRequest, MethodologyList, MethodologyListRequest } from "./metacensus/v1/methodology.js";
 import type { Paper, PaperCreateRequest, PaperGetRequest, PaperList, PaperListRequest } from "./metacensus/v1/paper.js";
+import type { PaperFilter, PaperFilterCreateRequest, PaperFilterGetRequest, PaperFilterList, PaperFilterListRequest, PaperFilterPreviewRequest, PaperFilterUpdateRequest } from "./metacensus/v1/paper_filter.js";
 import type { Prop, PropCreateRequest, PropGetRequest, PropList, PropListRequest, PropSigned, TopicVoteListRequest, Vote, VoteList, VoteListRequest, VoteSetRequest, VoteSigned } from "./metacensus/v1/prop.js";
 import type { Protocol, ProtocolCreateRequest, ProtocolGetRequest, ProtocolRegistration, ProtocolRegistrationCreateRequest, ProtocolRegistrationList, ProtocolRegistrationListRequest, ProtocolRegistrationSigned, ProtocolUpdateRequest } from "./metacensus/v1/protocol.js";
 import type { HitList, HitListRequest, Publication, PublicationCreateRequest, PublicationFile, PublicationFileCreateRequest, PublicationFileGetRequest, PublicationFileList, PublicationFileListRequest, PublicationGetRequest, PublicationVersion, PublicationVersionCreateRequest, PublicationVersionList, PublicationVersionListRequest } from "./metacensus/v1/publication.js";
-import type { Answer, AnswerList, AnswerListRequest, AnswerSetRequest, Grade, GradeList, GradeListRequest, GradeSetRequest, Hold, HoldSetRequest, Question, QuestionGetRequest, QuestionList, QuestionListRequest } from "./metacensus/v1/question.js";
+import type { Answer, AnswerList, AnswerListRequest, AnswerSetRequest, Grade, GradeList, GradeListRequest, GradeSetRequest, Hold, HoldSetRequest, Question, QuestionGetRequest, QuestionList, QuestionListRequest, QuestionPaperFilterSetRequest } from "./metacensus/v1/question.js";
 import type { ApprovedRun, ApprovedRunGetRequest, ApprovedRunUpdateRequest, Judgment, JudgmentCreateRequest, JudgmentList, JudgmentListRequest, Result, ResultCreateRequest, ResultGetRequest, ResultList, ResultListRequest, ResultSummary, ReviewSet, ReviewSetCreateRequest, ReviewSetList, ReviewSetListRequest, Run, RunCreateRequest, RunGetRequest, RunList, RunListRequest, Vocabulary, VocabularyCreateRequest, VocabularyList, VocabularyListRequest } from "./metacensus/v1/run.js";
 import type { RunChatMessage, RunChatMessageList, RunChatMessageListRequest, RunChatMessageReplyRequest, RunChatMessageSendRequest } from "./metacensus/v1/run_chat.js";
 import type { Member, MemberGetRequest, MemberList, MemberListRequest, Topic, TopicCreateRequest, TopicGetRequest, TopicList, TopicListRequest, TopicSigned } from "./metacensus/v1/topic.js";
-import type { EmailVerification, EmailVerificationCode, EmailVerificationCodeCreateRequest, EmailVerificationCreateRequest, EmailVerificationGetRequest, Key, KeyCreateRequest, KeyList, KeyListRequest, KeySigned, SelfGetRequest, UserGetRequest, UserKeyListRequest, UserList, UserListRequest, UserSigned } from "./metacensus/v1/user.js";
+import type { CredentialList, CredentialListRequest, EmailVerification, EmailVerificationCode, EmailVerificationCodeCreateRequest, EmailVerificationCreateRequest, EmailVerificationGetRequest, Key, KeyCreateRequest, KeyList, KeyListRequest, KeyRevocation, KeyRevocationCreateRequest, KeyRevocationList, KeyRevocationListRequest, KeyRevocationSigned, KeySigned, SelfGetRequest, UserGetRequest, UserKeyListRequest, UserKeyRevocationListRequest, UserList, UserListRequest, UserSigned } from "./metacensus/v1/user.js";
 import { apiPrefix } from "./route-manifest.js";
 import { encodeBase64 } from "./base64.js";
 
@@ -25,8 +27,9 @@ import { encodeBase64 } from "./base64.js";
 // undefined when it is not one, as a router's 404 or 405 is not. headers are
 // the response's; retryAfter is its Retry-After in whole seconds from now,
 // which a 429 rate_limited carries, undefined when it names none or none readably.
+// failure.code is a FailureCode; one a newer server sends passes through as its string.
 export class ApiError extends Error {
-  readonly failure: Failure | undefined;
+  readonly failure: (Failure & { code: FailureCode }) | undefined;
   readonly retryAfter: number | undefined;
 
   constructor(
@@ -52,11 +55,16 @@ function retryAfterSeconds(value: string | null): number | undefined {
   return Number.isFinite(seconds) ? Math.max(0, Math.ceil(seconds)) : undefined;
 }
 
-function decodeFailure(body: string): Failure | undefined {
+// isFailure reports whether error is a refusal with code.
+export function isFailure(error: unknown, code: FailureCode): error is ApiError {
+  return error instanceof ApiError && error.failure?.code === code;
+}
+
+function decodeFailure(body: string): (Failure & { code: FailureCode }) | undefined {
   try {
     const v: unknown = JSON.parse(body);
     if (typeof v === "object" && v !== null && "error" in v && "code" in v && typeof v.error === "string" && typeof v.code === "string") {
-      return { error: v.error, code: v.code };
+      return { error: v.error, code: v.code as FailureCode };
     }
   } catch {
     return undefined;
@@ -114,6 +122,7 @@ async function request<T>(
 }
 
 export type KeyRecord = Pick<KeySigned, "id" | "recorded" | "removal"> & Key;
+export type KeyRevocationRecord = Pick<KeyRevocationSigned, "id" | "recorded" | "removal"> & KeyRevocation;
 export type PropRecord = Pick<PropSigned, "id" | "recorded" | "authorId" | "removal"> & Prop;
 export type ProtocolRegistrationRecord = Pick<ProtocolRegistrationSigned, "id" | "recorded" | "authorId" | "removal"> & ProtocolRegistration;
 export type TopicRecord = Pick<TopicSigned, "id" | "recorded" | "authorId" | "removal"> & Topic;
@@ -122,6 +131,10 @@ export type VoteRecord = Pick<VoteSigned, "recorded" | "removal"> & Vote;
 
 function flattenKey(r: KeySigned): KeyRecord {
   return { ...(r.content as Key), id: r.id, recorded: r.recorded, ...(r.removal && { removal: r.removal }) };
+}
+
+function flattenKeyRevocation(r: KeyRevocationSigned): KeyRevocationRecord {
+  return { ...(r.content as KeyRevocation), id: r.id, recorded: r.recorded, ...(r.removal && { removal: r.removal }) };
 }
 
 function flattenProp(r: PropSigned): PropRecord {
@@ -257,6 +270,11 @@ export class UnsignedClient {
     return this.#request<AnalysisChatMessageList>("GET", `/topic/${param(req.topicId)}/analysis-spec/${param(req.analysisSpecId)}/message` + query({ after: req.after }), undefined).then((r) => r.items);
   }
 
+  // AnalysisRoutes.GetAnalysisSession: GET /topic/{topicId}/analysis-spec/{analysisSpecId}/session
+  getAnalysisSession(req: AnalysisSessionGetRequest): Promise<AnalysisSession> {
+    return this.#request<AnalysisSession>("GET", `/topic/${param(req.topicId)}/analysis-spec/${param(req.analysisSpecId)}/session`, undefined);
+  }
+
   // DeviceLinkRoutes.CreateDeviceLink: POST /device-link
   createDeviceLink(req: DeviceLinkCreateRequest): Promise<DeviceLink> {
     return this.#request<DeviceLink>("POST", "/device-link", JSON.stringify(req));
@@ -310,6 +328,31 @@ export class UnsignedClient {
   // PaperRoutes.CreatePaper: POST /topic/{topicId}/paper
   createPaper(req: PaperCreateRequest): Promise<Paper> {
     return this.#request<Paper>("POST", `/topic/${param(req.topicId)}/paper`, JSON.stringify(req));
+  }
+
+  // PaperFilterRoutes.ListPaperFilters: GET /topic/{topicId}/paper-filter
+  listPaperFilters(req: PaperFilterListRequest): Promise<PaperFilter[]> {
+    return this.#request<PaperFilterList>("GET", `/topic/${param(req.topicId)}/paper-filter`, undefined).then((r) => r.items);
+  }
+
+  // PaperFilterRoutes.GetPaperFilter: GET /topic/{topicId}/paper-filter/{paperFilterId}
+  getPaperFilter(req: Omit<PaperFilterGetRequest, "revision"> & Partial<Pick<PaperFilterGetRequest, "revision">>): Promise<PaperFilter> {
+    return this.#request<PaperFilter>("GET", `/topic/${param(req.topicId)}/paper-filter/${param(req.paperFilterId)}` + query({ revision: req.revision }), undefined);
+  }
+
+  // PaperFilterRoutes.CreatePaperFilter: POST /topic/{topicId}/paper-filter
+  createPaperFilter(req: PaperFilterCreateRequest): Promise<PaperFilter> {
+    return this.#request<PaperFilter>("POST", `/topic/${param(req.topicId)}/paper-filter`, JSON.stringify(req));
+  }
+
+  // PaperFilterRoutes.UpdatePaperFilter: POST /topic/{topicId}/paper-filter/{paperFilterId}
+  updatePaperFilter(req: PaperFilterUpdateRequest): Promise<PaperFilter> {
+    return this.#request<PaperFilter>("POST", `/topic/${param(req.topicId)}/paper-filter/${param(req.paperFilterId)}`, JSON.stringify(req));
+  }
+
+  // PaperFilterRoutes.PreviewPaperFilter: POST /topic/{topicId}/paper-filter-preview
+  previewPaperFilter(req: PaperFilterPreviewRequest): Promise<PaperFilter> {
+    return this.#request<PaperFilter>("POST", `/topic/${param(req.topicId)}/paper-filter-preview`, JSON.stringify(req));
   }
 
   // ProtocolRoutes.GetProtocol: GET /topic/{topicId}/protocol
@@ -397,6 +440,11 @@ export class UnsignedClient {
     return this.#request<Grade>("POST", `/topic/${param(req.topicId)}/question/${param(req.questionId)}/grade`, JSON.stringify(req));
   }
 
+  // QuestionRoutes.SetQuestionPaperFilter: POST /topic/{topicId}/question/{questionId}/paper-filter
+  setQuestionPaperFilter(req: QuestionPaperFilterSetRequest): Promise<Question> {
+    return this.#request<Question>("POST", `/topic/${param(req.topicId)}/question/${param(req.questionId)}/paper-filter`, JSON.stringify(req));
+  }
+
   // RunRoutes.ListRuns: GET /topic/{topicId}/run
   listRuns(req: RunListRequest): Promise<Run[]> {
     return this.#request<RunList>("GET", `/topic/${param(req.topicId)}/run`, undefined).then((r) => r.items);
@@ -482,6 +530,11 @@ export class UnsignedClient {
     return this.#request<RunChatMessageList>("GET", `/topic/${param(req.topicId)}/run/${param(req.runId)}/message` + query({ after: req.after, userId: req.userId }), undefined).then((r) => r.items);
   }
 
+  // UserRoutes.ListCredentials: GET /self/credential
+  listCredentials(req: CredentialListRequest): Promise<CredentialList> {
+    return this.#request<CredentialList>("GET", "/self/credential", undefined);
+  }
+
   // UserRoutes.GetEmailVerification: GET /self/email-verification
   getEmailVerification(req: EmailVerificationGetRequest): Promise<EmailVerification> {
     return this.#request<EmailVerification>("GET", "/self/email-verification", undefined);
@@ -529,6 +582,11 @@ export class Client {
       throw new Error("Client: a write needs a signer; construct new Client({ ..., signer })");
     }
     return this.#signer(content, contentType);
+  }
+
+  // AnalysisRoutes.ListAnalysisCalls: GET /analysis-call
+  listAnalysisCalls(req: AnalysisCallListRequest): Promise<AnalysisCall[]> {
+    return this.#request<AnalysisCallList>("GET", "/analysis-call", undefined).then((r) => r.items);
   }
 
   // AuthRoutes.CreateLoginChallenge: POST /login-challenge
@@ -737,6 +795,32 @@ export class Client {
   // UserRoutes.ListUserKeys: GET /user/{userId}/key
   listUserKeysSigned(req: UserKeyListRequest): Promise<KeySigned[]> {
     return this.#request<KeyList>("GET", `/user/${param(req.userId)}/key`, undefined).then((r) => r.items);
+  }
+
+  // UserRoutes.CreateKeyRevocation: POST /self/key-revocation
+  async createKeyRevocation(req: Omit<KeyRevocationCreateRequest, "userSignature" | "interpretation" | "publicKey">): Promise<KeyRevocationRecord> {
+    const { interpretation, signature } = await this.#sign(req.content, "metacensus.v1.KeyRevocation");
+    return flattenKeyRevocation(await this.#request<KeyRevocationSigned>("POST", "/self/key-revocation", JSON.stringify({ ...req, interpretation, userSignature: signature })));
+  }
+
+  // UserRoutes.ListKeyRevocations: GET /self/key-revocation
+  listKeyRevocations(req: KeyRevocationListRequest): Promise<KeyRevocationRecord[]> {
+    return this.#request<KeyRevocationList>("GET", "/self/key-revocation", undefined).then((r) => r.items.map(flattenKeyRevocation));
+  }
+
+  // UserRoutes.ListKeyRevocations: GET /self/key-revocation
+  listKeyRevocationsSigned(req: KeyRevocationListRequest): Promise<KeyRevocationSigned[]> {
+    return this.#request<KeyRevocationList>("GET", "/self/key-revocation", undefined).then((r) => r.items);
+  }
+
+  // UserRoutes.ListUserKeyRevocations: GET /user/{userId}/key-revocation
+  listUserKeyRevocations(req: UserKeyRevocationListRequest): Promise<KeyRevocationRecord[]> {
+    return this.#request<KeyRevocationList>("GET", `/user/${param(req.userId)}/key-revocation`, undefined).then((r) => r.items.map(flattenKeyRevocation));
+  }
+
+  // UserRoutes.ListUserKeyRevocations: GET /user/{userId}/key-revocation
+  listUserKeyRevocationsSigned(req: UserKeyRevocationListRequest): Promise<KeyRevocationSigned[]> {
+    return this.#request<KeyRevocationList>("GET", `/user/${param(req.userId)}/key-revocation`, undefined).then((r) => r.items);
   }
 }
 

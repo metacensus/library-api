@@ -11,15 +11,19 @@ import (
 	"github.com/metacensus/library-api/go/auth"
 )
 
-// The suite proves itself on MemorySessions both ways: fresh and shared show
-// no case leans on an empty Sessions or on a clock no other case has moved.
+// The suite proves itself on MemorySessions each way below: fresh and shared
+// show no case leans on an empty Sessions or on a clock no other case has
+// moved; one that is no AccountSessions passes with RevokeCaller's cases
+// skipped.
 func TestRun_MemorySessions(t *testing.T) {
 	for _, tt := range []struct {
-		name   string
-		shared bool
+		name      string
+		shared    bool
+		noAccount bool
 	}{
 		{name: "fresh per case"},
 		{name: "one shared Sessions", shared: true},
+		{name: "no AccountSessions", noAccount: true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			var s auth.Sessions
@@ -28,9 +32,11 @@ func TestRun_MemorySessions(t *testing.T) {
 					if s == nil || !tt.shared {
 						s = auth.NewMemorySessionsWith(auth.MemoryConfig{Now: now, RefreshTTL: time.Hour})
 					}
+					if tt.noAccount {
+						return struct{ auth.Sessions }{s}
+					}
 					return s
 				},
-				RefreshTTL: time.Hour,
 			})
 		})
 	}
@@ -43,10 +49,8 @@ func TestHarness_Validate(t *testing.T) {
 		harness Harness
 		wantErr bool
 	}{
-		{name: "error - no Open", harness: Harness{RefreshTTL: time.Hour}, wantErr: true},
-		{name: "error - RefreshTTL undeclared", harness: Harness{Open: open}, wantErr: true},
-		{name: "error - RefreshTTL under a second", harness: Harness{Open: open, RefreshTTL: time.Millisecond}, wantErr: true},
-		{name: "success", harness: Harness{Open: open, RefreshTTL: time.Hour}},
+		{name: "error - no Open", harness: Harness{}, wantErr: true},
+		{name: "success", harness: Harness{Open: open}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			if err := tt.harness.validate(); (err != nil) != tt.wantErr {
@@ -60,12 +64,12 @@ func TestSuiteCoversEverySessionsMethod(t *testing.T) {
 	methods := sessionsMethods()
 	for _, m := range methods {
 		if len(suite[m]) == 0 {
-			t.Errorf("auth.Sessions.%s has no conformance cases", m)
+			t.Errorf("auth.AccountSessions.%s has no conformance cases", m)
 		}
 	}
 	for m := range suite {
 		if !slices.Contains(methods, m) {
-			t.Errorf("suite has cases for %s, which auth.Sessions does not declare", m)
+			t.Errorf("suite has cases for %s, which auth.AccountSessions does not declare", m)
 		}
 	}
 }

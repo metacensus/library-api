@@ -9,6 +9,7 @@ import (
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/server"
+	"github.com/metacensus/library-api/go/server/routes"
 	"github.com/metacensus/library-api/go/store"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -27,7 +28,7 @@ func (h *Handlers) SendRunChatMessage(ctx context.Context, req *v1.RunChatMessag
 		return nil, unavailable("no agent is bound to answer", nil)
 	}
 	if strings.TrimSpace(req.GetText()) == "" {
-		return nil, badRequest("message_invalid", "a message needs text")
+		return nil, badRequest(routes.CodeMessageInvalid, "a message needs text")
 	}
 	if _, err := rs.GetRun(ctx, req.GetTopicId(), req.GetRunId()); err != nil {
 		return nil, mapErr(err)
@@ -37,7 +38,7 @@ func (h *Handlers) SendRunChatMessage(ctx context.Context, req *v1.RunChatMessag
 			return nil, herr
 		}
 	}
-	if rerr := h.runChatUser.take(caller); rerr != nil {
+	if rerr := h.runChatUser.take(ctx, caller); rerr != nil {
 		return nil, rerr
 	}
 	record := &v1.RunChatMessage{
@@ -50,7 +51,7 @@ func (h *Handlers) SendRunChatMessage(ctx context.Context, req *v1.RunChatMessag
 		About:    req.GetAbout(),
 	}
 	if err := cs.SendRunChatMessage(ctx, record); err != nil {
-		h.runChatUser.give(caller)
+		h.runChatUser.give(ctx, caller)
 		return nil, mapErr(err)
 	}
 	return record, nil
@@ -76,7 +77,7 @@ func (h *Handlers) ReplyRunChatMessage(ctx context.Context, req *v1.RunChatMessa
 		return nil, mapErr(store.NotRunner)
 	}
 	if err := replyShaped(req); err != nil {
-		return nil, badRequest("message_invalid", err.Error())
+		return nil, badRequest(routes.CodeMessageInvalid, err.Error())
 	}
 	run, err := rs.GetRun(ctx, req.GetTopicId(), req.GetRunId())
 	if err != nil {
@@ -101,19 +102,20 @@ func (h *Handlers) ReplyRunChatMessage(ctx context.Context, req *v1.RunChatMessa
 		// answers 404 for a member with no conversation ahead of 409.
 		if p.GetBaseRevision() == latest.GetRevision() {
 			if err := proposedActsShaped(p, latest, req.GetUserId()); err != nil {
-				return nil, badRequest("message_invalid", err.Error())
+				return nil, badRequest(routes.CodeMessageInvalid, err.Error())
 			}
 		}
 	}
 	record := &v1.RunChatMessage{
-		Recorded: timestamppb.New(h.now()),
-		TopicId:  req.GetTopicId(),
-		RunId:    req.GetRunId(),
-		UserId:   req.GetUserId(),
-		Role:     v1.AnalysisChatMessage_Agent,
-		Text:     req.GetText(),
-		Cites:    req.GetCites(),
-		Proposal: req.GetProposal(),
+		Recorded:  timestamppb.New(h.now()),
+		TopicId:   req.GetTopicId(),
+		RunId:     req.GetRunId(),
+		UserId:    req.GetUserId(),
+		Role:      v1.AnalysisChatMessage_Agent,
+		Text:      req.GetText(),
+		Cites:     req.GetCites(),
+		Proposal:  req.GetProposal(),
+		InReplyTo: req.GetInReplyTo(),
 	}
 	if err := cs.ReplyRunChatMessage(ctx, record); err != nil {
 		return nil, mapErr(err)
@@ -137,7 +139,7 @@ func (h *Handlers) ListRunChatMessages(ctx context.Context, req *v1.RunChatMessa
 			return nil, mapErr(err)
 		}
 		if userID == "" {
-			return nil, badRequest("message_invalid", "the agent names the member whose conversation it reads")
+			return nil, badRequest(routes.CodeMessageInvalid, "the agent names the member whose conversation it reads")
 		}
 	} else {
 		if _, merr := h.member(ctx, req.GetTopicId()); merr != nil {
@@ -159,7 +161,7 @@ func (h *Handlers) ListRunChatMessages(ctx context.Context, req *v1.RunChatMessa
 // does.
 func (h *Handlers) runChatStore() (store.RunChats, *server.Error) {
 	if h.runChats == nil {
-		return nil, &server.Error{Status: http.StatusNotImplemented, Code: "unimplemented", Message: "no store for run conversations is configured"}
+		return nil, &server.Error{Status: http.StatusNotImplemented, Code: routes.CodeUnimplemented, Message: "no store for run conversations is configured"}
 	}
 	return h.runChats, nil
 }

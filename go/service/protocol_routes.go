@@ -6,6 +6,8 @@ import (
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/server"
+	"github.com/metacensus/library-api/go/server/routes"
+	"github.com/metacensus/library-api/go/signing"
 	"github.com/metacensus/library-api/go/store"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -43,7 +45,7 @@ func (h *Handlers) CreateProtocol(ctx context.Context, req *v1.ProtocolCreateReq
 		}
 	}
 	if err := mintParts(record, &v1.Protocol{}); err != nil {
-		return nil, badRequest("protocol_invalid", err.Error())
+		return nil, badRequest(routes.CodeProtocolInvalid, err.Error())
 	}
 	if err := ps.CreateProtocol(ctx, record); err != nil {
 		return nil, mapErr(err)
@@ -59,12 +61,9 @@ func (h *Handlers) UpdateProtocol(ctx context.Context, req *v1.ProtocolUpdateReq
 	if _, merr := h.member(ctx, req.GetTopicId()); merr != nil {
 		return nil, merr
 	}
-	held, err := ps.GetProtocol(ctx, req.GetTopicId())
-	if err != nil {
-		return nil, mapErr(err)
-	}
-	if held.GetId() != req.GetProtocolId() {
-		return nil, mapErr(fmt.Errorf("%w: %s is not the topic's protocol", store.NotFound, req.GetProtocolId()))
+	held, herr := topicProtocol(ctx, ps, req.GetTopicId(), req.GetProtocolId())
+	if herr != nil {
+		return nil, herr
 	}
 	record := &v1.Protocol{
 		Id:       held.GetId(),
@@ -73,12 +72,79 @@ func (h *Handlers) UpdateProtocol(ctx context.Context, req *v1.ProtocolUpdateReq
 		Sections: req.GetSections(),
 	}
 	if err := mintParts(record, held); err != nil {
-		return nil, badRequest("protocol_invalid", err.Error())
+		return nil, badRequest(routes.CodeProtocolInvalid, err.Error())
 	}
 	if err := ps.UpdateProtocol(ctx, record); err != nil {
 		return nil, mapErr(err)
 	}
 	return record, nil
+}
+
+// CreateProtocolRegistration mints the registration's id and recorded time,
+// sets its author to the caller, and persists it once its digest is the
+// topic's draft's as the protocol store answers it now.
+func (h *Handlers) CreateProtocolRegistration(ctx context.Context, req *v1.ProtocolRegistrationCreateRequest) (*v1.ProtocolRegistrationSigned, error) {
+	ps, perr := h.protocolStore()
+	if perr != nil {
+		return nil, perr
+	}
+	caller, merr := h.member(ctx, req.GetTopicId())
+	if merr != nil {
+		return nil, merr
+	}
+	draft, herr := topicProtocol(ctx, ps, req.GetTopicId(), req.GetProtocolId())
+	if herr != nil {
+		return nil, herr
+	}
+	digest, err := signing.Leaf(draft)
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	if req.GetContent().GetProtocolSha256() != digest {
+		return nil, invalidContent("protocolSha256 is not the digest of the protocol's draft")
+	}
+	record := &v1.ProtocolRegistrationSigned{
+		Id:             store.NewID(store.ProtocolRegistrationID),
+		Recorded:       timestamppb.New(h.now()),
+		AuthorId:       caller,
+		Content:        req.GetContent(),
+		Interpretation: req.GetInterpretation(),
+		UserSignature:  req.GetUserSignature(),
+	}
+	if err := h.store.CreateProtocolRegistration(ctx, caller, record); err != nil {
+		return nil, mapErr(err)
+	}
+	return record, nil
+}
+
+// ListProtocolRegistrations answers the protocol's registrations oldest first,
+// once the protocol is the topic's.
+func (h *Handlers) ListProtocolRegistrations(ctx context.Context, req *v1.ProtocolRegistrationListRequest) (*v1.ProtocolRegistrationList, error) {
+	ps, perr := h.protocolStore()
+	if perr != nil {
+		return nil, perr
+	}
+	if _, herr := topicProtocol(ctx, ps, req.GetTopicId(), req.GetProtocolId()); herr != nil {
+		return nil, herr
+	}
+	items, err := h.store.ListProtocolRegistrations(ctx, req.GetTopicId(), req.GetProtocolId())
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	return &v1.ProtocolRegistrationList{Items: items}, nil
+}
+
+// topicProtocol is the topic's protocol when its id is protocolID, and a 404
+// otherwise.
+func topicProtocol(ctx context.Context, ps store.Protocols, topicID, protocolID string) (*v1.Protocol, *server.Error) {
+	held, err := ps.GetProtocol(ctx, topicID)
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	if held.GetId() != protocolID {
+		return nil, mapErr(fmt.Errorf("%w: %s is not the topic's protocol", store.NotFound, protocolID))
+	}
+	return held, nil
 }
 
 // protocolStore is the backend holding protocols, or a 503 if none does.

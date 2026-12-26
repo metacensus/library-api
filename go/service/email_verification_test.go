@@ -48,7 +48,7 @@ func newVerificationRig(t *testing.T, verifications auth.Verifications) *verific
 		verifications = auth.NewMemoryVerifications(clock)
 	}
 	sender := &fakeSender{sent: map[string][]string{}}
-	mux := mount(New(Config{Store: memstore.New(nil), Now: clock, Sender: sender, Verifications: verifications}))
+	mux := mount(newInMemory(Config{Store: memstore.New(nil), Now: clock, Sender: sender, Verifications: verifications}))
 	ada := newClient(t, mux)
 	signUpAs(t, ada, "Ada", "ada@example.com")
 	return &verificationRig{mux: mux, sender: sender, now: &now, ada: ada}
@@ -167,12 +167,12 @@ func (failingStart) Start(context.Context, string) (auth.Code, error) {
 
 func TestEmailVerification_StoreUnreachableEnrolsNoAccount(t *testing.T) {
 	mem := memstore.New(nil)
-	mux := mount(New(Config{Store: mem, Sender: &fakeSender{sent: map[string][]string{}}, Verifications: failingStart{}}))
+	mux := mount(newInMemory(Config{Store: mem, Sender: &fakeSender{sent: map[string][]string{}}, Verifications: failingStart{}}))
 	c := newClient(t, mux)
 	user := &v1.User{Name: "Ada", Email: "ada@example.com", Country: "GB"}
 	interp, sig := c.sign(user)
 	wantRefusal(t, "sign-up", c.do("POST", "/signup", &v1.SignUpRequest{
-		Content: user, Interpretation: interp, PublicKey: c.publicKey(), UserSignature: sig,
+		Content: user, Interpretation: interp, PublicKey: c.publicKey(), CredentialId: c.credentialID, UserHandle: c.userHandle, UserSignature: sig,
 	}), http.StatusServiceUnavailable, "unavailable")
 	if users, _ := mem.ListUsers(t.Context()); len(users) != 0 {
 		t.Errorf("%d accounts enrolled, want none", len(users))

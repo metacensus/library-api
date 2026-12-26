@@ -9,11 +9,15 @@ import (
 // Runs is the seam for a topic's runs and what each holds: its results,
 // vocabularies, review sets and members' judgments, each written once, never
 // updated or removed, and its approved version, each save a new revision kept
-// beside the last. A run and its results, vocabularies and review sets are
-// Sealed (FormOf) and a judgment and an approved version are Unsigned. Every record is fully minted and
-// checked above this seam, against its topic, its run and the caller; a
-// backend keys a run by its id under the topic_id it is given, holds one for
-// any topic_id, and keys each of the rest under its run. A run is complete
+// beside the last; and for the topic's paper filters over its runs, each write
+// a new revision kept beside the last. A run and its results, vocabularies and
+// review sets are Sealed (FormOf) and a judgment, an approved version and a
+// paper filter are Unsigned. Every record is fully minted and checked above
+// this seam, against its topic, its run and the caller, a paper filter's
+// revision and papers among them; a backend keys a run by its id under the
+// topic_id it is given, holds one for any topic_id, keys a paper filter by
+// its id under the topic_id it is given, and keys each of the rest under its
+// run. A run is complete
 // once it holds its run-wide review set, the one whose paper_id is empty,
 // which only CompleteRun writes, and each write of a result, vocabulary or
 // review set checks that and stores as one step: a backend serializes the
@@ -108,4 +112,27 @@ type Runs interface {
 	// complete. StaleRevision if expectedRevision is not the run's latest
 	// approved revision, 0 when none is saved; a refusal stores nothing.
 	UpdateApprovedRun(ctx context.Context, record *v1.ApprovedRun, expectedRevision uint32) error
+
+	// CreatePaperFilter persists a paper filter's first revision.
+	//
+	// InvalidContent if the id is not a paper filter id or the revision is not
+	// 1. AlreadyExists on id collision.
+	CreatePaperFilter(ctx context.Context, record *v1.PaperFilter) error
+
+	// UpdatePaperFilter persists record as the filter's next revision, keeping
+	// every earlier one.
+	//
+	// NotFound if the topic holds no such filter. StaleRevision if record's
+	// revision is not one more than the filter's latest; a refusal stores
+	// nothing.
+	UpdatePaperFilter(ctx context.Context, record *v1.PaperFilter) error
+
+	// GetPaperFilter returns a paper filter at revision, or at its latest when
+	// revision is 0. NotFound if the topic holds no such filter or the filter
+	// no such revision.
+	GetPaperFilter(ctx context.Context, topicID, paperFilterID string, revision uint32) (*v1.PaperFilter, error)
+
+	// ListPaperFilters returns each of a topic's paper filters at its latest
+	// revision, in creation order.
+	ListPaperFilters(ctx context.Context, topicID string) ([]*v1.PaperFilter, error)
 }

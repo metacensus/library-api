@@ -16,11 +16,13 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-// The suite proves itself on the in-memory store six ways. Fresh and shared
-// show no case leans on an empty store; Soft and Hard show the Hard-only cases
-// are sound where they run, so a Soft store's skip hides nothing untested; one
-// that is no store.Remover passes with the Remover cases skipped; and one that
-// is no store.Unsigned reaches its publications through Harness.Unsigned.
+// The suite proves itself on the in-memory store each way below. Fresh and
+// shared show no case leans on an empty store; Soft and Hard show the Hard-only
+// cases are sound where they run, so a Soft store's skip hides nothing untested;
+// one that is no store.Remover passes with the Remover cases skipped; one that
+// is no store.Unsigned reaches its publications through Harness.Unsigned; and
+// one that answers Unauthenticated for UnknownKey passes without
+// Harness.UnknownKey.
 func TestRun_Memstore(t *testing.T) {
 	hard := signing.ParticipantPolicy(Origin)
 	for _, tt := range []struct {
@@ -30,6 +32,7 @@ func TestRun_Memstore(t *testing.T) {
 		shared     bool
 		noRemover  bool
 		noUnsigned bool
+		lags       bool
 	}{
 		{name: "soft, fresh per case", verify: Soft},
 		{name: "soft, one shared store", verify: Soft, shared: true},
@@ -37,10 +40,13 @@ func TestRun_Memstore(t *testing.T) {
 		{name: "hard, one shared store", policy: &hard, verify: Hard, shared: true},
 		{name: "hard, no Remover", policy: &hard, verify: Hard, noRemover: true},
 		{name: "hard, no Unsigned", policy: &hard, verify: Hard, shared: true, noUnsigned: true},
+		{name: "hard, no UnknownKey", policy: &hard, verify: Hard, lags: true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			shared := memstore.New(tt.policy)
 			h := Harness{
+				Parallel: !tt.shared,
 				Open: func(*testing.T) store.Store {
 					switch {
 					case tt.noUnsigned:
@@ -50,6 +56,8 @@ func TestRun_Memstore(t *testing.T) {
 						}{shared, shared}
 					case tt.shared:
 						return shared
+					case tt.lags:
+						return lagging{memstore.New(tt.policy)}
 					case tt.noRemover:
 						m := memstore.New(tt.policy)
 						return struct {
@@ -61,10 +69,11 @@ func TestRun_Memstore(t *testing.T) {
 				},
 				Signatures:                tt.verify,
 				RefusesForeignTopicAuthor: true,
+				UnknownKey:                !tt.lags,
 			}
 			// Tamper reaches into memstore's own maps, so only the plain memstore
 			// variants set it; the wrapped ones hide the concrete *memstore.Store.
-			if !tt.noUnsigned && !tt.noRemover {
+			if !tt.noUnsigned && !tt.noRemover && !tt.lags {
 				h.Tamper = func(_ *testing.T, s store.Store, record proto.Message) func() {
 					return s.(*memstore.Store).Tamper(record)
 				}
@@ -80,6 +89,16 @@ func TestRun_Memstore(t *testing.T) {
 	}
 }
 
+type lagging struct{ *memstore.Store }
+
+func (l lagging) Authenticate(ctx context.Context, keyIDs []string, challenge []byte, assertion *v1.Signature_Assertion) (string, error) {
+	id, err := l.Store.Authenticate(ctx, keyIDs, challenge, assertion)
+	if store.KindOf(err) == store.UnknownKey {
+		return "", store.Unauthenticated
+	}
+	return id, err
+}
+
 func TestRunUnsigned_Memstore(t *testing.T) {
 	for _, tt := range []struct {
 		name   string
@@ -89,8 +108,9 @@ func TestRunUnsigned_Memstore(t *testing.T) {
 		{name: "one shared store", shared: true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			shared := memstore.New(nil)
-			RunUnsigned(t, UnsignedHarness{Open: func(*testing.T) store.Unsigned {
+			RunUnsigned(t, UnsignedHarness{Parallel: !tt.shared, Open: func(*testing.T) store.Unsigned {
 				if tt.shared {
 					return shared
 				}
@@ -109,8 +129,9 @@ func TestRunFiles_Memstore(t *testing.T) {
 		{name: "one shared store", shared: true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			shared := memstore.New(nil)
-			RunFiles(t, FilesHarness{Open: func(*testing.T) store.Files {
+			RunFiles(t, FilesHarness{Parallel: !tt.shared, Open: func(*testing.T) store.Files {
 				if tt.shared {
 					return shared
 				}
@@ -129,8 +150,9 @@ func TestRunBytes_Memstore(t *testing.T) {
 		{name: "one shared store", shared: true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			shared := memstore.New(nil)
-			RunBytes(t, BytesHarness{Open: func(*testing.T) store.Bytes {
+			RunBytes(t, BytesHarness{Parallel: !tt.shared, Open: func(*testing.T) store.Bytes {
 				if tt.shared {
 					return shared
 				}
@@ -149,8 +171,9 @@ func TestRunProtocols_Memstore(t *testing.T) {
 		{name: "one shared store", shared: true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			shared := memstore.New(nil)
-			RunProtocols(t, ProtocolsHarness{Open: func(*testing.T) store.Protocols {
+			RunProtocols(t, ProtocolsHarness{Parallel: !tt.shared, Open: func(*testing.T) store.Protocols {
 				if tt.shared {
 					return shared
 				}
@@ -169,8 +192,9 @@ func TestRunReviews_Memstore(t *testing.T) {
 		{name: "one shared store", shared: true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			shared := memstore.New(nil)
-			RunReviews(t, ReviewsHarness{Open: func(*testing.T) store.Reviews {
+			RunReviews(t, ReviewsHarness{Parallel: !tt.shared, Open: func(*testing.T) store.Reviews {
 				if tt.shared {
 					return shared
 				}
@@ -189,8 +213,9 @@ func TestRunAnalyses_Memstore(t *testing.T) {
 		{name: "one shared store", shared: true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			shared := memstore.New(nil)
-			RunAnalyses(t, AnalysesHarness{Open: func(*testing.T) store.Analyses {
+			RunAnalyses(t, AnalysesHarness{Parallel: !tt.shared, Open: func(*testing.T) store.Analyses {
 				if tt.shared {
 					return shared
 				}
@@ -209,8 +234,9 @@ func TestRunRuns_Memstore(t *testing.T) {
 		{name: "one shared store", shared: true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			shared := memstore.New(nil)
-			RunRuns(t, RunsHarness{Open: func(*testing.T) store.Runs {
+			RunRuns(t, RunsHarness{Parallel: !tt.shared, Open: func(*testing.T) store.Runs {
 				if tt.shared {
 					return shared
 				}
@@ -229,8 +255,9 @@ func TestRunRunChats_Memstore(t *testing.T) {
 		{name: "one shared store", shared: true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			shared := memstore.New(nil)
-			RunRunChats(t, RunChatsHarness{Open: func(*testing.T) RunChatsStore {
+			RunRunChats(t, RunChatsHarness{Parallel: !tt.shared, Open: func(*testing.T) RunChatsStore {
 				if tt.shared {
 					return shared
 				}
@@ -254,8 +281,9 @@ func TestRunDeviceLinks_Memstore(t *testing.T) {
 		{name: "hard, one shared store", policy: &hard, verify: Hard, shared: true},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			shared := memstore.New(tt.policy)
-			RunDeviceLinks(t, DeviceLinksHarness{Signatures: tt.verify, Open: func(*testing.T) store.DeviceLinks {
+			RunDeviceLinks(t, DeviceLinksHarness{Parallel: !tt.shared, Signatures: tt.verify, Open: func(*testing.T) store.DeviceLinks {
 				if tt.shared {
 					return shared
 				}
@@ -279,7 +307,7 @@ func (l *lockedLinks) ClaimDeviceLink(ctx context.Context, id string, claim *v1.
 }
 
 func TestRunDeviceLinks_Concurrent(t *testing.T) {
-	RunDeviceLinks(t, DeviceLinksHarness{Signatures: Soft, Concurrent: true, Open: func(*testing.T) store.DeviceLinks {
+	RunDeviceLinks(t, DeviceLinksHarness{Parallel: true, Signatures: Soft, Concurrent: true, Open: func(*testing.T) store.DeviceLinks {
 		return &lockedLinks{DeviceLinks: memstore.New(nil)}
 	}})
 }
@@ -302,15 +330,45 @@ func (l *lockedRunChats) SendRunChatMessage(ctx context.Context, m *v1.RunChatMe
 	return l.RunChatsStore.SendRunChatMessage(ctx, m)
 }
 
+func (l *lockedRunChats) ReplyRunChatMessage(ctx context.Context, m *v1.RunChatMessage) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.RunChatsStore.ReplyRunChatMessage(ctx, m)
+}
+
 func TestRunRuns_Concurrent(t *testing.T) {
-	RunRuns(t, RunsHarness{Concurrent: true, Open: func(*testing.T) store.Runs {
+	RunRuns(t, RunsHarness{Parallel: true, Concurrent: true, Open: func(*testing.T) store.Runs {
 		return &lockedRunChats{RunChatsStore: memstore.New(nil)}
 	}})
 }
 
 func TestRunRunChats_Concurrent(t *testing.T) {
-	RunRunChats(t, RunChatsHarness{Concurrent: true, Open: func(*testing.T) RunChatsStore {
+	RunRunChats(t, RunChatsHarness{Parallel: true, Concurrent: true, Open: func(*testing.T) RunChatsStore {
 		return &lockedRunChats{RunChatsStore: memstore.New(nil)}
+	}})
+}
+
+// lockedAnalyses serializes a memstore's chat writes, as lockedLinks does.
+type lockedAnalyses struct {
+	mu sync.Mutex
+	store.Analyses
+}
+
+func (l *lockedAnalyses) SendAnalysisChatMessage(ctx context.Context, m *v1.AnalysisChatMessage) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.Analyses.SendAnalysisChatMessage(ctx, m)
+}
+
+func (l *lockedAnalyses) ReplyAnalysisChatMessage(ctx context.Context, m *v1.AnalysisChatMessage) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.Analyses.ReplyAnalysisChatMessage(ctx, m)
+}
+
+func TestRunAnalyses_Concurrent(t *testing.T) {
+	RunAnalyses(t, AnalysesHarness{Concurrent: true, Open: func(*testing.T) store.Analyses {
+		return &lockedAnalyses{Analyses: memstore.New(nil)}
 	}})
 }
 
@@ -372,7 +430,7 @@ func TestSuiteCoversEveryStoreMethod(t *testing.T) {
 
 func TestEveryPromiseIsQuoted(t *testing.T) {
 	var doc strings.Builder
-	for _, f := range []string{"doc.go", "store.go", "unsigned.go", "files.go", "bytes.go", "protocols.go", "reviews.go", "analyses.go", "runs.go", "run_chats.go", "device_links.go", "errors.go", "form.go"} {
+	for _, f := range []string{"doc.go", "store.go", "unsigned.go", "files.go", "bytes.go", "protocols.go", "reviews.go", "analyses.go", "runs.go", "run_chats.go", "device_links.go", "errors.go", "form.go", "window.go"} {
 		b, err := os.ReadFile(filepath.Join("..", f))
 		if err != nil {
 			t.Fatal(err)

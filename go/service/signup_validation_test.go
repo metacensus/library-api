@@ -59,7 +59,7 @@ func TestSignUp_Content(t *testing.T) {
 			user := &v1.User{Name: "Ada", Email: "ada@example.com", Country: "GB"}
 			tt.set(user)
 			interp, sig := c.sign(user)
-			req := &v1.SignUpRequest{Content: user, Interpretation: interp, UserSignature: sig}
+			req := &v1.SignUpRequest{Content: user, Interpretation: interp, CredentialId: c.credentialID, UserHandle: c.userHandle, UserSignature: sig}
 			if !tt.noKey {
 				req.PublicKey = c.publicKey()
 			}
@@ -75,6 +75,47 @@ func TestSignUp_Content(t *testing.T) {
 			}
 			if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), "invalid_content") {
 				t.Fatalf("sign-up = %d %s, want 422 invalid_content", rec.Code, rec.Body.String())
+			}
+			if login.Code != http.StatusUnauthorized {
+				t.Errorf("login after a refused sign-up = %d, want 401: the user was enrolled", login.Code)
+			}
+		})
+	}
+}
+
+func TestSignUp_Credential(t *testing.T) {
+	tests := []struct {
+		name    string
+		set     func(*v1.SignUpRequest)
+		refused bool
+	}{
+		{name: "error - credential_id absent", set: func(r *v1.SignUpRequest) { r.CredentialId = "" }, refused: true},
+		{name: "error - credential_id not base64url", set: func(r *v1.SignUpRequest) { r.CredentialId = "a+b/" }, refused: true},
+		{name: "error - user_handle absent", set: func(r *v1.SignUpRequest) { r.UserHandle = "" }, refused: true},
+		{name: "error - user_handle not base64url", set: func(r *v1.SignUpRequest) { r.UserHandle = "a+b/" }, refused: true},
+		{name: "error - user_handle of 65 bytes", set: func(r *v1.SignUpRequest) { r.UserHandle = b64.EncodeToString(make([]byte, 65)) }, refused: true},
+		{name: "success - user_handle of 1 byte", set: func(r *v1.SignUpRequest) { r.UserHandle = b64.EncodeToString([]byte{0}) }},
+		{name: "success - user_handle of 64 bytes", set: func(r *v1.SignUpRequest) { r.UserHandle = b64.EncodeToString(make([]byte, 64)) }},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, mux := newTestServer(t)
+			c := newClient(t, mux)
+			user := &v1.User{Name: "Ada", Email: "ada@example.com", Country: "GB"}
+			interp, sig := c.sign(user)
+			req := &v1.SignUpRequest{Content: user, Interpretation: interp, PublicKey: c.publicKey(), CredentialId: c.credentialID, UserHandle: c.userHandle, UserSignature: sig}
+			tt.set(req)
+			rec := c.do("POST", "/signup", req)
+
+			login := c.login()
+			if !tt.refused {
+				if rec.Code != http.StatusOK || login.Code != http.StatusOK {
+					t.Fatalf("sign-up = %d, login = %d, want 200 and 200; body %s", rec.Code, login.Code, rec.Body.String())
+				}
+				return
+			}
+			if rec.Code != http.StatusBadRequest || errorCode(t, rec) != "field_invalid" {
+				t.Fatalf("sign-up = %d %s, want 400 field_invalid", rec.Code, rec.Body.String())
 			}
 			if login.Code != http.StatusUnauthorized {
 				t.Errorf("login after a refused sign-up = %d, want 401: the user was enrolled", login.Code)

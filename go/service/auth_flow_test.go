@@ -1,14 +1,20 @@
 package service
 
 import (
+	"context"
+	"fmt"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/metacensus/library-api/go/auth"
 	contract "github.com/metacensus/library-api/go/contract"
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/server/routes"
+	"github.com/metacensus/library-api/internal/memstore"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -71,7 +77,7 @@ func TestAuthTokenLifecycle(t *testing.T) {
 	user := &v1.User{Name: "Ada", Email: "ada@example.com", Country: "GB"}
 	suInterp, suSig := c.sign(user)
 	signup := c.do("POST", "/signup", &v1.SignUpRequest{
-		Content: user, Interpretation: suInterp, PublicKey: c.publicKey(), UserSignature: suSig,
+		Content: user, Interpretation: suInterp, PublicKey: c.publicKey(), CredentialId: c.credentialID, UserHandle: c.userHandle, UserSignature: suSig,
 	})
 	var session v1.Session
 	decode(t, signup, &session)
@@ -164,7 +170,7 @@ func TestRefreshViaBodyToken(t *testing.T) {
 	user := &v1.User{Name: "Ada", Email: "ada@example.com", Country: "GB"}
 	suInterp, suSig := c.sign(user)
 	signup := c.do("POST", "/signup", &v1.SignUpRequest{
-		Content: user, Interpretation: suInterp, PublicKey: c.publicKey(), UserSignature: suSig,
+		Content: user, Interpretation: suInterp, PublicKey: c.publicKey(), CredentialId: c.credentialID, UserHandle: c.userHandle, UserSignature: suSig,
 	})
 	cookie := refreshCookie(signup)
 	if cookie == nil {
@@ -177,5 +183,60 @@ func TestRefreshViaBodyToken(t *testing.T) {
 	decode(t, got, &next)
 	if next.GetToken() == "" {
 		t.Error("body-token refresh returned no access token")
+	}
+}
+
+// errStoreDown is what the down stores below answer with.
+var errStoreDown = fmt.Errorf("%w: connection refused", auth.ErrUnavailable)
+
+// downSessions and downChallenges are stores that cannot answer.
+type downSessions struct{}
+
+func (downSessions) Issue(context.Context, string) (auth.Tokens, error) {
+	return auth.Tokens{}, errStoreDown
+}
+func (downSessions) Resolve(context.Context, string) (string, error) { return "", errStoreDown }
+func (downSessions) Refresh(context.Context, string) (string, auth.Tokens, error) {
+	return "", auth.Tokens{}, errStoreDown
+}
+func (downSessions) Revoke(context.Context, string) error { return errStoreDown }
+
+type downChallenges struct{}
+
+func (downChallenges) Issue(context.Context) ([]byte, time.Time, error) {
+	return nil, time.Time{}, errStoreDown
+}
+func (downChallenges) Spend(context.Context, []byte) error { return errStoreDown }
+
+// TestAuthRoutes_StoreUnavailable: a session or challenge store that cannot
+// answer is a 503 on every route that reads it, never a 401, so a client keeps
+// its tokens.
+func TestAuthRoutes_StoreUnavailable(t *testing.T) {
+	clientData := `{"challenge":"` + b64.EncodeToString(make([]byte, 32)) + `"}`
+	login := &v1.LoginRequest{Assertion: &v1.Signature_Assertion{ClientDataJson: b64.EncodeToString([]byte(clientData))}}
+	mux := newInMemory(Config{
+		Store:      memstore.New(nil),
+		Sessions:   downSessions{},
+		Challenges: downChallenges{},
+	}).handler(slog.New(slog.DiscardHandler))
+	for _, tt := range []struct {
+		name   string
+		method string
+		path   string
+		token  string
+		body   proto.Message
+	}{
+		{name: "error - CreateLoginChallenge", method: "POST", path: "/login-challenge", body: &v1.LoginChallengeCreateRequest{}},
+		{name: "error - Login", method: "POST", path: "/login", body: login},
+		{name: "error - Refresh", method: "POST", path: "/refresh", body: &v1.RefreshRequest{RefreshToken: "r"}},
+		{name: "error - Logout", method: "POST", path: "/logout", body: &v1.LogoutRequest{RefreshToken: "r"}},
+		{name: "error - a route behind the session", method: "GET", path: "/self", token: "a"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			rec := send(t, mux, tt.method, tt.path, tt.token, nil, tt.body)
+			if rec.Code != http.StatusServiceUnavailable || !strings.Contains(rec.Body.String(), `"unavailable"`) {
+				t.Errorf("status %d body %s, want 503 unavailable", rec.Code, rec.Body.String())
+			}
+		})
 	}
 }

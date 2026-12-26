@@ -4,6 +4,7 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
+	"encoding/base64"
 	"time"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
@@ -28,6 +29,10 @@ type participant struct {
 	publicKey string // as SignUpRequest.public_key carries it
 	user      *v1.UserSigned
 
+	// credentialID is the passkey holding key; userHandle, 64 random bytes in
+	// base64url, is the user handle its sign-up gives the account.
+	credentialID, userHandle string
+
 	// account is the user id the key signs for: its own user's, until a key
 	// record enrols it under another's (keyBy). A record the key signs names
 	// it as its author.
@@ -43,6 +48,10 @@ func (sc *scene) newParticipant(name string) *participant {
 	sc.must(err, "thumbprint the key")
 	p.publicKey, err = signing.EncodePublicKey(&key.PublicKey)
 	sc.must(err, "encode the key")
+	p.credentialID = "credential-of-" + p.keyID
+	handle := make([]byte, 64)
+	_, _ = rand.Read(handle)
+	p.userHandle = base64.RawURLEncoding.EncodeToString(handle)
 
 	content := &v1.User{Name: name, Email: sc.emails.next(), Country: "GB"}
 	interp, sig := sc.sign(p.key, p.keyID, content)
@@ -56,8 +65,15 @@ func (sc *scene) newParticipant(name string) *participant {
 // person's key_id.
 func (sc *scene) sign(key *ecdsa.PrivateKey, keyID string, content proto.Message) (*v1.Interpretation, *v1.Signature) {
 	sc.t.Helper()
+	sc.signatures++
+	return sc.signAt(key, keyID, content, signedAt.Add(time.Duration(sc.signatures)*time.Millisecond))
+}
+
+// signAt is sign at a time the case chooses.
+func (sc *scene) signAt(key *ecdsa.PrivateKey, keyID string, content proto.Message, t time.Time) (*v1.Interpretation, *v1.Signature) {
+	sc.t.Helper()
 	interp := signing.Interpretation(content)
-	at := timestamppb.New(signedAt)
+	at := timestamppb.New(t)
 	challenge, err := signing.UserChallenge(content, interp, keyID, at)
 	sc.must(err, "compute the challenge")
 	authData := signing.AuthenticatorData(RPID, signing.FlagUP|signing.FlagUV)

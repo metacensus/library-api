@@ -1,14 +1,15 @@
-// Package sessiontest is the conformance suite for auth.Sessions: every
-// implementation runs it to prove it honours the Sessions doc comment.
+// Package sessiontest is the conformance suite for auth.Sessions and
+// auth.AccountSessions: every implementation runs it to prove it honours their
+// doc comments. The cases of AccountSessions' own method run only against a
+// Sessions that is one.
 //
 //	func TestConformance(t *testing.T) {
 //		sessiontest.Run(t, sessiontest.Harness{
-//			Open:       func(t *testing.T, now func() time.Time) auth.Sessions { return mySessions(t, now) },
-//			RefreshTTL: myRefreshTTL,
+//			Open: func(t *testing.T, now func() time.Time) auth.Sessions { return mySessions(t, now) },
 //		})
 //	}
 //
-// It asserts only what that comment promises: each case quotes its clause, and
+// It asserts only what those comments promise: each case quotes its clause, and
 // TestEveryPromiseIsQuoted fails on a quote go/auth does not contain. Where it is
 // silent, the case is omitted and marked where it would sit.
 //
@@ -20,7 +21,6 @@ package sessiontest
 
 import (
 	"errors"
-	"fmt"
 	"reflect"
 	"testing"
 	"time"
@@ -33,18 +33,11 @@ type Harness struct {
 	// from now. It is called once per case, with that case's t; every call in a
 	// Run gets the same now, so it may return a fresh Sessions or a shared one.
 	Open func(t *testing.T, now func() time.Time) auth.Sessions
-
-	// RefreshTTL is the refresh lifetime the Sessions Open returns is
-	// configured with.
-	RefreshTTL time.Duration
 }
 
 func (h Harness) validate() error {
 	if h.Open == nil {
 		return errors.New("sessiontest: Harness.Open is nil")
-	}
-	if h.RefreshTTL < time.Second {
-		return fmt.Errorf("sessiontest: Harness.RefreshTTL is %v; declare the backend's refresh lifetime, at least 1s", h.RefreshTTL)
 	}
 	return nil
 }
@@ -62,13 +55,11 @@ func Run(t *testing.T, h Harness) {
 		t.Run(method, func(t *testing.T) {
 			for _, c := range suite[method] {
 				t.Run(c.name, func(t *testing.T) {
-					c.run(&scene{
-						t:          t,
-						s:          h.Open(t, func() time.Time { return now }),
-						now:        &now,
-						refreshTTL: h.RefreshTTL,
-						promise:    c.promise,
-					})
+					s := h.Open(t, func() time.Time { return now })
+					if _, ok := s.(auth.AccountSessions); c.account && !ok {
+						t.Skip("runs only against an auth.AccountSessions; this one is not")
+					}
+					c.run(&scene{t: t, s: s, now: &now, promise: c.promise})
 				})
 			}
 		})
@@ -80,10 +71,14 @@ var suite = map[string][]sessionsCase{
 	"Resolve": resolveCases,
 	"Refresh": refreshCases,
 	"Revoke":  revokeCases,
+
+	"RevokeCaller": revokeCallerCases,
 }
 
+// sessionsMethods is every method of auth.AccountSessions, auth.Sessions' among
+// them.
 func sessionsMethods() []string {
-	iface := reflect.TypeFor[auth.Sessions]()
+	iface := reflect.TypeFor[auth.AccountSessions]()
 	out := make([]string, iface.NumMethod())
 	for i := range out {
 		out[i] = iface.Method(i).Name

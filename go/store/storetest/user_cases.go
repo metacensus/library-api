@@ -10,7 +10,7 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-var enrollUserCases = []storeCase{
+var createAccountCases = []storeCase{
 	{
 		name:    "publicKey absent",
 		promise: "InvalidContent if publicKey is absent",
@@ -47,7 +47,7 @@ var enrollUserCases = []storeCase{
 
 	{
 		name:    "persists the user and binds their key",
-		promise: "EnrollUser persists a new user and, with it, the signing key every later write of theirs is verified against",
+		promise: "CreateAccount persists a new user and, with it, the signing key every later write of theirs is verified against",
 		given:   []step{adaDrafted},
 		call:    enrolAda,
 		then:    []step{adaReadsBack, adaLogsIn, adaKeyBound},
@@ -84,6 +84,14 @@ var enrollUserCases = []storeCase{
 		call:    enrolAda,
 		then:    []step{adaReadsBack, adaLogsIn, bobUnchanged},
 	},
+	{
+		name:    "key_id revoked",
+		promise: "or key_id is already bound, a revoked key included",
+		given:   []step{adaEnrolled, adaHoldsTwoDevices, deviceRevoked, bobOffersTheRevokedDeviceKey},
+		call:    enrolBob,
+		want:    store.AlreadyExists,
+		then:    []step{bobIDUnknown},
+	},
 	// Omitted: an empty email has no Kind stated.
 }
 
@@ -101,14 +109,23 @@ var authenticateCases = []storeCase{
 		remover: true,
 		given:   []step{adaEnrolled, adaAssertsLogin, targets(func(sc *scene) proto.Message { return sc.ada.user }), removeFirst},
 		call:    authenticate,
-		want:    store.Unauthenticated,
+		want:    store.UnknownKey,
+	},
+	{
+		name:    "owner's content removed, assertion from another origin",
+		promise: "whether or not the assertion stands",
+		hard:    true,
+		remover: true,
+		given:   []step{adaEnrolled, adaAssertsLoginFromAnotherOrigin, targets(func(sc *scene) proto.Message { return sc.ada.user }), removeFirst},
+		call:    authenticate,
+		want:    store.UnknownKey,
 	},
 	{
 		name:    "no key enrolled",
-		promise: "none of them is enrolled",
+		promise: "UnknownKey if none of keyIDs is enrolled",
 		given:   []step{adaDrafted, adaAssertsLogin},
 		call:    authenticate,
-		want:    store.Unauthenticated,
+		want:    store.UnknownKey,
 	},
 	{
 		name:    "assertion over another challenge",
@@ -131,6 +148,13 @@ var authenticateCases = []storeCase{
 		promise: "its origin and user verification included",
 		hard:    true,
 		given:   []step{adaEnrolled, adaAssertsLoginUnverified},
+		call:    authenticate,
+		want:    store.Unauthenticated,
+	},
+	{
+		name:    "enrolled key revoked",
+		promise: "or the enrolled key is revoked and its owner's content stands",
+		given:   []step{adaEnrolled, adaHoldsTwoDevices, deviceRevoked, deviceAssertsLogin},
 		call:    authenticate,
 		want:    store.Unauthenticated,
 	},
@@ -196,7 +220,7 @@ func adaEnrolled(sc *scene) {
 
 func bobEnrolled(sc *scene) {
 	bobDrafted(sc)
-	sc.must(sc.s.EnrollUser(sc.ctx, sc.bob.user, sc.bob.publicKey, ""), "enrol Bob")
+	sc.must(sc.s.CreateAccount(sc.ctx, sc.bob.user, sc.bob.publicKey, sc.bob.credentialID, sc.bob.userHandle), "enrol Bob")
 }
 
 func adaOffersNoKey(sc *scene)   { sc.ada.publicKey = "" }
@@ -226,7 +250,7 @@ func (sc *scene) takeEmail(p *participant, email string) {
 func adaEnrolmentAltered(sc *scene) { sc.ada.user.Content.Name += " (altered)" }
 
 func enrolAda(sc *scene) error {
-	return sc.s.EnrollUser(sc.ctx, sc.ada.user, sc.ada.publicKey, "")
+	return sc.s.CreateAccount(sc.ctx, sc.ada.user, sc.ada.publicKey, sc.ada.credentialID, sc.ada.userHandle)
 }
 
 func authenticate(sc *scene) (err error) {
@@ -328,7 +352,7 @@ func adaEmailFree(sc *scene) {
 	sc.t.Helper()
 	carol := sc.newParticipant("Carol")
 	sc.takeEmail(carol, sc.ada.user.GetContent().GetEmail())
-	if err := sc.s.EnrollUser(sc.ctx, carol.user, carol.publicKey, ""); err != nil {
+	if err := sc.s.CreateAccount(sc.ctx, carol.user, carol.publicKey, carol.credentialID, carol.userHandle); err != nil {
 		sc.t.Fatalf("the refused user's email is taken: %v\n  promise: %s", err, atomicity)
 	}
 }

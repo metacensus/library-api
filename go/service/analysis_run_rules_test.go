@@ -1,6 +1,7 @@
 package service
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -14,6 +15,7 @@ import (
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/store"
 	"github.com/metacensus/library-api/internal/memstore"
+	"google.golang.org/protobuf/proto"
 )
 
 func field(name, typ, vocabulary string) *v1.RunFrame_Field {
@@ -22,6 +24,10 @@ func field(name, typ, vocabulary string) *v1.RunFrame_Field {
 
 func armRow(key, parent string) *v1.ResultRow {
 	return &v1.ResultRow{Entity: "arm", Key: key, ParentKey: parent}
+}
+
+func notIn(field string, values ...string) *v1.AnalysisFilter {
+	return &v1.AnalysisFilter{Field: field, Operator: v1.AnalysisFilter_NotIn, Values: values}
 }
 
 func vocabularyOf(topicID, runID, name string, ids ...string) *v1.Vocabulary {
@@ -60,16 +66,38 @@ func holdRunAs(t *testing.T, m *memstore.Store, topicID, id string) *v1.Run {
 			{Name: "bare", Parent: "batch", Fields: []*v1.RunFrame_Field{field("label", "string", "")}},
 		}}},
 	}
-	armA := armRow("row-1", "batch-a")
-	armA.Cells = []*v1.ResultCell{{Field: "n_events"}}
+	// The rows of papr:a and papr:b hold the values specContent and countsContent
+	// select. Under papr:a, batch-a holds the design its rows under it take;
+	// arm-a3's own parent is held by no result.
+	study := func(key, parent string, own ...*v1.ResultCell) *v1.ResultRow {
+		return &v1.ResultRow{Entity: "arm", Key: key, ParentKey: parent, Cells: append([]*v1.ResultCell{
+			termCell("outcome", "arm.outcome", "grade_3", ""), termCell("genotype", "arm.genotype", "DPYD*2A", ""),
+			termCell("comparator", "arm.comparator", "non_carriers", ""),
+		}, own...)}
+	}
+	design := termCell("design", "arm.design", "cohort", "")
+	armOf := func(key, parent, arm string, own ...*v1.ResultCell) *v1.ResultRow {
+		return &v1.ResultRow{Entity: "arm", Key: key, ParentKey: parent, Cells: append([]*v1.ResultCell{
+			termCell("outcome", "arm.outcome", "grade_3", ""), termCell("arm", "arm.arm", arm, ""),
+		}, own...)}
+	}
+	armA := study("row-1", "batch-a", &v1.ResultCell{Field: "n_events"})
 	results := []*v1.Result{
 		{PaperId: "papr:a", SchemaVersion: "1", Rows: []*v1.ResultRow{
-			armA, armRow("arm-a1", "batch-a"), armRow("arm-a2", "batch-a"), armRow("arm-a3", "batch-other"),
+			{Entity: "batch", Key: "batch-a", Cells: []*v1.ResultCell{design}}, {Entity: "batch", Key: "batch-other"},
+			armA, armOf("arm-a1", "batch-a", "voc:exposed"), armOf("arm-a2", "batch-a", "voc:unexposed"), armOf("arm-a3", "batch-other", "voc:unexposed", design),
 			{Entity: "slip", Key: "slip-1", ParentKey: "batch-a"}, {Entity: "slip", Key: "slip-2", ParentKey: "batch-a"},
 			{Entity: "half", Key: "half-1", ParentKey: "batch-a"}, {Entity: "half", Key: "half-2", ParentKey: "batch-a"},
 			{Entity: "bare", Key: "bare-1", ParentKey: "batch-a"}, {Entity: "bare", Key: "bare-2", ParentKey: "batch-a"},
 		}},
-		{PaperId: "papr:b", SchemaVersion: "1", Rows: []*v1.ResultRow{armRow("row-2", "batch-b"), armRow("row-3", "batch-b"), armRow("arm-b1", "batch-b"), armRow("arm-b2", "batch-b"), armRow("arm-b3", "batch-b")}},
+		{PaperId: "papr:b", SchemaVersion: "1", Rows: []*v1.ResultRow{
+			{Entity: "batch", Key: "batch-b"}, study("row-2", "batch-b", design), study("row-3", "batch-b", design),
+			// A key held twice, and a row with no design under a parent held twice.
+			study("row-dup", "batch-b", design), study("row-dup", "batch-b", design),
+			{Entity: "batch", Key: "batch-dup", Cells: []*v1.ResultCell{design}}, {Entity: "batch", Key: "batch-dup", Cells: []*v1.ResultCell{design}},
+			study("row-up", "batch-dup"), study("row-dangling", "batch-gone"),
+			armOf("arm-b1", "batch-b", "voc:exposed", design), armOf("arm-b2", "batch-b", "voc:unexposed", design), armOf("arm-b3", "batch-b", "voc:exposed", design),
+		}},
 		// A result of another schema version.
 		{PaperId: "papr:e", SchemaVersion: "2", Rows: []*v1.ResultRow{armRow("row-v2", "batch-e")}},
 	}
@@ -87,10 +115,10 @@ func holdRunAs(t *testing.T, m *memstore.Store, topicID, id string) *v1.Run {
 	retired.Retired = []*v1.Vocabulary_Retired{{OldId: "old-id", ReplacedBy: "new-id"}}
 	for _, v := range []*v1.Vocabulary{
 		retired,
-		vocabularyOf(topicID, run.GetId(), "arm.outcome", "grade_3"),
-		vocabularyOf(topicID, run.GetId(), "arm.genotype", "DPYD*2A"),
-		vocabularyOf(topicID, run.GetId(), "arm.comparator", "non_carriers"),
-		vocabularyOf(topicID, run.GetId(), "arm.design", "cohort"),
+		vocabularyOf(topicID, run.GetId(), "arm.outcome", "grade_3", "grade_1"),
+		vocabularyOf(topicID, run.GetId(), "arm.genotype", "DPYD*2A", "other"),
+		vocabularyOf(topicID, run.GetId(), "arm.comparator", "non_carriers", "other"),
+		vocabularyOf(topicID, run.GetId(), "arm.design", "cohort", "inpatient"),
 		vocabularyOf(topicID, run.GetId(), "arm.arm", "voc:exposed", "voc:unexposed", "voc:other"),
 	} {
 		if err := m.CreateVocabulary(ctx, v); err != nil {
@@ -151,13 +179,71 @@ func TestSpecChecksItsRun(t *testing.T) {
 		{name: "success - rows the run holds", want: unrefused},
 		{name: "success - arm rows of one parent", counts: true, want: unrefused},
 		{name: "success - arm rows of one paper under different parents", counts: true, want: unrefused, fault: arms("papr:a", "arm-a1", "arm-a3")},
-		{name: "success - a filter value on a field with no vocabulary", want: unrefused,
+		{name: "success - a value only the row's ancestor holds, under In", want: unrefused,
+			fault: func(r *v1.AnalysisSpecCreateRequest) { r.Comparability.Studies = r.Comparability.Studies[:1] }},
+		{name: "success - a NotIn filter on a field with no vocabulary", want: unrefused,
+			fault: func(r *v1.AnalysisSpecCreateRequest) {
+				r.Selection.Filters = []*v1.AnalysisFilter{notIn("note", "anything")}
+			}},
+		{name: "success - a NotIn filter on a field the rows have no value for", want: unrefused,
+			fault: func(r *v1.AnalysisSpecCreateRequest) {
+				r.Selection.Filters = []*v1.AnalysisFilter{notIn("retired", "new-id")}
+			}},
+		{name: "success - a NotIn filter on a value the rows do not hold", want: unrefused,
+			fault: func(r *v1.AnalysisSpecCreateRequest) {
+				r.Selection.Filters = []*v1.AnalysisFilter{notIn("design", "inpatient")}
+			}},
+		{name: "error - a filter value on a field with no vocabulary, the rows holding none", want: http.StatusUnprocessableEntity, msg: `row "row-1" of paper papr:a is not kept: the filter on "note"`,
 			fault: func(r *v1.AnalysisSpecCreateRequest) {
 				r.Selection.Filters = []*v1.AnalysisFilter{filterOn("note", "anything")}
 			}},
-		{name: "success - a study row of a result of another schema version", want: unrefused,
+		{name: "error - an outcome value the row does not hold", want: http.StatusUnprocessableEntity, msg: `row "row-1" of paper papr:a is not kept: the outcome on "outcome"`,
+			fault: func(r *v1.AnalysisSpecCreateRequest) { r.Selection.Outcome = filterOn("outcome", "grade_1") }},
+		{name: "error - an exposure value the row does not hold", want: http.StatusUnprocessableEntity, msg: `is not kept: the exposure on "genotype"`,
+			fault: func(r *v1.AnalysisSpecCreateRequest) { r.Selection.Exposure = filterOn("genotype", "other") }},
+		{name: "error - a comparator value the row does not hold", want: http.StatusUnprocessableEntity, msg: `is not kept: the comparator on "comparator"`,
+			fault: func(r *v1.AnalysisSpecCreateRequest) { r.Selection.Comparator = filterOn("comparator", "other") }},
+		{name: "error - an In filter on a field the row has no value for", want: http.StatusUnprocessableEntity, msg: `is not kept: the filter on "retired"`,
+			fault: func(r *v1.AnalysisSpecCreateRequest) {
+				r.Selection.Filters = []*v1.AnalysisFilter{filterOn("retired", "new-id")}
+			}},
+		{name: "error - a NotIn filter on a value the row holds", want: http.StatusUnprocessableEntity, msg: `row "row-2" of paper papr:b is not kept: the filter on "design"`,
+			fault: func(r *v1.AnalysisSpecCreateRequest) {
+				r.Selection.Filters = []*v1.AnalysisFilter{notIn("design", "cohort")}
+				r.Comparability.Studies = r.Comparability.Studies[1:]
+			}},
+		{name: "error - a NotIn filter on a value the row's ancestor holds", want: http.StatusUnprocessableEntity, msg: `row "row-1" of paper papr:a is not kept: the filter on "design"`,
+			fault: func(r *v1.AnalysisSpecCreateRequest) {
+				r.Selection.Filters = []*v1.AnalysisFilter{notIn("design", "cohort")}
+			}},
+		{name: "error - a study row only a result of another schema version holds", want: http.StatusUnprocessableEntity, msg: `row "row-v2" of paper papr:e is not kept`,
 			fault: func(r *v1.AnalysisSpecCreateRequest) {
 				r.Comparability.Studies[0] = &v1.AnalysisComparability_Study{PaperId: "papr:e", RowId: "row-v2"}
+			}},
+		{name: "error - a study row key the results hold twice", want: http.StatusUnprocessableEntity, msg: `row "row-dup" of paper papr:b is not kept: the results of the selection's schema version do not hold its key once`,
+			fault: func(r *v1.AnalysisSpecCreateRequest) {
+				r.Comparability.Studies = []*v1.AnalysisComparability_Study{{PaperId: "papr:b", RowId: "row-dup"}}
+			}},
+		{name: "success - a NotIn filter on a row whose parent key no row holds", want: unrefused,
+			fault: func(r *v1.AnalysisSpecCreateRequest) {
+				r.Selection.Filters = []*v1.AnalysisFilter{notIn("design", "inpatient")}
+				r.Comparability.Studies = []*v1.AnalysisComparability_Study{{PaperId: "papr:b", RowId: "row-dangling"}}
+			}},
+		{name: "error - an In filter on a row whose parent key no row holds", want: http.StatusUnprocessableEntity, msg: `row "row-dangling" of paper papr:b is not kept: the filter on "design"`,
+			fault: func(r *v1.AnalysisSpecCreateRequest) {
+				r.Comparability.Studies = []*v1.AnalysisComparability_Study{{PaperId: "papr:b", RowId: "row-dangling"}}
+			}},
+		{name: "error - a study row whose parent key the results hold twice", want: http.StatusUnprocessableEntity, msg: `row "row-up" of paper papr:b is not kept: the filter on "design" reads a parent key the results of the selection's schema version hold more than once`,
+			fault: func(r *v1.AnalysisSpecCreateRequest) {
+				r.Comparability.Studies = []*v1.AnalysisComparability_Study{{PaperId: "papr:b", RowId: "row-up"}}
+			}},
+		{name: "error - an exposed arm row the exposure does not keep", counts: true, want: http.StatusUnprocessableEntity, msg: `row "arm-a2" of paper papr:a is not kept: the exposure on "arm"`, fault: arms("papr:a", "arm-a2", "arm-a3")},
+		{name: "error - a comparator arm row the comparator does not keep", counts: true, want: http.StatusUnprocessableEntity, msg: `row "arm-b3" of paper papr:b is not kept: the comparator on "arm"`, fault: arms("papr:b", "arm-b1", "arm-b3")},
+		{name: "error - an arm row an outcome does not keep", counts: true, want: http.StatusUnprocessableEntity, msg: `is not kept: the outcome on "outcome"`,
+			fault: func(r *v1.AnalysisSpecCreateRequest) { r.Selection.Outcome = filterOn("outcome", "grade_1") }},
+		{name: "error - an arm row a filter does not keep", counts: true, want: http.StatusUnprocessableEntity, msg: `is not kept: the filter on "retired"`,
+			fault: func(r *v1.AnalysisSpecCreateRequest) {
+				r.Selection.Filters = []*v1.AnalysisFilter{filterOn("retired", "new-id")}
 			}},
 		{name: "error - a run the topic does not hold", want: http.StatusUnprocessableEntity, msg: "holds no run",
 			fault: func(r *v1.AnalysisSpecCreateRequest) { r.Selection.RunId = store.NewID(store.RunID) }},
@@ -222,14 +308,38 @@ func TestSpecChecksItsRun(t *testing.T) {
 		{name: "error - an arm row of another paper", counts: true, want: http.StatusUnprocessableEntity, msg: `no row "arm-b1" of paper papr:a`, fault: arms("papr:a", "arm-a1", "arm-b1")},
 		{name: "error - a counts field that is not an integer or a quantity in the arm rows' entity", counts: true, want: http.StatusUnprocessableEntity, msg: `of entity "slip" is neither an integer nor a quantity`,
 			fault: arms("papr:a", "slip-1", "slip-2")},
-		{name: "error - a counts events field the arm rows' entity lacks", counts: true, want: http.StatusUnprocessableEntity, msg: `the counts field "n_events" is not a field of the arm rows' entity "bare"`,
+		{name: "error - a counts events field the arm rows' entity lacks", counts: true, want: http.StatusUnprocessableEntity, msg: `the counts field "n_events" is not a field of the rows' entity "bare"`,
 			fault: arms("papr:a", "bare-1", "bare-2")},
-		{name: "error - a counts total field the arm rows' entity lacks", counts: true, want: http.StatusUnprocessableEntity, msg: `the counts field "n_total" is not a field of the arm rows' entity "half"`,
+		{name: "error - a counts total field the arm rows' entity lacks", counts: true, want: http.StatusUnprocessableEntity, msg: `the counts field "n_total" is not a field of the rows' entity "half"`,
 			fault: arms("papr:a", "half-1", "half-2")},
-		{name: "error - a comparator arm entity lacking the count fields the exposed arm's has", counts: true, want: http.StatusUnprocessableEntity, msg: `of the arm rows' entity "bare"`,
+		{name: "error - a comparator arm entity lacking the count fields the exposed arm's has", counts: true, want: http.StatusUnprocessableEntity, msg: `of the rows' entity "bare"`,
 			fault: arms("papr:a", "arm-a1", "bare-1")},
-		{name: "error - an exposed arm entity lacking the count fields the comparator arm's has", counts: true, want: http.StatusUnprocessableEntity, msg: `of the arm rows' entity "bare"`,
+		{name: "error - an exposed arm entity lacking the count fields the comparator arm's has", counts: true, want: http.StatusUnprocessableEntity, msg: `of the rows' entity "bare"`,
 			fault: arms("papr:a", "bare-1", "arm-a1")},
+		{name: "success - a tally the study rows' entity holds as a quantity", want: unrefused,
+			fault: func(r *v1.AnalysisSpecCreateRequest) { r.Selection.Tally = "n_total" }},
+		{name: "success - a tally the arm rows' entity holds as an integer", counts: true, want: unrefused,
+			fault: func(r *v1.AnalysisSpecCreateRequest) { r.Selection.Tally = "n_denominator" }},
+		{name: "error - a tally the schema lacks", want: http.StatusUnprocessableEntity, msg: `the tally "nope" is not a field of the schema`,
+			fault: func(r *v1.AnalysisSpecCreateRequest) { r.Selection.Tally = "nope" }},
+		{name: "error - a tally that is no entity's integer or quantity", want: http.StatusUnprocessableEntity, msg: `the tally "note" is an integer or a quantity in no entity`,
+			fault: func(r *v1.AnalysisSpecCreateRequest) { r.Selection.Tally = "note" }},
+		{name: "error - a tally the study row's entity lacks", want: http.StatusUnprocessableEntity, msg: `the tally "n_total" is not a field of the rows' entity "half"`,
+			fault: func(r *v1.AnalysisSpecCreateRequest) {
+				r.Selection.Tally = "n_total"
+				r.Comparability.Studies = []*v1.AnalysisComparability_Study{{PaperId: "papr:a", RowId: "half-1"}}
+			}},
+		{name: "error - a tally that is not an integer or a quantity in the study row's entity", want: http.StatusUnprocessableEntity, msg: `the tally "n_events" of entity "slip" is neither an integer nor a quantity`,
+			fault: func(r *v1.AnalysisSpecCreateRequest) {
+				r.Selection.Tally = "n_events"
+				r.Comparability.Studies = []*v1.AnalysisComparability_Study{{PaperId: "papr:a", RowId: "slip-1"}}
+			}},
+		{name: "error - a tally the arm rows' entity lacks", counts: true, want: http.StatusUnprocessableEntity, msg: `the tally "n_denominator" is not a field of the rows' entity "slip"`,
+			fault: func(r *v1.AnalysisSpecCreateRequest) {
+				r.Selection.Counts.Events = "n_total"
+				r.Selection.Tally = "n_denominator"
+				arms("papr:a", "slip-1", "slip-2")(r)
+			}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			cv := conversationUp(t)
@@ -254,6 +364,50 @@ func errorText(rec *httptest.ResponseRecorder) string {
 	}
 	_ = json.Unmarshal(rec.Body.Bytes(), &body)
 	return body.Error
+}
+
+// versionedRuns serves every result of a paper twice, once as stored and once
+// as a result of schema version "2" holding the same keys with other cells,
+// parents and entities, as a store holding several versions of a paper's
+// results would.
+type versionedRuns struct{ *memstore.Store }
+
+func (r *versionedRuns) ListResults(ctx context.Context, topicID, runID, paperID string) ([]*v1.Result, error) {
+	results, err := r.Store.ListResults(ctx, topicID, runID, paperID)
+	for _, res := range results {
+		other := &v1.Result{Id: res.GetId() + "-2", TopicId: topicID, RunId: runID, PaperId: paperID, SchemaVersion: "2"}
+		for _, row := range res.GetRows() {
+			other.Rows = append(other.Rows, &v1.ResultRow{Entity: "bare", Key: row.GetKey(), ParentKey: "elsewhere"})
+		}
+		results = append(results, other)
+	}
+	return results, err
+}
+
+// A row is read from the results at the selection's schema version, never
+// from another version's result that holds the same key.
+func TestSpecReadsRowsOfItsSchemaVersion(t *testing.T) {
+	for _, counts := range []bool{false, true} {
+		t.Run(map[bool]string{false: "study rows", true: "arm rows"}[counts], func(t *testing.T) {
+			cv := conversationUp(t)
+			content, held := fittingSpec(cv, counts)
+			mux := mount(newInMemory(Config{Store: cv.m, Analyses: cv.m, Runs: &versionedRuns{cv.m}, Sessions: cv.sessions, Worker: cv.worker.self(), Now: func() time.Time { return testNow }}))
+			cv.member.mux, cv.worker.mux = mux, mux
+			kept := content.Selection.Outcome
+			content.Selection.Outcome = filterOn("outcome", "grade_1") // no row of version 1 holds it
+			for route, rec := range saves(cv, held, content) {
+				if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(errorText(rec), "is not kept: the outcome on") {
+					t.Errorf("%s = %d %s, want 422 naming the outcome", route, rec.Code, rec.Body.String())
+				}
+			}
+			content.Selection.Outcome = kept
+			for route, rec := range saves(cv, held, content) {
+				if rec.Code != http.StatusOK {
+					t.Errorf("%s = %d %s, want 200", route, rec.Code, rec.Body.String())
+				}
+			}
+		})
+	}
 }
 
 // failingRuns fails the reads a spec's check makes of the run store.
@@ -293,7 +447,7 @@ func TestSpecSaveFailsWithTheRunStore(t *testing.T) {
 			content, held := fittingSpec(cv, false)
 			// Serve the same store and sessions over a failing run store.
 			runs := &failingRuns{Store: cv.m, fails: fails}
-			mux := mount(New(Config{Store: cv.m, Analyses: cv.m, Runs: runs, Sessions: cv.sessions, Worker: cv.worker.self(), Now: func() time.Time { return testNow }}))
+			mux := mount(newInMemory(Config{Store: cv.m, Analyses: cv.m, Runs: runs, Sessions: cv.sessions, Worker: cv.worker.self(), Now: func() time.Time { return testNow }}))
 			cv.member.mux, cv.worker.mux = mux, mux
 			for route, rec := range saves(cv, held, content) {
 				if rec.Code != http.StatusInternalServerError {
@@ -316,7 +470,7 @@ func TestSpecSaveFailsWithTheRunStore(t *testing.T) {
 func TestSpecSaveWithoutRuns(t *testing.T) {
 	cv := conversationUp(t)
 	content, held := fittingSpec(cv, false)
-	mux := mount(New(Config{Store: cv.m, Analyses: cv.m, Sessions: cv.sessions, Worker: cv.worker.self(), Now: func() time.Time { return testNow }}))
+	mux := mount(newInMemory(Config{Store: cv.m, Analyses: cv.m, Sessions: cv.sessions, Worker: cv.worker.self(), Now: func() time.Time { return testNow }}))
 	cv.member.mux, cv.worker.mux = mux, mux
 	for route, rec := range saves(cv, held, content) {
 		if rec.Code != http.StatusNotImplemented {
@@ -325,17 +479,22 @@ func TestSpecSaveWithoutRuns(t *testing.T) {
 	}
 }
 
-// A proposal answers 404 for an unknown spec and 409 for a stale revision or
-// another sandbox before any 422 of its content.
-func TestReplyProposalChecksRunLast(t *testing.T) {
+// A proposal answers 404 for an unknown spec and 403 for a spec with no
+// session before any 422 of its content, and 409 for a stale revision or
+// another sandbox after it, which the store reads with in_reply_to.
+func TestReplyProposalContentAnswersBeforeItsRevision(t *testing.T) {
 	cv := conversationUp(t)
-	content, held := fittingSpec(cv, false)
+	fits, held := fittingSpec(cv, false)
+	content := proto.Clone(fits).(*v1.AnalysisSpecCreateRequest)
 	content.Selection.RunId = store.NewID(store.RunID) // a run no topic holds
-	proposal := func(base uint32, sandbox v1.AnalysisSandbox_Kind) *v1.AnalysisChatMessageReplyRequest {
+	over := func(content *v1.AnalysisSpecCreateRequest, base uint32, sandbox v1.AnalysisSandbox_Kind) *v1.AnalysisChatMessageReplyRequest {
 		return &v1.AnalysisChatMessageReplyRequest{Text: "Try this.", Proposal: &v1.AnalysisChatMessage_Proposal{
 			BaseRevision: base, Question: content.GetQuestion(), Selection: content.GetSelection(), Comparability: content.GetComparability(),
 			Plan: content.GetPlan(), Sandbox: sandbox,
 		}}
+	}
+	proposal := func(base uint32, sandbox v1.AnalysisSandbox_Kind) *v1.AnalysisChatMessageReplyRequest {
+		return over(content, base, sandbox)
 	}
 	unknown := &v1.AnalysisSpec{Id: store.NewID(store.AnalysisSpecID)}
 	unopened := cv.specIn(v1.AnalysisSandbox_StatsPython) // nobody has messaged it
@@ -348,9 +507,11 @@ func TestReplyProposalChecksRunLast(t *testing.T) {
 	}{
 		{"error - an unknown spec", unknown, proposal(1, v1.AnalysisSandbox_StatsPython), http.StatusNotFound, "not_found"},
 		{"error - a spec with no session", unopened, proposal(1, v1.AnalysisSandbox_StatsPython), http.StatusForbidden, "not_runner"},
-		{"error - a stale revision", held, proposal(2, v1.AnalysisSandbox_StatsPython), http.StatusConflict, "stale_revision"},
-		{"error - another sandbox", held, proposal(1, v1.AnalysisSandbox_StatsR), http.StatusConflict, "sandbox_changed"},
 		{"error - a run the topic does not hold", held, proposal(1, v1.AnalysisSandbox_StatsPython), http.StatusUnprocessableEntity, "invalid_content"},
+		{"error - a run the topic does not hold, on a stale revision", held, proposal(2, v1.AnalysisSandbox_StatsPython), http.StatusUnprocessableEntity, "invalid_content"},
+		{"error - a run the topic does not hold, in another sandbox", held, proposal(1, v1.AnalysisSandbox_StatsR), http.StatusUnprocessableEntity, "invalid_content"},
+		{"error - a stale revision", held, over(fits, 2, v1.AnalysisSandbox_StatsPython), http.StatusConflict, "stale_revision"},
+		{"error - another sandbox", held, over(fits, 1, v1.AnalysisSandbox_StatsR), http.StatusConflict, "sandbox_changed"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			rec := cv.reply(cv.worker, tt.spec, tt.req)
@@ -372,9 +533,10 @@ func (r *readingRuns) ListResults(ctx context.Context, topicID, runID, paperID s
 	return r.Store.ListResults(ctx, topicID, runID, paperID)
 }
 
-// A spec's check reads the results of the papers whose studies name a row, one
-// paper at a time, and no others.
-func TestSpecChecksReadOnlyItsStudiesResults(t *testing.T) {
+// A spec write's check reads the results of the papers whose studies name a
+// row, one paper at a time, and no others; its preview then reads each paper
+// of the run once.
+func TestSpecWriteReadsStudyPapersThenEachPaperOnce(t *testing.T) {
 	m := memstore.New(nil)
 	runs := &readingRuns{Store: m}
 	c := signedUpWith(t, Config{Store: m, Analyses: m, Runs: runs})
@@ -383,7 +545,7 @@ func TestSpecChecksReadOnlyItsStudiesResults(t *testing.T) {
 	content.Selection.RunId = holdRun(t, m, topicID).GetId()
 	content.Comparability.Studies = []*v1.AnalysisComparability_Study{{PaperId: "papr:a", RowId: "row-1"}, {PaperId: "papr:d"}}
 	c.spec(content)
-	if want := []string{"papr:a"}; !slices.Equal(runs.papers, want) {
+	if want := []string{"papr:a", "papr:a", "papr:b", "papr:d", "papr:e"}; !slices.Equal(runs.papers, want) {
 		t.Errorf("results read of papers %v, want %v", runs.papers, want)
 	}
 }
@@ -435,7 +597,8 @@ func holdLayout(t *testing.T, m *memstore.Store, topicID string, l layout) strin
 }
 
 // A comparison the run lays out either way is saved through create, update and
-// a proposal.
+// a proposal when its arm rows hold the values the selection keeps, and refused
+// when they hold none.
 func TestSpecSavesGenuineComparisons(t *testing.T) {
 	// Both arm rows sit under one outcome row, which holds the outcome field;
 	// the arm rows hold the group's label, events and total.
@@ -500,11 +663,12 @@ func TestSpecSavesGenuineComparisons(t *testing.T) {
 		layout layout
 		paper  string
 		arms   [2]string
+		msg    string // in the refusal's message; none when it is saved
 	}{
-		{"success - both arm rows under one outcome row", shared, "papr:a", [2]string{"r1", "r2"}},
-		{"success - each arm row under its own group", separate, "papr:c", [2]string{"r5", "r6"}},
-		{"success - arm rows with no value in the outcome field", separate, "papr:a", [2]string{"r1", "r2"}},
-		{"success - an outcome term with printed text and no id", separate, "papr:b", [2]string{"r3", "r4"}},
+		{"success - both arm rows under one outcome row", shared, "papr:a", [2]string{"r1", "r2"}, ""},
+		{"success - each arm row under its own group", separate, "papr:c", [2]string{"r5", "r6"}, ""},
+		{"error - arm rows with no value in the outcome field", separate, "papr:a", [2]string{"r1", "r2"}, "the outcome on"},
+		{"error - an outcome term with printed text and no id", separate, "papr:b", [2]string{"r3", "r4"}, "the outcome on"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			cv := conversationUp(t)
@@ -513,12 +677,17 @@ func TestSpecSavesGenuineComparisons(t *testing.T) {
 			content.Selection.RunId, content.Selection.SchemaVersion = holdLayout(t, cv.m, cv.topicID, tt.layout), "1"
 			content.Selection.Measure = v1.AnalysisMeasure_OddsRatio
 			content.Selection.Counts = &v1.AnalysisCounts{Events: "events", Total: "total"}
-			content.Comparability = &v1.AnalysisComparability{Studies: []*v1.AnalysisComparability_Study{
-				{PaperId: tt.paper, ExposedRowId: tt.arms[0], ComparatorRowId: tt.arms[1]},
-			}}
 			content.Sandbox = v1.AnalysisSandbox_StatsPython
-
+			studies := func(paper string, arms [2]string) *v1.AnalysisComparability {
+				return &v1.AnalysisComparability{Studies: []*v1.AnalysisComparability_Study{{PaperId: paper, ExposedRowId: arms[0], ComparatorRowId: arms[1]}}}
+			}
+			// A refused comparison is posted over a spec holding a fitting one.
+			content.Comparability = studies(tt.paper, tt.arms)
+			if tt.msg != "" {
+				content.Comparability = studies("papr:c", [2]string{"r5", "r6"})
+			}
 			held := cv.member.spec(content)
+			content.Comparability = studies(tt.paper, tt.arms)
 			decode(t, cv.send(held, "Why?", nil), &v1.AnalysisChatMessage{})
 			reply := cv.reply(cv.worker, held, &v1.AnalysisChatMessageReplyRequest{Text: "Try this.", Proposal: &v1.AnalysisChatMessage_Proposal{
 				BaseRevision: 1, Question: content.GetQuestion(), Selection: content.GetSelection(), Comparability: content.GetComparability(),
@@ -529,8 +698,8 @@ func TestSpecSavesGenuineComparisons(t *testing.T) {
 				"create": cv.member.do("POST", "/topic/"+cv.topicID+"/analysis-spec", content),
 				"update": cv.member.edit(held, 1, content),
 			} {
-				if rec.Code != http.StatusOK {
-					t.Errorf("%s = %d %s, want 200", route, rec.Code, rec.Body.String())
+				if tt.msg == "" && rec.Code != http.StatusOK || tt.msg != "" && (rec.Code != http.StatusUnprocessableEntity || !strings.Contains(errorText(rec), tt.msg)) {
+					t.Errorf("%s = %d %s, want %s", route, rec.Code, rec.Body.String(), cmp.Or(tt.msg, "200"))
 				}
 			}
 		})

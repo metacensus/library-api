@@ -31,7 +31,8 @@ type chatScene struct {
 const (
 	sendRunChatMessagePromise  = "SendRunChatMessage persists a member's message as the next of their conversation on the run, setting its seq."
 	replyRunChatMessagePromise = "ReplyRunChatMessage persists the agent's reply as the next message of the conversation of record's user_id, setting its seq."
-	replyRunChatMessageRefusal = "NotFound if the topic holds no such run, or that member has sent no message on it. Then, for a proposal, StaleRevision if its base_revision is not the run's latest approved revision, 0 when none is saved."
+	replyRunChatMessageRefusal = "NotFound if the topic holds no such run, or that member has sent no message on it. Then InvalidContent if in_reply_to is the seq of no member message of that conversation, 0 among them, and AlreadyExists if that message already has the agent's reply, so a retried reply that landed reads AlreadyExists whatever became of its proposal's base. Then, for a proposal, StaleRevision if its base_revision is not the run's latest approved revision, 0 when none is saved. These checks and the write are one step: of concurrent replies to one member message, one is stored and the rest are AlreadyExists."
+	replyRunChatMessageAnswers = "InvalidContent if in_reply_to is the seq of no member message of that conversation, 0 among them, and AlreadyExists if that message already has the agent's reply"
 	listRunChatMessagesPromise = "ListRunChatMessages returns the messages of userID's conversation on the run whose seq is greater than after, in seq order; none for a member who has sent none."
 )
 
@@ -165,6 +166,76 @@ var replyRunChatMessageCases = []storeCase{
 		then:    []step{noChat, asideUntouched},
 	},
 	{
+		name:    "a reply to the earlier of two member messages",
+		promise: "ReplyRunChatMessage persists the agent's reply as the next message of the conversation of record's user_id, setting its seq. Its in_reply_to is stored as given.",
+		given:   []step{chatRunHeld, chatSent, chatSent, chatReplyDrafted, chatInReplyTo(1)},
+		call:    replyChat,
+		then:    []step{chatSeq(3), chatReadsBack},
+	},
+	{
+		name:    "a reply to a member message after an earlier one was answered",
+		promise: "ReplyRunChatMessage persists the agent's reply as the next message of the conversation of record's user_id, setting its seq. Its in_reply_to is stored as given.",
+		given:   []step{chatRunHeld, chatSent, chatAgentReplied, chatSent, chatReplyDrafted},
+		call:    replyChat,
+		then:    []step{chatSeq(4), chatReadsBack},
+	},
+	{
+		name:    "a second reply to one member message",
+		promise: replyRunChatMessageAnswers,
+		given:   []step{chatRunHeld, chatSent, chatAgentReplied, chatReplyDrafted},
+		call:    replyChat,
+		want:    store.AlreadyExists,
+		then:    []step{onlyTheChatSentRemain},
+	},
+	{
+		name:    "a reply to 0",
+		promise: replyRunChatMessageAnswers,
+		given:   []step{chatRunHeld, chatSent, chatReplyDrafted, chatInReplyTo(0)},
+		call:    replyChat,
+		want:    store.InvalidContent,
+		then:    []step{onlyTheChatSentRemain},
+	},
+	{
+		name:    "a reply to the agent's own message",
+		promise: replyRunChatMessageAnswers,
+		given:   []step{chatRunHeld, chatSent, chatAgentReplied, chatReplyDrafted, chatInReplyTo(2)},
+		call:    replyChat,
+		want:    store.InvalidContent,
+		then:    []step{onlyTheChatSentRemain},
+	},
+	{
+		name:    "a reply to a seq past the last",
+		promise: replyRunChatMessageAnswers,
+		given:   []step{chatRunHeld, chatSent, chatReplyDrafted, chatInReplyTo(2)},
+		call:    replyChat,
+		want:    store.InvalidContent,
+		then:    []step{onlyTheChatSentRemain},
+	},
+	{
+		name:    "a reply to a seq only another member's conversation holds",
+		promise: replyRunChatMessageAnswers,
+		given:   []step{chatRunHeld, chatSent, chatSent, chatOtherMember, chatSent, chatReplyDrafted, chatInReplyTo(2)},
+		call:    replyChat,
+		want:    store.InvalidContent,
+		then:    []step{onlyTheChatSentRemain, asideUntouched},
+	},
+	{
+		name:    "a second reply with a stale proposal",
+		promise: replyRunChatMessageRefusal,
+		given:   []step{chatRunHeld, chatSent, chatAgentReplied, chatReplyDrafted, chatProposed(3)},
+		call:    replyChat,
+		want:    store.AlreadyExists,
+		then:    []step{onlyTheChatSentRemain},
+	},
+	{
+		name:    "a stale proposal in reply to 0",
+		promise: replyRunChatMessageRefusal,
+		given:   []step{chatRunHeld, chatSent, chatReplyDrafted, chatProposed(3), chatInReplyTo(0)},
+		call:    replyChat,
+		want:    store.InvalidContent,
+		then:    []step{onlyTheChatSentRemain},
+	},
+	{
 		name:    "a proposal on base 0 once a version is saved",
 		promise: "StaleRevision if its base_revision is not the run's latest approved revision, 0 when none is saved.",
 		given:   []step{chatRunHeld, runCompleted, chatSent, approvedSaved, chatReplyDrafted, chatProposed(0)},
@@ -190,7 +261,7 @@ var replyRunChatMessageCases = []storeCase{
 	},
 	{
 		name:    "a stale proposal to a member who has sent none",
-		promise: "NotFound if the topic holds no such run, or that member has sent no message on it. Then, for a proposal, StaleRevision",
+		promise: replyRunChatMessageRefusal,
 		given:   []step{chatRunHeld, chatReplyDrafted, chatProposed(3)},
 		call:    replyChat,
 		want:    store.NotFound,
@@ -294,13 +365,24 @@ func chatDrafted(sc *scene) {
 	}
 }
 
-// chatReplyDrafted is the agent's reply to the member.
+// chatReplyDrafted is the agent's reply to the member's latest message, or to
+// 0 when they have sent none.
 func chatReplyDrafted(sc *scene) {
 	chatDrafted(sc)
 	sc.rc.message.Role = v1.AnalysisChatMessage_Agent
 	sc.rc.message.Text = "Its population differs."
 	sc.rc.message.About = nil
 	sc.rc.message.Cites = []*v1.AnalysisCell{{RowId: "batch/1", Field: "label"}}
+	for _, m := range sc.rc.sent {
+		if m.GetRole() == v1.AnalysisChatMessage_Member {
+			sc.rc.message.InReplyTo = m.GetSeq()
+		}
+	}
+}
+
+// chatInReplyTo points the reply drafted at seq.
+func chatInReplyTo(seq uint32) step {
+	return func(sc *scene) { sc.rc.message.InReplyTo = seq }
 }
 
 // chatProposed adds a proposal on baseRevision to the reply drafted.
@@ -459,5 +541,49 @@ func concurrentChatSends(t *testing.T, h RunChatsHarness) {
 		if want := uint32(i) + 1; m.GetSeq() != want { //nolint:gosec // a fixture's seqs are few
 			t.Fatalf("message %d has seq %d, want %d\n  promise: %s", i, m.GetSeq(), want, sendRunChatMessagePromise)
 		}
+	}
+}
+
+// concurrentChatReplies has the agent reply at once to one member message:
+// exactly one reply is stored, and every other is AlreadyExists.
+func concurrentChatReplies(t *testing.T, h RunChatsHarness) {
+	const repliers = 8
+	const promise = "These checks and the write are one step: of concurrent replies to one member message, one is stored and the rest are AlreadyExists."
+	st := h.Open(t)
+	sc := &scene{t: t, ctx: t.Context(), runs: st, chats: st, c: &storeCase{promise: promise}}
+	chatRunHeld(sc)
+	chatSent(sc)
+
+	replies := make([]*v1.RunChatMessage, repliers)
+	errs := make([]error, repliers)
+	start := make(chan struct{})
+	var wg sync.WaitGroup
+	for i := range repliers {
+		chatReplyDrafted(sc)
+		replies[i] = sc.rc.message
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-start
+			errs[i] = sc.chats.ReplyRunChatMessage(sc.ctx, proto.Clone(replies[i]).(*v1.RunChatMessage))
+		}()
+	}
+	close(start)
+	wg.Wait()
+
+	stored := 0
+	for i, err := range errs {
+		switch {
+		case err == nil:
+			stored++
+		case store.KindOf(err) != store.AlreadyExists:
+			t.Fatalf("reply %d = %v, want success or AlreadyExists\n  promise: %s", i, err, promise)
+		}
+	}
+	if stored != 1 {
+		t.Fatalf("%d replies succeeded, want 1\n  promise: %s", stored, promise)
+	}
+	if list := listedChat(sc, sc.rc.member, 0); len(list) != 2 {
+		t.Fatalf("the conversation holds %d messages, want the member's and one reply\n  promise: %s", len(list), promise)
 	}
 }

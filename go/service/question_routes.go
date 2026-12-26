@@ -2,10 +2,12 @@ package service
 
 import (
 	"context"
+	"net/http"
 	"slices"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/server"
+	"github.com/metacensus/library-api/go/server/routes"
 	"github.com/metacensus/library-api/go/store"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -145,6 +147,45 @@ func (h *Handlers) SetGrade(ctx context.Context, req *v1.GradeSetRequest) (*v1.G
 		return nil, mapErr(err)
 	}
 	return record, nil
+}
+
+func (h *Handlers) SetQuestionPaperFilter(ctx context.Context, req *v1.QuestionPaperFilterSetRequest) (*v1.Question, error) {
+	rs, _, rerr := h.reviewer(ctx, req.GetTopicId())
+	if rerr != nil {
+		return nil, rerr
+	}
+	if _, err := rs.GetQuestion(ctx, req.GetTopicId(), req.GetQuestionId()); err != nil {
+		return nil, mapErr(err)
+	}
+	runs, rerr := h.runStore()
+	if rerr != nil {
+		return nil, rerr
+	}
+	revision := req.GetPaperFilter()
+	if revision.GetRevision() == 0 {
+		return nil, invalidContent("a paper filter revision is never 0")
+	}
+	f, err := runs.GetPaperFilter(ctx, req.GetTopicId(), revision.GetPaperFilterId(), revision.GetRevision())
+	if store.KindOf(err) == store.NotFound {
+		return nil, invalidContent("the topic holds no such paper filter revision")
+	}
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	var kept []string
+	for _, p := range f.GetPapers() {
+		if p.GetOutcome() == v1.PaperFilter_Paper_Kept {
+			kept = append(kept, p.GetPaperId())
+		}
+	}
+	q, err := rs.SetQuestionPaperFilter(ctx, req.GetTopicId(), req.GetQuestionId(), revision, kept)
+	if store.KindOf(err) == store.Submitted {
+		return nil, &server.Error{Status: http.StatusConflict, Code: routes.CodeSubmitted, Message: "a holder has submitted their review of the question", Err: err}
+	}
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	return q, nil
 }
 
 // anchorsLieInThePapers is a 422 unless each anchor's version, and its file

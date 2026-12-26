@@ -63,6 +63,10 @@ var unsignedWrites = map[string]string{
 	"POST /metacensus/api/v1/topic/{topicId}/run/{runId}/reply":                           "as a message: the agent's reply, posted by the worker the service bound",
 	"POST /metacensus/api/v1/self/email-verification":                                     "moves no content; the caller proves they read the email the server sent their address",
 	"POST /metacensus/api/v1/self/email-verification/code":                                "moves no content; the server sends the caller's address a new code",
+	"POST /metacensus/api/v1/topic/{topicId}/paper-filter":                                "a paper filter is Unsigned and records its actor: a member saves a filter over a run's approved papers, and nobody signs it",
+	"POST /metacensus/api/v1/topic/{topicId}/paper-filter/{paperFilterId}":                "as creating a paper filter",
+	"POST /metacensus/api/v1/topic/{topicId}/paper-filter-preview":                        "moves no content; it stores nothing and answers the filter a save would store",
+	"POST /metacensus/api/v1/topic/{topicId}/question/{questionId}/paper-filter":          "as a hold: a member moves the question onto a paper filter revision",
 }
 
 // TestEveryWriteCarriesASignature: a login token says who is connected, not
@@ -303,9 +307,10 @@ func TestContentHasNoServerOwnedFields(t *testing.T) {
 // signedRecordsWithoutAnAuthor lists the records carrying a user signature that
 // need no `authorId`, each with its reason.
 var signedRecordsWithoutAnAuthor = map[protoreflect.FullName]string{
-	"metacensus.v1.VoteSigned": "its content names its voter, `Vote.user_id`, which the store holds to the signer",
-	"metacensus.v1.KeySigned":  "its content names the account it enrols a key for, `Key.user_id`",
-	"metacensus.v1.UserSigned": "it is the signer's own user record, so its `id` is the signer",
+	"metacensus.v1.VoteSigned":          "its content names its voter, `Vote.user_id`, which the store holds to the signer",
+	"metacensus.v1.KeySigned":           "its content names the account it enrols a key for, `Key.user_id`",
+	"metacensus.v1.KeyRevocationSigned": "its content names the account whose keys end, `KeyRevocation.user_id`",
+	"metacensus.v1.UserSigned":          "it is the signer's own user record, so its `id` is the signer",
 }
 
 // Every record a route answers with that carries a `userSignature` names its

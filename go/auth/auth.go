@@ -16,18 +16,18 @@
 //
 // The CookieAdapter (see cookie.go) is what keeps the refresh token out of a
 // browser's JavaScript: it moves the token between the JSON contract and an
-// HttpOnly cookie, and it is the one piece designed to relocate to a reverse
-// proxy without the handlers or this port changing.
+// HttpOnly cookie, with a Max-Age from the refresh token's expiry.
 //
-// # MemorySessions, MemoryChallenges and MemoryVerifications are still placeholders
-//
-// The model is designed; the storage is not. All three hold it in memory: a
-// restart forgets every session, challenge and open verification, and none is
-// safe across processes. Swap them for persistent ones before this is
-// anything but a demo.
 // The signature over each record, verified inside the store boundary, remains
 // the real proof of authorship — a session token only says who is connected.
 // See go/contract and go/store.
+//
+// # MemorySessions, MemoryChallenges and MemoryVerifications serve tests and local runs
+//
+// Each holds its state in one process's memory, and it dies with the process:
+// a restart signs every caller out and voids every open challenge and
+// verification, and replicas share nothing. A deployed backend supplies
+// persistent ones.
 package auth
 
 import (
@@ -40,17 +40,25 @@ import (
 	"github.com/metacensus/library-api/go/server"
 )
 
-// Tokens is one freshly minted access+refresh pair and the access token's
-// expiry. The service maps AccessExpiry to the wire's expires_in; the refresh
-// token's lifetime is the Sessions implementation's own, held in its store.
+// Tokens is one freshly minted access+refresh pair and each token's expiry.
+// The service maps AccessExpiry to the wire's expires_in and RefreshExpiry to
+// the refresh cookie's Max-Age.
 type Tokens struct {
-	Access       string
-	AccessExpiry time.Time
-	Refresh      string
+	Access        string
+	AccessExpiry  time.Time
+	Refresh       string
+	RefreshExpiry time.Time
 }
 
+// ErrUnavailable is what a Sessions or Challenges wraps when its store cannot
+// answer: the token or challenge was neither accepted nor refused. Middleware
+// and OptionalMiddleware answer it 503, never 401, so a client keeps its tokens
+// through an outage.
+var ErrUnavailable = errors.New("auth: store unavailable")
+
 // Sessions is the session port; go/auth/sessiontest checks an implementation
-// against these promises. A refused token is a non-nil error.
+// against these promises. A refused token is a non-nil error, and one wrapping
+// ErrUnavailable is no refusal.
 //
 // Issue opens a new session lineage for a freshly authenticated caller (login,
 // sign-up) and mints its first pair; it refuses an empty callerID.
@@ -61,8 +69,8 @@ type Tokens struct {
 //
 // Refresh consumes a refresh token and mints a new pair for the same caller on
 // the same lineage. A refresh token is single-use: once consumed it is refused.
-// It is refused too once the refresh lifetime has passed since it was minted,
-// and when it is unknown.
+// A refresh token is accepted until its RefreshExpiry and refused from that
+// instant on, and refused when it is unknown.
 //
 // Revoke ends the lineage a refresh token belongs to (logout): every access and
 // refresh token minted on it is refused from then on, and every other lineage,
@@ -73,6 +81,20 @@ type Sessions interface {
 	Resolve(ctx context.Context, access string) (callerID string, err error)
 	Refresh(ctx context.Context, refresh string) (callerID string, t Tokens, err error)
 	Revoke(ctx context.Context, refresh string) error
+}
+
+// AccountSessions is a Sessions that can end every session of an account. A
+// backend offers it by implementing it, and sessiontest runs its cases only
+// against one that does.
+//
+// RevokeCaller ends every lineage of callerID: every access and refresh token
+// minted for it is refused from then on, and every other caller's lineages are
+// untouched. A Refresh concurrent with it mints nothing that outlives it. A
+// lineage Issue opens after it is untouched too. Revoking a caller with no
+// session is not an error.
+type AccountSessions interface {
+	Sessions
+	RevokeCaller(ctx context.Context, callerID string) error
 }
 
 // Challenges is the login-challenge port; go/auth/challengetest checks an
@@ -161,6 +183,7 @@ type ctxKey int
 const (
 	callerKey ctxKey = iota
 	refreshCookieKey
+	refreshMaxAgeKey
 )
 
 // CallerFrom returns the callerID the middleware resolved, or "" and false on a
@@ -183,9 +206,10 @@ func RefreshCookieFrom(ctx context.Context) (string, bool) {
 // Middleware resolves the bearer access token against s and, on success,
 // carries the callerID onto the request context for the handler beneath it. A
 // missing or unresolvable token is a 401 in the contract's error envelope, and
-// the handler never runs. The service layer chooses which routes it wraps — the
-// authenticated content routes, not the session-establishing ones, which cannot
-// require a live token to establish one. See Handlers.Register.
+// a store that cannot answer a 503; in either the handler never runs. The
+// service layer chooses which routes it wraps — the authenticated content
+// routes, not the session-establishing ones, which cannot require a live token
+// to establish one. See Handlers.Register.
 func Middleware(s Sessions) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -195,6 +219,10 @@ func Middleware(s Sessions) func(http.Handler) http.Handler {
 				return
 			}
 			callerID, err := s.Resolve(r.Context(), token)
+			if errors.Is(err, ErrUnavailable) {
+				server.WriteError(w, unavailable(err))
+				return
+			}
 			if err != nil {
 				server.WriteError(w, unauthorized("token does not resolve to a caller"))
 				return
@@ -207,12 +235,19 @@ func Middleware(s Sessions) func(http.Handler) http.Handler {
 
 // OptionalMiddleware is Middleware for routes some callers reach without a
 // session: a request whose token resolves carries its callerID, and any other
-// goes on without one, for the handler to refuse where it needs a caller.
+// goes on without one, for the handler to refuse where it needs a caller. A
+// store that cannot answer is a 503, as in Middleware, never a request without
+// a caller.
 func OptionalMiddleware(s Sessions) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if token, err := tokenFromHeader(r); err == nil {
-				if callerID, err := s.Resolve(r.Context(), token); err == nil {
+				callerID, err := s.Resolve(r.Context(), token)
+				if errors.Is(err, ErrUnavailable) {
+					server.WriteError(w, unavailable(err))
+					return
+				}
+				if err == nil {
 					r = r.WithContext(context.WithValue(r.Context(), callerKey, callerID))
 				}
 			}
@@ -229,6 +264,17 @@ func unauthorized(logDetail string) *server.Error {
 		Code:    "unauthenticated",
 		Message: "authentication required",
 		Err:     errors.New(logDetail),
+	}
+}
+
+// unavailable is the 503 a store that cannot answer earns, in the code every
+// route may answer.
+func unavailable(err error) *server.Error {
+	return &server.Error{
+		Status:  http.StatusServiceUnavailable,
+		Code:    "unavailable",
+		Message: "the backend is temporarily unavailable",
+		Err:     err,
 	}
 }
 
