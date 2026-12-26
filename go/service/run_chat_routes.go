@@ -38,7 +38,7 @@ func (h *Handlers) SendRunChatMessage(ctx context.Context, req *v1.RunChatMessag
 			return nil, herr
 		}
 	}
-	if rerr := h.runChatUser.take(caller); rerr != nil {
+	if rerr := h.runChatUser.take(ctx, caller); rerr != nil {
 		return nil, rerr
 	}
 	record := &v1.RunChatMessage{
@@ -51,7 +51,7 @@ func (h *Handlers) SendRunChatMessage(ctx context.Context, req *v1.RunChatMessag
 		About:    req.GetAbout(),
 	}
 	if err := cs.SendRunChatMessage(ctx, record); err != nil {
-		h.runChatUser.give(caller)
+		h.runChatUser.give(ctx, caller)
 		return nil, mapErr(err)
 	}
 	return record, nil

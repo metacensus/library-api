@@ -254,9 +254,10 @@ service RunRoutes {
   //   - 409 `stale_revision`: an `expected_revision` that is not the latest,
   //     refused before any removal is read against it.
   //   - 422 `incomplete`: a run that is unfinished.
-  //   - 422 `invalid_content`: a paper the run did not extract, or a run whose
-  //     seal does not verify: a record no longer matches its entry, or the
-  //     signature does not verify under a key `ListInstitutionKeys` serves.
+  //   - 422 `invalid_content`: a paper the run did not extract.
+  //   - 422 `seal_unverified`: a run whose seal does not verify: a record no
+  //     longer matches its entry, or the signature does not verify under a key
+  //     `ListInstitutionKeys` serves.
   rpc UpdateApprovedRun(ApprovedRunUpdateRequest) returns (ApprovedRun) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/run/{run_id}/approved-run"

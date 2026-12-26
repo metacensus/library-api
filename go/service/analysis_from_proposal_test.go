@@ -2,6 +2,7 @@ package service
 
 import (
 	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
@@ -122,5 +123,51 @@ func TestUpdateAnalysisSpecAppliesAProposalInPart(t *testing.T) {
 	// Only the plan changes: the question, which the proposal also changes, is left.
 	if got := post(proposed.GetSeq(), "s2"); got != http.StatusOK {
 		t.Errorf("a subset of the proposal's parts = %d, want 200", got)
+	}
+}
+
+// TestUpdateAnalysisSpecHoldsTheProposalsValues: an update naming a proposal
+// holds the proposal's value, change kind included, for every part it changes;
+// a member edits what they applied in an update of their own.
+func TestUpdateAnalysisSpecHoldsTheProposalsValues(t *testing.T) {
+	cv := conversationUp(t)
+	spec := cv.specIn(v1.AnalysisSandbox_StatsPython)
+	decode(t, cv.send(spec, "Why?", nil), &v1.AnalysisChatMessage{})
+	proposal := cv.proposal(1, v1.AnalysisSandbox_StatsPython)              // changes the question
+	proposal.Plan = []*v1.AnalysisStep{{Step: "s2", Call: "heterogeneity"}} // removes s1, adds s2
+	var proposed v1.AnalysisChatMessage
+	decode(t, cv.reply(cv.worker, spec, &v1.AnalysisChatMessageReplyRequest{Text: "Try this.", Proposal: proposal}), &proposed)
+
+	post := func(from uint32, expected uint32, mutate func(*v1.AnalysisSpecUpdateRequest)) *httptest.ResponseRecorder {
+		content := cv.content()
+		content.Sandbox = v1.AnalysisSandbox_StatsPython
+		req := &v1.AnalysisSpecUpdateRequest{
+			TopicId: cv.topicID, AnalysisSpecId: spec.GetId(), ExpectedRevision: expected, FromProposal: from,
+			Question: content.GetQuestion(), Selection: content.GetSelection(), Comparability: content.GetComparability(),
+			Plan: content.GetPlan(), Sandbox: content.GetSandbox(),
+		}
+		mutate(req)
+		return cv.member.do("POST", "/topic/"+cv.topicID+"/analysis-spec/"+spec.GetId(), req)
+	}
+	refused := func(name string, mutate func(*v1.AnalysisSpecUpdateRequest)) {
+		t.Helper()
+		rec := post(proposed.GetSeq(), 1, mutate)
+		if rec.Code != http.StatusUnprocessableEntity || errorCode(t, rec) != "invalid_content" {
+			t.Errorf("%s = %d %q, want 422 invalid_content", name, rec.Code, errorCode(t, rec))
+		}
+	}
+	refused("a proposed part set to another value", func(r *v1.AnalysisSpecUpdateRequest) { r.Question = "Another question?" })
+	refused("a step the proposal removes, edited", func(r *v1.AnalysisSpecUpdateRequest) {
+		r.Question = proposal.GetQuestion()
+		r.Plan = []*v1.AnalysisStep{{Step: "s1", Call: "heterogeneity"}}
+	})
+
+	// A subset of the proposal, at its values.
+	if rec := post(proposed.GetSeq(), 1, func(r *v1.AnalysisSpecUpdateRequest) { r.Question = proposal.GetQuestion() }); rec.Code != http.StatusOK {
+		t.Fatalf("a subset at the proposal's values = %d, want 200", rec.Code)
+	}
+	// The member's edit of what they applied names no proposal.
+	if rec := post(0, 2, func(r *v1.AnalysisSpecUpdateRequest) { r.Question = "My own wording?" }); rec.Code != http.StatusOK {
+		t.Fatalf("a member's follow-up edit = %d, want 200", rec.Code)
 	}
 }

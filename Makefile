@@ -1,7 +1,7 @@
 # The MetaCensus API contract. Run from the repository root; see README.md
 # for the two-module layout and the GOWORK/GOTOOLCHAIN pinning.
 
-.PHONY: help all gen fresh generated-paths lint format format-check breaking test check clean seal-testdata registration-testdata deps hooks tools \
+.PHONY: help all gen fresh generated-paths lint format format-check breaking test test-integration check clean seal-testdata registration-testdata deps hooks tools \
         release latest list delete-tag
 
 # Lists targets (from the `## name — what it does` comments below) instead of
@@ -58,13 +58,13 @@ $(BIN)/protoc-gen-go: $(ROUTEGEN)/go.mod $(ROUTEGEN)/go.sum
 
 ## deps — reinstall the TypeScript toolchain from the lockfile
 deps:
-	cd $(TS_DIR) && npm ci
+	cd $(TS_DIR) && pnpm install --frozen-lockfile
 
 # A prerequisite so a fresh clone's `make gen` doesn't fail on a missing plugin.
 TS_PLUGIN := $(TS_DIR)/node_modules/.bin/protoc-gen-ts_proto
 
-$(TS_PLUGIN): $(TS_DIR)/package-lock.json
-	cd $(TS_DIR) && npm ci
+$(TS_PLUGIN): $(TS_DIR)/pnpm-lock.yaml
+	cd $(TS_DIR) && pnpm install --frozen-lockfile
 
 ## gen — clear the generated paths, then regenerate Go and TypeScript from the .proto sources
 gen: tools $(TS_PLUGIN)
@@ -102,6 +102,10 @@ test:
 	go test ./...
 	cd $(ROUTEGEN) && $(TOOLENV) go test ./...
 
+## test-integration — go/valkey against a Valkey container and its Sentinel (needs Docker)
+test-integration:
+	go test -tags=integration -race -count=1 ./go/valkey/...
+
 ## seal-testdata — rebuild the sealed run in go/contract/testdata/run from its records, after a field joins one
 seal-testdata:
 	go test ./go/contract -run 'TestRunSeal_Update$$' -update
@@ -110,30 +114,32 @@ seal-testdata:
 registration-testdata:
 	go test ./go/contract -run 'TestProtocolRegistration_Update$$' -update
 
-## fresh — fail if the committed generated output is stale or a generated path holds an untracked file; stage changes first
+## fresh — fail if `gen` changes a tracked file or the tree holds an untracked one; stage changes first
 #
-# The untracked check runs before `gen`, which deletes such a file.
+# The whole tree is read, not the generated paths alone, so a stray file or a
+# drift outside them fails here too. The untracked check runs before `gen`,
+# which deletes a file under a generated path.
 fresh:
-	@untracked="$$(git ls-files --others --exclude-standard -- $(GENERATED))"; \
+	@untracked="$$(git ls-files --others --exclude-standard)"; \
 	if [ -n "$$untracked" ]; then \
-		echo "Untracked files under a generated path:"; echo "$$untracked"; \
-		echo "Stage them if generated, or remove them."; exit 1; \
+		echo "Untracked files:"; echo "$$untracked"; \
+		echo "Stage them or remove them."; exit 1; \
 	fi
 	@$(MAKE) --no-print-directory gen
-	@if ! git diff --exit-code -- $(GENERATED); then \
-		echo; echo "The generated output does not match the .proto sources."; \
+	@if ! git diff --exit-code; then \
+		echo; echo "The tree does not match the .proto sources."; \
 		echo "Run 'make gen' and commit the result."; exit 1; \
 	fi
-	@untracked="$$(git ls-files --others --exclude-standard -- $(GENERATED))"; \
+	@untracked="$$(git ls-files --others --exclude-standard)"; \
 	if [ -n "$$untracked" ]; then \
 		echo "Generation produced files that are not committed:"; echo "$$untracked"; exit 1; \
 	fi
 
-## check — lint, formatting, fresh generated output, the Go and TypeScript tests and builds; stage changes first; `breaking` runs beside it in CI
-check: lint format-check fresh test $(TS_PLUGIN)
-	go build ./... && go vet ./...
-	cd $(TS_DIR) && npm run check
-	cd $(TS_DIR) && npm test
+## check — lint, formatting, fresh generated output, the Go and TypeScript tests and builds, go/valkey against a Valkey container; stage changes first; `breaking` runs beside it in CI
+check: lint format-check fresh test test-integration $(TS_PLUGIN)
+	go build ./... && go vet -tags=integration ./...
+	cd $(TS_DIR) && pnpm -s check
+	cd $(TS_DIR) && pnpm -s test
 
 ## hooks — opt in to the pre-commit hook; unset core.hooksPath to opt out
 hooks:

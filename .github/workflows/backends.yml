@@ -1,11 +1,9 @@
-name: Chain
+name: Backends
 
-# service-api-chain's main, built against this commit, passes its
+# Each store backend's main, built against this commit, passes its
 # `make api-check` (https://github.com/metacensus/library-api/issues/94).
-# The merge queue reruns it against chain's main as it stands at merge time
-# (https://github.com/metacensus/library-api/issues/95).
-# service-api-standard is not checked: it trails, and catches up at its bump
-# pull request (https://github.com/metacensus/library-api/issues/97).
+# The merge queue reruns it against each backend's main as it stands at merge
+# time (https://github.com/metacensus/library-api/issues/95).
 
 on:
   pull_request:
@@ -24,9 +22,18 @@ concurrency:
 
 jobs:
   api-check:
-    name: service-api-chain api-check
+    name: ${{ matrix.repo }} api-check
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      # One backend's failure says nothing about the other's.
+      fail-fast: false
+      matrix:
+        include:
+          - repo: service-api-chain
+            microfab: true
+          - repo: service-api-standard
+            microfab: false
     env:
       # Microfab is frozen, so the digest `latest` served when this was pinned
       # stays.
@@ -36,6 +43,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: library-api
+          persist-credentials: false
           # The change check below diffs against the base.
           fetch-depth: 0
 
@@ -46,32 +54,34 @@ jobs:
         working-directory: library-api
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+          REPO: ${{ matrix.repo }}
         run: |
           if [ -z "$BASE" ]; then
             echo "go=true" >> "$GITHUB_OUTPUT"
           elif git diff --quiet "$BASE" HEAD -- go go.mod go.sum; then
             echo "go=false" >> "$GITHUB_OUTPUT"
-            echo "No change under go/, go.mod or go.sum; service-api-chain not built." >> "$GITHUB_STEP_SUMMARY"
+            echo "No change under go/, go.mod or go.sum; $REPO not built." >> "$GITHUB_STEP_SUMMARY"
           else
             echo "go=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Checkout service-api-chain's main
+      - name: Checkout ${{ matrix.repo }}'s main
         if: steps.changed.outputs.go == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: metacensus/service-api-chain
+          repository: metacensus/${{ matrix.repo }}
           ref: main
-          path: chain
+          path: backend
+          persist-credentials: false
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         if: steps.changed.outputs.go == 'true'
         with:
-          go-version-file: chain/go.mod
+          go-version-file: backend/go.mod
           cache: false
 
-      # Keyed by commit and restored by prefix, so main's newest entry seeds a
-      # pull request. Only a push to main saves it.
+      # Keyed by backend and commit and restored by prefix, so main's newest
+      # entry seeds a pull request. Only a push to main saves it.
       - name: Restore the Go cache
         if: steps.changed.outputs.go == 'true'
         id: gocache
@@ -80,18 +90,20 @@ jobs:
           path: |
             ~/.cache/go-build
             ~/go/pkg/mod
-          key: go-${{ runner.os }}-${{ hashFiles('chain/go.mod', 'chain/go.sum') }}-${{ github.sha }}
+          key: go-${{ matrix.repo }}-${{ runner.os }}-${{ hashFiles('backend/go.mod', 'backend/go.sum') }}-${{ github.sha }}
           restore-keys: |
-            go-${{ runner.os }}-${{ hashFiles('chain/go.mod', 'chain/go.sum') }}-
-            go-${{ runner.os }}-
+            go-${{ matrix.repo }}-${{ runner.os }}-${{ hashFiles('backend/go.mod', 'backend/go.sum') }}-
+            go-${{ matrix.repo }}-${{ runner.os }}-
 
-      - name: Build service-api-chain against this commit
+      - name: Build ${{ matrix.repo }} against this commit
         if: steps.changed.outputs.go == 'true'
-        working-directory: chain
+        working-directory: backend
+        env:
+          REPO: ${{ matrix.repo }}
         run: |
           go mod edit -replace "github.com/metacensus/library-api=$GITHUB_WORKSPACE/library-api"
           {
-            echo "service-api-chain at metacensus/service-api-chain@$(git rev-parse HEAD),"
+            echo "$REPO at metacensus/$REPO@$(git rev-parse HEAD),"
             echo "built against metacensus/library-api@$(git -C ../library-api rev-parse HEAD)."
           } >> "$GITHUB_STEP_SUMMARY"
 
@@ -99,13 +111,13 @@ jobs:
       # `latest`, so the digest is tagged as it. A push to main only warms the
       # cache, so it neither pulls nor tests.
       - name: Start pulling Microfab
-        if: steps.changed.outputs.go == 'true' && github.event_name != 'push'
+        if: matrix.microfab && steps.changed.outputs.go == 'true' && github.event_name != 'push'
         run: |
           nohup docker pull "$MICROFAB" > "$RUNNER_TEMP/microfab-pull.log" 2>&1 &
 
-      - name: Compile service-api-chain
+      - name: Compile ${{ matrix.repo }}
         if: steps.changed.outputs.go == 'true'
-        working-directory: chain
+        working-directory: backend
         run: |
           pin="$(awk '/^toolchain /{t=$2} /^go /{if (g == "") g = "go" $2} END{print (t != "" ? t : g)}' go.mod)"
           GOWORK=off GOTOOLCHAIN="$pin" GOFLAGS=-mod=mod go test -count=1 -run '^$' ./...
@@ -121,20 +133,20 @@ jobs:
 
       # Its own step, so a registry failure isn't read as a test timeout; as chain's CI does.
       - name: Tag Microfab
-        if: steps.changed.outputs.go == 'true' && github.event_name != 'push'
+        if: matrix.microfab && steps.changed.outputs.go == 'true' && github.event_name != 'push'
         run: |
           docker pull "$MICROFAB"
           docker tag "$MICROFAB" ghcr.io/hyperledger-labs/microfab:latest
 
       - name: Print the Microfab pull log
-        if: failure()
+        if: failure() && matrix.microfab
         run: cat "$RUNNER_TEMP/microfab-pull.log" || true
 
       - name: make api-check
         if: steps.changed.outputs.go == 'true' && github.event_name != 'push'
-        working-directory: chain
-        # The pinned toolchain is chain's: a go.work above the checkout or a
-        # newer local Go would otherwise build something chain doesn't.
+        working-directory: backend
+        # The pinned toolchain is the backend's: a go.work above the checkout
+        # or a newer local Go would otherwise build something it doesn't.
         # -mod=mod records go.sum entries for anything this commit's
         # requirements add.
         run: |

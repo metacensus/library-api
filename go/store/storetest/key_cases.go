@@ -48,6 +48,14 @@ var enrollKeyCases = []storeCase{
 		then:    []step{deviceKeyUnbound, adaHasNoKeys},
 	},
 	{
+		name:    "user_signature by a revoked key",
+		promise: "or if the vouching key is revoked",
+		given:   []step{adaEnrolled, adaHoldsTwoDevices, deviceRevoked, keyVouchedByDevice},
+		call:    adaEnrolsDevice,
+		want:    store.Unauthenticated,
+		then:    []step{deviceKeyUnbound, adaListsTheTwoDeviceKeys},
+	},
+	{
 		name:    "user_signature does not stand",
 		promise: "SignatureInvalid if either signature does not stand.",
 		hard:    true,
@@ -154,6 +162,14 @@ var enrollKeyCases = []storeCase{
 		call:    bobEnrolsDevice,
 		want:    store.AlreadyExists,
 		then:    []step{adaHasOnlyTheDeviceKey, bobHasNoKeys},
+	},
+	{
+		name:    "key revoked",
+		promise: "A revoked key is still bound.",
+		given:   []step{adaEnrolled, adaHoldsTwoDevices, deviceRevoked, deviceDraftedAgain},
+		call:    adaEnrolsDevice,
+		want:    store.AlreadyExists,
+		then:    []step{adaListsTheTwoDeviceKeys},
 	},
 	{
 		name:    "id collides",

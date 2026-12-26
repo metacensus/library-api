@@ -4,11 +4,13 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"net/mail"
 	"time"
 
 	"github.com/metacensus/library-api/go/auth"
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
+	"github.com/metacensus/library-api/go/server"
 	"github.com/metacensus/library-api/go/server/routes"
 	"github.com/metacensus/library-api/go/signing"
 	"github.com/metacensus/library-api/go/store"
@@ -23,7 +25,7 @@ func (h *Handlers) CreateLoginChallenge(ctx context.Context, _ *v1.LoginChalleng
 	}
 	challenge, expires, err := h.challenges.Issue(ctx)
 	if err != nil {
-		return nil, internal(err)
+		return nil, authStoreErr(err, internal(err))
 	}
 	return &v1.LoginChallenge{Challenge: b64.EncodeToString(challenge), Expires: timestamppb.New(expires)}, nil
 }
@@ -46,7 +48,7 @@ func (h *Handlers) Login(ctx context.Context, req *v1.LoginRequest) (*v1.Session
 		return nil, refused
 	}
 	if err := h.challenges.Spend(ctx, challenge); err != nil {
-		return nil, refused
+		return nil, authStoreErr(err, refused)
 	}
 	keys, err := signing.CandidateKeys(assertion)
 	if err != nil {
@@ -103,7 +105,7 @@ func (h *Handlers) SignUp(ctx context.Context, req *v1.SignUpRequest) (*v1.Sessi
 	if err := takeIP(ctx, h.signUpIP); err != nil {
 		return nil, err
 	}
-	if err := h.signUpEmail.take(emailKey(req.GetContent().GetEmail())); err != nil {
+	if err := h.signUpEmail.take(ctx, emailKey(req.GetContent().GetEmail())); err != nil {
 		return nil, err
 	}
 	if err := validateSignUp(req); err != nil {
@@ -155,7 +157,8 @@ func validateSignUp(req *v1.SignUpRequest) error {
 
 // Refresh rotates the refresh token, minting a fresh session. It prefers the
 // token the adapter read from the cookie over the request body. A missing,
-// expired or already-rotated token is all one 401.
+// expired or already-rotated token is all one 401; a store that cannot answer
+// is a 503, so the client keeps its token.
 func (h *Handlers) Refresh(ctx context.Context, req *v1.RefreshRequest) (*v1.Session, error) {
 	token := req.GetRefreshToken()
 	if c, ok := auth.RefreshCookieFrom(ctx); ok && c != "" {
@@ -166,7 +169,7 @@ func (h *Handlers) Refresh(ctx context.Context, req *v1.RefreshRequest) (*v1.Ses
 	}
 	_, t, err := h.sessions.Refresh(ctx, token)
 	if err != nil {
-		return nil, unauthenticated("authentication required")
+		return nil, authStoreErr(err, unauthenticated("authentication required"))
 	}
 	return h.session(ctx, t), nil
 }
@@ -182,7 +185,7 @@ func (h *Handlers) Logout(ctx context.Context, req *v1.LogoutRequest) (*v1.Logou
 	}
 	if token != "" {
 		if err := h.sessions.Revoke(ctx, token); err != nil {
-			return nil, internal(err)
+			return nil, authStoreErr(err, internal(err))
 		}
 	}
 	return &v1.LogoutResponse{}, nil
@@ -194,9 +197,18 @@ var b64 = base64.RawURLEncoding
 func (h *Handlers) issue(ctx context.Context, id string) (*v1.Session, error) {
 	t, err := h.sessions.Issue(ctx, id)
 	if err != nil {
-		return nil, internal(err)
+		return nil, authStoreErr(err, internal(err))
 	}
 	return h.session(ctx, t), nil
+}
+
+// authStoreErr answers an error from Sessions or Challenges: a 503 when the
+// store could not answer, and the error it is given for anything else.
+func authStoreErr(err error, otherwise *server.Error) *server.Error {
+	if errors.Is(err, auth.ErrUnavailable) {
+		return unavailable("the backend is temporarily unavailable", err)
+	}
+	return otherwise
 }
 
 // session maps a freshly minted token pair to the wire Session, and records the

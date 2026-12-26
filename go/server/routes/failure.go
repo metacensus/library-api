@@ -49,14 +49,17 @@ const (
 	CodeRunInvalid          Code = "run_invalid"
 	CodeSandboxChanged      Code = "sandbox_changed"
 	CodeSandboxRequired     Code = "sandbox_required"
+	CodeSealUnverified      Code = "seal_unverified"
 	CodeSignatureInvalid    Code = "signature_invalid"
 	CodeSignatureStale      Code = "signature_stale"
 	CodeSpecInvalid         Code = "spec_invalid"
 	CodeStageMissing        Code = "stage_missing"
 	CodeStaleRevision       Code = "stale_revision"
 	CodeSubmitted           Code = "submitted"
+	CodeSuspectSinceSet     Code = "suspect_since_set"
 	CodeTermMissing         Code = "term_missing"
 	CodeTermTooLong         Code = "term_too_long"
+	CodeTooFewKeys          Code = "too_few_keys"
 	CodeUnauthenticated     Code = "unauthenticated"
 	CodeUnavailable         Code = "unavailable"
 	CodeUnconfirmed         Code = "unconfirmed"
@@ -107,14 +110,17 @@ var Codes = map[Code][]int{
 	CodeRunInvalid:          {400},
 	CodeSandboxChanged:      {409},
 	CodeSandboxRequired:     {409},
+	CodeSealUnverified:      {422},
 	CodeSignatureInvalid:    {400},
 	CodeSignatureStale:      {400},
 	CodeSpecInvalid:         {400},
 	CodeStageMissing:        {400},
 	CodeStaleRevision:       {409},
 	CodeSubmitted:           {409},
+	CodeSuspectSinceSet:     {422},
 	CodeTermMissing:         {400},
 	CodeTermTooLong:         {400},
+	CodeTooFewKeys:          {409},
 	CodeUnauthenticated:     {401},
 	CodeUnavailable:         {503},
 	CodeUnconfirmed:         {409},

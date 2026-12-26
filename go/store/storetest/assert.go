@@ -70,6 +70,11 @@ type scene struct {
 	key, storedKey, secondKey *v1.KeySigned
 	possession                *v1.Signature
 
+	// The second device a revocation case holds beside dev, the revocation the
+	// call under test submits, and what earlier steps stored.
+	dev2, dev3                   *participant
+	revocation, storedRevocation *v1.KeyRevocationSigned
+
 	// The draft the call under test submits, and what earlier steps stored.
 	topic, storedTopic, otherTopic, secondTopic *v1.TopicSigned
 	prop, storedProp, secondProp                *v1.PropSigned

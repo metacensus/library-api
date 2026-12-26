@@ -35,7 +35,20 @@ var listCredentialsCases = []storeCase{
 		call:    listAdasCredentials,
 		want:    store.NotFound,
 	},
-	// Omitted: a revoked key left out, as no Store method revokes one yet.
+	{
+		name:    "a revoked enrolled key is left out",
+		promise: "every key userID's account holds and has not revoked",
+		given:   []step{adaEnrolled, adaHoldsTwoDevices, deviceRevoked},
+		call:    listAdasCredentials,
+		then:    []step{listsAdasSignUpAndSecondDeviceCredentials},
+	},
+	{
+		name:    "a revoked sign-up key is left out",
+		promise: "every key userID's account holds and has not revoked",
+		given:   []step{adaEnrolled, adaHoldsTwoDevices, signUpKeyRevokedByDevice},
+		call:    listAdasCredentials,
+		then:    []step{listsAdasTwoDeviceCredentials},
+	},
 }
 
 func listAdasCredentials(sc *scene) (err error) {
@@ -54,6 +67,19 @@ func listsAdasSignUpCredentialOnly(sc *scene) {
 
 func listsBobsSignUpCredentialOnly(sc *scene) {
 	assertRecord(sc, sc.got, credentials(sc.bob, signUpCredential(sc.bob)))
+}
+
+func listsAdasSignUpAndSecondDeviceCredentials(sc *scene) {
+	assertRecord(sc, sc.got, credentials(sc.ada, signUpCredential(sc.ada), keyCredential(sc, sc.secondKey)))
+}
+
+func listsAdasTwoDeviceCredentials(sc *scene) {
+	assertRecord(sc, sc.got, credentials(sc.ada, keyCredential(sc, sc.storedKey), keyCredential(sc, sc.secondKey)))
+}
+
+func signUpKeyRevokedByDevice(sc *scene) {
+	revocationOfSignUpKeyByDevice(sc)
+	sc.must(adaRevokes(sc), "revoke Ada's sign-up key")
 }
 
 func listsAdasThreeCredentialsInOrder(sc *scene) {

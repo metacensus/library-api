@@ -4,6 +4,7 @@ import (
 	"context"
 	"slices"
 
+	"github.com/metacensus/library-api/go/analysis"
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/server"
 )
@@ -42,7 +43,7 @@ func (h *Handlers) previewSpec(ctx context.Context, topicID string, spec *v1.Ana
 		if err != nil {
 			return mapErr(err)
 		}
-		byKey := rowsByKey(results, frame.GetVersion())
+		byKey := analysis.RowsAt(results, frame.GetVersion())
 		if len(byKey) == 0 {
 			continue
 		}
@@ -95,9 +96,9 @@ type candidate struct {
 }
 
 // candidatesOf is a paper's candidate rows at the selection's schema version,
-// in the results' row order: the rows selectionRefuses keeps, or under counts
+// in the results' row order: the rows analysis.Refusal keeps, or under counts
 // the arm rows it keeps as the exposed arm or the comparator.
-func candidatesOf(sel *v1.AnalysisSelection, results []*v1.Result, byKey map[string][]*v1.ResultRow) []*candidate {
+func candidatesOf(sel *v1.AnalysisSelection, results []*v1.Result, byKey analysis.Rows) []*candidate {
 	var out []*candidate
 	for _, r := range results {
 		if r.GetSchemaVersion() != sel.GetSchemaVersion() {
@@ -106,15 +107,15 @@ func candidatesOf(sel *v1.AnalysisSelection, results []*v1.Result, byKey map[str
 		for _, row := range r.GetRows() {
 			key := row.GetKey()
 			if sel.GetCounts() == nil {
-				if selectionRefuses(sel, byKey, key, studyRow) == "" {
+				if analysis.Refusal(sel, byKey, key, analysis.Study) == "" {
 					out = append(out, &candidate{row: row})
 				}
 				continue
 			}
 			c := &candidate{
 				row:        row,
-				exposed:    selectionRefuses(sel, byKey, key, exposedRow) == "",
-				comparator: selectionRefuses(sel, byKey, key, comparatorRow) == "",
+				exposed:    analysis.Refusal(sel, byKey, key, analysis.Exposed) == "",
+				comparator: analysis.Refusal(sel, byKey, key, analysis.Comparator) == "",
 			}
 			if c.exposed || c.comparator {
 				out = append(out, c)
@@ -145,29 +146,13 @@ func countsDrop(sel *v1.AnalysisSelection, frame *v1.RunFrame, c *candidate, can
 // earlyCountsDrop is Derived or NoEffect for an arm row, or Unspecified.
 func earlyCountsDrop(sel *v1.AnalysisSelection, frame *v1.RunFrame, c *candidate) v1.AnalysisDrop_Reason {
 	fields := []string{sel.GetCounts().GetEvents(), sel.GetCounts().GetTotal()}
-	if !sel.GetIncludeDerived() && slices.ContainsFunc(fields, func(name string) bool { return derived(frame, c.row.GetEntity(), name) }) {
+	if !sel.GetIncludeDerived() && slices.ContainsFunc(fields, func(name string) bool { return analysis.Derived(frame, c.row.GetEntity(), name) }) {
 		return v1.AnalysisDrop_Derived
 	}
 	if !slices.ContainsFunc(fields, func(name string) bool { return !holdsNumber(c.row, name) }) {
 		return v1.AnalysisDrop_Unspecified
 	}
 	return v1.AnalysisDrop_NoEffect
-}
-
-// derived reports whether the frame calls a field of an entity derived, as
-// AnalysisSelection.include_derived defines it.
-func derived(frame *v1.RunFrame, entity, name string) bool {
-	for _, e := range frame.GetEntities() {
-		if e.GetName() != entity {
-			continue
-		}
-		for _, f := range e.GetFields() {
-			if f.GetName() == name {
-				return f.GetMode() == "computed" || f.GetMode() == "read" || f.GetComputed() != nil
-			}
-		}
-	}
-	return false
 }
 
 // holdsNumber reports whether a row's own cell for a field holds a number or
