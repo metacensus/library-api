@@ -92,7 +92,7 @@ func (h *Handlers) ListKeys(ctx context.Context, _ *v1.KeyListRequest) (*v1.KeyL
 }
 
 // ListCredentials answers the passkey credential of every key the caller's
-// account holds, the sign-up key's first, with the account's user handle.
+// account holds and has not revoked, the sign-up key's first, with the account's user handle.
 func (h *Handlers) ListCredentials(ctx context.Context, _ *v1.CredentialListRequest) (*v1.CredentialList, error) {
 	id, cerr := h.caller(ctx)
 	if cerr != nil {
