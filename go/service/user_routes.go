@@ -91,6 +91,20 @@ func (h *Handlers) ListKeys(ctx context.Context, _ *v1.KeyListRequest) (*v1.KeyL
 	return &v1.KeyList{Items: keys}, nil
 }
 
+// ListCredentials answers the passkey credential of every key the caller's
+// account holds and has not revoked, the sign-up key's first, with the account's user handle.
+func (h *Handlers) ListCredentials(ctx context.Context, _ *v1.CredentialListRequest) (*v1.CredentialList, error) {
+	id, cerr := h.caller(ctx)
+	if cerr != nil {
+		return nil, cerr
+	}
+	list, err := h.store.ListCredentials(ctx, id)
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	return list, nil
+}
+
 // ListUserKeys answers the keys a user's account enrolled through CreateKey,
 // oldest first. The user's sign-up key is not among them.
 func (h *Handlers) ListUserKeys(ctx context.Context, req *v1.UserKeyListRequest) (*v1.KeyList, error) {
@@ -102,11 +116,6 @@ func (h *Handlers) ListUserKeys(ctx context.Context, req *v1.UserKeyListRequest)
 		return nil, mapErr(err)
 	}
 	return &v1.KeyList{Items: keys}, nil
-}
-
-// ListCredentials answers 501: credentials are not listable.
-func (h *Handlers) ListCredentials(context.Context, *v1.CredentialListRequest) (*v1.CredentialList, error) {
-	return nil, unimplemented("no store lists an account's credentials")
 }
 
 // CreateKeyRevocation ends keys of the caller's account. Before it ends any

@@ -38,7 +38,7 @@ func conversationUp(t *testing.T) *conversing {
 	interp, sig := worker.sign(user)
 	var session v1.Session
 	decode(t, worker.do("POST", "/signup", &v1.SignUpRequest{
-		Content: user, Interpretation: interp, PublicKey: worker.publicKey(), UserSignature: sig,
+		Content: user, Interpretation: interp, PublicKey: worker.publicKey(), CredentialId: worker.credentialID, UserHandle: worker.userHandle, UserSignature: sig,
 	}), &session)
 	worker.token = session.GetToken()
 

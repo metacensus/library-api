@@ -245,7 +245,7 @@ func keyDrafted(sc *scene) { sc.keyBy(sc.ada, sc.dev, sc.ada.user.GetId(), recor
 // voucher and proved by device; both sign the same content.
 func (sc *scene) keyBy(voucher, device *participant, userID string, recorded time.Time) {
 	sc.t.Helper()
-	content := &v1.Key{PublicKey: device.publicKey, CredentialId: "credential-of-" + device.keyID, UserId: userID}
+	content := &v1.Key{PublicKey: device.publicKey, CredentialId: device.credentialID, UserId: userID}
 	interp, sig := sc.sign(voucher.key, voucher.keyID, content)
 	_, possession := sc.sign(device.key, device.keyID, content)
 	sc.key = &v1.KeySigned{Id: store.NewID(store.KeyID), Recorded: timestamppb.New(recorded), Content: content, Interpretation: interp, UserSignature: sig}

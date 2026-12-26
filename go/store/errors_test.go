@@ -13,7 +13,7 @@ import (
 // the logs keep the backend reason.
 func TestErrorCarriesKindAndCause(t *testing.T) {
 	cause := errors.New("pq: duplicate key value violates unique constraint")
-	err := store.Errf(store.AlreadyExists, "CreateUser", cause)
+	err := store.Errf(store.AlreadyExists, "CreateAccount", cause)
 
 	if !errors.Is(err, store.AlreadyExists) {
 		t.Errorf("errors.Is(err, AlreadyExists) = false; want true")

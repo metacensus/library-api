@@ -11,6 +11,7 @@ import (
 	"github.com/metacensus/library-api/go/auth"
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/server"
+	"github.com/metacensus/library-api/go/server/routes"
 	"github.com/metacensus/library-api/go/signing"
 	"github.com/metacensus/library-api/go/store"
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -97,6 +98,8 @@ func loginChallenge(a *v1.Signature_Assertion) ([]byte, error) {
 // address and the email, checked before the content. The content is refused,
 // never rewritten, as invalid_content unless the country is an assigned
 // ISO 3166-1 alpha-2 code or XK and the email is a bare address of at most 254
+// bytes. The passkey's credential id and the account's user handle are
+// refused as field_invalid unless both are base64url, the handle of 1 to 64
 // bytes.
 func (h *Handlers) SignUp(ctx context.Context, req *v1.SignUpRequest) (*v1.Session, error) {
 	if err := takeIP(ctx, h.signUpIP); err != nil {
@@ -111,6 +114,9 @@ func (h *Handlers) SignUp(ctx context.Context, req *v1.SignUpRequest) (*v1.Sessi
 	if req.GetPublicKey() == "" {
 		return nil, badRequest("field_invalid", "sign-up must carry the enrolling public key in public_key")
 	}
+	if err := validateCredential(req); err != nil {
+		return nil, err
+	}
 
 	record := &v1.UserSigned{
 		Id:             store.NewID(store.UserID),
@@ -119,10 +125,22 @@ func (h *Handlers) SignUp(ctx context.Context, req *v1.SignUpRequest) (*v1.Sessi
 		Interpretation: req.GetInterpretation(),
 		UserSignature:  req.GetUserSignature(),
 	}
-	if err := h.store.CreateUser(ctx, record, req.GetPublicKey()); err != nil {
+	if err := h.store.CreateAccount(ctx, record, req.GetPublicKey(), req.GetCredentialId(), req.GetUserHandle()); err != nil {
 		return nil, mapErr(err)
 	}
 	return h.issue(ctx, record.Id)
+}
+
+// validateCredential refuses a credential id or user handle the store would
+// keep unchecked and the browser could not read back.
+func validateCredential(req *v1.SignUpRequest) error {
+	if _, err := b64.DecodeString(req.GetCredentialId()); err != nil || req.GetCredentialId() == "" {
+		return badRequest(routes.CodeFieldInvalid, "credential_id must be the passkey's credential id, base64url")
+	}
+	if handle, err := b64.DecodeString(req.GetUserHandle()); err != nil || len(handle) == 0 || len(handle) > 64 {
+		return badRequest(routes.CodeFieldInvalid, "user_handle must be base64url of 1 to 64 bytes")
+	}
+	return nil
 }
 
 // validateSignUp refuses the content the store would keep unchecked.

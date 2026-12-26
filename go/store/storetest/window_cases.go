@@ -11,7 +11,7 @@ import (
 // store.SignatureWindow: a case moves the draft's recorded so its signature
 // lies at the window, or a millisecond past it, on either side.
 var (
-	createUserWindowCases = windowCases(windowed{
+	createAccountWindowCases = windowCases(windowed{
 		given: []step{adaDrafted},
 		draft: func(sc *scene) (*timestamppb.Timestamp, *timestamppb.Timestamp) {
 			return sc.ada.user.GetRecorded(), sc.ada.user.GetUserSignature().GetTime()

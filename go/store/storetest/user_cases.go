@@ -10,7 +10,7 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-var createUserCases = []storeCase{
+var createAccountCases = []storeCase{
 	{
 		name:    "publicKey absent",
 		promise: "InvalidContent if publicKey is absent",
@@ -47,7 +47,7 @@ var createUserCases = []storeCase{
 
 	{
 		name:    "persists the user and binds their key",
-		promise: "CreateUser persists a new user and, with it, the signing key every later write of theirs is verified against",
+		promise: "CreateAccount persists a new user and, with it, the signing key every later write of theirs is verified against",
 		given:   []step{adaDrafted},
 		call:    enrolAda,
 		then:    []step{adaReadsBack, adaLogsIn, adaKeyBound},
@@ -220,7 +220,7 @@ func adaEnrolled(sc *scene) {
 
 func bobEnrolled(sc *scene) {
 	bobDrafted(sc)
-	sc.must(sc.s.CreateUser(sc.ctx, sc.bob.user, sc.bob.publicKey), "enrol Bob")
+	sc.must(sc.s.CreateAccount(sc.ctx, sc.bob.user, sc.bob.publicKey, sc.bob.credentialID, sc.bob.userHandle), "enrol Bob")
 }
 
 func adaOffersNoKey(sc *scene)   { sc.ada.publicKey = "" }
@@ -250,7 +250,7 @@ func (sc *scene) takeEmail(p *participant, email string) {
 func adaEnrolmentAltered(sc *scene) { sc.ada.user.Content.Name += " (altered)" }
 
 func enrolAda(sc *scene) error {
-	return sc.s.CreateUser(sc.ctx, sc.ada.user, sc.ada.publicKey)
+	return sc.s.CreateAccount(sc.ctx, sc.ada.user, sc.ada.publicKey, sc.ada.credentialID, sc.ada.userHandle)
 }
 
 func authenticate(sc *scene) (err error) {
@@ -352,7 +352,7 @@ func adaEmailFree(sc *scene) {
 	sc.t.Helper()
 	carol := sc.newParticipant("Carol")
 	sc.takeEmail(carol, sc.ada.user.GetContent().GetEmail())
-	if err := sc.s.CreateUser(sc.ctx, carol.user, carol.publicKey); err != nil {
+	if err := sc.s.CreateAccount(sc.ctx, carol.user, carol.publicKey, carol.credentialID, carol.userHandle); err != nil {
 		sc.t.Fatalf("the refused user's email is taken: %v\n  promise: %s", err, atomicity)
 	}
 }

@@ -215,7 +215,7 @@ var createKeyRevocationCases = []storeCase{
 	},
 	{
 		name:    "a revoked key is never enrolled again",
-		promise: "EnrollKey and CreateUser refuse it as the key enrolled (AlreadyExists), since it stays bound",
+		promise: "EnrollKey and CreateAccount refuse it as the key enrolled (AlreadyExists), since it stays bound",
 		given:   []step{adaEnrolled, adaHoldsTwoDevices, revocationOfDevice},
 		call:    adaRevokes,
 		then:    []step{deviceIsNeverEnrolledAgain},
@@ -524,7 +524,7 @@ func deviceIsNeverEnrolledAgain(sc *scene) {
 		sc.t.Fatalf("the revoked key enrolled again: got %v, want AlreadyExists\n  promise: %s", err, sc.c.promise)
 	}
 	carol := sc.offersTheDeviceKey("Carol")
-	if err := sc.s.CreateUser(sc.ctx, carol.user, carol.publicKey); store.KindOf(err) != store.AlreadyExists {
+	if err := sc.s.CreateAccount(sc.ctx, carol.user, carol.publicKey, carol.credentialID, carol.userHandle); store.KindOf(err) != store.AlreadyExists {
 		sc.t.Fatalf("a user signed up with the revoked key: got %v, want AlreadyExists\n  promise: %s", err, sc.c.promise)
 	}
 }
@@ -542,7 +542,9 @@ func deviceAssertsLogin(sc *scene) { sc.assertLogin(sc.dev, Origin, signing.Flag
 
 func bobOffersTheRevokedDeviceKey(sc *scene) { sc.bob = sc.offersTheDeviceKey("Bob") }
 
-func enrolBob(sc *scene) error { return sc.s.CreateUser(sc.ctx, sc.bob.user, sc.bob.publicKey) }
+func enrolBob(sc *scene) error {
+	return sc.s.CreateAccount(sc.ctx, sc.bob.user, sc.bob.publicKey, sc.bob.credentialID, sc.bob.userHandle)
+}
 
 func bobIDUnknown(sc *scene) {
 	sc.t.Helper()
