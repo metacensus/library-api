@@ -542,7 +542,9 @@ func deviceAssertsLogin(sc *scene) { sc.assertLogin(sc.dev, Origin, signing.Flag
 
 func bobOffersTheRevokedDeviceKey(sc *scene) { sc.bob = sc.offersTheDeviceKey("Bob") }
 
-func enrolBob(sc *scene) error { return sc.s.CreateAccount(sc.ctx, sc.bob.user, sc.bob.publicKey, sc.bob.credentialID, sc.bob.userHandle) }
+func enrolBob(sc *scene) error {
+	return sc.s.CreateAccount(sc.ctx, sc.bob.user, sc.bob.publicKey, sc.bob.credentialID, sc.bob.userHandle)
+}
 
 func bobIDUnknown(sc *scene) {
 	sc.t.Helper()
