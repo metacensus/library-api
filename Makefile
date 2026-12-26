@@ -114,21 +114,23 @@ seal-testdata:
 registration-testdata:
 	go test ./go/contract -run 'TestProtocolRegistration_Update$$' -update
 
-## fresh — fail if the committed generated output is stale or a generated path holds an untracked file; stage changes first
+## fresh — fail if `gen` changes a tracked file or the tree holds an untracked one; stage changes first
 #
-# The untracked check runs before `gen`, which deletes such a file.
+# The whole tree is read, not the generated paths alone, so a stray file or a
+# drift outside them fails here too. The untracked check runs before `gen`,
+# which deletes a file under a generated path.
 fresh:
-	@untracked="$$(git ls-files --others --exclude-standard -- $(GENERATED))"; \
+	@untracked="$$(git ls-files --others --exclude-standard)"; \
 	if [ -n "$$untracked" ]; then \
-		echo "Untracked files under a generated path:"; echo "$$untracked"; \
-		echo "Stage them if generated, or remove them."; exit 1; \
+		echo "Untracked files:"; echo "$$untracked"; \
+		echo "Stage them or remove them."; exit 1; \
 	fi
 	@$(MAKE) --no-print-directory gen
-	@if ! git diff --exit-code -- $(GENERATED); then \
-		echo; echo "The generated output does not match the .proto sources."; \
+	@if ! git diff --exit-code; then \
+		echo; echo "The tree does not match the .proto sources."; \
 		echo "Run 'make gen' and commit the result."; exit 1; \
 	fi
-	@untracked="$$(git ls-files --others --exclude-standard -- $(GENERATED))"; \
+	@untracked="$$(git ls-files --others --exclude-standard)"; \
 	if [ -n "$$untracked" ]; then \
 		echo "Generation produced files that are not committed:"; echo "$$untracked"; exit 1; \
 	fi
