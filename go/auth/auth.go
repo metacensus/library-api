@@ -1,7 +1,8 @@
 // Package auth is the caller-resolution seam: how a login becomes a session,
 // and a request's access token the callerID the service layer signs its work
 // with. It is the second outbound port beside store — a backend plugs in a
-// Sessions and a Challenges, and the service depends only on these interfaces.
+// Sessions, a Challenges and a Verifications, and the service depends only on
+// these interfaces.
 //
 // # The token model
 //
@@ -21,11 +22,12 @@
 // the real proof of authorship — a session token only says who is connected.
 // See go/contract and go/store.
 //
-// # MemorySessions and MemoryChallenges serve tests and local runs
+// # MemorySessions, MemoryChallenges and MemoryVerifications serve tests and local runs
 //
-// Both hold their state in one process's memory, and it dies with the process:
-// a restart signs every caller out and voids every open challenge, and
-// replicas share nothing. A deployed backend supplies persistent ones.
+// Each holds its state in one process's memory, and it dies with the process:
+// a restart signs every caller out and voids every open challenge and
+// verification, and replicas share nothing. A deployed backend supplies
+// persistent ones.
 package auth
 
 import (
@@ -109,6 +111,69 @@ type AccountSessions interface {
 type Challenges interface {
 	Issue(ctx context.Context) (challenge []byte, expires time.Time, err error)
 	Spend(ctx context.Context, challenge []byte) error
+}
+
+// Verifications is the email-verification port; go/auth/verificationtest
+// checks an implementation against these promises. A refused call is a
+// non-nil error, and ErrCodeWrong, ErrCodeSpent, ErrTooSoon and ErrVerified
+// are the refusals a caller tells apart (errors.Is). It keeps a code's hash,
+// never the code.
+//
+// Start opens a verification for a new account and sends it its first code:
+// six decimal digits, which expire CodeTTL after it is issued. The account is
+// unverified until Confirm accepts a code.
+//
+// Issue replaces the account's code with a new one, and the last is wrong
+// from then on. It is refused with ErrTooSoon within CodeInterval of the last
+// code, or once DailyCodes codes were issued in the 24 hours before; Start's
+// code counts toward both. It is refused with ErrVerified for an account with
+// no open verification.
+//
+// Confirm accepts the account's latest code before it expires, and the
+// account is verified from then on. A wrong code is refused with ErrCodeWrong,
+// and the MaxTries-th wrong code ends the code it was tried against. A code
+// that expired or was ended is refused with ErrCodeSpent, as is every code
+// once the account is verified.
+//
+// Status says whether the account is verified, as every account with no open
+// verification is, and otherwise when its code expires and when Issue next
+// accepts.
+type Verifications interface {
+	Start(ctx context.Context, userID string) (Code, error)
+	Issue(ctx context.Context, userID string) (Code, error)
+	Confirm(ctx context.Context, userID, code string) error
+	Status(ctx context.Context, userID string) (Verification, error)
+}
+
+// The limits a Verifications holds, as library-api#216 decides them.
+const (
+	CodeTTL      = 15 * time.Minute
+	MaxTries     = 5
+	CodeInterval = time.Minute
+	DailyCodes   = 10
+)
+
+var (
+	ErrCodeWrong = errors.New("auth: verification code wrong")
+	ErrCodeSpent = errors.New("auth: verification code expired or ended")
+	ErrTooSoon   = errors.New("auth: verification code issued too recently or too often")
+	ErrVerified  = errors.New("auth: email address already verified")
+)
+
+// Code is a freshly issued verification code: the digits to send, when they
+// expire, and when Issue next accepts.
+type Code struct {
+	Code      string
+	Expires   time.Time
+	NextIssue time.Time
+}
+
+// Verification is an account's verification state. Expires and NextIssue
+// are zero once it is verified.
+type Verification struct {
+	Verified  bool
+	Expires   time.Time
+	NextIssue time.Time
 }
 
 // ctxKey is unexported so only this package can put a value on a context; a

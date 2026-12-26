@@ -148,6 +148,16 @@ type Config struct {
 	// Ledger says whether this backend keeps each Anchored record's digest on a ledger.
 	Ledger bool
 
+	// Sender emails a new account the code that verifies its address.
+	// Optional: without it, sign-up verifies no address, and every account
+	// counts as verified.
+	Sender Sender
+
+	// Verifications holds each account's verification while its address is
+	// unverified. Required with Sender, on Now's clock;
+	// auth.NewMemoryVerifications is the in-memory one.
+	Verifications auth.Verifications
+
 	// Now mints the recorded timestamp. Defaults to time.Now. Injectable so a
 	// test controls the one clock the server stamps records with.
 	Now func() time.Time
@@ -213,6 +223,10 @@ type Handlers struct {
 	cookieName   string
 	cookieSecure bool
 
+	// Both nil if the service sends no email.
+	sender        Sender
+	verifications auth.Verifications
+
 	// Each limiter holds one of Config.RateLimits' rates; nil when disabled.
 	runChatUser                                                     *limiter
 	loginIP, signUpIP, signUpEmail                                  *limiter
@@ -243,7 +257,8 @@ var (
 )
 
 // New builds the handlers, filling defaults. It panics on a programming error:
-// a nil Store, Sessions or Challenges; InstitutionKey without InstitutionRPID;
+// a nil Store, Sessions or Challenges; Sender without Verifications;
+// InstitutionKey without InstitutionRPID;
 // InstitutionKey or EarlierInstitutionKeys not as its field says; Worker equal
 // to RunWorker.
 func New(cfg Config) *Handlers {
@@ -256,6 +271,9 @@ func New(cfg Config) *Handlers {
 	if cfg.Challenges == nil {
 		panic("service: Config.Challenges is required")
 	}
+	if cfg.Sender != nil && cfg.Verifications == nil {
+		panic("service: Config.Verifications is required with Config.Sender")
+	}
 	if cfg.InstitutionKey != nil && cfg.InstitutionRPID == "" {
 		panic("service: Config.InstitutionRPID is required with Config.InstitutionKey")
 	}
@@ -265,6 +283,10 @@ func New(cfg Config) *Handlers {
 	now := cfg.Now
 	if now == nil {
 		now = time.Now
+	}
+	verifications := cfg.Verifications
+	if cfg.Sender == nil {
+		verifications = nil
 	}
 	cookieName := cfg.RefreshCookieName
 	if cookieName == "" {
@@ -296,6 +318,8 @@ func New(cfg Config) *Handlers {
 		answers:        cfg.Answers,
 		sessions:       cfg.Sessions,
 		challenges:     cfg.Challenges,
+		sender:         cfg.Sender,
+		verifications:  verifications,
 		now:            now,
 		cookieName:     cookieName,
 		cookieSecure:   !cfg.InsecureCookies,
@@ -332,7 +356,9 @@ func (h *Handlers) Register(mux server.Mux, rt *server.Runtime) {
 	// caller still needs no PathValue and a chi caller still gets the guiding
 	// panic if they forgot server.EscapedPathValue.
 	rt = resolvePathValue(mux, rt)
-	authed := middlewareMux{inner: mux, mw: auth.Middleware(h.sessions)}
+	// An unverified account's writes are refused inside the session middleware,
+	// once it has resolved the caller.
+	authed := h.verifiedMux(middlewareMux{inner: mux, mw: auth.Middleware(h.sessions)}, rt)
 	// The auth routes carry the caller's address, which their rate limits key on.
 	cookieMW := auth.CookieAdapter(h.cookieConfig(rt))
 	cookie := middlewareMux{inner: mux, mw: func(next http.Handler) http.Handler {

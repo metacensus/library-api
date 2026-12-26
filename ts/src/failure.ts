@@ -9,7 +9,10 @@ export type FailureCode =
   | "body_invalid"
   | "body_too_large"
   | "body_unreadable"
+  | "code_spent"
+  | "code_wrong"
   | "doi_invalid"
+  | "email_unverified"
   | "encode_failed"
   | "field_invalid"
   | "field_missing"
@@ -69,7 +72,10 @@ export const failureCodes: Readonly<Record<FailureCode, readonly number[]>> = {
   body_invalid: [400],
   body_too_large: [413],
   body_unreadable: [400],
+  code_spent: [422],
+  code_wrong: [422],
   doi_invalid: [400],
+  email_unverified: [403],
   encode_failed: [500],
   field_invalid: [400],
   field_missing: [400],

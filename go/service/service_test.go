@@ -46,7 +46,7 @@ func newInMemory(cfg Config) *Handlers {
 }
 
 func TestNew_RequiredStores(t *testing.T) {
-	full := Config{Store: memstore.New(nil), Sessions: auth.NewMemorySessions(), Challenges: auth.NewMemoryChallenges(auth.ChallengeConfig{})}
+	full := Config{Store: memstore.New(nil), Sessions: auth.NewMemorySessions(), Challenges: auth.NewMemoryChallenges(auth.ChallengeConfig{}), Sender: &fakeSender{}, Verifications: auth.NewMemoryVerifications(nil)}
 	tests := []struct {
 		name  string
 		unset func(*Config)
@@ -55,6 +55,7 @@ func TestNew_RequiredStores(t *testing.T) {
 		{name: "error - no Store", unset: func(c *Config) { c.Store = nil }, want: "Config.Store is required"},
 		{name: "error - no Sessions", unset: func(c *Config) { c.Sessions = nil }, want: "Config.Sessions is required"},
 		{name: "error - no Challenges", unset: func(c *Config) { c.Challenges = nil }, want: "Config.Challenges is required"},
+		{name: "error - Sender without Verifications", unset: func(c *Config) { c.Verifications = nil }, want: "Config.Verifications is required with Config.Sender"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

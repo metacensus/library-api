@@ -19,7 +19,7 @@ import type { Answer, AnswerList, AnswerListRequest, AnswerSetRequest, Grade, Gr
 import type { ApprovedRun, ApprovedRunGetRequest, ApprovedRunUpdateRequest, Judgment, JudgmentCreateRequest, JudgmentList, JudgmentListRequest, Result, ResultCreateRequest, ResultGetRequest, ResultList, ResultListRequest, ResultSummary, ReviewSet, ReviewSetCreateRequest, ReviewSetList, ReviewSetListRequest, Run, RunCreateRequest, RunGetRequest, RunList, RunListRequest, Vocabulary, VocabularyCreateRequest, VocabularyList, VocabularyListRequest } from "./metacensus/v1/run.js";
 import type { RunChatMessage, RunChatMessageList, RunChatMessageListRequest, RunChatMessageReplyRequest, RunChatMessageSendRequest } from "./metacensus/v1/run_chat.js";
 import type { Member, MemberGetRequest, MemberList, MemberListRequest, Topic, TopicCreateRequest, TopicGetRequest, TopicList, TopicListRequest, TopicSigned } from "./metacensus/v1/topic.js";
-import type { CredentialList, CredentialListRequest, Key, KeyCreateRequest, KeyList, KeyListRequest, KeyRevocation, KeyRevocationCreateRequest, KeyRevocationList, KeyRevocationListRequest, KeyRevocationSigned, KeySigned, SelfGetRequest, UserGetRequest, UserKeyListRequest, UserKeyRevocationListRequest, UserList, UserListRequest, UserSigned } from "./metacensus/v1/user.js";
+import type { CredentialList, CredentialListRequest, EmailVerification, EmailVerificationCode, EmailVerificationCodeCreateRequest, EmailVerificationCreateRequest, EmailVerificationGetRequest, Key, KeyCreateRequest, KeyList, KeyListRequest, KeyRevocation, KeyRevocationCreateRequest, KeyRevocationList, KeyRevocationListRequest, KeyRevocationSigned, KeySigned, SelfGetRequest, UserGetRequest, UserKeyListRequest, UserKeyRevocationListRequest, UserList, UserListRequest, UserSigned } from "./metacensus/v1/user.js";
 import { apiPrefix } from "./route-manifest.js";
 import { encodeBase64 } from "./base64.js";
 
@@ -533,6 +533,21 @@ export class UnsignedClient {
   // UserRoutes.ListCredentials: GET /self/credential
   listCredentials(req: CredentialListRequest): Promise<CredentialList> {
     return this.#request<CredentialList>("GET", "/self/credential", undefined);
+  }
+
+  // UserRoutes.GetEmailVerification: GET /self/email-verification
+  getEmailVerification(req: EmailVerificationGetRequest): Promise<EmailVerification> {
+    return this.#request<EmailVerification>("GET", "/self/email-verification", undefined);
+  }
+
+  // UserRoutes.CreateEmailVerification: POST /self/email-verification
+  createEmailVerification(req: EmailVerificationCreateRequest): Promise<EmailVerification> {
+    return this.#request<EmailVerification>("POST", "/self/email-verification", JSON.stringify(req));
+  }
+
+  // UserRoutes.CreateEmailVerificationCode: POST /self/email-verification/code
+  createEmailVerificationCode(req: EmailVerificationCodeCreateRequest): Promise<EmailVerificationCode> {
+    return this.#request<EmailVerificationCode>("POST", "/self/email-verification/code", JSON.stringify(req));
   }
 }
 

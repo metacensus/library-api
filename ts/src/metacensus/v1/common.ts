@@ -553,6 +553,10 @@ export interface PaperFilterRevision {
  *   - 409 `too_few_keys`: a key revocation that would leave the account fewer
  *     than two live keys.
  *   - 409 `unconfirmed`: no member has confirmed the spec revision.
+ *   - 422 `code_spent`: an email verification code that expired, used its
+ *     last try or was already used.
+ *   - 422 `code_wrong`: an email verification code that is wrong or was
+ *     replaced, with tries left.
  *   - 422 `incomplete`: stored state the request acts on that lacks something
  *     the route requires.
  *   - 422 `invalid_content`: the request cannot be satisfied against stored
@@ -592,6 +596,9 @@ export interface PaperFilterRevision {
  *     `Logout`, `CreateDeviceLink`, `GetDeviceLink`,
  *     `CreateDeviceLinkPossession` and `ListInstitutionKeys` requires a
  *     session.
+ *   - 403 `email_unverified`: a write behind a session from an account whose
+ *     email address is not verified, but `CreateEmailVerification`,
+ *     `CreateEmailVerificationCode`, `CreateKey` and `CreateDeviceLinkClaim`.
  *   - 413 `body_too_large`: a body over the route's cap.
  *   - 413 `file_too_large`: a file over the cap.
  *   - 500 `encode_failed`: a response that cannot be encoded.

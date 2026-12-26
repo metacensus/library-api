@@ -100,7 +100,9 @@ func loginChallenge(a *v1.Signature_Assertion) ([]byte, error) {
 // ISO 3166-1 alpha-2 code or XK and the email is a bare address of at most 254
 // bytes. The passkey's credential id and the account's user handle are
 // refused as field_invalid unless both are base64url, the handle of 1 to 64
-// bytes.
+// bytes. Where the service sends email, the account is opened unverified
+// before it is created, so a verification store that cannot be reached
+// creates no account, and the address is sent its first code.
 func (h *Handlers) SignUp(ctx context.Context, req *v1.SignUpRequest) (*v1.Session, error) {
 	if err := takeIP(ctx, h.signUpIP); err != nil {
 		return nil, err
@@ -125,8 +127,18 @@ func (h *Handlers) SignUp(ctx context.Context, req *v1.SignUpRequest) (*v1.Sessi
 		Interpretation: req.GetInterpretation(),
 		UserSignature:  req.GetUserSignature(),
 	}
+	var code auth.Code
+	if h.verifications != nil {
+		var err error
+		if code, err = h.verifications.Start(ctx, record.Id); err != nil {
+			return nil, unavailable("the verification store cannot be reached", err)
+		}
+	}
 	if err := h.store.CreateAccount(ctx, record, req.GetPublicKey(), req.GetCredentialId(), req.GetUserHandle()); err != nil {
 		return nil, mapErr(err)
+	}
+	if h.verifications != nil {
+		h.send(ctx, record.Content.GetEmail(), code)
 	}
 	return h.issue(ctx, record.Id)
 }
