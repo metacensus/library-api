@@ -48,7 +48,8 @@ func newVerificationRig(t *testing.T, verifications auth.Verifications) *verific
 		verifications = auth.NewMemoryVerifications(clock)
 	}
 	sender := &fakeSender{sent: map[string][]string{}}
-	mux := mount(newInMemory(Config{Store: memstore.New(nil), Now: clock, Sender: sender, Verifications: verifications}))
+	mem := memstore.New(nil).WithClock(clock)
+	mux := mount(newInMemory(Config{Store: mem, DeviceLinks: mem, Now: clock, Sender: sender, Verifications: verifications}))
 	ada := newClient(t, mux)
 	signUpAs(t, ada, "Ada", "ada@example.com")
 	return &verificationRig{mux: mux, sender: sender, now: &now, ada: ada}
@@ -96,6 +97,11 @@ func TestEmailVerification_UnverifiedWrites(t *testing.T) {
 	decode(t, ada.do("GET", "/self", nil), &self)
 	var key v1.KeySigned
 	decode(t, ada.do("POST", "/self/key", enrolKey(ada, newClient(t, rig.mux), self.GetId())), &key)
+	dev := newClient(t, rig.mux)
+	var link v1.DeviceLink
+	decode(t, dev.do("POST", "/device-link", &v1.DeviceLinkCreateRequest{PublicKey: dev.publicKey(), CredentialId: linkCredential, DeviceLabel: "Phone"}), &link)
+	var claim v1.DeviceLinkClaim
+	decode(t, ada.do("POST", "/device-link/"+link.GetId()+"/claim", &v1.DeviceLinkClaimCreateRequest{}), &claim)
 
 	if !rig.confirm(rig.sender.last(t, "ada@example.com")).GetVerified() {
 		t.Fatal("confirm did not verify")

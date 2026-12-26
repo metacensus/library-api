@@ -598,7 +598,7 @@ export interface PaperFilterRevision {
  *     session.
  *   - 403 `email_unverified`: a write behind a session from an account whose
  *     email address is not verified, but `CreateEmailVerification`,
- *     `CreateEmailVerificationCode` and `CreateKey`.
+ *     `CreateEmailVerificationCode`, `CreateKey` and `CreateDeviceLinkClaim`.
  *   - 413 `body_too_large`: a body over the route's cap.
  *   - 413 `file_too_large`: a file over the cap.
  *   - 500 `encode_failed`: a response that cannot be encoded.
