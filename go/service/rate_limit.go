@@ -168,19 +168,23 @@ func (l *limiter) take(ctx context.Context, key string) *server.Error {
 }
 
 // give returns a hit take counted on key, while its window is live: the
-// caller counted ahead of the work and the work turned out to be free. A hit
-// shared cannot return stays counted.
+// caller counted ahead of the work and the work turned out to be free. While
+// shared errors it gives the hit back in memory, which holds it only if take
+// counted it there.
 func (l *limiter) give(ctx context.Context, key string) {
 	if l == nil {
 		return
 	}
-	if l.shared == nil {
-		_ = l.memory.Give(ctx, key)
-		return
+	if l.shared != nil {
+		err := l.shared.Give(ctx, l.name+":"+key)
+		if err == nil {
+			return
+		}
+		if ctx.Err() == nil {
+			l.warn("rate counters unavailable; giving back in this process", err)
+		}
 	}
-	if err := l.shared.Give(ctx, l.name+":"+key); err != nil && ctx.Err() == nil {
-		l.warn("rate counters unavailable; a hit stays counted", err)
-	}
+	_ = l.memory.Give(ctx, key)
 }
 
 // warn logs msg for shared's err, with the fallbacks so far, at most once a

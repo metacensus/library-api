@@ -259,9 +259,8 @@ func (downCounters) Take(context.Context, string, Rate) (bool, time.Duration, er
 func (downCounters) Give(context.Context, string) error { return errors.New("connection refused") }
 
 // TestLimiter_Take: a limiter counts in the shared Counters under its name,
-// and in memory while they error, each such take a fallback and a hit it
-// cannot give back left counted; a caller's own cancellation is no fallback
-// and no warning.
+// and in memory while they error, each such take a fallback and each give
+// returned there; a caller's own cancellation is no fallback and no warning.
 func TestLimiter_Take(t *testing.T) {
 	rate := Rate{Max: 2, Window: time.Minute}
 	for _, tt := range []struct {
@@ -286,12 +285,14 @@ func TestLimiter_Take(t *testing.T) {
 		{
 			name:          "success - counts in memory while the shared Counters error",
 			shared:        func(func() time.Time) Counters { return downCounters{} },
+			wantGiven:     true,
 			wantFallbacks: 3,
 		},
 		{
-			name:   "success - a cancelled request is no fallback",
-			shared: func(func() time.Time) Counters { return downCounters{} },
-			cancel: true,
+			name:      "success - a cancelled request is no fallback",
+			shared:    func(func() time.Time) Counters { return downCounters{} },
+			cancel:    true,
+			wantGiven: true,
 		},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
