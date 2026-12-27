@@ -21,15 +21,9 @@ type Challenges struct {
 
 var _ auth.Challenges = (*Challenges)(nil)
 
-// NewChallenges returns the Challenges c holds, filling cfg's defaults as
-// auth.NewMemoryChallenges does.
+// NewChallenges returns the Challenges c holds, filling cfg's defaults.
 func NewChallenges(c *Client, cfg auth.ChallengeConfig) *Challenges {
-	if cfg.Now == nil {
-		cfg.Now = time.Now
-	}
-	if cfg.TTL == 0 {
-		cfg.TTL = auth.DefaultChallengeTTL
-	}
+	cfg = cfg.WithDefaults()
 	return &Challenges{c: c, now: cfg.Now, ttl: cfg.TTL}
 }
 

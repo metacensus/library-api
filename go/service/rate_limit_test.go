@@ -258,29 +258,40 @@ func (downCounters) Take(context.Context, string, Rate) (bool, time.Duration, er
 }
 func (downCounters) Give(context.Context, string) error { return errors.New("connection refused") }
 
-// TestLimiter_Take: a limiter counts in the shared Counters under its name, in
-// memory while they error, and in memory alone when it fails open.
+// TestLimiter_Take: a limiter counts in the shared Counters under its name,
+// and in memory while they error, each such take a fallback and a hit it
+// cannot give back left counted; a caller's own cancellation is no fallback
+// and no warning.
 func TestLimiter_Take(t *testing.T) {
 	rate := Rate{Max: 2, Window: time.Minute}
 	for _, tt := range []struct {
-		name      string
-		shared    func(now func() time.Time) Counters
-		failsOpen bool
-		wantKeys  []string
+		name          string
+		shared        func(now func() time.Time) Counters
+		cancel        bool
+		wantKeys      []string
+		wantGiven     bool
+		wantFallbacks uint64
 	}{
 		{
-			name:     "success - counts in the shared Counters under its name",
-			shared:   func(now func() time.Time) Counters { return &recordingCounters{MemoryCounters: NewMemoryCounters(now)} },
-			wantKeys: []string{"login-ip:k", "login-ip:k", "login-ip:k", "login-ip:k"},
-		},
-		{
-			name:   "success - counts in memory while the shared Counters error",
-			shared: func(func() time.Time) Counters { return downCounters{} },
-		},
-		{
-			name:      "success - a limiter failing open counts in memory alone",
+			name:      "success - counts in the shared Counters under its name",
 			shared:    func(now func() time.Time) Counters { return &recordingCounters{MemoryCounters: NewMemoryCounters(now)} },
-			failsOpen: true,
+			wantKeys:  []string{"login-ip:k", "login-ip:k", "login-ip:k"},
+			wantGiven: true,
+		},
+		{
+			name:      "success - counts in memory alone without shared Counters",
+			shared:    func(func() time.Time) Counters { return nil },
+			wantGiven: true,
+		},
+		{
+			name:          "success - counts in memory while the shared Counters error",
+			shared:        func(func() time.Time) Counters { return downCounters{} },
+			wantFallbacks: 3,
+		},
+		{
+			name:   "success - a cancelled request is no fallback",
+			shared: func(func() time.Time) Counters { return downCounters{} },
+			cancel: true,
 		},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
@@ -288,21 +299,19 @@ func TestLimiter_Take(t *testing.T) {
 			clock := func() time.Time { return now }
 			shared := tt.shared(clock)
 			l := RateLimits{}.limiterFor("login-ip", rate, rate, clock, shared)
-			if tt.failsOpen {
-				l = failingOpen(l)
+			ctx, cancel := context.WithCancel(t.Context())
+			if tt.cancel {
+				cancel()
 			}
-			ctx := t.Context()
+			defer cancel()
 			for i := range rate.Max {
 				if err := l.take(ctx, "k"); err != nil {
 					t.Fatalf("hit %d refused: %v", i, err)
 				}
 			}
 			l.give(ctx, "k")
-			if err := l.take(ctx, "k"); err != nil {
-				t.Fatalf("the hit given back refused: %v", err)
-			}
-			if err := l.take(ctx, "k"); err == nil || err.Status != http.StatusTooManyRequests {
-				t.Errorf("a hit past the rate: %v, want 429", err)
+			if err := l.take(ctx, "k"); (err == nil) != tt.wantGiven {
+				t.Errorf("the hit after give: %v, want served %v", err, tt.wantGiven)
 			}
 			var keys []string
 			if r, ok := shared.(*recordingCounters); ok {
@@ -311,11 +320,18 @@ func TestLimiter_Take(t *testing.T) {
 			if !slices.Equal(keys, tt.wantKeys) {
 				t.Errorf("shared keys = %q, want %q", keys, tt.wantKeys)
 			}
+			if got := l.fallbacks.Load(); got != tt.wantFallbacks {
+				t.Errorf("fallbacks = %d, want %d", got, tt.wantFallbacks)
+			}
+			if warned := l.lastWarn.Load() != 0; warned != (tt.wantFallbacks > 0) {
+				t.Errorf("warned %v, want %v", warned, tt.wantFallbacks > 0)
+			}
 		})
 	}
 }
 
-// TestNew_CountersReachTheRoutes: an address limit counts in Config.Counters.
+// TestNew_CountersReachTheRoutes: an address limit counts in Config.Counters,
+// and the email limit in memory alone.
 func TestNew_CountersReachTheRoutes(t *testing.T) {
 	now := time.Unix(1_700_000_000, 0).UTC()
 	shared := &recordingCounters{MemoryCounters: NewMemoryCounters(func() time.Time { return now })}
@@ -326,7 +342,8 @@ func TestNew_CountersReachTheRoutes(t *testing.T) {
 		Counters:   shared,
 	}).handler(slog.New(slog.DiscardHandler))
 	from(t, mux, "10.0.0.1", "/login-challenge", &v1.LoginChallengeCreateRequest{})
-	if want := []string{"login-ip:10.0.0.1"}; !slices.Equal(shared.keys, want) {
+	from(t, mux, "10.0.0.1", "/signup", &v1.SignUpRequest{Content: &v1.User{Email: "ada@example.com", Country: "GB"}, UserSignature: &v1.Signature{KeyId: "k"}})
+	if want := []string{"login-ip:10.0.0.1", "signup-ip:10.0.0.1"}; !slices.Equal(shared.keys, want) {
 		t.Errorf("shared keys = %q, want %q", shared.keys, want)
 	}
 }
