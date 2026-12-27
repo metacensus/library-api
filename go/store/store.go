@@ -141,12 +141,12 @@ type Store interface {
 	// Unauthenticated if the signing key is not a live key of callerID's
 	// account; that is checked first. InvalidContent if key_ids is empty or
 	// names a key twice, if a named key is not bound to callerID's account, if
-	// content.user_id is not callerID, if the id is not a key revocation id, or
-	// if the revocation would leave the account fewer than two live keys, a
-	// floor checked inside the write, so of two concurrent revocations the
-	// one stored second is refused if together they cross it. AlreadyExists on
-	// id collision, or if a named key is already revoked. SignatureInvalid if
-	// the signature does not stand.
+	// content.user_id is not callerID, if the id is not a key revocation id, if
+	// recorded is the zero time, or if the revocation would leave the account
+	// fewer than two live keys, a floor checked inside the write, so of two
+	// concurrent revocations the one stored second is refused if together they
+	// cross it. AlreadyExists on id collision, or if a named key is already
+	// revoked. SignatureInvalid if the signature does not stand.
 	CreateKeyRevocation(ctx context.Context, callerID string, record *v1.KeyRevocationSigned) error
 
 	// ListKeyRevocations returns userID's revocations, oldest first; none for

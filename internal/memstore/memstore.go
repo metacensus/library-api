@@ -348,6 +348,9 @@ func (s *Store) CreateKeyRevocation(_ context.Context, callerID string, record *
 	if _, err := store.ParseID(store.KeyRevocationID, record.GetId()); err != nil {
 		return err
 	}
+	if record.GetRecorded().AsTime().IsZero() {
+		return store.InvalidContent
+	}
 	named := record.GetContent().GetKeyIds()
 	if len(named) == 0 || record.GetContent().GetUserId() != callerID {
 		return store.InvalidContent

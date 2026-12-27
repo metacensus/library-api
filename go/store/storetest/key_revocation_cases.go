@@ -130,6 +130,14 @@ var createKeyRevocationCases = []storeCase{
 		then:    refusedRevocation,
 	},
 	{
+		name:    "recorded at the zero time",
+		promise: "if recorded is the zero time",
+		given:   []step{adaEnrolled, adaHoldsTwoDevices, revocationOfDevice, revocationRecordedAtTheZeroTime},
+		call:    adaRevokes,
+		want:    store.InvalidContent,
+		then:    refusedRevocation,
+	},
+	{
 		name:    "the sign-up key, the account's only key",
 		promise: floor,
 		given:   []step{adaEnrolled, revocationOfSignUpKey},
@@ -365,6 +373,13 @@ func revocationUnsigned(sc *scene) { sc.revocation.UserSignature = nil }
 func revocationAltered(sc *scene) { sc.revocation.Content.KeyIds = []string{sc.ada.keyID} }
 
 func revocationIDIsAKeyID(sc *scene) { sc.revocation.Id = store.NewID(store.KeyID) }
+
+// revocationRecordedAtTheZeroTime records the revocation at the zero time,
+// signed then, so its signature stands and is timely.
+func revocationRecordedAtTheZeroTime(sc *scene) {
+	sc.revocation.Interpretation, sc.revocation.UserSignature = sc.signAt(sc.ada.key, sc.ada.keyID, sc.revocation.GetContent(), time.Time{})
+	sc.revocation.Recorded = timestamppb.New(time.Time{})
+}
 
 func revocationTakesStoredID(sc *scene) { sc.revocation.Id = sc.storedRevocation.GetId() }
 
