@@ -79,7 +79,8 @@ type Store interface {
 	// store's participant policy, its origin and user verification included. A
 	// later id is not tried once one is enrolled. keyIDs are the candidates the
 	// layer above recovered from the assertion (signing.CandidateKeys), and
-	// challenge one it spent. It writes nothing.
+	// challenge one it spent. It writes nothing. A key is refused once a
+	// CreateKeyRevocation naming it has returned.
 	//
 	// UnknownKey if none of keyIDs is enrolled, or the enrolled key's owner's
 	// content a Remover removed, whether or not the assertion stands.
