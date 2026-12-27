@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/mail"
 	"time"
 
@@ -34,12 +35,15 @@ func (h *Handlers) CreateLoginChallenge(ctx context.Context, _ *v1.LoginChalleng
 // assertion. The challenge the assertion signs rides in its clientDataJSON, and
 // is spent before anything else is checked, so it serves one attempt and an
 // assertion over anything Challenges did not mint, a record's digest among
-// them, is refused. The assertion names no key: the store is asked once for
-// the owner of whichever key recovered from its signature it holds. A key no
-// account holds answers unknown_key, unless a live device link holds it, or
+// them, is refused. The assertion names no key: the store is asked in one call
+// for the owner of whichever key recovered from its signature it holds. A key
+// no account holds answers unknown_key, unless a live device link holds it, or
 // the device-link store cannot say: that key joins an account once its link is
-// approved, so it answers unauthenticated. Every attempt counts against the
-// caller's address.
+// approved, so it answers unauthenticated. Once the session is issued, the
+// store is asked again; unless it names the same owner, the session is ended
+// and the login answers unavailable where the store cannot say, and
+// unauthenticated otherwise, so a login racing a revocation of its key keeps
+// no session. Every attempt counts against the caller's address.
 func (h *Handlers) Login(ctx context.Context, req *v1.LoginRequest) (*v1.Session, error) {
 	if err := takeIP(ctx, h.loginIP); err != nil {
 		return nil, err
@@ -81,7 +85,20 @@ func (h *Handlers) Login(ctx context.Context, req *v1.LoginRequest) (*v1.Session
 	default:
 		return nil, refused
 	}
-	return h.issue(ctx, id)
+	t, err := h.sessions.Issue(ctx, id)
+	if err != nil {
+		return nil, authStoreErr(err, internal(err))
+	}
+	if again, err := h.store.Authenticate(ctx, keyIDs, challenge, assertion); err != nil || again != id {
+		if rerr := h.sessions.Revoke(ctx, t.Refresh); rerr != nil {
+			slog.ErrorContext(ctx, "a refused login's session not ended", "user", id, "err", rerr)
+		}
+		if store.KindOf(err) == store.Unavailable {
+			return nil, mapErr(err)
+		}
+		return nil, refused
+	}
+	return h.session(ctx, t), nil
 }
 
 // loginChallenge reads the challenge a login assertion's clientDataJSON
