@@ -48,6 +48,14 @@ var enrollKeyCases = []storeCase{
 		then:    []step{deviceKeyUnbound, adaHasNoKeys},
 	},
 	{
+		name:    "user_signature by a revoked key",
+		promise: "or if the vouching key is revoked",
+		given:   []step{adaEnrolled, adaHoldsTwoDevices, deviceRevoked, keyVouchedByDevice},
+		call:    adaEnrolsDevice,
+		want:    store.Unauthenticated,
+		then:    []step{deviceKeyUnbound, adaListsTheTwoDeviceKeys},
+	},
+	{
 		name:    "user_signature does not stand",
 		promise: "SignatureInvalid if either signature does not stand.",
 		hard:    true,
@@ -156,6 +164,14 @@ var enrollKeyCases = []storeCase{
 		then:    []step{adaHasOnlyTheDeviceKey, bobHasNoKeys},
 	},
 	{
+		name:    "key revoked",
+		promise: "A revoked key is still bound.",
+		given:   []step{adaEnrolled, adaHoldsTwoDevices, deviceRevoked, deviceDraftedAgain},
+		call:    adaEnrolsDevice,
+		want:    store.AlreadyExists,
+		then:    []step{adaListsTheTwoDeviceKeys},
+	},
+	{
 		name:    "id collides",
 		promise: "AlreadyExists on id collision",
 		given:   []step{adaEnrolled, deviceKeyEnrolled, secondDeviceDrafted, keyTakesStoredID},
@@ -229,7 +245,7 @@ func keyDrafted(sc *scene) { sc.keyBy(sc.ada, sc.dev, sc.ada.user.GetId(), recor
 // voucher and proved by device; both sign the same content.
 func (sc *scene) keyBy(voucher, device *participant, userID string, recorded time.Time) {
 	sc.t.Helper()
-	content := &v1.Key{PublicKey: device.publicKey, CredentialId: "credential-of-" + device.keyID, UserId: userID}
+	content := &v1.Key{PublicKey: device.publicKey, CredentialId: device.credentialID, UserId: userID}
 	interp, sig := sc.sign(voucher.key, voucher.keyID, content)
 	_, possession := sc.sign(device.key, device.keyID, content)
 	sc.key = &v1.KeySigned{Id: store.NewID(store.KeyID), Recorded: timestamppb.New(recorded), Content: content, Interpretation: interp, UserSignature: sig}

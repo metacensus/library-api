@@ -176,26 +176,17 @@ type Config struct {
 	// RateLimits sets how fast logins and SignUp may be attempted; the zero
 	// value takes the defaults, and RateLimits.Disabled turns them off.
 	RateLimits RateLimits
+
+	// Counters counts the rate limits every replica shares, on Now's clock.
+	// Optional: without it, each limit counts in this process's memory, as it
+	// does call by call while Counters errors. The limits keyed by what a
+	// caller chooses freely (an email, a device link) count in memory always.
+	Counters Counters
 }
 
-// Handlers implements every generated server route interface. It embeds each
-// Unimplemented set, so a route with no store behind it answers 501 rather than
-// failing to compile.
+// Handlers implements every generated server route interface, each method by
+// name, so a route the contract adds fails to compile until it is served.
 type Handlers struct {
-	server.UnimplementedAuthRoutes
-	server.UnimplementedHealthRoutes
-	server.UnimplementedUserRoutes
-	server.UnimplementedTopicRoutes
-	server.UnimplementedPropRoutes
-	server.UnimplementedPublicationRoutes
-	server.UnimplementedPaperRoutes
-	server.UnimplementedProtocolRoutes
-	server.UnimplementedMethodologyRoutes
-	server.UnimplementedQuestionRoutes
-	server.UnimplementedAnalysisRoutes
-	server.UnimplementedPaperFilterRoutes
-	server.UnimplementedRunChatRoutes
-
 	store        store.Store
 	unsigned     store.Unsigned    // nil if no backend holds unsigned records
 	files        store.Files       // nil if no backend holds files' records
@@ -231,6 +222,25 @@ type Handlers struct {
 	// institutionKeys is what ListInstitutionKeys answers; nil if the service holds no key.
 	institutionKeys *v1.InstitutionKeyList
 }
+
+var (
+	_ server.AnalysisRoutes    = (*Handlers)(nil)
+	_ server.AuthRoutes        = (*Handlers)(nil)
+	_ server.HealthRoutes      = (*Handlers)(nil)
+	_ server.DeviceLinkRoutes  = (*Handlers)(nil)
+	_ server.InstitutionRoutes = (*Handlers)(nil)
+	_ server.MethodologyRoutes = (*Handlers)(nil)
+	_ server.PaperRoutes       = (*Handlers)(nil)
+	_ server.PaperFilterRoutes = (*Handlers)(nil)
+	_ server.PropRoutes        = (*Handlers)(nil)
+	_ server.ProtocolRoutes    = (*Handlers)(nil)
+	_ server.PublicationRoutes = (*Handlers)(nil)
+	_ server.QuestionRoutes    = (*Handlers)(nil)
+	_ server.RunRoutes         = (*Handlers)(nil)
+	_ server.RunChatRoutes     = (*Handlers)(nil)
+	_ server.TopicRoutes       = (*Handlers)(nil)
+	_ server.UserRoutes        = (*Handlers)(nil)
+)
 
 // New builds the handlers, filling defaults. It panics on a programming error:
 // a nil Store, Sessions or Challenges; InstitutionKey without InstitutionRPID;
@@ -290,16 +300,16 @@ func New(cfg Config) *Handlers {
 		cookieName:     cookieName,
 		cookieSecure:   !cfg.InsecureCookies,
 		trustedHops:    cfg.RateLimits.TrustedProxyHops,
-		runChatUser:    cfg.RateLimits.limiterFor(cfg.RateLimits.RunChatPerUser, defaultRates.RunChatPerUser, now),
-		loginIP:        cfg.RateLimits.limiterFor(cfg.RateLimits.LoginPerIP, defaultRates.LoginPerIP, now),
-		signUpIP:       cfg.RateLimits.limiterFor(cfg.RateLimits.SignUpPerIP, defaultRates.SignUpPerIP, now),
-		signUpEmail:    failingOpen(cfg.RateLimits.limiterFor(cfg.RateLimits.SignUpPerEmail, defaultRates.SignUpPerEmail, now)),
-		linkIP:         cfg.RateLimits.limiterFor(cfg.RateLimits.DeviceLinkPerIP, defaultRates.DeviceLinkPerIP, now),
-		linkPoll:       failingOpen(cfg.RateLimits.limiterFor(cfg.RateLimits.DeviceLinkPerLink, defaultRates.DeviceLinkPerLink, now)),
-		linkPossession: failingOpen(cfg.RateLimits.limiterFor(cfg.RateLimits.DeviceLinkPossessionPerLink, defaultRates.DeviceLinkPossessionPerLink, now)),
-		claimIP:        cfg.RateLimits.limiterFor(cfg.RateLimits.DeviceLinkClaimPerIP, defaultRates.DeviceLinkClaimPerIP, now),
-		lookupMiss:     cfg.RateLimits.limiterFor(cfg.RateLimits.LookupMissPerUser, defaultRates.LookupMissPerUser, now),
-		lookupIP:       cfg.RateLimits.limiterFor(cfg.RateLimits.LookupPerIP, defaultRates.LookupPerIP, now),
+		runChatUser:    cfg.RateLimits.limiterFor("run-chat-user", cfg.RateLimits.RunChatPerUser, defaultRates.RunChatPerUser, now, cfg.Counters),
+		loginIP:        cfg.RateLimits.limiterFor("login-ip", cfg.RateLimits.LoginPerIP, defaultRates.LoginPerIP, now, cfg.Counters),
+		signUpIP:       cfg.RateLimits.limiterFor("signup-ip", cfg.RateLimits.SignUpPerIP, defaultRates.SignUpPerIP, now, cfg.Counters),
+		signUpEmail:    failingOpen(cfg.RateLimits.limiterFor("signup-email", cfg.RateLimits.SignUpPerEmail, defaultRates.SignUpPerEmail, now, cfg.Counters)),
+		linkIP:         cfg.RateLimits.limiterFor("link-ip", cfg.RateLimits.DeviceLinkPerIP, defaultRates.DeviceLinkPerIP, now, cfg.Counters),
+		linkPoll:       failingOpen(cfg.RateLimits.limiterFor("link-poll", cfg.RateLimits.DeviceLinkPerLink, defaultRates.DeviceLinkPerLink, now, cfg.Counters)),
+		linkPossession: failingOpen(cfg.RateLimits.limiterFor("link-possession", cfg.RateLimits.DeviceLinkPossessionPerLink, defaultRates.DeviceLinkPossessionPerLink, now, cfg.Counters)),
+		claimIP:        cfg.RateLimits.limiterFor("claim-ip", cfg.RateLimits.DeviceLinkClaimPerIP, defaultRates.DeviceLinkClaimPerIP, now, cfg.Counters),
+		lookupMiss:     cfg.RateLimits.limiterFor("lookup-miss", cfg.RateLimits.LookupMissPerUser, defaultRates.LookupMissPerUser, now, cfg.Counters),
+		lookupIP:       cfg.RateLimits.limiterFor("lookup-ip", cfg.RateLimits.LookupPerIP, defaultRates.LookupPerIP, now, cfg.Counters),
 
 		institutionKeys: institutionKeys(cfg.InstitutionKey, cfg.EarlierInstitutionKeys),
 	}
@@ -516,6 +526,16 @@ func invalidContent(msg string) *server.Error {
 	return &server.Error{Status: http.StatusUnprocessableEntity, Code: routes.CodeInvalidContent, Message: msg}
 }
 
+func sealUnverified(msg string) *server.Error {
+	return &server.Error{Status: http.StatusUnprocessableEntity, Code: routes.CodeSealUnverified, Message: msg}
+}
+
 func unavailable(msg string, err error) *server.Error {
 	return &server.Error{Status: http.StatusServiceUnavailable, Code: routes.CodeUnavailable, Message: msg, Err: err}
+}
+
+// unimplemented is a 501 for a route the contract designs and this service
+// does not serve.
+func unimplemented(msg string) *server.Error {
+	return &server.Error{Status: http.StatusNotImplemented, Code: routes.CodeUnimplemented, Message: msg}
 }

@@ -389,8 +389,8 @@ func TestUpdateApprovedRun_ChecksTheSeal(t *testing.T) {
 			if tt.want == http.StatusOK {
 				return
 			}
-			if errorCode(t, rec) != "invalid_content" || !strings.Contains(rec.Body.String(), "the run's seal does not verify: ") || !strings.Contains(rec.Body.String(), tt.says) {
-				t.Errorf("UpdateApprovedRun = %s, want invalid_content saying the seal does not verify: %q", rec.Body, tt.says)
+			if errorCode(t, rec) != "seal_unverified" || !strings.Contains(rec.Body.String(), "the run's seal does not verify: ") || !strings.Contains(rec.Body.String(), tt.says) {
+				t.Errorf("UpdateApprovedRun = %s, want seal_unverified saying the seal does not verify: %q", rec.Body, tt.says)
 			}
 			if names != "" && !strings.Contains(rec.Body.String(), names+" no longer matches its entry") {
 				t.Errorf("UpdateApprovedRun = %s, want it to name %s", rec.Body, names)

@@ -11,7 +11,7 @@ import (
 // store.SignatureWindow: a case moves the draft's recorded so its signature
 // lies at the window, or a millisecond past it, on either side.
 var (
-	createUserWindowCases = windowCases(windowed{
+	createAccountWindowCases = windowCases(windowed{
 		given: []step{adaDrafted},
 		draft: func(sc *scene) (*timestamppb.Timestamp, *timestamppb.Timestamp) {
 			return sc.ada.user.GetRecorded(), sc.ada.user.GetUserSignature().GetTime()
@@ -40,6 +40,18 @@ var (
 		given:   []step{adaEnrolled, deviceDrafted, keyDrafted, possessionSignedAnHourEarly},
 		call:    adaEnrolsDevice,
 		then:    []step{deviceKeyBound, adaListsTheDeviceKey},
+	})
+	createKeyRevocationWindowCases = windowCases(windowed{
+		given: []step{adaEnrolled, adaHoldsTwoDevices, revocationOfDevice},
+		draft: func(sc *scene) (*timestamppb.Timestamp, *timestamppb.Timestamp) {
+			return sc.revocation.GetRecorded(), sc.revocation.GetUserSignature().GetTime()
+		},
+		forge:   revocationAltered,
+		invalid: "SignatureInvalid if the signature does not stand.",
+		stale:   staleWrite,
+		call:    adaRevokes,
+		landed:  []step{adaListsTheRevocation, deviceSignsNothing},
+		refused: refusedRevocation,
 	})
 	createTopicWindowCases = windowCases(windowed{
 		given: []step{adaEnrolled, adaDraftsTopic},
@@ -76,6 +88,18 @@ var (
 		call:    adaSubmitsVote,
 		landed:  []step{votesAreTheDraftOnly},
 		refused: []step{noVotes},
+	})
+	createProtocolRegistrationWindowCases = windowCases(windowed{
+		given: []step{adaEnrolled, adasTopicExists, adaDraftsRegistration},
+		draft: func(sc *scene) (*timestamppb.Timestamp, *timestamppb.Timestamp) {
+			return sc.registration.GetRecorded(), sc.registration.GetUserSignature().GetTime()
+		},
+		forge:   registrationAltered,
+		invalid: "SignatureInvalid if the signature does not stand",
+		stale:   staleWrite,
+		call:    adaSubmitsRegistration,
+		landed:  []step{registrationsAreTheDraftOnly},
+		refused: []step{noRegistrations},
 	})
 	proveDeviceLinkWindowCases = windowCases(windowed{
 		given: []step{linkHeld, claimDrafted, linkClaimed, linkPossessionDrafted},

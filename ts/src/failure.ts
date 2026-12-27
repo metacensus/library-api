@@ -45,14 +45,17 @@ export type FailureCode =
   | "run_invalid"
   | "sandbox_changed"
   | "sandbox_required"
+  | "seal_unverified"
   | "signature_invalid"
   | "signature_stale"
   | "spec_invalid"
   | "stage_missing"
   | "stale_revision"
   | "submitted"
+  | "suspect_since_set"
   | "term_missing"
   | "term_too_long"
+  | "too_few_keys"
   | "unauthenticated"
   | "unavailable"
   | "unconfirmed"
@@ -102,14 +105,17 @@ export const failureCodes: Readonly<Record<FailureCode, readonly number[]>> = {
   run_invalid: [400],
   sandbox_changed: [409],
   sandbox_required: [409],
+  seal_unverified: [422],
   signature_invalid: [400],
   signature_stale: [400],
   spec_invalid: [400],
   stage_missing: [400],
   stale_revision: [409],
   submitted: [409],
+  suspect_since_set: [422],
   term_missing: [400],
   term_too_long: [400],
+  too_few_keys: [409],
   unauthenticated: [401],
   unavailable: [503],
   unconfirmed: [409],

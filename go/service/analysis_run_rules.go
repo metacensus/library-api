@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/metacensus/library-api/go/analysis"
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/server"
 	"github.com/metacensus/library-api/go/store"
@@ -23,7 +24,7 @@ import (
 // run's other results.
 //
 // A row is held when any result of its study's paper holds it, and kept when
-// selectionRefuses keeps it.
+// analysis.Refusal keeps it.
 func (h *Handlers) checkRun(ctx context.Context, topicID string, spec *v1.AnalysisSpec) *server.Error {
 	rs, rerr := h.runStore()
 	if rerr != nil {
@@ -126,7 +127,7 @@ func checkStudies(ctx context.Context, rs store.Runs, topicID string, run *v1.Ru
 			return invalidContent(fmt.Sprintf("the run does not hold paper %s", paper))
 		}
 		var named []namedRow
-		for _, n := range []namedRow{{id: s.GetRowId(), role: studyRow}, {id: s.GetExposedRowId(), role: exposedRow}, {id: s.GetComparatorRowId(), role: comparatorRow}} {
+		for _, n := range []namedRow{{id: s.GetRowId(), role: analysis.Study}, {id: s.GetExposedRowId(), role: analysis.Exposed}, {id: s.GetComparatorRowId(), role: analysis.Comparator}} {
 			if n.id != "" {
 				named = append(named, n)
 			}
@@ -144,7 +145,7 @@ func checkStudies(ctx context.Context, rs store.Runs, topicID string, run *v1.Ru
 				heldInAnyVersion[row.GetKey()] = true
 			}
 		}
-		byKey := rowsByKey(results, frame.GetVersion())
+		byKey := analysis.RowsAt(results, frame.GetVersion())
 		for _, n := range named {
 			if !heldInAnyVersion[n.id] {
 				return invalidContent(fmt.Sprintf("the run holds no row %q of paper %s", n.id, paper))
@@ -159,7 +160,7 @@ func checkStudies(ctx context.Context, rs store.Runs, topicID string, run *v1.Ru
 			}
 		}
 		for _, n := range named {
-			if why := selectionRefuses(spec.GetSelection(), byKey, n.id, n.role); why != "" {
+			if why := analysis.Refusal(spec.GetSelection(), byKey, n.id, n.role); why != "" {
 				return invalidContent(fmt.Sprintf("row %q of paper %s is not kept: %s", n.id, paper, why))
 			}
 		}
@@ -224,115 +225,8 @@ func countable(f *v1.RunFrame_Field) bool {
 	return f.GetType() == "integer" || f.GetType() == "quantity"
 }
 
-// rowRole is what a study names a row as: the study's own row, or its exposed
-// or comparator arm.
-type rowRole int
-
 // namedRow is a row key a study names, and the role it names it as.
 type namedRow struct {
 	id   string
-	role rowRole
-}
-
-const (
-	studyRow rowRole = iota
-	exposedRow
-	comparatorRow
-)
-
-// rowsByKey is the rows of a paper's results at a schema version, by key; a
-// key held more than once has more than one row.
-func rowsByKey(results []*v1.Result, version string) map[string][]*v1.ResultRow {
-	byKey := map[string][]*v1.ResultRow{}
-	for _, r := range results {
-		if r.GetSchemaVersion() != version {
-			continue
-		}
-		for _, row := range r.GetRows() {
-			byKey[row.GetKey()] = append(byKey[row.GetKey()], row)
-		}
-	}
-	return byKey
-}
-
-// selectionRefuses is why the selection does not keep a row, and "" when it
-// keeps it. byKey is rowsByKey of the key's paper at the selection's schema
-// version. The reason names a clause and its field, never a value.
-func selectionRefuses(sel *v1.AnalysisSelection, byKey map[string][]*v1.ResultRow, key string, role rowRole) string {
-	if len(byKey[key]) != 1 {
-		return "the results of the selection's schema version do not hold its key once"
-	}
-	row := byKey[key][0]
-	type clause struct {
-		name   string
-		filter *v1.AnalysisFilter
-	}
-	clauses := []clause{{"outcome", sel.GetOutcome()}}
-	if role != comparatorRow {
-		clauses = append(clauses, clause{"exposure", sel.GetExposure()})
-	}
-	if role != exposedRow {
-		clauses = append(clauses, clause{"comparator", sel.GetComparator()})
-	}
-	// A clause left unset keeps every row.
-	clauses = slices.DeleteFunc(clauses, func(c clause) bool { return c.filter == nil })
-	for _, f := range sel.GetFilters() {
-		clauses = append(clauses, clause{"filter", f})
-	}
-	for _, c := range clauses {
-		kept, ok := filterKeeps(byKey, row, c.filter)
-		if !ok {
-			return fmt.Sprintf("the %s on %q reads a parent key the results of the selection's schema version hold more than once", c.name, c.filter.GetField())
-		}
-		if !kept {
-			return fmt.Sprintf("the %s on %q does not keep it", c.name, c.filter.GetField())
-		}
-	}
-	return ""
-}
-
-// filterKeeps reports whether a filter keeps a row of byKey, the rows of the
-// row's paper at one schema version. It is false and not ok when a parent key
-// on the way up is held more than once, which no filter keeps.
-func filterKeeps(byKey map[string][]*v1.ResultRow, row *v1.ResultRow, f *v1.AnalysisFilter) (kept, ok bool) {
-	held, ok := entriesOf(byKey, row, f.GetField())
-	if !ok {
-		return false, false
-	}
-	in := slices.ContainsFunc(held, func(id string) bool { return slices.Contains(f.GetValues(), id) })
-	return in == (f.GetOperator() == v1.AnalysisFilter_In), true
-}
-
-// entriesOf is the vocabulary entry ids a row names for a field, or else
-// those of its nearest ancestor that names one. A Missing value, a pending term
-// and a value of no vocabulary name none. A parent key no row holds ends the
-// climb with no value; it is false when a parent key on the way up is held more
-// than once.
-func entriesOf(byKey map[string][]*v1.ResultRow, row *v1.ResultRow, field string) ([]string, bool) {
-	// No chain of ancestors is longer than the paper's rows.
-	for range byKey {
-		var ids []string
-		for _, c := range row.GetCells() {
-			if c.GetField() != field {
-				continue
-			}
-			for _, v := range c.GetValues() {
-				if id := v.GetTerm().GetId(); id != "" {
-					ids = append(ids, id)
-				}
-			}
-		}
-		if len(ids) > 0 || row.GetParentKey() == "" {
-			return ids, true
-		}
-		parent := byKey[row.GetParentKey()]
-		if len(parent) > 1 {
-			return nil, false
-		}
-		if len(parent) == 0 {
-			return nil, true
-		}
-		row = parent[0]
-	}
-	return nil, true
+	role analysis.Role
 }

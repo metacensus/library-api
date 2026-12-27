@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"slices"
 
+	"github.com/metacensus/library-api/go/analysis"
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/server"
 	"github.com/metacensus/library-api/go/server/routes"
@@ -199,11 +200,11 @@ func filterPapers(ctx context.Context, rs store.Runs, f *v1.PaperFilter) *server
 
 // filteredPaper is what f's filters make of one paper's results at f's schema
 // version, as PaperFilter.Paper's outcomes say, each filter keeping a row as
-// filterKeeps does and none keeping a row whose key the results hold more
+// analysis.Keeps does and none keeping a row whose key the results hold more
 // than once, as an analysis's selection keeps its rows.
 func filteredPaper(paperID string, results []*v1.Result, f *v1.PaperFilter) *v1.PaperFilter_Paper {
 	out := &v1.PaperFilter_Paper{PaperId: paperID}
-	byKey := rowsByKey(results, f.GetSchemaVersion())
+	byKey := analysis.RowsAt(results, f.GetSchemaVersion())
 	if len(byKey) == 0 {
 		out.Outcome = v1.PaperFilter_Paper_NoResult
 		return out
@@ -217,7 +218,7 @@ func filteredPaper(paperID string, results []*v1.Result, f *v1.PaperFilter) *v1.
 			once := len(byKey[row.GetKey()]) == 1
 			passes := once
 			for i, filter := range f.GetFilters() {
-				kept, _ := filterKeeps(byKey, row, filter)
+				kept, _ := analysis.Keeps(byKey, row, filter)
 				kept = kept && once
 				keepsSome[i] = keepsSome[i] || kept
 				passes = passes && kept

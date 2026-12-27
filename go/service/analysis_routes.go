@@ -115,8 +115,8 @@ func (h *Handlers) UpdateAnalysisSpec(ctx context.Context, req *v1.AnalysisSpecU
 
 // checkFromProposal refuses as UpdateAnalysisSpec's comment says. A part the
 // update changes is compared with the parts the proposal changes from the
-// revision it was made at, which is the revision held, so applying a subset of
-// the proposal passes.
+// revision it was made at, which is the revision held, and must hold the
+// proposal's value, so applying a subset of the proposal passes.
 func (h *Handlers) checkFromProposal(ctx context.Context, as store.Analyses, req *v1.AnalysisSpecUpdateRequest, held, record *v1.AnalysisSpec) *server.Error {
 	seq := req.GetFromProposal()
 	if seq == 0 {
@@ -142,16 +142,27 @@ func (h *Handlers) checkFromProposal(ctx context.Context, as store.Analyses, req
 		part v1.AnalysisSpec_Part
 		key  string
 	}
-	proposed := map[part]bool{}
-	for _, c := range changes(held, &v1.AnalysisSpec{
+	proposedSpec := &v1.AnalysisSpec{
 		Question: proposal.GetQuestion(), Selection: proposal.GetSelection(), Comparability: proposal.GetComparability(),
 		Plan: proposal.GetPlan(), Sandbox: proposal.GetSandbox(),
-	}) {
+	}
+	proposed := map[part]bool{}
+	for _, c := range changes(held, proposedSpec) {
 		proposed[part{c.GetPart(), c.GetKey()}] = true
 	}
+	// A part the update holds as the proposal does differs from the proposal's
+	// in no change, a removed step's included.
+	differs := map[part]bool{}
+	for _, c := range changes(record, proposedSpec) {
+		differs[part{c.GetPart(), c.GetKey()}] = true
+	}
 	for _, c := range record.GetChanges() {
-		if !proposed[part{c.GetPart(), c.GetKey()}] {
+		at := part{c.GetPart(), c.GetKey()}
+		switch {
+		case !proposed[at]:
 			return invalidContent(fmt.Sprintf("the update changes a part the proposal does not: %s", c.GetPart()))
+		case differs[at]:
+			return invalidContent(fmt.Sprintf("the update holds %s %q other than the proposal does", c.GetPart(), c.GetKey()))
 		}
 	}
 	return nil

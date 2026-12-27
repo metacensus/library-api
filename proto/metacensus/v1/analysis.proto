@@ -88,8 +88,9 @@ service AnalysisRoutes {
   //   - 409 `stale_revision`
   //   - 422 `invalid_content`: as `CreateAnalysisSpec`, and a `from_proposal`
   //     that names no agent proposal of this spec, one whose `base_revision` is
-  //     not `expected_revision`, or an update that changes a part the proposal
-  //     does not.
+  //     not `expected_revision`, an update that changes a part the proposal does
+  //     not, or one that changes a part to a value other than the proposal's
+  //     (a step the proposal removes included).
   rpc UpdateAnalysisSpec(AnalysisSpecUpdateRequest) returns (AnalysisSpec) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/analysis-spec/{analysis_spec_id}"
@@ -291,7 +292,10 @@ message AnalysisSpec {
   AnalysisSandbox.Kind sandbox = 13;
 
   // The `seq` of the agent's message whose proposal this revision applies,
-  // whole or in part; 0 when a member wrote it.
+  // whole or in part; 0 when a member wrote it. Each part and key it changes
+  // holds the proposal's value, so the latest revision whose `changes` name a
+  // part says whether the agent proposed what the part holds. A member edits
+  // what they applied in a revision of their own, saved without this field.
   uint32 from_proposal = 14;
 
   enum Part {
@@ -529,7 +533,8 @@ message AnalysisPreview {
   // The papers, rows and studies it keeps, and the rows it drops.
   AnalysisInclusion inclusion = 1;
 
-  // Why the selection cannot pool; empty when it can.
+  // Why the selection cannot pool; empty when it can. The preview gives only
+  // `FewerThanTwoStudies`, when fewer than two studies remain.
   repeated AnalysisNotPoolable.Reason not_poolable = 2;
 }
 
@@ -555,7 +560,7 @@ message AnalysisDrop {
   enum Reason {
     Unspecified = 0;
 
-    // Its variant spelling is in no `Variant`.
+    // Its variant spelling is in no `Variant`. No service sets it yet.
     UnmappedVariant = 1;
 
     // Another row, or under `counts` another pair of arm rows, stands for its
@@ -571,7 +576,7 @@ message AnalysisDrop {
     // It holds no effect with its interval or, under `counts`, no counts.
     NoEffect = 5;
 
-    // Its ratio is not the spec's measure.
+    // Its ratio is not the spec's measure. No service sets it yet.
     OtherMeasure = 6;
 
     // Its effect is derived, or under `counts` an arm's counts are, and the

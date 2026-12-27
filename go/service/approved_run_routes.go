@@ -85,7 +85,7 @@ func (h *Handlers) UpdateApprovedRun(ctx context.Context, req *v1.ApprovedRunUpd
 	return record, nil
 }
 
-// sealVerifies is the 422 `invalid_content` for a run whose seal does not
+// sealVerifies is the 422 `seal_unverified` for a run whose seal does not
 // verify: the comparison CompleteRun makes, over the records the run holds
 // now, and the seal's signature under the key ListInstitutionKeys serves that
 // it names.
@@ -108,22 +108,22 @@ func (h *Handlers) sealVerifies(ctx context.Context, rs store.Runs, run *v1.Run)
 		if store.KindOf(err) != store.InvalidContent {
 			return mapErr(err)
 		}
-		return invalidContent(refused + strings.TrimPrefix(err.Error(), store.InvalidContent.Error()+": "))
+		return sealUnverified(refused + strings.TrimPrefix(err.Error(), store.InvalidContent.Error()+": "))
 	}
 	keyID := seal.GetInstitutionalSignature().GetKeyId()
 	if keyID == "" {
-		return invalidContent(refused + "its signature names no key")
+		return sealUnverified(refused + "its signature names no key")
 	}
 	i := slices.IndexFunc(h.institutionKeys.GetItems(), func(k *v1.InstitutionKey) bool { return k.GetKeyId() == keyID })
 	if i < 0 {
-		return invalidContent(refused + fmt.Sprintf("its key %s is not one the service serves", keyID))
+		return sealUnverified(refused + fmt.Sprintf("its key %s is not one the service serves", keyID))
 	}
 	pub, err := signing.EnrolledKey(h.institutionKeys.GetItems()[i].GetPublicKey(), keyID)
 	if err != nil {
 		return mapErr(err)
 	}
 	if err := signing.VerifyUser(pub, seal.GetContent(), seal.GetInterpretation(), seal.GetInstitutionalSignature(), signing.SealPolicy()); err != nil {
-		return invalidContent(refused + fmt.Sprintf("its signature does not verify under key %s: %v", keyID, err))
+		return sealUnverified(refused + fmt.Sprintf("its signature does not verify under key %s: %v", keyID, err))
 	}
 	return nil
 }

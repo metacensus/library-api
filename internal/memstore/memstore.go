@@ -10,11 +10,13 @@
 package memstore
 
 import (
+	"bytes"
 	"context"
 	"crypto/ecdsa"
 	"fmt"
 	"regexp"
 	"slices"
+	"strings"
 	"time"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
@@ -32,8 +34,9 @@ type Store struct {
 	verify    *signing.Policy
 	usersByID map[string]*v1.UserSigned
 	idByEmail map[string]string
-	keys      map[string]enrolledKey     // key_id -> owner and key
-	enrolled  map[string][]*v1.KeySigned // userID -> keys enrolled through EnrollKey, oldest first
+	keys      map[string]enrolledKey        // key_id -> owner and key
+	enrolled  map[string][]*v1.KeySigned    // userID -> keys enrolled through EnrollKey, oldest first
+	creds     map[string]*v1.CredentialList // userID -> the account's credentials, sign-up key's first
 	topics    map[string]*v1.TopicSigned
 	props     map[string]map[string]*v1.PropSigned            // topicID -> propID -> prop
 	votes     map[string]map[string]map[string]*v1.VoteSigned // topicID -> propID -> userID -> vote
@@ -46,7 +49,8 @@ type Store struct {
 	files    map[string]*v1.PublicationFile
 	bytes    map[string][]byte // sha256 -> body
 
-	protocols map[string]*v1.Protocol // topicID -> protocol
+	protocols     map[string]*v1.Protocol // topicID -> protocol
+	registrations []registration          // every topic's, in the order written
 
 	methodologies []*v1.Methodology
 	questions     []*v1.Question
@@ -60,8 +64,19 @@ type Store struct {
 
 	paperFilters [][]*v1.PaperFilter // each filter's revisions, oldest first; filters in creation order
 
+	revoked map[string]bool                      // key_id -> revoked, apart from the record a removal clears
+	revokes map[string][]*v1.KeyRevocationSigned // userID -> revocations, oldest first
+
 	links map[string]*v1.DeviceLink // linkID -> the link, expired or not until a create sweeps it
 	now   func() time.Time          // the clock a link's expiry reads
+}
+
+// registration is a stored protocol registration with the keys its content
+// held when written: removal clears the content, and listing still finds it by them.
+type registration struct {
+	topicID, protocolID string
+	challenge           []byte
+	record              *v1.ProtocolRegistrationSigned
 }
 
 type enrolledKey struct {
@@ -78,6 +93,9 @@ func New(verify *signing.Policy) *Store {
 		idByEmail: map[string]string{},
 		keys:      map[string]enrolledKey{},
 		enrolled:  map[string][]*v1.KeySigned{},
+		creds:     map[string]*v1.CredentialList{},
+		revoked:   map[string]bool{},
+		revokes:   map[string][]*v1.KeyRevocationSigned{},
 		topics:    map[string]*v1.TopicSigned{},
 		props:     map[string]map[string]*v1.PropSigned{},
 		votes:     map[string]map[string]map[string]*v1.VoteSigned{},
@@ -121,7 +139,7 @@ var (
 // to the window around recorded, in the order store.Store states.
 func (s *Store) authorize(callerID string, content proto.Message, interp *v1.Interpretation, sig *v1.Signature, recorded *timestamppb.Timestamp) error {
 	k, ok := s.keys[sig.GetKeyId()]
-	if !ok || k.owner != callerID || s.usersByID[k.owner].GetRemoval() != nil {
+	if !ok || k.owner != callerID || s.usersByID[k.owner].GetRemoval() != nil || s.revoked[sig.GetKeyId()] {
 		return store.Unauthenticated
 	}
 	if !s.stands(k.pub, content, interp, sig) {
@@ -194,7 +212,7 @@ func readAll[M proto.Message](byKey map[string]M) ([]M, error) {
 	return out, nil
 }
 
-func (s *Store) CreateUser(_ context.Context, record *v1.UserSigned, publicKey string) error {
+func (s *Store) CreateAccount(_ context.Context, record *v1.UserSigned, publicKey, credentialID, userHandle string) error {
 	if _, err := store.ParseID(store.UserID, record.GetId()); err != nil {
 		return err
 	}
@@ -224,6 +242,10 @@ func (s *Store) CreateUser(_ context.Context, record *v1.UserSigned, publicKey s
 	s.usersByID[record.GetId()] = clone(record)
 	s.idByEmail[record.GetContent().GetEmail()] = record.GetId()
 	s.keys[sig.GetKeyId()] = enrolledKey{owner: record.GetId(), pub: pub}
+	s.creds[record.GetId()] = &v1.CredentialList{
+		Items:      []*v1.Credential{{CredentialId: credentialID, KeyId: sig.GetKeyId()}},
+		UserHandle: userHandle,
+	}
 	return nil
 }
 
@@ -239,7 +261,7 @@ func (s *Store) Authenticate(_ context.Context, keyIDs []string, challenge []byt
 		if s.usersByID[k.owner].GetRemoval() != nil {
 			return "", store.UnknownKey
 		}
-		if assertion == nil || s.verify != nil && signing.VerifyAssertion(k.pub, assertion, challenge, *s.verify) != nil {
+		if s.revoked[keyID] || assertion == nil || s.verify != nil && signing.VerifyAssertion(k.pub, assertion, challenge, *s.verify) != nil {
 			return "", store.Unauthenticated
 		}
 		return k.owner, nil
@@ -292,6 +314,8 @@ func (s *Store) EnrollKey(_ context.Context, callerID string, record *v1.KeySign
 	}
 	s.keys[possession.GetKeyId()] = enrolledKey{owner: callerID, pub: pub}
 	s.enrolled[callerID] = append(s.enrolled[callerID], clone(record))
+	creds := s.creds[callerID]
+	creds.Items = append(creds.Items, &v1.Credential{CredentialId: c.GetCredentialId(), KeyId: possession.GetKeyId()})
 	return nil
 }
 
@@ -303,6 +327,80 @@ func (s *Store) ListKeys(_ context.Context, userID string) ([]*v1.KeySigned, err
 			return nil, err
 		}
 		out = append(out, r)
+	}
+	return out, nil
+}
+
+func (s *Store) ListCredentials(_ context.Context, userID string) (*v1.CredentialList, error) {
+	creds, ok := s.creds[userID]
+	if !ok {
+		return nil, store.NotFound
+	}
+	out := clone(creds)
+	out.Items = slices.DeleteFunc(out.Items, func(c *v1.Credential) bool { return s.revoked[c.GetKeyId()] })
+	return out, nil
+}
+
+func (s *Store) CreateKeyRevocation(_ context.Context, callerID string, record *v1.KeyRevocationSigned) error {
+	if err := s.authorize(callerID, record.GetContent(), record.GetInterpretation(), record.GetUserSignature(), record.GetRecorded()); err != nil {
+		return err
+	}
+	if _, err := store.ParseID(store.KeyRevocationID, record.GetId()); err != nil {
+		return err
+	}
+	named := record.GetContent().GetKeyIds()
+	if len(named) == 0 || record.GetContent().GetUserId() != callerID {
+		return store.InvalidContent
+	}
+	for i, keyID := range named {
+		if slices.Contains(named[:i], keyID) || s.keys[keyID].owner != callerID {
+			return store.InvalidContent
+		}
+	}
+	if s.liveKeysLeft(callerID, named) < 2 {
+		return store.InvalidContent
+	}
+	for _, keyID := range named {
+		if s.revoked[keyID] {
+			return store.AlreadyExists
+		}
+	}
+	for _, held := range s.revokes {
+		for _, r := range held {
+			if r.GetId() == record.GetId() {
+				return store.AlreadyExists
+			}
+		}
+	}
+	if err := admit(record); err != nil {
+		return err
+	}
+	for _, keyID := range named {
+		s.revoked[keyID] = true
+	}
+	s.revokes[callerID] = append(s.revokes[callerID], clone(record))
+	return nil
+}
+
+// liveKeysLeft counts the live keys of userID's account beyond those named.
+func (s *Store) liveKeysLeft(userID string, named []string) int {
+	n := 0
+	for keyID, k := range s.keys {
+		if k.owner == userID && !s.revoked[keyID] && !slices.Contains(named, keyID) {
+			n++
+		}
+	}
+	return n
+}
+
+func (s *Store) ListKeyRevocations(_ context.Context, userID string) ([]*v1.KeyRevocationSigned, error) {
+	out := make([]*v1.KeyRevocationSigned, 0, len(s.revokes[userID]))
+	for _, r := range s.revokes[userID] {
+		got, err := read(r)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, got)
 	}
 	return out, nil
 }
@@ -504,6 +602,53 @@ func (s *Store) ListTopicVotes(_ context.Context, topicID, userID string) ([]*v1
 			}
 			out = append(out, r)
 		}
+	}
+	return out, nil
+}
+
+func (s *Store) CreateProtocolRegistration(_ context.Context, callerID string, record *v1.ProtocolRegistrationSigned) error {
+	c := record.GetContent()
+	sig := record.GetUserSignature()
+	if err := s.authorize(callerID, c, record.GetInterpretation(), sig, record.GetRecorded()); err != nil {
+		return err
+	}
+	digest, prefixed := strings.CutPrefix(c.GetProtocolSha256(), "sha256:")
+	if _, ok := s.topics[c.GetTopicId()]; !ok || !prefixed || !sha256Shape.MatchString(digest) || record.GetAuthorId() != callerID {
+		return store.InvalidContent
+	}
+	if _, err := store.ParseID(store.ProtocolID, c.GetProtocolId()); err != nil {
+		return err
+	}
+	if _, err := store.ParseID(store.ProtocolRegistrationID, record.GetId()); err != nil {
+		return err
+	}
+	challenge, err := signing.UserChallenge(c, record.GetInterpretation(), sig.GetKeyId(), sig.GetTime())
+	if err != nil {
+		return err
+	}
+	for _, held := range s.registrations {
+		if held.record.GetId() == record.GetId() || held.topicID == c.GetTopicId() && bytes.Equal(held.challenge, challenge) {
+			return store.AlreadyExists
+		}
+	}
+	if err := admit(record); err != nil {
+		return err
+	}
+	s.registrations = append(s.registrations, registration{c.GetTopicId(), c.GetProtocolId(), challenge, clone(record)})
+	return nil
+}
+
+func (s *Store) ListProtocolRegistrations(_ context.Context, topicID, protocolID string) ([]*v1.ProtocolRegistrationSigned, error) {
+	out := []*v1.ProtocolRegistrationSigned{}
+	for _, r := range s.registrations {
+		if r.topicID != topicID || r.protocolID != protocolID {
+			continue
+		}
+		got, err := read(r.record)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, got)
 	}
 	return out, nil
 }
@@ -854,10 +999,24 @@ func (s *Store) held(record proto.Message) proto.Message {
 				}
 			}
 		}
+	case *v1.KeyRevocationSigned:
+		for _, revocations := range s.revokes {
+			for _, held := range revocations {
+				if held.GetId() == r.GetId() {
+					return held
+				}
+			}
+		}
 	case *v1.PropSigned:
 		for _, props := range s.props {
 			if held, ok := props[r.GetId()]; ok {
 				return held
+			}
+		}
+	case *v1.ProtocolRegistrationSigned:
+		for _, held := range s.registrations {
+			if held.record.GetId() == r.GetId() {
+				return held.record
 			}
 		}
 	case *v1.VoteSigned:

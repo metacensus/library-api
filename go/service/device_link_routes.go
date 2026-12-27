@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"math/big"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -95,7 +96,7 @@ func (h *Handlers) GetDeviceLink(ctx context.Context, req *v1.DeviceLinkGetReque
 	if rerr != nil {
 		return nil, rerr
 	}
-	if err := h.linkPoll.take(req.GetDeviceLinkId()); err != nil {
+	if err := h.linkPoll.take(ctx, req.GetDeviceLinkId()); err != nil {
 		return nil, err
 	}
 	link, err := ds.GetDeviceLink(ctx, req.GetDeviceLinkId())
@@ -127,7 +128,7 @@ func (h *Handlers) LookupDeviceLink(ctx context.Context, req *v1.DeviceLinkLooku
 	}
 	// A lookup takes its miss before it runs and gives it back on a hit, so
 	// concurrent guesses cannot all slip past an account's last miss.
-	if err := h.lookupMiss.take(caller); err != nil {
+	if err := h.lookupMiss.take(ctx, caller); err != nil {
 		return nil, err
 	}
 	link, err := ds.LookupDeviceLink(ctx, code)
@@ -137,7 +138,7 @@ func (h *Handlers) LookupDeviceLink(ctx context.Context, req *v1.DeviceLinkLooku
 	if err != nil {
 		return nil, mapErr(err)
 	}
-	h.lookupMiss.give(caller)
+	h.lookupMiss.give(ctx, caller)
 	return h.approval(ctx, link)
 }
 
@@ -178,7 +179,7 @@ func (h *Handlers) CreateDeviceLinkPossession(ctx context.Context, req *v1.Devic
 	if rerr != nil {
 		return nil, rerr
 	}
-	if err := h.linkPossession.take("possession:" + req.GetDeviceLinkId()); err != nil {
+	if err := h.linkPossession.take(ctx, "possession:"+req.GetDeviceLinkId()); err != nil {
 		return nil, err
 	}
 	possession := &v1.DeviceLinkPossession{
@@ -193,20 +194,30 @@ func (h *Handlers) CreateDeviceLinkPossession(ctx context.Context, req *v1.Devic
 }
 
 // approval is link, Approved if it is Proven and its key is among its
-// claimant's keys. Approved is derived on every read and never stored.
+// claimant's keys and none of their revocations names it. Approved is derived
+// on every read and never stored.
 func (h *Handlers) approval(ctx context.Context, link *v1.DeviceLink) (*v1.DeviceLink, error) {
 	if link.GetState() != v1.DeviceLink_Proven {
 		return link, nil
 	}
-	keys, err := h.store.ListKeys(ctx, link.GetClaim().GetUserId())
+	userID := link.GetClaim().GetUserId()
+	keys, err := h.store.ListKeys(ctx, userID)
 	if err != nil {
 		return nil, mapErr(err)
 	}
-	for _, k := range keys {
-		if k.GetContent().GetPublicKey() == link.GetPublicKey() {
-			link.State = v1.DeviceLink_Approved
-			break
-		}
+	if !slices.ContainsFunc(keys, func(k *v1.KeySigned) bool { return k.GetContent().GetPublicKey() == link.GetPublicKey() }) {
+		return link, nil
+	}
+	revoked, serr := h.revokedKeys(ctx, userID)
+	if serr != nil {
+		return nil, serr
+	}
+	keyID, err := keyIDOf(link.GetPublicKey())
+	if err != nil {
+		return nil, internal(err)
+	}
+	if !revoked[keyID] {
+		link.State = v1.DeviceLink_Approved
 	}
 	return link, nil
 }

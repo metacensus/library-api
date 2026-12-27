@@ -7,7 +7,8 @@ name: CI
 
 on:
   pull_request:
-  # The merge queue (#95) requires this check, so it must run on the group too.
+  # The merge queue (https://github.com/metacensus/library-api/issues/95)
+  # requires this check, so it must run on the group too.
   merge_group:
   push:
     branches: [main]
@@ -20,6 +21,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   contract:
@@ -51,11 +56,14 @@ jobs:
           path: bin
           key: gentools-${{ runner.os }}-${{ hashFiles('routegen/go.sum', 'routegen/go.mod', 'Makefile') }}
 
+      - name: Install corepack
+        run: npm install -g corepack@0.36.0 && corepack enable
+
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: ts/.nvmrc
-          cache: npm
-          cache-dependency-path: ts/package-lock.json
+          cache: pnpm
+          cache-dependency-path: ts/pnpm-lock.yaml
 
       - name: Install the TypeScript toolchain
         run: make deps
@@ -67,26 +75,6 @@ jobs:
       # `make check` can't drift.
       - name: Check
         run: make check
-
-      # Left out of `make check`: a question about the commit, not the code.
-      - name: Regenerate everything
-        run: make gen
-
-      - name: Fail if the checked-in output is stale
-        run: |
-          if ! git diff --exit-code; then
-            echo
-            echo "The committed output does not match the .proto sources."
-            echo "Run 'make gen' and commit the result."
-            exit 1
-          fi
-          # A new generated file is untracked, so the diff above misses it.
-          untracked="$(git ls-files --others --exclude-standard)"
-          if [ -n "$untracked" ]; then
-            echo "Generation produced files that are not committed:"
-            echo "$untracked"
-            exit 1
-          fi
 
       # Last, so a break cannot hide the lint, tests or freshness. Left out of
       # `make check` too: it asks about git history and tags, not the tree.

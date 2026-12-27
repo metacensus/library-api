@@ -16,7 +16,7 @@ const (
 	DefaultRefreshTTL = 30 * 24 * time.Hour
 )
 
-// MemorySessions is the in-memory, one-process Sessions (see the package doc):
+// MemorySessions is the in-memory, one-process AccountSessions (see the package doc):
 // opaque access and refresh tokens indexed to a caller and a session lineage.
 //
 // The zero value is not ready; use NewMemorySessions.
@@ -28,6 +28,8 @@ type MemorySessions struct {
 	access     map[string]record // by access token
 	refresh    map[string]record // by refresh token
 }
+
+var _ AccountSessions = (*MemorySessions)(nil)
 
 // record is one stored token: whose it is, which login lineage it belongs to
 // (so Revoke can drop the lineage's every token at once), and when it expires.
@@ -130,6 +132,22 @@ func (m *MemorySessions) Revoke(_ context.Context, refresh string) error {
 	}
 	for tok, r := range m.refresh {
 		if r.session == rec.session {
+			delete(m.refresh, tok)
+		}
+	}
+	return nil
+}
+
+func (m *MemorySessions) RevokeCaller(_ context.Context, callerID string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for tok, r := range m.access {
+		if r.caller == callerID {
+			delete(m.access, tok)
+		}
+	}
+	for tok, r := range m.refresh {
+		if r.caller == callerID {
 			delete(m.refresh, tok)
 		}
 	}

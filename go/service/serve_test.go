@@ -23,14 +23,14 @@ type blockingStore struct {
 	started, release chan struct{}
 }
 
-func (b blockingStore) CreateUser(context.Context, *v1.UserSigned, string) error {
+func (b blockingStore) CreateAccount(context.Context, *v1.UserSigned, string, string, string) error {
 	close(b.started)
 	<-b.release
 	return store.AlreadyExists
 }
 
-// signUp is a sign-up the service passes to the store's CreateUser.
-const signUp = `{"content":{"email":"ada@example.invalid","country":"GB"},"publicKey":"k","userSignature":{"keyId":"k"}}`
+// signUp is a sign-up the service passes to the store's CreateAccount.
+const signUp = `{"content":{"email":"ada@example.invalid","country":"GB"},"publicKey":"k","credentialId":"Yw","userHandle":"aA","userSignature":{"keyId":"k"}}`
 
 func TestHandler(t *testing.T) {
 	tests := []struct {

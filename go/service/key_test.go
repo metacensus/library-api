@@ -214,15 +214,32 @@ func userIDOf(t *testing.T, c *client) string {
 	return self.GetId()
 }
 
-// No store lists an account's credentials yet, so the route answers 501 to a
-// signed-in caller.
+// The caller's own credentials: the sign-up passkey's first, then each enrolled
+// key's, under the account's handle.
 func TestKeyRoutes_ListCredentials(t *testing.T) {
 	_, mux := newTestServer(t)
-	ada := newClient(t, mux)
+	ada, bob, first := newClient(t, mux), newClient(t, mux), newClient(t, mux)
 	signUpAs(t, ada, "Ada", "ada@example.com")
+	signUpAs(t, bob, "Bob", "bob@example.com")
+	decode(t, ada.do("POST", "/self/key", enrolKey(ada, first, userIDOf(t, ada))), new(v1.KeySigned))
 
-	if rec := ada.do("GET", "/self/credential", nil); rec.Code != http.StatusNotImplemented || errorCode(t, rec) != "unimplemented" {
-		t.Errorf("GET /self/credential = %d %s, want 501 unimplemented", rec.Code, rec.Body.String())
+	var list v1.CredentialList
+	decode(t, ada.do("GET", "/self/credential", nil), &list)
+	want := &v1.CredentialList{
+		Items: []*v1.Credential{
+			{CredentialId: ada.credentialID, KeyId: ada.keyID()},
+			{CredentialId: "credential", KeyId: first.keyID()},
+		},
+		UserHandle: ada.userHandle,
+	}
+	if !proto.Equal(&list, want) {
+		t.Errorf("GET /self/credential = %v, want %v", &list, want)
+	}
+
+	var bobs v1.CredentialList
+	decode(t, bob.do("GET", "/self/credential", nil), &bobs)
+	if len(bobs.GetItems()) != 1 || bobs.GetItems()[0].GetCredentialId() != bob.credentialID || bobs.GetUserHandle() != bob.userHandle {
+		t.Errorf("Bob lists %v, want his sign-up credential alone under his handle", &bobs)
 	}
 
 	ada.token = ""

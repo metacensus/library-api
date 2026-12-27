@@ -1,0 +1,671 @@
+{
+  "derived": {
+    "frame": {
+      "version": "1",
+      "entities": [
+        {
+          "name": "arm",
+          "fields": [
+            {
+              "name": "events",
+              "type": "integer",
+              "mode": "computed"
+            },
+            {
+              "name": "total",
+              "type": "integer",
+              "mode": "read"
+            },
+            {
+              "name": "family",
+              "type": "integer",
+              "mode": "stated",
+              "computed": {
+                "fromField": "material",
+                "via": "family"
+              }
+            },
+            {
+              "name": "n",
+              "type": "integer",
+              "mode": "stated"
+            },
+            {
+              "name": "dose",
+              "type": "integer",
+              "mode": "free"
+            }
+          ]
+        },
+        {
+          "name": "study",
+          "fields": [
+            {
+              "name": "n",
+              "type": "integer",
+              "mode": "computed"
+            }
+          ]
+        }
+      ]
+    },
+    "cases": [
+      {
+        "name": "mode computed is derived",
+        "entity": "arm",
+        "field": "events",
+        "derived": true
+      },
+      {
+        "name": "mode read is derived",
+        "entity": "arm",
+        "field": "total",
+        "derived": true
+      },
+      {
+        "name": "computed set is derived",
+        "entity": "arm",
+        "field": "family",
+        "derived": true
+      },
+      {
+        "name": "mode stated is not derived",
+        "entity": "arm",
+        "field": "n",
+        "derived": false
+      },
+      {
+        "name": "mode free is not derived",
+        "entity": "arm",
+        "field": "dose",
+        "derived": false
+      },
+      {
+        "name": "a field derived only in another entity is not derived",
+        "entity": "arm",
+        "field": "n",
+        "derived": false
+      },
+      {
+        "name": "a field the entity does not hold is not derived",
+        "entity": "arm",
+        "field": "absent",
+        "derived": false
+      },
+      {
+        "name": "an entity the frame does not hold derives nothing",
+        "entity": "outcome",
+        "field": "events",
+        "derived": false
+      }
+    ]
+  },
+  "refusal": {
+    "vocabularies": {
+      "arms": [
+        "drug",
+        "placebo"
+      ],
+      "designs": [
+        "rct",
+        "obs"
+      ]
+    },
+    "rows": [
+      {
+        "entity": "study",
+        "key": "s1",
+        "parentKey": "",
+        "cells": [
+          {
+            "field": "design",
+            "values": [
+              {
+                "kind": "Term",
+                "term": {
+                  "vocabulary": "designs",
+                  "id": "rct"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "entity": "arm",
+        "key": "a1",
+        "parentKey": "s1",
+        "cells": [
+          {
+            "field": "arm",
+            "values": [
+              {
+                "kind": "Term",
+                "term": {
+                  "vocabulary": "arms",
+                  "id": "drug"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "entity": "arm",
+        "key": "a2",
+        "parentKey": "s1",
+        "cells": [
+          {
+            "field": "arm",
+            "values": [
+              {
+                "kind": "Term",
+                "term": {
+                  "vocabulary": "arms",
+                  "id": "placebo"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "entity": "arm",
+        "key": "a3",
+        "parentKey": "gone",
+        "cells": [
+          {
+            "field": "arm",
+            "values": [
+              {
+                "kind": "Term",
+                "term": {
+                  "vocabulary": "arms",
+                  "id": "drug"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "entity": "study",
+        "key": "s2",
+        "parentKey": "",
+        "cells": [
+          {
+            "field": "design",
+            "values": [
+              {
+                "kind": "Term",
+                "term": {
+                  "vocabulary": "designs",
+                  "id": "rct"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "entity": "study",
+        "key": "s2",
+        "parentKey": "",
+        "cells": [
+          {
+            "field": "design",
+            "values": [
+              {
+                "kind": "Term",
+                "term": {
+                  "vocabulary": "designs",
+                  "id": "rct"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "entity": "arm",
+        "key": "a4",
+        "parentKey": "s2",
+        "cells": [
+          {
+            "field": "arm",
+            "values": [
+              {
+                "kind": "Term",
+                "term": {
+                  "vocabulary": "arms",
+                  "id": "drug"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "entity": "arm",
+        "key": "d1",
+        "parentKey": "s1",
+        "cells": [
+          {
+            "field": "arm",
+            "values": [
+              {
+                "kind": "Term",
+                "term": {
+                  "vocabulary": "arms",
+                  "id": "drug"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "entity": "arm",
+        "key": "d1",
+        "parentKey": "s1",
+        "cells": [
+          {
+            "field": "arm",
+            "values": [
+              {
+                "kind": "Term",
+                "term": {
+                  "vocabulary": "arms",
+                  "id": "drug"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "entity": "study",
+        "key": "s3",
+        "parentKey": "",
+        "cells": [
+          {
+            "field": "design",
+            "values": [
+              {
+                "kind": "Term",
+                "term": {
+                  "vocabulary": "designs",
+                  "id": "obs"
+                }
+              }
+            ]
+          },
+          {
+            "field": "arm",
+            "values": [
+              {
+                "kind": "Term",
+                "term": {
+                  "vocabulary": "arms",
+                  "id": "drug"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "entity": "arm",
+        "key": "a5",
+        "parentKey": "s3",
+        "cells": [
+          {
+            "field": "arm",
+            "values": [
+              {
+                "kind": "Term",
+                "term": {
+                  "vocabulary": "arms",
+                  "id": "unlisted"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "entity": "arm",
+        "key": "a6",
+        "parentKey": "s3",
+        "cells": [
+          {
+            "field": "arm",
+            "values": [
+              {
+                "kind": "Term",
+                "term": {
+                  "vocabulary": "arms",
+                  "id": "",
+                  "printed": "a new arm"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "entity": "arm",
+        "key": "a7",
+        "parentKey": "s3",
+        "cells": [
+          {
+            "field": "arm",
+            "values": [
+              {
+                "kind": "Missing",
+                "missing": "not_reported"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "cases": [
+      {
+        "name": "a row's own value keeps it",
+        "selection": {
+          "exposure": {
+            "field": "arm",
+            "operator": "In",
+            "values": [
+              "drug"
+            ]
+          },
+          "filters": []
+        },
+        "key": "a1",
+        "role": "exposed",
+        "refusal": ""
+      },
+      {
+        "name": "the comparator does not read the exposed arm",
+        "selection": {
+          "exposure": {
+            "field": "arm",
+            "operator": "In",
+            "values": [
+              "drug"
+            ]
+          },
+          "comparator": {
+            "field": "arm",
+            "operator": "In",
+            "values": [
+              "placebo"
+            ]
+          },
+          "filters": []
+        },
+        "key": "a1",
+        "role": "exposed",
+        "refusal": ""
+      },
+      {
+        "name": "the exposure does not read the comparator arm",
+        "selection": {
+          "exposure": {
+            "field": "arm",
+            "operator": "In",
+            "values": [
+              "drug"
+            ]
+          },
+          "comparator": {
+            "field": "arm",
+            "operator": "In",
+            "values": [
+              "placebo"
+            ]
+          },
+          "filters": []
+        },
+        "key": "a2",
+        "role": "comparator",
+        "refusal": ""
+      },
+      {
+        "name": "a study's own row reads the exposure and the comparator",
+        "selection": {
+          "exposure": {
+            "field": "arm",
+            "operator": "In",
+            "values": [
+              "drug"
+            ]
+          },
+          "comparator": {
+            "field": "arm",
+            "operator": "In",
+            "values": [
+              "placebo"
+            ]
+          },
+          "filters": []
+        },
+        "key": "a1",
+        "role": "study",
+        "refusal": "the comparator on \"arm\" does not keep it"
+      },
+      {
+        "name": "the outcome reads every role",
+        "selection": {
+          "outcome": {
+            "field": "design",
+            "operator": "In",
+            "values": [
+              "obs"
+            ]
+          },
+          "filters": []
+        },
+        "key": "a1",
+        "role": "comparator",
+        "refusal": "the outcome on \"design\" does not keep it"
+      },
+      {
+        "name": "a row with no value of its own takes its parent's",
+        "selection": {
+          "filters": [
+            {
+              "field": "design",
+              "operator": "In",
+              "values": [
+                "rct"
+              ]
+            }
+          ]
+        },
+        "key": "a1",
+        "role": "exposed",
+        "refusal": ""
+      },
+      {
+        "name": "a missing parent ends the climb with no value",
+        "selection": {
+          "filters": [
+            {
+              "field": "design",
+              "operator": "In",
+              "values": [
+                "rct"
+              ]
+            }
+          ]
+        },
+        "key": "a3",
+        "role": "exposed",
+        "refusal": "the filter on \"design\" does not keep it"
+      },
+      {
+        "name": "NotIn keeps a row whose parent is missing",
+        "selection": {
+          "filters": [
+            {
+              "field": "design",
+              "operator": "NotIn",
+              "values": [
+                "rct"
+              ]
+            }
+          ]
+        },
+        "key": "a3",
+        "role": "exposed",
+        "refusal": ""
+      },
+      {
+        "name": "a parent held twice is kept by no filter",
+        "selection": {
+          "filters": [
+            {
+              "field": "design",
+              "operator": "In",
+              "values": [
+                "rct"
+              ]
+            }
+          ]
+        },
+        "key": "a4",
+        "role": "exposed",
+        "refusal": "the filter on \"design\" reads a parent key the results of the selection's schema version hold more than once"
+      },
+      {
+        "name": "a parent held twice is kept by no NotIn either",
+        "selection": {
+          "filters": [
+            {
+              "field": "design",
+              "operator": "NotIn",
+              "values": [
+                "obs"
+              ]
+            }
+          ]
+        },
+        "key": "a4",
+        "role": "exposed",
+        "refusal": "the filter on \"design\" reads a parent key the results of the selection's schema version hold more than once"
+      },
+      {
+        "name": "a key held twice is not kept",
+        "selection": {
+          "filters": []
+        },
+        "key": "d1",
+        "role": "study",
+        "refusal": "the results of the selection's schema version do not hold its key once"
+      },
+      {
+        "name": "a key no row holds is not kept",
+        "selection": {
+          "filters": []
+        },
+        "key": "zz",
+        "role": "study",
+        "refusal": "the results of the selection's schema version do not hold its key once"
+      },
+      {
+        "name": "an unset operator keeps as NotIn, so a row holding a value is refused",
+        "selection": {
+          "filters": [
+            {
+              "field": "design",
+              "operator": "Unspecified",
+              "values": [
+                "rct"
+              ]
+            }
+          ]
+        },
+        "key": "a1",
+        "role": "study",
+        "refusal": "the filter on \"design\" does not keep it"
+      },
+      {
+        "name": "an unset operator keeps as NotIn, so a row holding none of the values is kept",
+        "selection": {
+          "filters": [
+            {
+              "field": "design",
+              "operator": "Unspecified",
+              "values": [
+                "rct"
+              ]
+            }
+          ]
+        },
+        "key": "a5",
+        "role": "study",
+        "refusal": ""
+      },
+      {
+        "name": "a term outside the field's vocabulary names its id and ends the climb",
+        "selection": {
+          "exposure": {
+            "field": "arm",
+            "operator": "In",
+            "values": [
+              "drug"
+            ]
+          },
+          "filters": []
+        },
+        "key": "a5",
+        "role": "exposed",
+        "refusal": "the exposure on \"arm\" does not keep it"
+      },
+      {
+        "name": "a pending term names no value, so the parent's is read",
+        "selection": {
+          "exposure": {
+            "field": "arm",
+            "operator": "In",
+            "values": [
+              "drug"
+            ]
+          },
+          "filters": []
+        },
+        "key": "a6",
+        "role": "exposed",
+        "refusal": ""
+      },
+      {
+        "name": "a Missing value names no value, so the parent's is read",
+        "selection": {
+          "exposure": {
+            "field": "arm",
+            "operator": "In",
+            "values": [
+              "drug"
+            ]
+          },
+          "filters": []
+        },
+        "key": "a7",
+        "role": "exposed",
+        "refusal": ""
+      },
+      {
+        "name": "an unset clause keeps every row",
+        "selection": {
+          "filters": []
+        },
+        "key": "a2",
+        "role": "comparator",
+        "refusal": ""
+      }
+    ]
+  }
+}

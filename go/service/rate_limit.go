@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/metacensus/library-api/go/server"
@@ -82,33 +83,127 @@ var defaultRates = RateLimits{
 	RunChatPerUser: Rate{60, time.Hour},
 }
 
-// limiterFor is r, or def where r is zero; nil when limits are disabled.
-func (c RateLimits) limiterFor(r, def Rate, now func() time.Time) *limiter {
+// Counters counts hits per key in fixed windows, for the rate limits;
+// go/service/counterstest checks an implementation against these promises. An
+// error is neither an allowed hit nor a refused one: the store could not
+// answer.
+//
+// Take counts a hit on key and allows it while key has had fewer than r.Max
+// hits in its window. A key's first hit opens its window, r.Window long from
+// that instant, and a hit at or after the window's end opens a new one. Once
+// key has r.Max hits, Take refuses every further hit until its window ends,
+// counting none, with retryAfter the time from now to that end. Keys are
+// counted apart.
+//
+// Give returns one hit Take counted on key while its window is live. A key
+// with no hits, or whose window has ended, is left as it is.
+type Counters interface {
+	Take(ctx context.Context, key string, r Rate) (allowed bool, retryAfter time.Duration, err error)
+	Give(ctx context.Context, key string) error
+}
+
+// limiterFor is r, or def where r is zero, counted in shared under name when
+// shared is set; nil when limits are disabled.
+func (c RateLimits) limiterFor(name string, r, def Rate, now func() time.Time, shared Counters) *limiter {
 	if c.Disabled {
 		return nil
 	}
 	if r.Max <= 0 || r.Window <= 0 {
 		r = def
 	}
-	return newLimiter(r, now)
+	l := newLimiter(r, now)
+	l.name, l.shared = name, shared
+	return l
 }
 
-// failingOpen sets l to let new keys through when its map is full; nil stays nil.
+// failingOpen sets l to let new keys through when its memory is full, and to
+// count only there; nil stays nil. Its keys are ones a caller invents freely,
+// which must not fill a shared store.
 func failingOpen(l *limiter) *limiter {
 	if l != nil {
-		l.failOpen = true
+		l.memory.failOpen = true
+		l.shared = nil
 	}
 	return l
 }
 
-// maxKeys bounds a limiter's map, so keys an attacker invents cannot grow it
-// without limit; at the bound a key not already counted is refused, unless the limiter fails open.
+// maxKeys bounds a MemoryCounters' map, so keys an attacker invents cannot grow
+// it without limit; at the bound a key not already counted is refused, unless
+// it fails open.
 const maxKeys = 100_000
 
-// limiter counts hits per key in fixed windows. Counters live in memory, so a
-// restart resets them and they are exact only while one replica serves.
+// limiter holds one Rate over the service's shared Counters, and over this
+// process's memory without one or while it errors.
 type limiter struct {
 	Rate
+	name   string   // the prefix of its keys in shared
+	shared Counters // nil counts in memory alone
+	memory *MemoryCounters
+
+	fallbacks atomic.Uint64 // hits counted in memory because shared errored
+	lastWarn  atomic.Int64  // when a fallback was last logged, in Unix nanoseconds
+}
+
+func newLimiter(r Rate, now func() time.Time) *limiter {
+	return &limiter{Rate: r, memory: NewMemoryCounters(now)}
+}
+
+// take counts a hit on key, or refuses it if key is at its rate. A nil limiter
+// refuses nothing.
+func (l *limiter) take(ctx context.Context, key string) *server.Error {
+	if l == nil {
+		return nil
+	}
+	if l.shared != nil {
+		allowed, retry, err := l.shared.Take(ctx, l.name+":"+key, l.Rate)
+		if err == nil {
+			return refusal(allowed, retry)
+		}
+		l.fellBack(err)
+	}
+	allowed, retry, _ := l.memory.Take(ctx, key, l.Rate)
+	return refusal(allowed, retry)
+}
+
+// give returns a hit take counted on key, while its window is live: the
+// caller counted ahead of the work and the work turned out to be free.
+func (l *limiter) give(ctx context.Context, key string) {
+	if l == nil {
+		return
+	}
+	if l.shared != nil {
+		err := l.shared.Give(ctx, l.name+":"+key)
+		if err == nil {
+			return
+		}
+		l.fellBack(err)
+	}
+	_ = l.memory.Give(ctx, key)
+}
+
+// fellBack counts a hit shared could not count, and logs the count at most once
+// a minute.
+func (l *limiter) fellBack(err error) {
+	n := l.fallbacks.Add(1)
+	now := l.memory.now().UnixNano()
+	if last := l.lastWarn.Load(); now-last >= int64(time.Minute) && l.lastWarn.CompareAndSwap(last, now) {
+		slog.Warn("rate counters unavailable; counting in this process", "limiter", l.name, "fallbacks", n, "err", err)
+	}
+}
+
+func refusal(allowed bool, retry time.Duration) *server.Error {
+	if allowed {
+		return nil
+	}
+	return rateLimited(retry)
+}
+
+// MemoryCounters is the in-memory, one-process Counters: a restart resets it,
+// and it is exact only while one replica serves. It holds a bounded number of
+// live keys, and past them refuses a key it is not already counting.
+//
+// The zero value is not ready; use NewMemoryCounters.
+type MemoryCounters struct {
 	now func() time.Time
 
 	mu        sync.Mutex
@@ -129,72 +224,63 @@ type window struct {
 	hits int
 }
 
-func newLimiter(r Rate, now func() time.Time) *limiter {
-	return &limiter{Rate: r, now: now, windows: map[string]*window{}}
+// NewMemoryCounters returns a ready MemoryCounters on the clock now.
+func NewMemoryCounters(now func() time.Time) *MemoryCounters {
+	return &MemoryCounters{now: now, windows: map[string]*window{}}
 }
 
-// take counts a hit on key, or refuses it if key is at its rate or the map is
-// full of other live keys (a failOpen limiter lets the new key through). A nil
-// limiter refuses nothing.
-func (l *limiter) take(key string) *server.Error {
-	if l == nil {
-		return nil
-	}
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	now := l.now()
-	w := l.windows[key]
+func (m *MemoryCounters) Take(_ context.Context, key string, r Rate) (bool, time.Duration, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	now := m.now()
+	w := m.windows[key]
 	if w == nil || !now.Before(w.ends) {
-		if w == nil && len(l.windows) >= maxKeys {
-			l.sweep(now)
-			if len(l.windows) >= maxKeys {
-				if l.failOpen {
-					if !now.Before(l.lastWarn.Add(time.Minute)) {
-						l.lastWarn = now
-						slog.Warn("rate limiter full of live keys; letting new keys through", "keys", len(l.windows), "window", l.Window)
+		if w == nil && len(m.windows) >= maxKeys {
+			m.sweep(now)
+			if len(m.windows) >= maxKeys {
+				if m.failOpen {
+					if !now.Before(m.lastWarn.Add(time.Minute)) {
+						m.lastWarn = now
+						slog.Warn("rate limiter full of live keys; letting new keys through", "keys", len(m.windows), "window", r.Window)
 					}
-					return nil
+					return true, 0, nil
 				}
-				return rateLimited(l.Window)
+				return false, r.Window, nil
 			}
 		}
-		w = &window{ends: now.Add(l.Window)}
-		l.windows[key] = w
-		if !now.Before(l.nextSweep) {
-			l.sweep(now)
-			l.nextSweep = now.Add(l.Window)
+		w = &window{ends: now.Add(r.Window)}
+		m.windows[key] = w
+		if !now.Before(m.nextSweep) {
+			m.sweep(now)
+			m.nextSweep = now.Add(r.Window)
 		}
 	}
-	if w.hits >= l.Max {
-		return rateLimited(w.ends.Sub(now))
+	if w.hits >= r.Max {
+		return false, w.ends.Sub(now), nil
 	}
 	w.hits++
-	return nil
+	return true, 0, nil
 }
 
-// give returns a hit take counted on key, while its window is live: the
-// caller counted ahead of the work and the work turned out to be free.
-func (l *limiter) give(key string) {
-	if l == nil {
-		return
-	}
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	if w := l.windows[key]; w != nil && l.now().Before(w.ends) && w.hits > 0 {
+func (m *MemoryCounters) Give(_ context.Context, key string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if w := m.windows[key]; w != nil && m.now().Before(w.ends) && w.hits > 0 {
 		w.hits--
 	}
+	return nil
 }
 
 // sweep drops the windows that have ended, at most once a second, so a full
 // map under attack does not cost a pass per request.
-func (l *limiter) sweep(now time.Time) {
-	if now.Before(l.lastFullSweep.Add(time.Second)) {
+func (m *MemoryCounters) sweep(now time.Time) {
+	if now.Before(m.lastFullSweep.Add(time.Second)) {
 		return
 	}
-	l.lastFullSweep = now
-	for k, w := range l.windows {
+	m.lastFullSweep = now
+	for k, w := range m.windows {
 		if !now.Before(w.ends) {
-			delete(l.windows, k)
+			delete(m.windows, k)
 		}
 	}
 }
@@ -261,5 +347,5 @@ func takeIP(ctx context.Context, l *limiter) *server.Error {
 			ip = p.String()
 		}
 	}
-	return l.take(ip)
+	return l.take(ctx, ip)
 }

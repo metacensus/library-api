@@ -159,7 +159,7 @@ func TestRefreshCookieMaxAgeIsTheTokens(t *testing.T) {
 			user := &v1.User{Name: "Ada", Email: "ada@example.com", Country: "GB"}
 			suInterp, suSig := c.sign(user)
 			cookie := refreshCookie(c.do("POST", "/signup", &v1.SignUpRequest{
-				Content: user, Interpretation: suInterp, PublicKey: c.publicKey(), UserSignature: suSig,
+				Content: user, Interpretation: suInterp, PublicKey: c.publicKey(), CredentialId: c.credentialID, UserHandle: c.userHandle, UserSignature: suSig,
 			}))
 			if cookie == nil {
 				t.Fatal("sign-up set no refresh cookie")
@@ -186,6 +186,9 @@ type client struct {
 	mux   http.Handler
 	priv  *ecdsa.PrivateKey
 	token string
+
+	// credentialID and userHandle are what the client's sign-up carries.
+	credentialID, userHandle string
 }
 
 func newClient(t *testing.T, mux http.Handler) *client {
@@ -194,7 +197,7 @@ func newClient(t *testing.T, mux http.Handler) *client {
 	if err != nil {
 		t.Fatalf("generate key: %v", err)
 	}
-	return &client{t: t, mux: mux, priv: priv}
+	return &client{t: t, mux: mux, priv: priv, credentialID: b64.EncodeToString([]byte(rand.Text())), userHandle: b64.EncodeToString([]byte(rand.Text()))}
 }
 
 // testOrigin is the origin the test client's participant assertions carry.
@@ -322,6 +325,8 @@ func TestJourney(t *testing.T) {
 		Content:        user,
 		Interpretation: suInterp,
 		PublicKey:      c.publicKey(),
+		CredentialId:   c.credentialID,
+		UserHandle:     c.userHandle,
 		UserSignature:  suSig,
 	}), &session)
 	if session.GetToken() == "" {
@@ -434,7 +439,7 @@ func TestCreatePropRefusesAPostedAuthor(t *testing.T) {
 	suInterp, suSig := c.sign(user)
 	var session v1.Session
 	decode(t, c.do("POST", "/signup", &v1.SignUpRequest{
-		Content: user, Interpretation: suInterp, PublicKey: c.publicKey(), UserSignature: suSig,
+		Content: user, Interpretation: suInterp, PublicKey: c.publicKey(), CredentialId: c.credentialID, UserHandle: c.userHandle, UserSignature: suSig,
 	}), &session)
 	c.token = session.GetToken()
 
@@ -472,7 +477,7 @@ func TestMintingPreservesSignature(t *testing.T) {
 	suInterp, suSig := c.sign(user)
 	var session v1.Session
 	decode(t, c.do("POST", "/signup", &v1.SignUpRequest{
-		Content: user, Interpretation: suInterp, PublicKey: c.publicKey(), UserSignature: suSig,
+		Content: user, Interpretation: suInterp, PublicKey: c.publicKey(), CredentialId: c.credentialID, UserHandle: c.userHandle, UserSignature: suSig,
 	}), &session)
 	c.token = session.GetToken()
 	var self v1.UserSigned
@@ -509,7 +514,7 @@ func TestCreateTopicUnenrolledKey(t *testing.T) {
 	suInterp, suSig := c.sign(user)
 	var session v1.Session
 	decode(t, c.do("POST", "/signup", &v1.SignUpRequest{
-		Content: user, Interpretation: suInterp, PublicKey: c.publicKey(), UserSignature: suSig,
+		Content: user, Interpretation: suInterp, PublicKey: c.publicKey(), CredentialId: c.credentialID, UserHandle: c.userHandle, UserSignature: suSig,
 	}), &session)
 	c.token = session.GetToken()
 
@@ -551,7 +556,7 @@ func TestSignUpStructuralChecks(t *testing.T) {
 	// key_id does not thumbprint public_key: refused by the store's binding.
 	interp2, sig2 := c.sign(user)
 	sig2.KeyId = "not-the-thumbprint"
-	if rec := c.do("POST", "/signup", &v1.SignUpRequest{Content: user, Interpretation: interp2, PublicKey: c.publicKey(), UserSignature: sig2}); rec.Code != http.StatusUnprocessableEntity {
+	if rec := c.do("POST", "/signup", &v1.SignUpRequest{Content: user, Interpretation: interp2, PublicKey: c.publicKey(), CredentialId: c.credentialID, UserHandle: c.userHandle, UserSignature: sig2}); rec.Code != http.StatusUnprocessableEntity {
 		t.Fatalf("mismatched key_id: status = %d, want 422", rec.Code)
 	}
 }
@@ -704,7 +709,7 @@ func newLoginScene(t *testing.T) *loginScene {
 	interp, sig := s.ada.sign(user)
 	var session v1.Session
 	decode(t, s.ada.do("POST", "/signup", &v1.SignUpRequest{
-		Content: user, Interpretation: interp, PublicKey: s.ada.publicKey(), UserSignature: sig,
+		Content: user, Interpretation: interp, PublicKey: s.ada.publicKey(), CredentialId: s.ada.credentialID, UserHandle: s.ada.userHandle, UserSignature: sig,
 	}), &session)
 	s.ada.token = session.GetToken()
 	s.adaID = s.ada.self()
