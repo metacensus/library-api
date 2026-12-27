@@ -1,9 +1,13 @@
 package service
 
 import (
+	"bytes"
 	"context"
+	"errors"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -11,6 +15,7 @@ import (
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/store"
 	"github.com/metacensus/library-api/internal/memstore"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -400,14 +405,18 @@ func TestKeyRoutes_CreateKeyRevocationUnimplemented(t *testing.T) {
 	}
 }
 
-// countingSessions counts the times the handler ends an account's sessions.
+// countingSessions counts the times the handler ends an account's sessions,
+// failing the fail'th time when fail is set.
 type countingSessions struct {
 	*auth.MemorySessions
-	ended int
+	ended, fail int
 }
 
 func (c *countingSessions) RevokeCaller(ctx context.Context, callerID string) error {
 	c.ended++
+	if c.ended == c.fail {
+		return errors.New("sessions unreachable")
+	}
 	return c.MemorySessions.RevokeCaller(ctx, callerID)
 }
 
@@ -448,5 +457,35 @@ func TestKeyRoutes_CreateKeyRevocationEndsSessionsAroundTheWrite(t *testing.T) {
 				t.Errorf("ended the account's sessions %d times, want %d", sessions.ended, tt.ended)
 			}
 		})
+	}
+}
+
+// A revocation stored before the second ending of the account's sessions
+// fails is in force: the handler answers it and logs the failure.
+func TestKeyRoutes_CreateKeyRevocationAnswersTheStoredRecordWhenSessionsStayOpen(t *testing.T) {
+	var logs bytes.Buffer
+	prev := slog.Default()
+	slog.SetDefault(slog.New(slog.NewJSONHandler(&logs, nil)))
+	t.Cleanup(func() { slog.SetDefault(prev) })
+	now := func() time.Time { return testNow }
+	st := memstore.New(nil)
+	sessions := &countingSessions{MemorySessions: auth.NewMemorySessionsWith(auth.MemoryConfig{Now: now}), fail: 2}
+	mux := mount(newInMemory(Config{Store: st, Now: now, Sessions: sessions}))
+	ada := newClient(t, mux)
+	signUpAs(t, ada, "Ada", "ada@example.com")
+	adaID := userIDOf(t, ada)
+	devices := []*client{newClient(t, mux), newClient(t, mux)}
+	for _, d := range devices {
+		decode(t, ada.do("POST", "/self/key", enrolKey(ada, d, adaID)), &v1.KeySigned{})
+	}
+
+	var got v1.KeyRevocationSigned
+	decode(t, ada.do("POST", "/self/key-revocation", revoke(ada, adaID, devices[0].keyID())), &got)
+	stored, err := st.ListKeyRevocations(t.Context(), adaID)
+	if err != nil || len(stored) != 1 || !proto.Equal(stored[0], &got) {
+		t.Errorf("stored revocations = %v, %v; want the answered one alone", stored, err)
+	}
+	if !strings.Contains(logs.String(), got.GetId()) || !strings.Contains(logs.String(), "sessions unreachable") {
+		t.Errorf("log = %q, want the revocation's id and the failure", logs.String())
 	}
 }
