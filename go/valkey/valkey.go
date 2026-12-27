@@ -68,7 +68,6 @@ type Config struct {
 	Timeout time.Duration
 }
 
-// DefaultTimeout is Config.Timeout's default.
 const DefaultTimeout = time.Second
 
 // Client is a connection to the store, safe for concurrent use. The zero
@@ -88,7 +87,6 @@ func New(cfg Config) (*Client, error) {
 	return dial(opt, cfg.Prefix, cfg.timeout())
 }
 
-// timeout is cfg.Timeout, or DefaultTimeout when it is zero or less.
 func (cfg Config) timeout() time.Duration {
 	if cfg.Timeout <= 0 {
 		return DefaultTimeout
@@ -110,7 +108,6 @@ func (c *Client) bound(ctx context.Context) (context.Context, context.CancelFunc
 	return context.WithTimeout(ctx, c.timeout)
 }
 
-// Close closes the Client's connections.
 func (c *Client) Close() { c.vk.Close() }
 
 // topologyRefresh is how often the Client asks the Sentinels which node is
@@ -162,7 +159,6 @@ func (cfg Config) options() (vk.ClientOption, error) {
 	}, nil
 }
 
-// key is the Client's key for parts, joined by colons after its prefix.
 func (c *Client) key(kind, id string) string { return c.prefix + kind + ":" + id }
 
 // digest is the hex SHA-256 of a token: the store holds no token it hands out,
@@ -172,7 +168,6 @@ func digest(token []byte) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// unavailable marks err as a store that could not answer.
 func unavailable(err error) error { return fmt.Errorf("%w: %w", auth.ErrUnavailable, err) }
 
 // failed is err from a call the caller made under ctx: ctx's own error once

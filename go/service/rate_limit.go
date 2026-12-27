@@ -116,13 +116,11 @@ func (c RateLimits) limiterFor(name string, r, def Rate, now func() time.Time, s
 	return l
 }
 
-// failingOpen sets l to let new keys through when its memory is full, and to
-// count only there; nil stays nil. Its keys are ones a caller invents freely,
-// which must not fill a shared store.
+// failingOpen sets l to let new keys through when its memory is full; nil
+// stays nil.
 func failingOpen(l *limiter) *limiter {
 	if l != nil {
 		l.memory.failOpen = true
-		l.shared = nil
 	}
 	return l
 }
@@ -140,8 +138,8 @@ type limiter struct {
 	shared Counters // nil counts in memory alone
 	memory *MemoryCounters
 
-	fallbacks atomic.Uint64 // hits counted in memory because shared errored
-	lastWarn  atomic.Int64  // when a fallback was last logged, in Unix nanoseconds
+	fallbacks atomic.Uint64 // takes counted in memory because shared errored
+	lastWarn  atomic.Int64  // when shared's error was last logged, in Unix nanoseconds
 }
 
 func newLimiter(r Rate, now func() time.Time) *limiter {
@@ -149,7 +147,8 @@ func newLimiter(r Rate, now func() time.Time) *limiter {
 }
 
 // take counts a hit on key, or refuses it if key is at its rate. A nil limiter
-// refuses nothing.
+// refuses nothing. A hit shared cannot count is counted in memory, and is a
+// fallback unless ctx has ended.
 func (l *limiter) take(ctx context.Context, key string) *server.Error {
 	if l == nil {
 		return nil
@@ -159,14 +158,19 @@ func (l *limiter) take(ctx context.Context, key string) *server.Error {
 		if err == nil {
 			return refusal(allowed, retry)
 		}
-		l.fellBack(err)
+		if ctx.Err() == nil {
+			l.fallbacks.Add(1)
+			l.warn("rate counters unavailable; counting in this process", err)
+		}
 	}
 	allowed, retry, _ := l.memory.Take(ctx, key, l.Rate)
 	return refusal(allowed, retry)
 }
 
 // give returns a hit take counted on key, while its window is live: the
-// caller counted ahead of the work and the work turned out to be free.
+// caller counted ahead of the work and the work turned out to be free. While
+// shared errors it gives the hit back in memory, which holds it only if take
+// counted it there.
 func (l *limiter) give(ctx context.Context, key string) {
 	if l == nil {
 		return
@@ -176,18 +180,19 @@ func (l *limiter) give(ctx context.Context, key string) {
 		if err == nil {
 			return
 		}
-		l.fellBack(err)
+		if ctx.Err() == nil {
+			l.warn("rate counters unavailable; giving back in this process", err)
+		}
 	}
 	_ = l.memory.Give(ctx, key)
 }
 
-// fellBack counts a hit shared could not count, and logs the count at most once
-// a minute.
-func (l *limiter) fellBack(err error) {
-	n := l.fallbacks.Add(1)
+// warn logs msg for shared's err, with the fallbacks so far, at most once a
+// minute.
+func (l *limiter) warn(msg string, err error) {
 	now := l.memory.now().UnixNano()
 	if last := l.lastWarn.Load(); now-last >= int64(time.Minute) && l.lastWarn.CompareAndSwap(last, now) {
-		slog.Warn("rate counters unavailable; counting in this process", "limiter", l.name, "fallbacks", n, "err", err)
+		slog.Warn(msg, "limiter", l.name, "fallbacks", l.fallbacks.Load(), "err", err)
 	}
 }
 
@@ -229,6 +234,9 @@ func NewMemoryCounters(now func() time.Time) *MemoryCounters {
 	return &MemoryCounters{now: now, windows: map[string]*window{}}
 }
 
+// Take is Counters.Take in this process. At maxKeys live keys it refuses a new
+// key for a whole window, or, failing open, serves it uncounted. It never
+// errors.
 func (m *MemoryCounters) Take(_ context.Context, key string, r Rate) (bool, time.Duration, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -262,6 +270,7 @@ func (m *MemoryCounters) Take(_ context.Context, key string, r Rate) (bool, time
 	return true, 0, nil
 }
 
+// Give is Counters.Give in this process. It never errors.
 func (m *MemoryCounters) Give(_ context.Context, key string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()

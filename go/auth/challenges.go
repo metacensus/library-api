@@ -24,20 +24,27 @@ type MemoryChallenges struct {
 	nextSweep time.Time
 }
 
-// ChallengeConfig tunes a MemoryChallenges; every field has a default.
+// ChallengeConfig tunes a MemoryChallenges, or another Challenges such as
+// go/valkey's; every field has a default.
 type ChallengeConfig struct {
 	Now func() time.Time // defaults to time.Now
 	TTL time.Duration    // defaults to DefaultChallengeTTL
 }
 
-// NewMemoryChallenges returns a ready MemoryChallenges, filling defaults.
-func NewMemoryChallenges(cfg ChallengeConfig) *MemoryChallenges {
+// WithDefaults is cfg with each field left zero set to its default.
+func (cfg ChallengeConfig) WithDefaults() ChallengeConfig {
 	if cfg.Now == nil {
 		cfg.Now = time.Now
 	}
 	if cfg.TTL == 0 {
 		cfg.TTL = DefaultChallengeTTL
 	}
+	return cfg
+}
+
+// NewMemoryChallenges returns a ready MemoryChallenges, filling defaults.
+func NewMemoryChallenges(cfg ChallengeConfig) *MemoryChallenges {
+	cfg = cfg.WithDefaults()
 	return &MemoryChallenges{now: cfg.Now, ttl: cfg.TTL, expiry: map[string]time.Time{}}
 }
 

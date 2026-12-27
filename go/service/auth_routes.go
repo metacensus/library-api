@@ -167,8 +167,7 @@ func validateSignUp(req *v1.SignUpRequest) error {
 
 // Refresh rotates the refresh token, minting a fresh session. It prefers the
 // token the adapter read from the cookie over the request body. A missing,
-// expired or already-rotated token is all one 401; a store that cannot answer
-// is a 503, so the client keeps its token.
+// expired or already-rotated token is all one 401.
 func (h *Handlers) Refresh(ctx context.Context, req *v1.RefreshRequest) (*v1.Session, error) {
 	token := req.GetRefreshToken()
 	if c, ok := auth.RefreshCookieFrom(ctx); ok && c != "" {
@@ -212,8 +211,8 @@ func (h *Handlers) issue(ctx context.Context, id string) (*v1.Session, error) {
 	return h.session(ctx, t), nil
 }
 
-// authStoreErr answers an error from Sessions or Challenges: a 503 when the
-// store could not answer, and the error it is given for anything else.
+// authStoreErr answers an error from Sessions or Challenges as
+// auth.ErrUnavailable says, and with otherwise for anything else.
 func authStoreErr(err error, otherwise *server.Error) *server.Error {
 	if errors.Is(err, auth.ErrUnavailable) {
 		return unavailable("the backend is temporarily unavailable", err)
