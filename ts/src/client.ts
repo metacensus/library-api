@@ -20,7 +20,7 @@ import type { ApprovedRun, ApprovedRunGetRequest, ApprovedRunUpdateRequest, Judg
 import type { RunChatMessage, RunChatMessageList, RunChatMessageListRequest, RunChatMessageReplyRequest, RunChatMessageSendRequest } from "./metacensus/v1/run_chat.js";
 import type { Member, MemberGetRequest, MemberList, MemberListRequest, Topic, TopicCreateRequest, TopicGetRequest, TopicList, TopicListRequest, TopicSigned } from "./metacensus/v1/topic.js";
 import type { CredentialList, CredentialListRequest, EmailVerification, EmailVerificationCode, EmailVerificationCodeCreateRequest, EmailVerificationCreateRequest, EmailVerificationGetRequest, Key, KeyCreateRequest, KeyList, KeyListRequest, KeyRevocation, KeyRevocationCreateRequest, KeyRevocationList, KeyRevocationListRequest, KeyRevocationSigned, KeySigned, SelfGetRequest, UserGetRequest, UserKeyListRequest, UserKeyRevocationListRequest, UserList, UserListRequest, UserSigned } from "./metacensus/v1/user.js";
-import { apiPrefix } from "./route-manifest.js";
+import { apiPrefix, requestIdHeader } from "./route-manifest.js";
 import { encodeBase64 } from "./base64.js";
 
 // ApiError is any non-2xx response. failure is body decoded as a Failure;
@@ -28,9 +28,11 @@ import { encodeBase64 } from "./base64.js";
 // the response's; retryAfter is its Retry-After in whole seconds from now,
 // which a 429 rate_limited carries, undefined when it names none or none readably.
 // failure.code is a FailureCode; one a newer server sends passes through as its string.
+// requestId is the response's requestIdHeader, the id its server logged it under.
 export class ApiError extends Error {
   readonly failure: (Failure & { code: FailureCode }) | undefined;
   readonly retryAfter: number | undefined;
+  readonly requestId: string | undefined;
 
   constructor(
     readonly method: string,
@@ -43,6 +45,7 @@ export class ApiError extends Error {
     this.name = "ApiError";
     this.failure = decodeFailure(body);
     this.retryAfter = retryAfterSeconds(headers.get("Retry-After"));
+    this.requestId = headers.get(requestIdHeader) ?? undefined;
   }
 }
 

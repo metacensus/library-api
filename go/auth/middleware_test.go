@@ -18,6 +18,14 @@ func (downSessions) Resolve(context.Context, string) (string, error) {
 	return "", fmt.Errorf("%w: connection refused", auth.ErrUnavailable)
 }
 
+// cancelledSessions is a Sessions whose store gives up on a request its
+// caller has cancelled, as a store whose own timeout passes at that instant may.
+type cancelledSessions struct{ auth.Sessions }
+
+func (cancelledSessions) Resolve(ctx context.Context, _ string) (string, error) {
+	return "", fmt.Errorf("%w: %w", auth.ErrUnavailable, ctx.Err())
+}
+
 func TestMiddleware(t *testing.T) {
 	sessions := auth.NewMemorySessions()
 	tokens, err := sessions.Issue(t.Context(), "user:ada")
@@ -30,19 +38,29 @@ func TestMiddleware(t *testing.T) {
 		authHeader string
 		wantStatus int
 		wantCode   string
+		cancel     bool
 		wantCaller string
 	}{
 		{name: "error - no token", sessions: sessions, wantStatus: http.StatusUnauthorized, wantCode: "unauthenticated"},
 		{name: "error - a token that does not resolve", sessions: sessions, authHeader: "Bearer nonsense", wantStatus: http.StatusUnauthorized, wantCode: "unauthenticated"},
 		{name: "error - a store that cannot answer", sessions: downSessions{}, authHeader: "Bearer " + tokens.Access, wantStatus: http.StatusServiceUnavailable, wantCode: "unavailable"},
+		{name: "error - a cancelled request gets no answer", sessions: cancelledSessions{}, authHeader: "Bearer " + tokens.Access, cancel: true},
 		{name: "success - a token that resolves", sessions: sessions, authHeader: "Bearer " + tokens.Access, wantStatus: http.StatusOK, wantCaller: "user:ada"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
+			var ran bool
 			var gotCaller string
 			h := auth.Middleware(tt.sessions)(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+				ran = true
 				gotCaller, _ = auth.CallerFrom(r.Context())
 			}))
-			rec := serve(h, tt.authHeader)
+			rec := serve(h, tt.authHeader, tt.cancel)
+			if tt.cancel {
+				if ran || rec.Body.Len() != 0 || len(rec.Header()) != 0 {
+					t.Errorf("ran %v, body %q, header %v; want neither the handler nor an answer", ran, rec.Body.String(), rec.Header())
+				}
+				return
+			}
 			if rec.Code != tt.wantStatus || !strings.Contains(rec.Body.String(), tt.wantCode) || gotCaller != tt.wantCaller {
 				t.Errorf("status %d, body %s, caller %q; want %d %q, caller %q", rec.Code, rec.Body.String(), gotCaller, tt.wantStatus, tt.wantCode, tt.wantCaller)
 			}
@@ -60,10 +78,12 @@ func TestOptionalMiddleware(t *testing.T) {
 		name       string
 		sessions   auth.Sessions
 		authHeader string
+		cancel     bool
 		wantRan    bool
 		wantCaller string
 	}{
 		{name: "error - a store that cannot answer is a 503, not a request without a caller", sessions: downSessions{}, authHeader: "Bearer " + tokens.Access},
+		{name: "error - a cancelled request gets no answer, not a request without a caller", sessions: cancelledSessions{}, authHeader: "Bearer " + tokens.Access, cancel: true},
 		{name: "success - a token that resolves", sessions: sessions, authHeader: "Bearer " + tokens.Access, wantRan: true, wantCaller: "user:ada"},
 		{name: "success - no token goes on without a caller", sessions: sessions, wantRan: true},
 		{name: "success - a token that does not resolve goes on without a caller", sessions: sessions, authHeader: "Bearer nonsense", wantRan: true},
@@ -76,19 +96,29 @@ func TestOptionalMiddleware(t *testing.T) {
 				ran = true
 				gotCaller, _ = auth.CallerFrom(r.Context())
 			}))
-			rec := serve(h, tt.authHeader)
+			rec := serve(h, tt.authHeader, tt.cancel)
 			if ran != tt.wantRan || gotCaller != tt.wantCaller {
 				t.Errorf("ran = %v, caller = %q, want ran %v, caller %q", ran, gotCaller, tt.wantRan, tt.wantCaller)
 			}
-			if !tt.wantRan && rec.Code != http.StatusServiceUnavailable {
+			switch {
+			case tt.cancel && rec.Body.Len() != 0:
+				t.Errorf("body %q, want no answer", rec.Body.String())
+			case !tt.cancel && !tt.wantRan && rec.Code != http.StatusServiceUnavailable:
 				t.Errorf("status %d, want 503", rec.Code)
 			}
 		})
 	}
 }
 
-func serve(h http.Handler, authHeader string) *httptest.ResponseRecorder {
+// serve serves h a request bearing authHeader, which its caller has cancelled
+// when cancel is set.
+func serve(h http.Handler, authHeader string, cancel bool) *httptest.ResponseRecorder {
 	r := httptest.NewRequest("GET", "/", nil)
+	if cancel {
+		ctx, stop := context.WithCancel(r.Context())
+		stop()
+		r = r.WithContext(ctx)
+	}
 	if authHeader != "" {
 		r.Header.Set("Authorization", authHeader)
 	}

@@ -260,8 +260,11 @@ var (
 // a nil Store, Sessions or Challenges; Sender without Verifications;
 // InstitutionKey without InstitutionRPID;
 // InstitutionKey or EarlierInstitutionKeys not as its field says; Worker equal
-// to RunWorker.
+// to RunWorker; a route with no gate.
 func New(cfg Config) *Handlers {
+	if err := checkGates(gates, routes.Routes); err != nil {
+		panic(err.Error())
+	}
 	if cfg.Store == nil {
 		panic("service: Config.Store is required")
 	}
@@ -327,10 +330,10 @@ func New(cfg Config) *Handlers {
 		runChatUser:    cfg.RateLimits.limiterFor("run-chat-user", cfg.RateLimits.RunChatPerUser, defaultRates.RunChatPerUser, now, cfg.Counters),
 		loginIP:        cfg.RateLimits.limiterFor("login-ip", cfg.RateLimits.LoginPerIP, defaultRates.LoginPerIP, now, cfg.Counters),
 		signUpIP:       cfg.RateLimits.limiterFor("signup-ip", cfg.RateLimits.SignUpPerIP, defaultRates.SignUpPerIP, now, cfg.Counters),
-		signUpEmail:    failingOpen(cfg.RateLimits.limiterFor("signup-email", cfg.RateLimits.SignUpPerEmail, defaultRates.SignUpPerEmail, now, cfg.Counters)),
+		signUpEmail:    failingOpen(cfg.RateLimits.limiterFor("signup-email", cfg.RateLimits.SignUpPerEmail, defaultRates.SignUpPerEmail, now, nil)),
 		linkIP:         cfg.RateLimits.limiterFor("link-ip", cfg.RateLimits.DeviceLinkPerIP, defaultRates.DeviceLinkPerIP, now, cfg.Counters),
-		linkPoll:       failingOpen(cfg.RateLimits.limiterFor("link-poll", cfg.RateLimits.DeviceLinkPerLink, defaultRates.DeviceLinkPerLink, now, cfg.Counters)),
-		linkPossession: failingOpen(cfg.RateLimits.limiterFor("link-possession", cfg.RateLimits.DeviceLinkPossessionPerLink, defaultRates.DeviceLinkPossessionPerLink, now, cfg.Counters)),
+		linkPoll:       failingOpen(cfg.RateLimits.limiterFor("link-poll", cfg.RateLimits.DeviceLinkPerLink, defaultRates.DeviceLinkPerLink, now, nil)),
+		linkPossession: failingOpen(cfg.RateLimits.limiterFor("link-possession", cfg.RateLimits.DeviceLinkPossessionPerLink, defaultRates.DeviceLinkPossessionPerLink, now, nil)),
 		claimIP:        cfg.RateLimits.limiterFor("claim-ip", cfg.RateLimits.DeviceLinkClaimPerIP, defaultRates.DeviceLinkClaimPerIP, now, cfg.Counters),
 		lookupMiss:     cfg.RateLimits.limiterFor("lookup-miss", cfg.RateLimits.LookupMissPerUser, defaultRates.LookupMissPerUser, now, cfg.Counters),
 		lookupIP:       cfg.RateLimits.limiterFor("lookup-ip", cfg.RateLimits.LookupPerIP, defaultRates.LookupPerIP, now, cfg.Counters),
@@ -339,10 +342,8 @@ func New(cfg Config) *Handlers {
 	}
 }
 
-// Register mounts every service on mux under rt. Health, the institution's keys
-// and the auth routes mount open; the device-link routes mount behind the optional session
-// middleware, which carries a caller when the token resolves; every other route
-// is wrapped in the session middleware.
+// Register mounts every service on mux under rt, each route behind its gate
+// in gates.
 //
 // Healthcheck answers rt's file cap, which every Register call on one Handlers
 // shares: a call whose rt resolves to a different cap panics.
@@ -350,51 +351,30 @@ func (h *Handlers) Register(mux server.Mux, rt *server.Runtime) {
 	if limit := rt.FileLimit(); !h.fileCap.CompareAndSwap(0, limit) && h.fileCap.Load() != limit {
 		panic(fmt.Sprintf("service: Register with a file cap of %d bytes after one of %d", limit, h.fileCap.Load()))
 	}
-	// Wrapping the mux (for the middleware, and for the auth split) hides a
-	// StdMux from the runtime's own path-value inference, which would then
-	// panic. Resolve the convention once, here, from the real mux, so a StdMux
-	// caller still needs no PathValue and a chi caller still gets the guiding
-	// panic if they forgot server.EscapedPathValue.
+	// Gate's wrapping hides a StdMux from the runtime's own path-value
+	// inference, which would then panic. Resolve the convention once, here,
+	// from the real mux, so a StdMux caller still needs no PathValue and a chi
+	// caller still gets the guiding panic if they forgot
+	// server.EscapedPathValue.
 	rt = resolvePathValue(mux, rt)
-	// An unverified account's writes are refused inside the session middleware,
-	// once it has resolved the caller.
-	authed := h.verifiedMux(middlewareMux{inner: mux, mw: auth.Middleware(h.sessions)}, rt)
-	// The auth routes carry the caller's address, which their rate limits key on.
-	cookieMW := auth.CookieAdapter(h.cookieConfig(rt))
-	cookie := middlewareMux{inner: mux, mw: func(next http.Handler) http.Handler {
-		return withClientIP(h.trustedHops, cookieMW(next))
-	}}
+	gated := h.Gate(mux, rt)
 
-	server.RegisterHealthRoutes(mux, rt, h)
-	// A reader checks a seal without an account, so the keys mount open.
-	server.RegisterInstitutionRoutes(mux, rt, h)
-	server.RegisterUserRoutes(authed, rt, h)
-	server.RegisterTopicRoutes(authed, rt, h)
-	server.RegisterPropRoutes(authed, rt, h)
-	server.RegisterPublicationRoutes(authed, rt, h)
-	server.RegisterPaperRoutes(authed, rt, h)
-	server.RegisterProtocolRoutes(authed, rt, h)
-	server.RegisterMethodologyRoutes(authed, rt, h)
-	server.RegisterQuestionRoutes(authed, rt, h)
-	server.RegisterAnalysisRoutes(authed, rt, h)
-	server.RegisterRunRoutes(authed, rt, h)
-	server.RegisterPaperFilterRoutes(authed, rt, h)
-	server.RegisterRunChatRoutes(authed, rt, h)
-	// The device-link routes serve a device with no key: three need no
-	// session, and two (CreateDeviceLinkClaim and LookupDeviceLink) take
-	// whoever one resolves to. All carry the caller's address, which their rate
-	// limits key on.
-	linking := middlewareMux{inner: mux, mw: func(next http.Handler) http.Handler {
-		return withClientIP(h.trustedHops, auth.OptionalMiddleware(h.sessions)(next))
-	}}
-	server.RegisterDeviceLinkRoutes(linking, rt, h)
-	// Every auth route comes before a session, establishes one or ends one,
-	// so none can require a live access token: all five mount behind the
-	// cookie adapter (which reads and writes the refresh cookie) and none
-	// behind the bearer middleware. CreateLoginChallenge is how a caller
-	// without a session starts a login, and Logout in particular must work
-	// with an expired access token.
-	server.RegisterAuthRoutes(cookie, rt, h)
+	server.RegisterHealthRoutes(gated, rt, h)
+	server.RegisterInstitutionRoutes(gated, rt, h)
+	server.RegisterUserRoutes(gated, rt, h)
+	server.RegisterTopicRoutes(gated, rt, h)
+	server.RegisterPropRoutes(gated, rt, h)
+	server.RegisterPublicationRoutes(gated, rt, h)
+	server.RegisterPaperRoutes(gated, rt, h)
+	server.RegisterProtocolRoutes(gated, rt, h)
+	server.RegisterMethodologyRoutes(gated, rt, h)
+	server.RegisterQuestionRoutes(gated, rt, h)
+	server.RegisterAnalysisRoutes(gated, rt, h)
+	server.RegisterRunRoutes(gated, rt, h)
+	server.RegisterPaperFilterRoutes(gated, rt, h)
+	server.RegisterRunChatRoutes(gated, rt, h)
+	server.RegisterDeviceLinkRoutes(gated, rt, h)
+	server.RegisterAuthRoutes(gated, rt, h)
 }
 
 // cookieConfig is the refresh-cookie policy the adapter enforces. The cookie is
@@ -414,18 +394,6 @@ func (h *Handlers) cookieConfig(rt *server.Runtime) auth.CookieConfig {
 		Secure:   h.cookieSecure,
 		SameSite: http.SameSiteStrictMode,
 	}
-}
-
-// middlewareMux wraps every handler registered through it before handing it to
-// the real mux, so a whole service is mounted behind the session middleware
-// with one decorator rather than a wrapper per route.
-type middlewareMux struct {
-	inner server.Mux
-	mw    func(http.Handler) http.Handler
-}
-
-func (m middlewareMux) Method(method, pattern string, handler http.Handler) {
-	m.inner.Method(method, pattern, m.mw(handler))
 }
 
 // resolvePathValue returns rt unchanged if it already carries a PathValue, or a
@@ -461,24 +429,22 @@ func (h *Handlers) reviewStore() (store.Reviews, *server.Error) {
 	return h.reviews, nil
 }
 
-// reviewer is the reviews backend and the caller, once the caller is a member
-// of the topic.
-func (h *Handlers) reviewer(ctx context.Context, topicID string) (store.Reviews, string, *server.Error) {
+// reviewer is the reviews backend and the caller.
+func (h *Handlers) reviewer(ctx context.Context) (store.Reviews, string, *server.Error) {
 	rs, rerr := h.reviewStore()
 	if rerr != nil {
 		return nil, "", rerr
 	}
-	caller, merr := h.member(ctx, topicID)
-	if merr != nil {
-		return nil, "", merr
+	caller, cerr := h.caller(ctx)
+	if cerr != nil {
+		return nil, "", cerr
 	}
 	return rs, caller, nil
 }
 
 // caller returns the session caller, or a 401 if the request carried none.
-// That is a bug on a route behind the session middleware, and the answer on a
-// route behind auth.OptionalMiddleware (the device-link routes) whose request
-// has no session.
+// That is a bug on a route behind a Session or Member gate, and the answer on
+// an Optional one (the device-link routes) whose request has no session.
 func (h *Handlers) caller(ctx context.Context) (string, *server.Error) {
 	id, ok := auth.CallerFrom(ctx)
 	if !ok || id == "" {

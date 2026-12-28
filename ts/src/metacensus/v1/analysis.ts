@@ -88,6 +88,7 @@ export interface AnalysisSpec {
    * holds the proposal's value, so the latest revision whose `changes` name a
    * part says whether the agent proposed what the part holds. A member edits
    * what they applied in a revision of their own, saved without this field.
+   * That message's `reasons` say why the agent set each part it applied.
    */
   fromProposal: number;
 }
@@ -771,7 +772,7 @@ export interface AnalysisChatMessage_About {
 
 /**
  * `AnalysisSpecUpdateRequest`'s content, which the member applies with
- * `expected_revision` = `base_revision`.
+ * `expected_revision` = `base_revision`, and the agent's reasons for it.
  */
 export interface AnalysisChatMessage_Proposal {
   baseRevision: number;
@@ -780,6 +781,26 @@ export interface AnalysisChatMessage_Proposal {
   comparability?: AnalysisComparability | undefined;
   plan: AnalysisStep[];
   sandbox: AnalysisSandbox_Kind;
+  /**
+   * Why the agent set each part or step parameter it names. A variant,
+   * study, overlap, exclusion and step give their own reason in `why`.
+   */
+  reasons: AnalysisChatMessage_Proposal_Reason[];
+}
+
+/** Why the agent set one part, or one parameter of a step. */
+export interface AnalysisChatMessage_Proposal_Reason {
+  /** Never Unspecified, Variant, Study, Overlap or Exclusion. */
+  part: AnalysisSpec_Part;
+  /** As `AnalysisSpec.Change.key`. */
+  key: string;
+  /**
+   * A parameter of the step `key` names, as `AnalysisStep.Param.name`;
+   * set for a `Step` part, and only for one.
+   */
+  param: string;
+  /** For a person, a sentence or two; never empty. */
+  why: string;
 }
 
 export interface AnalysisChatMessageSendRequest {
@@ -845,8 +866,14 @@ export interface AnalysisCall {
   /** As `AnalysisStep.call`: "pool". */
   call: string;
   /**
-   * The step in words, each parameter's value in braces: "Pool the studies
-   * of {effect_sizes} by {method}".
+   * The step in words, each brace filled from the step:
+   *   - `{p}` reads parameter p's value: its choice's `reads`, braces filled
+   *     the same way, where p has choices, else the value itself;
+   *   - `{p.q}` reads parameter q of the earlier step p names, and so on
+   *     along `refers`;
+   *   - an unset p reads as though set to its `default_value`, through
+   *     that choice's `reads`; with no default, as its `unset_reads`.
+   * "Pool the studies of {effect_sizes} into one estimate, {method}".
    */
   reads: string;
   /** In the order a step lists them. */
@@ -858,12 +885,33 @@ export interface AnalysisCall_Param {
   required: boolean;
   /** What an unset parameter takes; empty when it has none. */
   defaultValue: string;
-  /** The values it takes; empty for any. */
-  oneOf: string[];
-  /** The regex its value matches; empty when one_of or refers holds it. */
+  /**
+   * The regex its value matches; empty when `choices` or `refers` holds
+   * it.
+   */
   pattern: string;
   /** The call of the earlier step its value names: "effect_sizes". */
   refers: string;
+  /** The values it takes, each with its words; empty for any. */
+  choices: AnalysisCall_Param_Choice[];
+  /**
+   * What its brace reads when a step leaves it unset; set only on an
+   * optional parameter with no `default_value`: "every study".
+   */
+  unsetReads: string;
+}
+
+/** One value a parameter takes. */
+export interface AnalysisCall_Param_Choice {
+  /** As `AnalysisStep.Param.value` holds it: "random_effects". */
+  value: string;
+  /**
+   * The value in words, lower case as it reads mid-sentence, braces as
+   * in `AnalysisCall.reads`: "letting each study have its own true
+   * effect, the spread between studies estimated by {tau_squared}".
+   * Its braces never lead back to its own parameter.
+   */
+  reads: string;
 }
 
 export interface AnalysisCallListRequest {

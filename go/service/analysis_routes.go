@@ -14,7 +14,7 @@ import (
 )
 
 func (h *Handlers) ListAnalysisSpecs(ctx context.Context, req *v1.AnalysisSpecListRequest) (*v1.AnalysisSpecList, error) {
-	as, _, aerr := h.analyst(ctx, req.GetTopicId())
+	as, _, aerr := h.analyst(ctx)
 	if aerr != nil {
 		return nil, aerr
 	}
@@ -26,7 +26,7 @@ func (h *Handlers) ListAnalysisSpecs(ctx context.Context, req *v1.AnalysisSpecLi
 }
 
 func (h *Handlers) GetAnalysisSpec(ctx context.Context, req *v1.AnalysisSpecGetRequest) (*v1.AnalysisSpec, error) {
-	as, _, aerr := h.analyst(ctx, req.GetTopicId())
+	as, _, aerr := h.analyst(ctx)
 	if aerr != nil {
 		return nil, aerr
 	}
@@ -38,7 +38,7 @@ func (h *Handlers) GetAnalysisSpec(ctx context.Context, req *v1.AnalysisSpecGetR
 }
 
 func (h *Handlers) CreateAnalysisSpec(ctx context.Context, req *v1.AnalysisSpecCreateRequest) (*v1.AnalysisSpec, error) {
-	as, caller, aerr := h.analyst(ctx, req.GetTopicId())
+	as, caller, aerr := h.analyst(ctx)
 	if aerr != nil {
 		return nil, aerr
 	}
@@ -70,7 +70,7 @@ func (h *Handlers) CreateAnalysisSpec(ctx context.Context, req *v1.AnalysisSpecC
 }
 
 func (h *Handlers) UpdateAnalysisSpec(ctx context.Context, req *v1.AnalysisSpecUpdateRequest) (*v1.AnalysisSpec, error) {
-	as, caller, aerr := h.analyst(ctx, req.GetTopicId())
+	as, caller, aerr := h.analyst(ctx)
 	if aerr != nil {
 		return nil, aerr
 	}
@@ -169,7 +169,7 @@ func (h *Handlers) checkFromProposal(ctx context.Context, as store.Analyses, req
 }
 
 func (h *Handlers) SetAnalysisConfirmation(ctx context.Context, req *v1.AnalysisConfirmationSetRequest) (*v1.AnalysisConfirmation, error) {
-	as, caller, aerr := h.analyst(ctx, req.GetTopicId())
+	as, caller, aerr := h.analyst(ctx)
 	if aerr != nil {
 		return nil, aerr
 	}
@@ -197,7 +197,7 @@ func (h *Handlers) SetAnalysisConfirmation(ctx context.Context, req *v1.Analysis
 }
 
 func (h *Handlers) ListAnalyses(ctx context.Context, req *v1.AnalysisListRequest) (*v1.AnalysisList, error) {
-	as, _, aerr := h.analyst(ctx, req.GetTopicId())
+	as, _, aerr := h.analyst(ctx)
 	if aerr != nil {
 		return nil, aerr
 	}
@@ -209,7 +209,7 @@ func (h *Handlers) ListAnalyses(ctx context.Context, req *v1.AnalysisListRequest
 }
 
 func (h *Handlers) GetAnalysis(ctx context.Context, req *v1.AnalysisGetRequest) (*v1.Analysis, error) {
-	as, _, aerr := h.analyst(ctx, req.GetTopicId())
+	as, _, aerr := h.analyst(ctx)
 	if aerr != nil {
 		return nil, aerr
 	}
@@ -223,7 +223,7 @@ func (h *Handlers) GetAnalysis(ctx context.Context, req *v1.AnalysisGetRequest) 
 // CreateAnalysis refuses what the contract refuses, then answers 503: no
 // runner for analyses is configured, so nothing starts and nothing is stored.
 func (h *Handlers) CreateAnalysis(ctx context.Context, req *v1.AnalysisCreateRequest) (*v1.Analysis, error) {
-	as, _, aerr := h.analyst(ctx, req.GetTopicId())
+	as, _, aerr := h.analyst(ctx)
 	if aerr != nil {
 		return nil, aerr
 	}
@@ -288,16 +288,15 @@ func (h *Handlers) analysisStore() (store.Analyses, *server.Error) {
 	return h.analyses, nil
 }
 
-// analyst is the analyses backend and the caller, once the caller is a member
-// of the topic.
-func (h *Handlers) analyst(ctx context.Context, topicID string) (store.Analyses, string, *server.Error) {
+// analyst is the analyses backend and the caller.
+func (h *Handlers) analyst(ctx context.Context) (store.Analyses, string, *server.Error) {
 	as, aerr := h.analysisStore()
 	if aerr != nil {
 		return nil, "", aerr
 	}
-	caller, merr := h.member(ctx, topicID)
-	if merr != nil {
-		return nil, "", merr
+	caller, cerr := h.caller(ctx)
+	if cerr != nil {
+		return nil, "", cerr
 	}
 	return as, caller, nil
 }

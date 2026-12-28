@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"fmt"
 	"strings"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
@@ -12,9 +13,14 @@ import (
 )
 
 func (h *Handlers) SendAnalysisChatMessage(ctx context.Context, req *v1.AnalysisChatMessageSendRequest) (*v1.AnalysisChatMessage, error) {
-	as, caller, aerr := h.analyst(ctx, req.GetTopicId())
+	as, caller, aerr := h.analyst(ctx)
 	if aerr != nil {
 		return nil, aerr
+	}
+	// A backend serves this route outside Register, calling this method
+	// from its own handler, so it re-checks what the gate does.
+	if _, merr := h.member(ctx, req.GetTopicId()); merr != nil {
+		return nil, merr
 	}
 	if merr := checkMessage(req.GetText(), req.GetAbout()); merr != nil {
 		return nil, merr
@@ -62,6 +68,9 @@ func (h *Handlers) ReplyAnalysisChatMessage(ctx context.Context, req *v1.Analysi
 		}); err != nil {
 			return nil, badRequest(routes.CodeMessageInvalid, "the proposal: "+err.Error())
 		}
+		if rerr := checkReasons(p); rerr != nil {
+			return nil, rerr
+		}
 	}
 	if herr := h.heldAbout(ctx, as, req.GetTopicId(), req.GetAnalysisSpecId(), req.GetAbout()); herr != nil {
 		return nil, herr
@@ -91,7 +100,7 @@ func (h *Handlers) ReplyAnalysisChatMessage(ctx context.Context, req *v1.Analysi
 }
 
 func (h *Handlers) ListAnalysisChatMessages(ctx context.Context, req *v1.AnalysisChatMessageListRequest) (*v1.AnalysisChatMessageList, error) {
-	as, _, aerr := h.analyst(ctx, req.GetTopicId())
+	as, _, aerr := h.analyst(ctx)
 	if aerr != nil {
 		return nil, aerr
 	}
@@ -103,7 +112,7 @@ func (h *Handlers) ListAnalysisChatMessages(ctx context.Context, req *v1.Analysi
 }
 
 func (h *Handlers) GetAnalysisSession(ctx context.Context, req *v1.AnalysisSessionGetRequest) (*v1.AnalysisSession, error) {
-	as, _, aerr := h.analyst(ctx, req.GetTopicId())
+	as, _, aerr := h.analyst(ctx)
 	if aerr != nil {
 		return nil, aerr
 	}
@@ -129,6 +138,94 @@ func checkMessage(text string, about *v1.AnalysisChatMessage_About) *server.Erro
 		return badRequest(routes.CodeMessageInvalid, "an about's ref does not start with its step")
 	}
 	return nil
+}
+
+// checkReasons refuses a proposal's reason that the contract answers 400
+// message_invalid, naming it by its place in reasons, from 1.
+func checkReasons(p *v1.AnalysisChatMessage_Proposal) *server.Error {
+	type named struct {
+		part       v1.AnalysisSpec_Part
+		key, param string
+	}
+	seen := map[named]int{}
+	for i, r := range p.GetReasons() {
+		n, part := i+1, r.GetPart()
+		refuse := func(format string, args ...any) *server.Error {
+			return badRequest(routes.CodeMessageInvalid, fmt.Sprintf("reason %d "+format, append([]any{n}, args...)...))
+		}
+		switch {
+		case strings.TrimSpace(r.GetWhy()) == "":
+			return refuse("says no why")
+		case !reasonable(part):
+			return refuse("names part %s, which a reason may not name", part)
+		case part != v1.AnalysisSpec_Step && r.GetParam() != "":
+			return refuse("names parameter %s on part %s, which holds none", r.GetParam(), part)
+		case part == v1.AnalysisSpec_Step && r.GetParam() == "":
+			return refuse("names no parameter of step %s", r.GetKey())
+		}
+		switch part {
+		case v1.AnalysisSpec_Filter:
+			if !holdsFilter(p.GetSelection(), r.GetKey()) {
+				return refuse("names filter %s, which the selection does not hold", r.GetKey())
+			}
+		case v1.AnalysisSpec_Step:
+			step := stepOf(p.GetPlan(), r.GetKey())
+			if step == nil {
+				return refuse("names step %s, which the plan does not hold", r.GetKey())
+			}
+			if !holdsParam(step, r.GetParam()) {
+				return refuse("names parameter %s of step %s, which the step does not hold", r.GetParam(), r.GetKey())
+			}
+		default:
+			if r.GetKey() != "" {
+				return refuse("names key %s on part %s, which the spec holds once", r.GetKey(), part)
+			}
+		}
+		key := named{part, r.GetKey(), r.GetParam()}
+		if first, ok := seen[key]; ok {
+			return refuse("names the part, key and parameter reason %d names", first)
+		}
+		seen[key] = n
+	}
+	return nil
+}
+
+// reasonable says whether a reason may name part: a known part with no `why`
+// of its own.
+func reasonable(part v1.AnalysisSpec_Part) bool {
+	switch part {
+	case v1.AnalysisSpec_Unspecified, v1.AnalysisSpec_Variant, v1.AnalysisSpec_Study, v1.AnalysisSpec_Overlap, v1.AnalysisSpec_Exclusion:
+		return false
+	}
+	_, known := v1.AnalysisSpec_Part_name[int32(part)]
+	return known
+}
+
+func holdsFilter(selection *v1.AnalysisSelection, field string) bool {
+	for _, f := range selection.GetFilters() {
+		if f.GetField() == field {
+			return true
+		}
+	}
+	return false
+}
+
+func stepOf(plan []*v1.AnalysisStep, key string) *v1.AnalysisStep {
+	for _, s := range plan {
+		if s.GetStep() == key {
+			return s
+		}
+	}
+	return nil
+}
+
+func holdsParam(step *v1.AnalysisStep, name string) bool {
+	for _, p := range step.GetParams() {
+		if p.GetName() == name {
+			return true
+		}
+	}
+	return false
 }
 
 // heldAbout refuses an about naming what the spec does not hold: 404 for an

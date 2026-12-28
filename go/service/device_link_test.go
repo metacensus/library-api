@@ -526,6 +526,57 @@ func TestDeviceLinkRoutes_RateLimitsAreSeparate(t *testing.T) {
 	wantStatus(t, rig.proves(link, rig.possession(link, userIDOf(t, rig.ada))), http.StatusOK, "")
 }
 
+// A login by a key only a live link holds answers unauthenticated, so no
+// client drops a passkey about to join an account; once the link expires, the
+// key is unknown.
+func TestDeviceLinkRoutes_Login(t *testing.T) {
+	for _, tt := range []struct {
+		name     string
+		move     func(r *linkRig, link *v1.DeviceLink)
+		want     string
+		stranger bool // the login is by a key no account and no link holds
+	}{
+		{name: "error - a Pending link holds the key", want: "unauthenticated", move: func(*linkRig, *v1.DeviceLink) {}},
+		{name: "error - a Claimed link holds the key", want: "unauthenticated", move: func(r *linkRig, link *v1.DeviceLink) {
+			wantStatus(r.t, r.claimedBy(r.ada, link), http.StatusOK, "")
+		}},
+		{name: "error - a Proven link holds the key", want: "unauthenticated", move: func(r *linkRig, link *v1.DeviceLink) {
+			wantStatus(r.t, r.claimedBy(r.ada, link), http.StatusOK, "")
+			wantStatus(r.t, r.proves(link, r.possession(link, userIDOf(r.t, r.ada))), http.StatusOK, "")
+		}},
+		{name: "error - the link holding the key has expired", want: "unknown_key", move: func(r *linkRig, _ *v1.DeviceLink) {
+			r.now = r.now.Add(deviceLinkTTL)
+		}},
+		{name: "error - a live link holds another key", want: "unknown_key", stranger: true, move: func(*linkRig, *v1.DeviceLink) {}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			rig := newLinkRig(t, RateLimits{})
+			link := rig.opened()
+			tt.move(rig, link)
+			login := rig.dev
+			if tt.stranger {
+				login = newClient(t, rig.mux)
+			}
+			wantStatus(t, login.login(), http.StatusUnauthorized, tt.want)
+		})
+	}
+}
+
+// failingHoldsKey is a device-link store that cannot say whether a link holds
+// a key.
+type failingHoldsKey struct{ store.DeviceLinks }
+
+func (failingHoldsKey) DeviceLinkHoldsKey(context.Context, []string) (bool, error) {
+	return false, store.Unavailable
+}
+
+// When the device-link store cannot say whether a link holds the key, Login
+// answers unauthenticated, never unknown_key.
+func TestDeviceLinkRoutes_LoginWhenLinksFail(t *testing.T) {
+	c := newClient(t, mount(newInMemory(Config{Store: memstore.New(nil), DeviceLinks: failingHoldsKey{}})))
+	wantStatus(t, c.login(), http.StatusUnauthorized, "unauthenticated")
+}
+
 // alwaysTaken is a store whose every code is held.
 type alwaysTaken struct{ store.DeviceLinks }
 

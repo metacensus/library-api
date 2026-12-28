@@ -201,8 +201,11 @@ service AnalysisRoutes {
   // session.
   //
   // Refuses:
-  //   - 400 `message_invalid`: as `SendAnalysisChatMessage`, and a proposal's
-  //     content that `CreateAnalysisSpec` refuses as `spec_invalid`.
+  //   - 400 `message_invalid`: as `SendAnalysisChatMessage`, a proposal's
+  //     content that `CreateAnalysisSpec` refuses as `spec_invalid`, and a
+  //     reason with an empty `why`, a part it may not name, a `param` on a part
+  //     other than `Step` or none on a `Step`, a key or parameter the proposal
+  //     does not hold, or two reasons for one part, key and parameter.
   //   - 403 `not_runner`
   //   - 404 `not_found`
   //   - 409 `already_exists`: a message that already has the agent's reply.
@@ -296,6 +299,7 @@ message AnalysisSpec {
   // holds the proposal's value, so the latest revision whose `changes` name a
   // part says whether the agent proposed what the part holds. A member edits
   // what they applied in a revision of their own, saved without this field.
+  // That message's `reasons` say why the agent set each part it applied.
   uint32 from_proposal = 14;
 
   enum Part {
@@ -1047,7 +1051,7 @@ message AnalysisChatMessage {
   }
 
   // `AnalysisSpecUpdateRequest`'s content, which the member applies with
-  // `expected_revision` = `base_revision`.
+  // `expected_revision` = `base_revision`, and the agent's reasons for it.
   message Proposal {
     uint32 base_revision = 1;
     string question = 2;
@@ -1055,6 +1059,26 @@ message AnalysisChatMessage {
     AnalysisComparability comparability = 4;
     repeated AnalysisStep plan = 5;
     AnalysisSandbox.Kind sandbox = 6;
+
+    // Why the agent set each part or step parameter it names. A variant,
+    // study, overlap, exclusion and step give their own reason in `why`.
+    repeated Reason reasons = 7;
+
+    // Why the agent set one part, or one parameter of a step.
+    message Reason {
+      // Never Unspecified, Variant, Study, Overlap or Exclusion.
+      AnalysisSpec.Part part = 1;
+
+      // As `AnalysisSpec.Change.key`.
+      string key = 2;
+
+      // A parameter of the step `key` names, as `AnalysisStep.Param.name`;
+      // set for a `Step` part, and only for one.
+      string param = 3;
+
+      // For a person, a sentence or two; never empty.
+      string why = 4;
+    }
   }
 }
 
@@ -1123,28 +1147,54 @@ message AnalysisCall {
   // As `AnalysisStep.call`: "pool".
   string call = 1;
 
-  // The step in words, each parameter's value in braces: "Pool the studies
-  // of {effect_sizes} by {method}".
+  // The step in words, each brace filled from the step:
+  //   - `{p}` reads parameter p's value: its choice's `reads`, braces filled
+  //     the same way, where p has choices, else the value itself;
+  //   - `{p.q}` reads parameter q of the earlier step p names, and so on
+  //     along `refers`;
+  //   - an unset p reads as though set to its `default_value`, through
+  //     that choice's `reads`; with no default, as its `unset_reads`.
+  // "Pool the studies of {effect_sizes} into one estimate, {method}".
   string reads = 2;
 
   // In the order a step lists them.
   repeated Param params = 3;
 
   message Param {
+    reserved 4;
+    reserved "one_of";
+
     string name = 1;
     bool required = 2;
 
     // What an unset parameter takes; empty when it has none.
     string default_value = 3;
 
-    // The values it takes; empty for any.
-    repeated string one_of = 4;
-
-    // The regex its value matches; empty when one_of or refers holds it.
+    // The regex its value matches; empty when `choices` or `refers` holds
+    // it.
     string pattern = 5;
 
     // The call of the earlier step its value names: "effect_sizes".
     string refers = 6;
+
+    // The values it takes, each with its words; empty for any.
+    repeated Choice choices = 7;
+
+    // What its brace reads when a step leaves it unset; set only on an
+    // optional parameter with no `default_value`: "every study".
+    string unset_reads = 8;
+
+    // One value a parameter takes.
+    message Choice {
+      // As `AnalysisStep.Param.value` holds it: "random_effects".
+      string value = 1;
+
+      // The value in words, lower case as it reads mid-sentence, braces as
+      // in `AnalysisCall.reads`: "letting each study have its own true
+      // effect, the spread between studies estimated by {tau_squared}".
+      // Its braces never lead back to its own parameter.
+      string reads = 2;
+    }
   }
 }
 

@@ -1,16 +1,22 @@
 package service
 
 import (
+	"bytes"
 	"context"
+	"errors"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/metacensus/library-api/go/auth"
+	"github.com/metacensus/library-api/go/kit"
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/store"
 	"github.com/metacensus/library-api/internal/memstore"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -400,14 +406,18 @@ func TestKeyRoutes_CreateKeyRevocationUnimplemented(t *testing.T) {
 	}
 }
 
-// countingSessions counts the times the handler ends an account's sessions.
+// countingSessions counts the times the handler ends an account's sessions,
+// failing the fail'th time when fail is set.
 type countingSessions struct {
 	*auth.MemorySessions
-	ended int
+	ended, fail int
 }
 
 func (c *countingSessions) RevokeCaller(ctx context.Context, callerID string) error {
 	c.ended++
+	if c.ended == c.fail {
+		return errors.New("sessions unreachable")
+	}
 	return c.MemorySessions.RevokeCaller(ctx, callerID)
 }
 
@@ -449,4 +459,109 @@ func TestKeyRoutes_CreateKeyRevocationEndsSessionsAroundTheWrite(t *testing.T) {
 			}
 		})
 	}
+}
+
+// A revocation stored before the second ending of the account's sessions
+// fails is in force: the handler answers it and logs the failure.
+func TestKeyRoutes_CreateKeyRevocationAnswersTheStoredRecordWhenSessionsStayOpen(t *testing.T) {
+	var logs bytes.Buffer
+	now := func() time.Time { return testNow }
+	st := memstore.New(nil)
+	sessions := &countingSessions{MemorySessions: auth.NewMemorySessionsWith(auth.MemoryConfig{Now: now}), fail: 2}
+	mux := kit.Handler(slog.New(slog.NewJSONHandler(&logs, nil)), mount(newInMemory(Config{Store: st, Now: now, Sessions: sessions})))
+	ada := newClient(t, mux)
+	signUpAs(t, ada, "Ada", "ada@example.com")
+	adaID := userIDOf(t, ada)
+	devices := []*client{newClient(t, mux), newClient(t, mux)}
+	for _, d := range devices {
+		decode(t, ada.do("POST", "/self/key", enrolKey(ada, d, adaID)), &v1.KeySigned{})
+	}
+
+	var got v1.KeyRevocationSigned
+	decode(t, ada.do("POST", "/self/key-revocation", revoke(ada, adaID, devices[0].keyID())), &got)
+	stored, err := st.ListKeyRevocations(t.Context(), adaID)
+	if err != nil || len(stored) != 1 || !proto.Equal(stored[0], &got) {
+		t.Errorf("stored revocations = %v, %v; want the answered one alone", stored, err)
+	}
+	if !strings.Contains(logs.String(), got.GetId()) || !strings.Contains(logs.String(), "sessions unreachable") {
+		t.Errorf("log = %q, want the revocation's id and the failure", logs.String())
+	}
+}
+
+// heldSessions holds the Issue for callerID, once it is set, until release
+// closes, closing issuing as it starts.
+type heldSessions struct {
+	*mintingSessions
+	callerID         string
+	issuing, release chan struct{}
+}
+
+func (h *heldSessions) Issue(ctx context.Context, callerID string) (auth.Tokens, error) {
+	if callerID == h.callerID {
+		close(h.issuing)
+		<-h.release
+	}
+	return h.mintingSessions.Issue(ctx, callerID)
+}
+
+// heldStore holds every CreateKeyRevocation until release closes, closing
+// writing as it starts.
+type heldStore struct {
+	store.Store
+	writing, release chan struct{}
+}
+
+func (h *heldStore) CreateKeyRevocation(ctx context.Context, callerID string, record *v1.KeyRevocationSigned) error {
+	close(h.writing)
+	<-h.release
+	return h.Store.CreateKeyRevocation(ctx, callerID, record)
+}
+
+// newRaceScene is Ada's account over st and sessions, signed in, holding its
+// sign-up key and two devices' keys.
+func newRaceScene(t *testing.T, st store.Store, sessions auth.Sessions) (ada *client, devices []*client, adaID string) {
+	t.Helper()
+	mux := mount(newInMemory(Config{Store: st, Now: func() time.Time { return testNow }, Sessions: sessions}))
+	ada = newClient(t, mux)
+	signUpAs(t, ada, "Ada", "ada@example.com")
+	adaID = userIDOf(t, ada)
+	devices = []*client{newClient(t, mux), newClient(t, mux)}
+	for _, d := range devices {
+		decode(t, ada.do("POST", "/self/key", enrolKey(ada, d, adaID)), &v1.KeySigned{})
+	}
+	return ada, devices, adaID
+}
+
+// A login racing a revocation of its key holds no session once both finish,
+// in either order.
+func TestKeyRoutes_LoginRacingARevocation(t *testing.T) {
+	t.Run("success - the login issues after the revocation's second ending", func(t *testing.T) {
+		sessions := &heldSessions{
+			mintingSessions: &mintingSessions{MemorySessions: auth.NewMemorySessionsWith(auth.MemoryConfig{Now: func() time.Time { return testNow }})},
+			issuing:         make(chan struct{}),
+			release:         make(chan struct{}),
+		}
+		ada, devices, adaID := newRaceScene(t, memstore.New(nil), sessions)
+		sessions.callerID = adaID
+		login := make(chan *httptest.ResponseRecorder)
+		go func() { login <- devices[0].login() }()
+		<-sessions.issuing
+		decode(t, ada.do("POST", "/self/key-revocation", revoke(ada, adaID, devices[0].keyID())), &v1.KeyRevocationSigned{})
+		close(sessions.release)
+		assertRefusal(t, <-login, http.StatusUnauthorized, "unauthenticated")
+		assertEnded(t, sessions, sessions.minted)
+	})
+	t.Run("success - the login finishes while the revocation's write is held", func(t *testing.T) {
+		st := &heldStore{Store: memstore.New(nil), writing: make(chan struct{}), release: make(chan struct{})}
+		ada, devices, adaID := newRaceScene(t, st, auth.NewMemorySessionsWith(auth.MemoryConfig{Now: func() time.Time { return testNow }}))
+		revoked := make(chan *httptest.ResponseRecorder)
+		go func() { revoked <- ada.do("POST", "/self/key-revocation", revoke(ada, adaID, devices[0].keyID())) }()
+		<-st.writing
+		logIn(t, devices[0])
+		close(st.release)
+		decode(t, <-revoked, &v1.KeyRevocationSigned{})
+		if signedIn(devices[0]) {
+			t.Error("the racing login's session resolves, want it ended")
+		}
+	})
 }

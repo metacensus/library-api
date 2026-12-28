@@ -14,14 +14,14 @@ const SignatureWindow = 5 * time.Minute
 
 // Timely holds sig's time within SignatureWindow of recorded: SignatureStale
 // when it is farther, and nil at the window itself. A signature with no valid
-// time is SignatureInvalid, as signing.VerifyUser refuses it. A record without
-// a valid recorded is a minting fault and carries no Kind.
+// time is SignatureInvalid, as signing.VerifyUser refuses it, and a record
+// without a valid recorded is InvalidContent.
 func Timely(sig *v1.Signature, recorded *timestamppb.Timestamp) error {
 	if err := sig.GetTime().CheckValid(); err != nil {
 		return Errf(SignatureInvalid, "Timely", err)
 	}
 	if err := recorded.CheckValid(); err != nil {
-		return fmt.Errorf("store: Timely: recorded: %w", err)
+		return Errf(InvalidContent, "Timely", fmt.Errorf("recorded: %w", err))
 	}
 	d := sig.GetTime().AsTime().Sub(recorded.AsTime())
 	if d.Abs() > SignatureWindow {

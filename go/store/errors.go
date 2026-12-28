@@ -1,8 +1,11 @@
 package store
 
 import (
+	"context"
 	"errors"
 	"fmt"
+	"io"
+	"net"
 )
 
 // Kind is the closed vocabulary a Store speaks, independent of any backend's
@@ -53,6 +56,8 @@ const (
 
 	// UnknownKey: a login's signature recovers no key any account holds, a
 	// removed user's key included, so the passkey that made it may be dropped.
+	// Login answers Unauthenticated instead for a key a live device link holds
+	// (DeviceLinks.DeviceLinkHoldsKey).
 	UnknownKey Kind = "unknown_key"
 
 	// Unavailable: the backend could not answer and the same request might
@@ -139,4 +144,38 @@ func KindOf(err error) Kind {
 		return k
 	}
 	return ""
+}
+
+// Wrap classifies a backend's error from the Store method op, the one rule
+// every backend shares. An error that already carries a Kind (bare, wrapped,
+// or inside an *Error) passes through as it is. Otherwise classify, the backend's own
+// driver table, names its Kind, or "" for none; classify may be nil. Then a
+// cancelled or expired context, a *net.OpError, a net.Error that timed out
+// and an EOF are Unavailable.
+// Anything left is wrapped with op and carries no Kind, which the server
+// answers as an internal error. A nil err is nil.
+func Wrap(op string, err error, classify func(error) Kind) error {
+	if err == nil {
+		return nil
+	}
+	if KindOf(err) != "" {
+		return err
+	}
+	if classify != nil {
+		if kind := classify(err); kind != "" {
+			return Errf(kind, op, err)
+		}
+	}
+	var opErr *net.OpError
+	var netErr net.Error
+	switch {
+	case errors.Is(err, context.Canceled),
+		errors.Is(err, context.DeadlineExceeded),
+		errors.As(err, &opErr),
+		errors.As(err, &netErr) && netErr.Timeout(),
+		errors.Is(err, io.EOF),
+		errors.Is(err, io.ErrUnexpectedEOF):
+		return Errf(Unavailable, op, err)
+	}
+	return fmt.Errorf("%s: %w", op, err)
 }

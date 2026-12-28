@@ -20,10 +20,13 @@ func (f fakeCalls) ListAnalysisCalls(context.Context) ([]*v1.AnalysisCall, error
 }
 
 var poolCall = &v1.AnalysisCall{
-	Call: "pool", Reads: "Pool the studies of {effect_sizes} by {method}",
+	Call: "pool", Reads: "Pool the studies of {effect_sizes} into one estimate, {method}",
 	Params: []*v1.AnalysisCall_Param{
 		{Name: "effect_sizes", Required: true, Refers: "effect_sizes"},
-		{Name: "method", DefaultValue: "random_effects", OneOf: []string{"fixed_effect", "random_effects"}},
+		{Name: "method", DefaultValue: "random_effects", Choices: []*v1.AnalysisCall_Param_Choice{
+			{Value: "fixed_effect", Reads: "treating them as sharing one true effect"},
+			{Value: "random_effects", Reads: "letting each study have its own true effect"},
+		}},
 	},
 }
 

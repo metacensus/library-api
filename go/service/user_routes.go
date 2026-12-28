@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"github.com/metacensus/library-api/go/auth"
+	"github.com/metacensus/library-api/go/kit"
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/server"
 	"github.com/metacensus/library-api/go/server/routes"
@@ -125,10 +126,12 @@ func (h *Handlers) ListUserKeys(ctx context.Context, req *v1.UserKeyListRequest)
 // session of the account, this request's included, so a session a revoked key
 // opened ends with it, and the store writes the revocation, checking it again.
 // Once the write is stored, it ends every session of the account a second
-// time, so a login a revoked key began meanwhile keeps none. What remains is a
-// login the store authenticated before the write and whose session is issued
-// after the second ending. It answers 501 where the sessions cannot end every
-// session of an account.
+// time, ending a login whose second Authenticate read before the write; if
+// that second ending fails, it logs the failure and still answers the stored
+// revocation, which is in force. A login whose second Authenticate reads the
+// write ends its own session, so the account keeps no session a revoked key
+// opened, whatever the order. It answers 501 where the sessions cannot end
+// every session of an account.
 func (h *Handlers) CreateKeyRevocation(ctx context.Context, req *v1.KeyRevocationCreateRequest) (*v1.KeyRevocationSigned, error) {
 	id, cerr := h.caller(ctx)
 	if cerr != nil {
@@ -178,7 +181,7 @@ func (h *Handlers) CreateKeyRevocation(ctx context.Context, req *v1.KeyRevocatio
 		return nil, mapErr(err)
 	}
 	if err := sessions.RevokeCaller(ctx, id); err != nil {
-		return nil, authStoreErr(err, internal(err))
+		kit.Logger(ctx).ErrorContext(ctx, "sessions not ended after a stored key revocation", "user", id, "revocation", record.GetId(), "err", err)
 	}
 	return record, nil
 }

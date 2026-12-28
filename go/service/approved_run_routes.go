@@ -16,7 +16,7 @@ import (
 )
 
 func (h *Handlers) GetApprovedRun(ctx context.Context, req *v1.ApprovedRunGetRequest) (*v1.ApprovedRun, error) {
-	rs, _, rerr := h.runner(ctx, req.GetTopicId())
+	rs, _, rerr := h.runner(ctx)
 	if rerr != nil {
 		return nil, rerr
 	}
@@ -28,7 +28,7 @@ func (h *Handlers) GetApprovedRun(ctx context.Context, req *v1.ApprovedRunGetReq
 }
 
 func (h *Handlers) UpdateApprovedRun(ctx context.Context, req *v1.ApprovedRunUpdateRequest) (*v1.ApprovedRun, error) {
-	rs, caller, rerr := h.runner(ctx, req.GetTopicId())
+	rs, caller, rerr := h.runner(ctx)
 	if rerr != nil {
 		return nil, rerr
 	}

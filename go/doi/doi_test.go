@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/metacensus/library-api/go/kit"
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/service"
 	"google.golang.org/protobuf/proto"
@@ -72,7 +73,8 @@ func doiOrg(t *testing.T, path, body string, status int) (*httptest.Server, *[]*
 func TestResolve(t *testing.T) {
 	srv, got := doiOrg(t, "/10.1200/jco.2018.79.5780", crossref, http.StatusOK)
 	c := New(Config{BaseURL: srv.URL})
-	pub, err := c.Resolve(context.Background(), &v1.Identifier{Scheme: v1.Identifier_Doi, Value: "10.1200/jco.2018.79.5780"})
+	ctx := kit.WithRequestID(context.Background(), "req-1")
+	pub, err := c.Resolve(ctx, &v1.Identifier{Scheme: v1.Identifier_Doi, Value: "10.1200/jco.2018.79.5780"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -85,6 +87,9 @@ func TestResolve(t *testing.T) {
 	for _, r := range *got {
 		if a := r.Header.Get("Accept"); a != cslJSON {
 			t.Errorf("%s asked with Accept %q, want %q", r.URL.Path, a, cslJSON)
+		}
+		if id := r.Header.Get(kit.RequestIDHeader); id != "req-1" {
+			t.Errorf("%s asked with request id %q, want the context's", r.URL.Path, id)
 		}
 	}
 }

@@ -1,5 +1,5 @@
 # The MetaCensus API contract. Run from the repository root; see README.md
-# for the two-module layout and the GOWORK/GOTOOLCHAIN pinning.
+# for the three-module layout and the GOWORK/GOTOOLCHAIN pinning.
 
 .PHONY: help all gen fresh generated-paths lint format format-check breaking test test-integration check clean seal-testdata registration-testdata deps hooks tools \
         release latest list delete-tag
@@ -15,6 +15,7 @@ ROUTEGEN := routegen
 BIN      := $(CURDIR)/bin
 
 BUF := $(BIN)/buf
+GOLANGCI := $(BIN)/golangci-lint
 
 # Every path `gen` writes, named once so `gen`, `clean`, `fresh` and the
 # pre-commit hook agree. Paths, not directories: go/server and ts/src hold both
@@ -46,8 +47,8 @@ help:
 ## all — an alias for check
 all: check
 
-## tools — build the pinned code generators out of routegen/
-tools: $(BIN)/buf $(BIN)/protoc-gen-go
+## tools — build the pinned code generators out of routegen/, and golangci-lint out of tools/
+tools: $(BIN)/buf $(BIN)/protoc-gen-go $(GOLANGCI)
 
 $(BIN)/buf: $(ROUTEGEN)/go.mod $(ROUTEGEN)/go.sum
 	@echo "building buf from source (~1 min the first time)..."
@@ -55,6 +56,9 @@ $(BIN)/buf: $(ROUTEGEN)/go.mod $(ROUTEGEN)/go.sum
 
 $(BIN)/protoc-gen-go: $(ROUTEGEN)/go.mod $(ROUTEGEN)/go.sum
 	cd $(ROUTEGEN) && $(TOOLENV) go build -o $(BIN)/protoc-gen-go google.golang.org/protobuf/cmd/protoc-gen-go
+
+$(GOLANGCI): tools/go.mod tools/go.sum
+	cd tools && $(TOOLENV) go build -o $(GOLANGCI) github.com/golangci/golangci-lint/v2/cmd/golangci-lint
 
 ## deps — reinstall the TypeScript toolchain from the lockfile
 deps:
@@ -67,14 +71,16 @@ $(TS_PLUGIN): $(TS_DIR)/pnpm-lock.yaml
 	cd $(TS_DIR) && pnpm install --frozen-lockfile
 
 ## gen — clear the generated paths, then regenerate Go and TypeScript from the .proto sources
-gen: tools $(TS_PLUGIN)
+gen: $(BIN)/buf $(BIN)/protoc-gen-go $(TS_PLUGIN)
 	rm -rf $(GENERATED)
 	$(BUF) generate --template $(PROTO)/buf.gen.yaml
 	cd $(ROUTEGEN) && $(TOOLENV) go run .
 
-## lint — buf's STANDARD rules
-lint: $(BIN)/buf
+## lint — buf's STANDARD rules, and .golangci.yml over both Go modules
+lint: $(BIN)/buf $(GOLANGCI)
 	$(BUF) lint $(PROTO)
+	$(TOOLENV) $(GOLANGCI) run ./...
+	cd $(ROUTEGEN) && $(TOOLENV) $(GOLANGCI) run ./...
 
 ## format — rewrite the .proto sources canonically
 format: $(BIN)/buf

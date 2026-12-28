@@ -51,9 +51,8 @@ type Tokens struct {
 }
 
 // ErrUnavailable is what a Sessions or Challenges wraps when its store cannot
-// answer: the token or challenge was neither accepted nor refused. Middleware
-// and OptionalMiddleware answer it 503, never 401, so a client keeps its tokens
-// through an outage.
+// answer: the token or challenge was neither accepted nor refused. It is
+// answered 503, never 401, so a client keeps its tokens through an outage.
 var ErrUnavailable = errors.New("auth: store unavailable")
 
 // Sessions is the session port; go/auth/sessiontest checks an implementation
@@ -206,10 +205,11 @@ func RefreshCookieFrom(ctx context.Context) (string, bool) {
 // Middleware resolves the bearer access token against s and, on success,
 // carries the callerID onto the request context for the handler beneath it. A
 // missing or unresolvable token is a 401 in the contract's error envelope, and
-// a store that cannot answer a 503; in either the handler never runs. The
-// service layer chooses which routes it wraps — the authenticated content
-// routes, not the session-establishing ones, which cannot require a live token
-// to establish one. See Handlers.Register.
+// a store that cannot answer a 503; a request whose context ends before its
+// token resolves gets no answer, its caller gone. In each the handler never
+// runs. The service layer chooses which routes it wraps — the authenticated
+// content routes, not the session-establishing ones, which cannot require a
+// live token to establish one. See Handlers.Register.
 func Middleware(s Sessions) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -219,6 +219,9 @@ func Middleware(s Sessions) func(http.Handler) http.Handler {
 				return
 			}
 			callerID, err := s.Resolve(r.Context(), token)
+			if err != nil && r.Context().Err() != nil {
+				return
+			}
 			if errors.Is(err, ErrUnavailable) {
 				server.WriteError(w, unavailable(err))
 				return
@@ -236,13 +239,16 @@ func Middleware(s Sessions) func(http.Handler) http.Handler {
 // OptionalMiddleware is Middleware for routes some callers reach without a
 // session: a request whose token resolves carries its callerID, and any other
 // goes on without one, for the handler to refuse where it needs a caller. A
-// store that cannot answer is a 503, as in Middleware, never a request without
-// a caller.
+// store that cannot answer is a 503, and a request whose context ends gets no
+// answer, as in Middleware, never a request without a caller.
 func OptionalMiddleware(s Sessions) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if token, err := tokenFromHeader(r); err == nil {
 				callerID, err := s.Resolve(r.Context(), token)
+				if err != nil && r.Context().Err() != nil {
+					return
+				}
 				if errors.Is(err, ErrUnavailable) {
 					server.WriteError(w, unavailable(err))
 					return
@@ -267,8 +273,7 @@ func unauthorized(logDetail string) *server.Error {
 	}
 }
 
-// unavailable is the 503 a store that cannot answer earns, in the code every
-// route may answer.
+// unavailable is err as the 503 every route may answer.
 func unavailable(err error) *server.Error {
 	return &server.Error{
 		Status:  http.StatusServiceUnavailable,

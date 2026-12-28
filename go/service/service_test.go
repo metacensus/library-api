@@ -673,6 +673,74 @@ func TestLogin_StoreFailures(t *testing.T) {
 	}
 }
 
+// recheckingStore is a store whose second Authenticate answers id and err.
+type recheckingStore struct {
+	store.Store
+	id    string
+	err   error
+	calls int
+}
+
+func (r *recheckingStore) Authenticate(ctx context.Context, keyIDs []string, challenge []byte, assertion *v1.Signature_Assertion) (string, error) {
+	r.calls++
+	if r.calls == 2 {
+		return r.id, r.err
+	}
+	return r.Store.Authenticate(ctx, keyIDs, challenge, assertion)
+}
+
+// mintingSessions keeps the last pair it issues.
+type mintingSessions struct {
+	*auth.MemorySessions
+	minted auth.Tokens
+}
+
+func (m *mintingSessions) Issue(ctx context.Context, callerID string) (auth.Tokens, error) {
+	t, err := m.MemorySessions.Issue(ctx, callerID)
+	m.minted = t
+	return t, err
+}
+
+// assertEnded fails unless both tokens of the pair are refused.
+func assertEnded(t *testing.T, s auth.Sessions, pair auth.Tokens) {
+	t.Helper()
+	if _, err := s.Resolve(t.Context(), pair.Access); err == nil {
+		t.Error("the issued access token resolves, want it refused")
+	}
+	if _, _, err := s.Refresh(t.Context(), pair.Refresh); err == nil {
+		t.Error("the issued refresh token refreshes, want it refused")
+	}
+}
+
+// A login whose second Authenticate does not answer the first's owner ends
+// the session it issued.
+func TestLogin_RecheckFailures(t *testing.T) {
+	tests := []struct {
+		name     string
+		id       string
+		err      error
+		wantCode int
+		want     string
+	}{
+		{name: "error - Unauthenticated", err: store.Unauthenticated, wantCode: http.StatusUnauthorized, want: "unauthenticated"},
+		{name: "error - another owner", id: store.NewID(store.UserID), wantCode: http.StatusUnauthorized, want: "unauthenticated"},
+		{name: "error - Unavailable", err: store.Unavailable, wantCode: http.StatusServiceUnavailable, want: "unavailable"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			now := func() time.Time { return testNow }
+			sessions := &mintingSessions{MemorySessions: auth.NewMemorySessionsWith(auth.MemoryConfig{Now: now})}
+			c := newClient(t, mount(newInMemory(Config{Store: &recheckingStore{Store: memstore.New(nil), id: tt.id, err: tt.err}, Now: now, Sessions: sessions})))
+			signUpAs(t, c, "Ada", "ada@example.com")
+			rec := c.login()
+			if rec.Code != tt.wantCode || !strings.Contains(rec.Body.String(), `"`+tt.want+`"`) {
+				t.Errorf("status %d body %s, want %d %s", rec.Code, rec.Body.String(), tt.wantCode, tt.want)
+			}
+			assertEnded(t, sessions, sessions.minted)
+		})
+	}
+}
+
 // TestLoginAssertionSignsNoRecord: a login assertion's challenge is no
 // record's digest, so it cannot sign one.
 func TestLoginAssertionSignsNoRecord(t *testing.T) {

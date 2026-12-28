@@ -39,11 +39,26 @@ type record struct {
 	expiry  time.Time
 }
 
-// MemoryConfig tunes a MemorySessions.
+// MemoryConfig tunes a MemorySessions, or another AccountSessions such as
+// go/valkey's; every field has a default.
 type MemoryConfig struct {
 	Now        func() time.Time // defaults to time.Now
 	AccessTTL  time.Duration    // defaults to DefaultAccessTTL
 	RefreshTTL time.Duration    // defaults to DefaultRefreshTTL
+}
+
+// WithDefaults is cfg with each field left zero set to its default.
+func (cfg MemoryConfig) WithDefaults() MemoryConfig {
+	if cfg.Now == nil {
+		cfg.Now = time.Now
+	}
+	if cfg.AccessTTL == 0 {
+		cfg.AccessTTL = DefaultAccessTTL
+	}
+	if cfg.RefreshTTL == 0 {
+		cfg.RefreshTTL = DefaultRefreshTTL
+	}
+	return cfg
 }
 
 // NewMemorySessions returns a ready MemorySessions with the default clock and
@@ -54,15 +69,7 @@ func NewMemorySessions() *MemorySessions {
 
 // NewMemorySessionsWith returns a ready MemorySessions, filling defaults.
 func NewMemorySessionsWith(cfg MemoryConfig) *MemorySessions {
-	if cfg.Now == nil {
-		cfg.Now = time.Now
-	}
-	if cfg.AccessTTL == 0 {
-		cfg.AccessTTL = DefaultAccessTTL
-	}
-	if cfg.RefreshTTL == 0 {
-		cfg.RefreshTTL = DefaultRefreshTTL
-	}
+	cfg = cfg.WithDefaults()
 	return &MemorySessions{
 		now:        cfg.Now,
 		accessTTL:  cfg.AccessTTL,

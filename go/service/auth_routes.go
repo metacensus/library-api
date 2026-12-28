@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/mail"
 	"time"
 
@@ -34,9 +35,15 @@ func (h *Handlers) CreateLoginChallenge(ctx context.Context, _ *v1.LoginChalleng
 // assertion. The challenge the assertion signs rides in its clientDataJSON, and
 // is spent before anything else is checked, so it serves one attempt and an
 // assertion over anything Challenges did not mint, a record's digest among
-// them, is refused. The assertion names no key: the store is asked once for
-// the owner of whichever key recovered from its signature it holds. Every
-// attempt counts against the caller's address.
+// them, is refused. The assertion names no key: the store is asked in one call
+// for the owner of whichever key recovered from its signature it holds. A key
+// no account holds answers unknown_key, unless a live device link holds it, or
+// the device-link store cannot say: that key joins an account once its link is
+// approved, so it answers unauthenticated. Once the session is issued, the
+// store is asked again; unless it names the same owner, the session is ended
+// and the login answers unavailable where the store cannot say, and
+// unauthenticated otherwise, so a login racing a revocation of its key keeps
+// no session. Every attempt counts against the caller's address.
 func (h *Handlers) Login(ctx context.Context, req *v1.LoginRequest) (*v1.Session, error) {
 	if err := takeIP(ctx, h.loginIP); err != nil {
 		return nil, err
@@ -64,14 +71,34 @@ func (h *Handlers) Login(ctx context.Context, req *v1.LoginRequest) (*v1.Session
 	}
 	id, err := h.store.Authenticate(ctx, keyIDs, challenge, assertion)
 	switch store.KindOf(err) {
-	case store.UnknownKey, store.Unavailable, "":
+	case store.UnknownKey:
+		if h.deviceLinks != nil {
+			if linked, lerr := h.deviceLinks.DeviceLinkHoldsKey(ctx, keyIDs); linked || lerr != nil {
+				return nil, refused
+			}
+		}
+		return nil, mapErr(err)
+	case store.Unavailable, "":
 		if err != nil {
 			return nil, mapErr(err)
 		}
 	default:
 		return nil, refused
 	}
-	return h.issue(ctx, id)
+	t, err := h.sessions.Issue(ctx, id)
+	if err != nil {
+		return nil, authStoreErr(err, internal(err))
+	}
+	if again, err := h.store.Authenticate(ctx, keyIDs, challenge, assertion); err != nil || again != id {
+		if rerr := h.sessions.Revoke(ctx, t.Refresh); rerr != nil {
+			slog.ErrorContext(ctx, "a refused login's session not ended", "user", id, "err", rerr)
+		}
+		if store.KindOf(err) == store.Unavailable {
+			return nil, mapErr(err)
+		}
+		return nil, refused
+	}
+	return h.session(ctx, t), nil
 }
 
 // loginChallenge reads the challenge a login assertion's clientDataJSON
@@ -169,8 +196,7 @@ func validateSignUp(req *v1.SignUpRequest) error {
 
 // Refresh rotates the refresh token, minting a fresh session. It prefers the
 // token the adapter read from the cookie over the request body. A missing,
-// expired or already-rotated token is all one 401; a store that cannot answer
-// is a 503, so the client keeps its token.
+// expired or already-rotated token is all one 401.
 func (h *Handlers) Refresh(ctx context.Context, req *v1.RefreshRequest) (*v1.Session, error) {
 	token := req.GetRefreshToken()
 	if c, ok := auth.RefreshCookieFrom(ctx); ok && c != "" {
@@ -214,8 +240,8 @@ func (h *Handlers) issue(ctx context.Context, id string) (*v1.Session, error) {
 	return h.session(ctx, t), nil
 }
 
-// authStoreErr answers an error from Sessions or Challenges: a 503 when the
-// store could not answer, and the error it is given for anything else.
+// authStoreErr answers an error from Sessions or Challenges as
+// auth.ErrUnavailable says, and with otherwise for anything else.
 func authStoreErr(err error, otherwise *server.Error) *server.Error {
 	if errors.Is(err, auth.ErrUnavailable) {
 		return unavailable("the backend is temporarily unavailable", err)

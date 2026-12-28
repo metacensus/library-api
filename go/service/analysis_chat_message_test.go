@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -292,6 +293,87 @@ func TestReplyAnalysisChatMessage(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestReplyAnalysisChatMessageReasons: a proposal's reasons are checked
+// against its own content, and a proposal may leave them out.
+func TestReplyAnalysisChatMessageReasons(t *testing.T) {
+	why := "Only the cohort designs report the exposure the same way."
+	for _, tt := range []struct {
+		name    string
+		reasons []*v1.AnalysisChatMessage_Proposal_Reason
+		want    int
+		error   string
+	}{
+		{name: "success - no reasons", want: http.StatusOK},
+		{name: "success - a reason for a clause, a filter and a step parameter", want: http.StatusOK, reasons: []*v1.AnalysisChatMessage_Proposal_Reason{
+			{Part: v1.AnalysisSpec_Outcome, Why: why},
+			{Part: v1.AnalysisSpec_Filter, Key: "design", Why: why},
+			{Part: v1.AnalysisSpec_Step, Key: "s1", Param: "method", Why: why},
+		}},
+		{name: "error - an empty why", want: http.StatusBadRequest, error: "reason 1 says no why",
+			reasons: []*v1.AnalysisChatMessage_Proposal_Reason{{Part: v1.AnalysisSpec_Outcome, Why: " "}}},
+		{name: "error - an unspecified part", want: http.StatusBadRequest, error: "reason 1 names part Unspecified, which a reason may not name",
+			reasons: []*v1.AnalysisChatMessage_Proposal_Reason{{Why: why}}},
+		{name: "error - a part with a why of its own", want: http.StatusBadRequest, error: "reason 1 names part Study, which a reason may not name",
+			reasons: []*v1.AnalysisChatMessage_Proposal_Reason{{Part: v1.AnalysisSpec_Study, Key: "papr:a", Why: why}}},
+		{name: "error - an unknown part", want: http.StatusBadRequest, error: "reason 1 names part 99, which a reason may not name",
+			reasons: []*v1.AnalysisChatMessage_Proposal_Reason{{Part: 99, Why: why}}},
+		{name: "error - a parameter on a filter", want: http.StatusBadRequest, error: "reason 1 names parameter method on part Filter, which holds none",
+			reasons: []*v1.AnalysisChatMessage_Proposal_Reason{{Part: v1.AnalysisSpec_Filter, Key: "design", Param: "method", Why: why}}},
+		{name: "error - a step with no parameter", want: http.StatusBadRequest, error: "reason 1 names no parameter of step s1",
+			reasons: []*v1.AnalysisChatMessage_Proposal_Reason{{Part: v1.AnalysisSpec_Step, Key: "s1", Why: why}}},
+		{name: "error - a filter the selection does not hold", want: http.StatusBadRequest, error: "reason 1 names filter setting, which the selection does not hold",
+			reasons: []*v1.AnalysisChatMessage_Proposal_Reason{{Part: v1.AnalysisSpec_Filter, Key: "setting", Why: why}}},
+		{name: "error - a step the plan does not hold", want: http.StatusBadRequest, error: "reason 2 names step s9, which the plan does not hold",
+			reasons: []*v1.AnalysisChatMessage_Proposal_Reason{{Part: v1.AnalysisSpec_Outcome, Why: why}, {Part: v1.AnalysisSpec_Step, Key: "s9", Param: "method", Why: why}}},
+		{name: "error - a parameter the step does not hold", want: http.StatusBadRequest, error: "reason 1 names parameter tau_squared of step s1, which the step does not hold",
+			reasons: []*v1.AnalysisChatMessage_Proposal_Reason{{Part: v1.AnalysisSpec_Step, Key: "s1", Param: "tau_squared", Why: why}}},
+		{name: "error - a key on a part held once", want: http.StatusBadRequest, error: "reason 1 names key grade_3 on part Outcome, which the spec holds once",
+			reasons: []*v1.AnalysisChatMessage_Proposal_Reason{{Part: v1.AnalysisSpec_Outcome, Key: "grade_3", Why: why}}},
+		{name: "error - two reasons for one part, key and parameter", want: http.StatusBadRequest, error: "reason 2 names the part, key and parameter reason 1 names",
+			reasons: []*v1.AnalysisChatMessage_Proposal_Reason{{Part: v1.AnalysisSpec_Filter, Key: "design", Why: why}, {Part: v1.AnalysisSpec_Filter, Key: "design", Why: why}}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			cv := conversationUp(t)
+			spec := cv.specIn(v1.AnalysisSandbox_StatsPython)
+			decode(t, cv.send(spec, "Why?", nil), &v1.AnalysisChatMessage{})
+			proposal := cv.proposal(1, v1.AnalysisSandbox_StatsPython)
+			proposal.Plan[0].Params = []*v1.AnalysisStep_Param{{Name: "method", Value: "random_effects"}}
+			proposal.Reasons = tt.reasons
+			rec := cv.reply(cv.worker, spec, &v1.AnalysisChatMessageReplyRequest{Text: "Try this.", Proposal: proposal})
+			if rec.Code != tt.want {
+				t.Fatalf("reply = %d %s, want %d", rec.Code, rec.Body.String(), tt.want)
+			}
+			if tt.want == http.StatusOK {
+				var stored v1.AnalysisChatMessage
+				decode(t, rec, &stored)
+				if got := stored.GetProposal().GetReasons(); !reasonsEqual(got, tt.reasons) {
+					t.Errorf("stored reasons = %v, want %v", got, tt.reasons)
+				}
+				return
+			}
+			var failure struct{ Error, Code string }
+			if err := json.Unmarshal(rec.Body.Bytes(), &failure); err != nil {
+				t.Fatalf("error body is not the envelope: %v: %s", err, rec.Body.String())
+			}
+			if failure.Code != "message_invalid" || failure.Error != tt.error {
+				t.Errorf("refusal = %q %q, want message_invalid %q", failure.Code, failure.Error, tt.error)
+			}
+		})
+	}
+}
+
+func reasonsEqual(a, b []*v1.AnalysisChatMessage_Proposal_Reason) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if !proto.Equal(a[i], b[i]) {
+			return false
+		}
+	}
+	return true
 }
 
 // withoutRuns serves c's spec routes over the same store and sessions with no

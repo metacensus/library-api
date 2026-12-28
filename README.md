@@ -79,7 +79,7 @@ The prefix (`routes.Prefix`) is part of the contract and generated from `model.P
 
 ## Layout
 
-**Two Go modules.** The contract, which consumers import, and the generator, which nobody does.
+**Three Go modules.** The contract, which consumers import, and the generator and the linter, which nobody does.
 
 ```
 proto/            .proto sources and buf config
@@ -87,6 +87,9 @@ go/               the contract in Go (go/metacensus/v1)
 go/contract/      the wire encoder and the whole-contract schema tests
 go/server/        generated handler interfaces + registration, hand-written runtime
 go/server/routes/ the generated route manifest (routes.Prefix, routes.Routes)
+go/kit/           what every Go service shares over HTTP: logger, request id, access log, health, error write, outbound client, bounded reads
+go/kit/propagate/ the request id carried through Temporal, from a client into its workflows and activities
+go/kit/githubapp/ the JWT a GitHub App authenticates with, signed RS256 over the standard library
 go/signing/       the signing chain: JCS, the digest, sign and verify, key recovery
 go/analysis/      the rules by which an analysis's selection reads a run's results
 go/store/         the persistence port a backend implements
@@ -101,6 +104,7 @@ ts/               the contract in TypeScript — the npm package
 internal/         protoscan (the .proto tree scan both modules check against), memstore (an in-memory store.Store, store.Unsigned, store.Bytes, store.Protocols, store.Reviews, store.Analyses, store.Runs and store.RunChats)
 routegen/         module 2: the generator, renderers, templates, pinned tools,
                   and the suites that exercise what it emits (chitest, wireserver)
+tools/            module 3: golangci-lint, pinned, which make lint runs over modules 1 and 2
 scripts/          version.sh, which make release uses to mint tags
 ```
 
@@ -108,8 +112,9 @@ scripts/          version.sh, which make release uses to mint tags
 |---|---|---|---|
 | `github.com/metacensus/library-api` | the contract | little, each addition weighed | consumers |
 | `github.com/metacensus/library-api/routegen` | generation and its tests | anything — chi, buf, protoc-gen-go | nobody, ever |
+| `github.com/metacensus/library-api/tools` | the linter | golangci-lint | nobody, ever |
 
-The split has one reason: a `tool` directive is a real module requirement, so buf's ~90 transitive requirements and chi would land on every consumer. Both are generation, so both live in module 2, which is `replace`d onto the working tree. **The Go packages sit under `go/`** (imports read `github.com/metacensus/library-api/go/metacensus/v1`) and **`go.mod` is at the repository root** — both one-way doors once a tag exists, both explained in [AGENTS.md](AGENTS.md).
+The split has one reason: a `tool` directive is a real module requirement, so buf's ~90 transitive requirements and chi would land on every consumer. Both are generation, so both live in module 2, which is `replace`d onto the working tree. golangci-lint's graph is the same weight, kept apart in module 3 so it cannot move generation's pins. **The Go packages sit under `go/`** (imports read `github.com/metacensus/library-api/go/metacensus/v1`) and **`go.mod` is at the repository root** — both one-way doors once a tag exists, both explained in [AGENTS.md](AGENTS.md).
 
 ## Consuming it
 
@@ -175,7 +180,7 @@ A route that serves bytes is handled by a method returning `*httpbody.HttpBody`,
 
 `go/service` implements those handler interfaces over two ports, so a backend supplies persistence and nothing else — no routing, no request handling. `service.New(service.Config{Store: …, Sessions: …, Challenges: …})` returns the handlers; `h.Serve(ctx, port, logger)` runs them as a backend's whole HTTP process, or `h.Register(mux, rt)` mounts them on the backend's own mux. Either way the content routes sit behind the bearer middleware and the auth routes (login challenge, login, sign-up, refresh, logout) behind the refresh-cookie adapter — none of the auth routes can require a live session, since each comes before one, establishes one or ends one. `CreateLoginChallenge` and `Login` are rate-limited per address, and `SignUp` per address and per email, and `SendRunChatMessage` per member (the address is the X-Forwarded-For entry `RateLimits.TrustedProxyHops` from the right), refused with 429 `rate_limited` and a `Retry-After` header; `Config.RateLimits` sets each rate or turns the limits off, and its `TrustedProxyHops` must be set behind a proxy, or every caller is counted as the proxy. `Config.Counters` counts them across replicas, and without it, or call by call while it errors, each replica counts in its own memory; the limits keyed by a value a caller chooses freely (an email, a device link) count in memory always.
 
-- **`go/store`** is the persistence port, `Store` for signed and anchored records, `Unsigned` for unsigned ones, papers among them, `Files` for publications' files, each sealed, `Protocols` for topics' protocols, `Reviews` for methodologies, questions and their holds, answers and grades, `Analyses` for analysis specs, their confirmations and analyses, `Runs` for topics' runs and their results, vocabularies, review sets, judgments and approved versions, which seals a finished run, `RunChats` for each member's conversation with an agent about a run, beside `Runs`, whose approved version a proposal is checked against, and `Bytes` for files' bytes, by their SHA-256: a write takes a fully-minted record and returns only an error, in a closed vocabulary (`store.KindOf`) the service maps to an HTTP status; every implementation proves itself with [`go/store/storetest`](go/store/storetest/storetest.go); the service's tests run against an in-memory store, `internal/memstore`, that passes the same suite.
+- **`go/store`** is the persistence port, `Store` for signed and anchored records, `Unsigned` for unsigned ones, papers among them, `Files` for publications' files, each sealed, `Protocols` for topics' protocols, `Reviews` for methodologies, questions and their holds, answers and grades, `Analyses` for analysis specs, their confirmations and analyses, `Runs` for topics' runs and their results, vocabularies, review sets, judgments and approved versions, which seals a finished run, `RunChats` for each member's conversation with an agent about a run, beside `Runs`, whose approved version a proposal is checked against, and `Bytes` for files' bytes, by their SHA-256: a write takes a fully-minted record and returns only an error, in a closed vocabulary (`store.KindOf`) the service maps to an HTTP status, and `store.Wrap` sorts a backend's error into it; every implementation proves itself with [`go/store/storetest`](go/store/storetest/storetest.go); the service's tests run against an in-memory store, `internal/memstore`, that passes the same suite.
 - **`go/auth`** is the session port: a short-lived access token the bearer middleware resolves to a `callerID` per request, a long-lived, rotating refresh token that mints a fresh one at `/refresh` and is revoked at logout, the single-use challenge a login's passkey assertion signs, and the code that verifies a new account's email address. A backend supplies a persistent `Sessions`, `Challenges` and `Verifications`, each proven with [`go/auth/sessiontest`](go/auth/sessiontest/sessiontest.go), [`go/auth/challengetest`](go/auth/challengetest/challengetest.go) and [`go/auth/verificationtest`](go/auth/verificationtest/verificationtest.go); `MemorySessions`, `MemoryChallenges` and `MemoryVerifications` serve tests and local runs, and `go/valkey` holds both in Valkey. A `Sessions` that is also an `AccountSessions` ends every session of an account, which `CreateKeyRevocation` needs and answers 501 without; `MemorySessions` and `go/valkey`'s are each one. A store that cannot answer wraps `ErrUnavailable`, which the middleware and the auth routes answer 503, so a client keeps its tokens. How the refresh token stays out of a browser's JavaScript, is in the package doc, and what a reverse proxy setting the refresh cookie needs in `CookieAdapter`'s. The credentialed-CORS configuration the browser posture needs, and whether the refresh cookie is set here or by a reverse proxy, are the operator's.
 
 Per request it resolves the caller, mints the `id` and `recorded` (record-level, outside the signed content, so a signature survives assembly), calls the store once, and maps its `Kind` to a status. It verifies no signature, and fails fast only on checks the store re-enforces — a caller is present, and a vote's `user_id` is that caller. It sets a topic's, a prop's, a paper's and a file's `authorId` from the caller, and seals a file's record with the institution key; holding the caller to the owner `keyId` resolves to needs the key history, so it is the store's, below the seam. `go/service`'s package comment is the account of itself.

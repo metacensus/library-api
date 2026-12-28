@@ -4,10 +4,16 @@ package valkey
 
 import (
 	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
 	"crypto/rand"
 	"crypto/tls"
+	"crypto/x509"
+	"crypto/x509/pkix"
+	"encoding/pem"
 	"errors"
 	"fmt"
+	"math/big"
 	"net"
 	"os"
 	"os/exec"
@@ -33,12 +39,17 @@ const (
 	masterSet        = "primary-set"
 )
 
-// shared is the store every test but the outage's reaches through Sentinel,
-// started once in TestMain.
-var shared struct {
+// set is a primary and the Sentinel watching it, in one network.
+type set struct {
+	ids      []string          // the containers'
 	sentinel string            // the Sentinel's address on this host
 	dial     map[string]string // the address the Sentinel names, mapped to this host's
+	ca       []byte            // the PEM CA that signs both's certificates; nil serves in the clear
 }
+
+// shared is the set every test but the outage's and TLS's reaches, started
+// once in TestMain.
+var shared set
 
 func TestMain(m *testing.M) {
 	os.Exit(run(m))
@@ -51,40 +62,133 @@ func run(m *testing.M) int {
 		return 1
 	}
 	defer docker("network", "rm", network)
-
-	primary, primaryAddr, err := start(network, "primary", "6379", "Ready to accept connections",
-		"valkey-server", "--requirepass", password)
-	if primary != "" {
-		defer docker("rm", "-f", primary)
-	}
+	var err error
+	shared, err = startSet(network, false)
+	defer shared.remove()
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
 	}
-	// The Sentinel admits a named user alone, its default user off.
-	conf := fmt.Sprintf("port 26379\nuser default off\nuser %s on >%s +@all\n"+
-		"sentinel resolve-hostnames yes\nsentinel announce-hostnames yes\n"+
-		"sentinel monitor %s primary 6379 1\nsentinel auth-pass %s %s\n", sentinelUser, sentinelPassword, masterSet, masterSet, password)
-	sentinel, sentinelAddr, err := start(network, "sentinel", "26379", "+monitor master "+masterSet,
-		"sh", "-c", "printf '"+conf+"' > /tmp/sentinel.conf && exec valkey-sentinel /tmp/sentinel.conf")
-	if sentinel != "" {
-		defer docker("rm", "-f", sentinel)
-	}
-	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		return 1
-	}
-	shared.sentinel = sentinelAddr
-	shared.dial = map[string]string{"primary:6379": primaryAddr}
-
 	code := m.Run()
 	if code != 0 {
-		for _, id := range []string{primary, sentinel} {
-			logs, _ := docker("logs", id)
-			fmt.Fprintln(os.Stderr, logs)
-		}
+		fmt.Fprintln(os.Stderr, shared.logs())
 	}
 	return code
+}
+
+// startSet starts a set in network, serving TLS alone under certificates it
+// mints when withTLS is set. It answers the containers it started, whatever
+// else fails.
+func startSet(network string, withTLS bool) (set, error) {
+	var s set
+	primaryConf := "port 6379\n"
+	sentinelConf := "port 26379\n"
+	var files map[string][]byte
+	if withTLS {
+		ca, cert, key, err := certificates("primary")
+		if err != nil {
+			return s, err
+		}
+		s.ca = ca
+		files = map[string][]byte{"/tmp/cert.pem": cert, "/tmp/key.pem": key, "/tmp/ca.pem": ca}
+		tlsConf := "tls-cert-file /tmp/cert.pem\ntls-key-file /tmp/key.pem\ntls-ca-cert-file /tmp/ca.pem\ntls-auth-clients no\n"
+		primaryConf = "port 0\ntls-port 6379\n" + tlsConf
+		sentinelConf = "port 0\ntls-port 26379\ntls-replication yes\n" + tlsConf
+	}
+	primaryConf += "requirepass " + password + "\n"
+	// The Sentinel admits a named user alone, its default user off.
+	sentinelConf += fmt.Sprintf("user default off\nuser %s on >%s +@all\n"+
+		"sentinel resolve-hostnames yes\nsentinel announce-hostnames yes\n"+
+		"sentinel monitor %s primary 6379 1\nsentinel auth-pass %s %s\n", sentinelUser, sentinelPassword, masterSet, masterSet, password)
+
+	primary, primaryAddr, err := start(network, "primary", "6379", "Ready to accept connections", serving("valkey-server", primaryConf, files)...)
+	s.ids = append(s.ids, primary)
+	if err != nil {
+		return s, err
+	}
+	sentinel, sentinelAddr, err := start(network, "sentinel", "26379", "+monitor master "+masterSet, serving("valkey-sentinel", sentinelConf, files)...)
+	s.ids = append(s.ids, sentinel)
+	if err != nil {
+		return s, err
+	}
+	s.sentinel = sentinelAddr
+	s.dial = map[string]string{"primary:6379": primaryAddr}
+	return s, nil
+}
+
+// serving is the command that writes files, each under its path, and conf,
+// then runs server on conf.
+func serving(server, conf string, files map[string][]byte) []string {
+	var script strings.Builder
+	for path, contents := range files {
+		fmt.Fprintf(&script, "printf '%%s' '%s' > %s && ", contents, path)
+	}
+	fmt.Fprintf(&script, "printf '%%s' '%s' > /tmp/server.conf && exec %s /tmp/server.conf", conf, server)
+	return []string{"sh", "-c", script.String()}
+}
+
+func (s set) remove() {
+	for _, id := range s.ids {
+		if id != "" {
+			docker("rm", "-f", id)
+		}
+	}
+}
+
+// logs is every container's log in the set.
+func (s set) logs() string {
+	var all strings.Builder
+	for _, id := range s.ids {
+		logs, _ := docker("logs", id)
+		fmt.Fprintln(&all, logs)
+	}
+	return all.String()
+}
+
+// certificates mints a CA, and a certificate it signs for names and this
+// host's loopback, answering the CA's, the certificate's and its key's PEM.
+func certificates(names ...string) (ca, cert, key []byte, err error) {
+	caKey, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	caTemplate := &x509.Certificate{
+		SerialNumber:          big.NewInt(1),
+		Subject:               pkix.Name{CommonName: "test CA"},
+		NotBefore:             time.Now().Add(-time.Hour),
+		NotAfter:              time.Now().Add(time.Hour),
+		IsCA:                  true,
+		KeyUsage:              x509.KeyUsageCertSign,
+		BasicConstraintsValid: true,
+	}
+	caDER, err := x509.CreateCertificate(rand.Reader, caTemplate, caTemplate, &caKey.PublicKey, caKey)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	leafKey, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	leafDER, err := x509.CreateCertificate(rand.Reader, &x509.Certificate{
+		SerialNumber: big.NewInt(2),
+		Subject:      pkix.Name{CommonName: names[0]},
+		DNSNames:     names,
+		IPAddresses:  []net.IP{net.IPv4(127, 0, 0, 1)},
+		NotBefore:    time.Now().Add(-time.Hour),
+		NotAfter:     time.Now().Add(time.Hour),
+		KeyUsage:     x509.KeyUsageDigitalSignature,
+		ExtKeyUsage:  []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth, x509.ExtKeyUsageClientAuth},
+	}, caTemplate, &leafKey.PublicKey, caKey)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	keyDER, err := x509.MarshalPKCS8PrivateKey(leafKey)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	return pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: caDER}),
+		pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: leafDER}),
+		pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: keyDER}), nil
 }
 
 // start runs image in network under alias with args, publishing port on this
@@ -120,29 +224,39 @@ func docker(args ...string) (string, error) {
 	return strings.TrimSpace(string(out)), nil
 }
 
-// sentinelClient is a Client on the shared store, built from a Config as a
-// service builds one, under a prefix of the test's own. The Sentinel names
-// the primary by its address inside the containers' network, which this host
-// reaches at another.
-func sentinelClient(t *testing.T) *Client {
+// client is a Client on the set, built from a Config as a service builds
+// one, under a prefix of the test's own. The Sentinel names the primary by its
+// address inside the containers' network, which this host reaches at another,
+// and its certificate by that name.
+func (s set) client(t *testing.T) *Client {
 	t.Helper()
 	prefix := "test-" + rand.Text() + ":"
 	opt, err := Config{
-		Sentinels:        []string{shared.sentinel},
+		Sentinels:        []string{s.sentinel},
 		MasterSet:        masterSet,
 		Password:         password,
 		SentinelUsername: sentinelUser,
 		SentinelPassword: sentinelPassword,
+		CAPEM:            s.ca,
 		Prefix:           prefix,
 	}.options()
 	if err != nil {
 		t.Fatal(err)
 	}
-	opt.DialCtxFn = func(ctx context.Context, addr string, d *net.Dialer, _ *tls.Config) (net.Conn, error) {
-		if mapped, ok := shared.dial[addr]; ok {
+	opt.DialCtxFn = func(ctx context.Context, addr string, d *net.Dialer, tc *tls.Config) (net.Conn, error) {
+		host, _, err := net.SplitHostPort(addr)
+		if err != nil {
+			return nil, err
+		}
+		if mapped, ok := s.dial[addr]; ok {
 			addr = mapped
 		}
-		return d.DialContext(ctx, "tcp", addr)
+		if tc == nil {
+			return d.DialContext(ctx, "tcp", addr)
+		}
+		tc = tc.Clone()
+		tc.ServerName = host
+		return (&tls.Dialer{NetDialer: d, Config: tc}).DialContext(ctx, "tcp", addr)
 	}
 	c, err := dial(opt, prefix, DefaultTimeout)
 	if err != nil {
@@ -152,17 +266,45 @@ func sentinelClient(t *testing.T) *Client {
 	return c
 }
 
+// TestSentinel_OverTLS: a Client configured with a CA reaches a set serving
+// TLS alone, Sentinel and primary both.
+func TestSentinel_OverTLS(t *testing.T) {
+	network := "valkey-test-" + strings.ToLower(rand.Text())
+	if _, err := docker("network", "create", network); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { docker("network", "rm", network) })
+	s, err := startSet(network, true)
+	t.Cleanup(func() {
+		if t.Failed() {
+			t.Log(s.logs())
+		}
+		s.remove()
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	sessions := NewSessions(s.client(t), auth.MemoryConfig{})
+	tok, err := sessions.Issue(t.Context(), "user:ada")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if caller, err := sessions.Resolve(t.Context(), tok.Access); err != nil || caller != "user:ada" {
+		t.Errorf("Resolve = %q, %v; want user:ada", caller, err)
+	}
+}
+
 func TestSessions_Conformance(t *testing.T) {
-	c := sentinelClient(t)
+	c := shared.client(t)
 	sessiontest.Run(t, sessiontest.Harness{
 		Open: func(_ *testing.T, now func() time.Time) auth.Sessions {
-			return NewSessions(c, SessionsConfig{Now: now})
+			return NewSessions(c, auth.MemoryConfig{Now: now})
 		},
 	})
 }
 
 func TestChallenges_Conformance(t *testing.T) {
-	c := sentinelClient(t)
+	c := shared.client(t)
 	challengetest.Run(t, challengetest.Harness{
 		Open: func(_ *testing.T, now func() time.Time) auth.Challenges {
 			return NewChallenges(c, auth.ChallengeConfig{Now: now})
@@ -171,7 +313,7 @@ func TestChallenges_Conformance(t *testing.T) {
 }
 
 func TestCounters_Conformance(t *testing.T) {
-	c := sentinelClient(t)
+	c := shared.client(t)
 	counterstest.Run(t, counterstest.Harness{
 		Open: func(_ *testing.T, now func() time.Time) service.Counters { return NewCounters(c, now) },
 	})
@@ -180,9 +322,9 @@ func TestCounters_Conformance(t *testing.T) {
 // TestKeys_UnderThePrefix: every key a store writes begins with the prefix,
 // and expires.
 func TestKeys_UnderThePrefix(t *testing.T) {
-	c := sentinelClient(t)
+	c := shared.client(t)
 	ctx := t.Context()
-	tok, err := NewSessions(c, SessionsConfig{}).Issue(ctx, "user:ada")
+	tok, err := NewSessions(c, auth.MemoryConfig{}).Issue(ctx, "user:ada")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -208,7 +350,7 @@ func TestKeys_UnderThePrefix(t *testing.T) {
 			t.Errorf("PTTL %s = %d, %v; want it to expire", k, ttl, err)
 		}
 	}
-	if _, err := NewSessions(c, SessionsConfig{}).Resolve(ctx, tok.Access); err != nil {
+	if _, err := NewSessions(c, auth.MemoryConfig{}).Resolve(ctx, tok.Access); err != nil {
 		t.Errorf("Resolve: %v", err)
 	}
 }
@@ -217,8 +359,8 @@ func TestKeys_UnderThePrefix(t *testing.T) {
 // so they stay as many as the caller's sessions. Each case issues lineages,
 // ends some, then issues one more, which drops those gone.
 func TestSessions_CallerLineages(t *testing.T) {
-	c := sentinelClient(t)
-	s := NewSessions(c, SessionsConfig{})
+	c := shared.client(t)
+	s := NewSessions(c, auth.MemoryConfig{})
 	for _, tt := range []struct {
 		name  string
 		issue int
@@ -292,9 +434,9 @@ func TestSessions_CallerLineages(t *testing.T) {
 // TestSessions_CallerLineagesExpiry: a caller's lineages expire no sooner than
 // the latest of its lineages, whichever Issue or Refresh set it.
 func TestSessions_CallerLineagesExpiry(t *testing.T) {
-	c := sentinelClient(t)
-	short := NewSessions(c, SessionsConfig{RefreshTTL: time.Hour})
-	long := NewSessions(c, SessionsConfig{RefreshTTL: 2 * time.Hour})
+	c := shared.client(t)
+	short := NewSessions(c, auth.MemoryConfig{RefreshTTL: time.Hour})
+	long := NewSessions(c, auth.MemoryConfig{RefreshTTL: 2 * time.Hour})
 	for _, tt := range []struct {
 		name string
 		// latest makes the caller's lineages and answers the refresh token
@@ -358,7 +500,7 @@ func TestPacer_Wait(t *testing.T) {
 	const interval = 100 * time.Millisecond
 	const calls = 6
 	name := rand.Text()
-	first, second := sentinelClient(t), sentinelClient(t)
+	first, second := shared.client(t), shared.client(t)
 	second.prefix = first.prefix
 	pacers := []*Pacer{NewPacer(first, name, interval, nil), NewPacer(second, name, interval, nil)}
 	start := time.Now()
@@ -399,7 +541,7 @@ func TestStopped_IsUnavailable(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(c.Close)
-	sessions := NewSessions(c, SessionsConfig{})
+	sessions := NewSessions(c, auth.MemoryConfig{})
 	challenges := NewChallenges(c, auth.ChallengeConfig{})
 	counters := NewCounters(c, nil)
 	tok, err := sessions.Issue(ctx, "user:ada")

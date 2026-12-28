@@ -2,6 +2,7 @@ package memstore
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
@@ -94,6 +95,23 @@ func (s *Store) ProveDeviceLink(_ context.Context, id string, possession *v1.Dev
 	}
 	l.State, l.Possession = v1.DeviceLink_Proven, clone(possession)
 	return nil
+}
+
+func (s *Store) DeviceLinkHoldsKey(_ context.Context, keyIDs []string) (bool, error) {
+	for id := range s.links {
+		l, ok := s.live(id)
+		if !ok {
+			continue
+		}
+		pub, err := signing.DecodePublicKey(l.GetPublicKey())
+		if err != nil {
+			continue
+		}
+		if keyID, err := signing.KeyID(pub); err == nil && slices.Contains(keyIDs, keyID) {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 // possesses reports whether possession is the link's key's proof over the

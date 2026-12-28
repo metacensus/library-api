@@ -3,10 +3,10 @@ package service
 import (
 	"context"
 	"errors"
-	"log/slog"
 	"net/http"
 
 	"github.com/metacensus/library-api/go/auth"
+	"github.com/metacensus/library-api/go/kit"
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/server"
 	"github.com/metacensus/library-api/go/server/routes"
@@ -89,7 +89,7 @@ func (h *Handlers) CreateEmailVerificationCode(ctx context.Context, _ *v1.EmailV
 // for another code.
 func (h *Handlers) send(ctx context.Context, to string, code auth.Code) {
 	if err := h.sender.SendVerification(ctx, to, code.Code); err != nil {
-		slog.ErrorContext(ctx, "verification email not sent", "event", "verification_send_failed", "error", err)
+		kit.Logger(ctx).ErrorContext(ctx, "verification email not sent", "event", "verification_send_failed", "error", err)
 	}
 }
 
@@ -122,33 +122,16 @@ var unverifiedExempt = map[string]bool{
 	"CreateKey":                   true,
 }
 
-// verifiedMux refuses an unverified caller's writes, but the exempt ones,
-// registered through it. It sits inside the session middleware, which
-// resolves the caller first.
-type verifiedMux struct {
-	inner  server.Mux
-	h      *Handlers
-	exempt map[string]bool // by "METHOD pattern"
-}
-
-func (h *Handlers) verifiedMux(inner server.Mux, rt *server.Runtime) verifiedMux {
-	exempt := map[string]bool{}
-	for _, r := range routes.Routes {
-		if unverifiedExempt[r.RPC] {
-			exempt[r.Method+" "+rt.Prefix+r.Path] = true
-		}
+// verified refuses an unverified caller's write to route r, but the exempt
+// ones. It sits inside the session middleware, which resolves the caller
+// first; a route with no session never reaches it.
+func (h *Handlers) verified(r routes.Route, next http.Handler) http.Handler {
+	if r.Method == http.MethodGet || unverifiedExempt[r.RPC] {
+		return next
 	}
-	return verifiedMux{inner: inner, h: h, exempt: exempt}
-}
-
-func (m verifiedMux) Method(method, pattern string, handler http.Handler) {
-	if method == http.MethodGet || m.exempt[method+" "+pattern] {
-		m.inner.Method(method, pattern, handler)
-		return
-	}
-	m.inner.Method(method, pattern, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		id, _ := auth.CallerFrom(r.Context())
-		v, err := m.h.verificationOf(r.Context(), id)
+	return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		id, _ := auth.CallerFrom(req.Context())
+		v, err := h.verificationOf(req.Context(), id)
 		if err != nil {
 			server.WriteError(w, unavailable("the verification store cannot be reached", err))
 			return
@@ -157,6 +140,6 @@ func (m verifiedMux) Method(method, pattern string, handler http.Handler) {
 			server.WriteError(w, &server.Error{Status: http.StatusForbidden, Code: routes.CodeEmailUnverified, Message: "verify the account's email address before writing"})
 			return
 		}
-		handler.ServeHTTP(w, r)
-	}))
+		next.ServeHTTP(w, req)
+	})
 }

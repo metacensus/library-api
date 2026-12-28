@@ -13,13 +13,6 @@ import (
 	"github.com/metacensus/library-api/go/auth"
 )
 
-// SessionsConfig tunes a Sessions; every field has a default.
-type SessionsConfig struct {
-	Now        func() time.Time // defaults to time.Now
-	AccessTTL  time.Duration    // defaults to auth.DefaultAccessTTL
-	RefreshTTL time.Duration    // defaults to auth.DefaultRefreshTTL
-}
-
 // Sessions is auth.AccountSessions in the store. Each token is a hash under its
 // digest, holding its caller, its lineage and its expiry, and expiring then; a
 // lineage is the set of its tokens' keys, expiring with its latest refresh
@@ -38,16 +31,8 @@ type Sessions struct {
 var _ auth.AccountSessions = (*Sessions)(nil)
 
 // NewSessions returns the Sessions c holds, filling cfg's defaults.
-func NewSessions(c *Client, cfg SessionsConfig) *Sessions {
-	if cfg.Now == nil {
-		cfg.Now = time.Now
-	}
-	if cfg.AccessTTL == 0 {
-		cfg.AccessTTL = auth.DefaultAccessTTL
-	}
-	if cfg.RefreshTTL == 0 {
-		cfg.RefreshTTL = auth.DefaultRefreshTTL
-	}
+func NewSessions(c *Client, cfg auth.MemoryConfig) *Sessions {
+	cfg = cfg.WithDefaults()
 	return &Sessions{c: c, now: cfg.Now, accessTTL: cfg.AccessTTL, refreshTTL: cfg.RefreshTTL}
 }
 
@@ -237,5 +222,4 @@ func (s *Sessions) refreshKey(token string) string {
 	return s.c.key("session:refresh", digest([]byte(token)))
 }
 
-// millis is t in Unix milliseconds, as the scripts take it.
 func millis(t time.Time) string { return strconv.FormatInt(t.UnixMilli(), 10) }

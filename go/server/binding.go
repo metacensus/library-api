@@ -3,11 +3,11 @@ package server
 import (
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"strconv"
 
 	contract "github.com/metacensus/library-api/go/contract"
+	"github.com/metacensus/library-api/go/kit"
 	"github.com/metacensus/library-api/go/server/routes"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
@@ -17,7 +17,7 @@ import (
 // place the body is read — signatures are checked over the decoded message,
 // not the raw bytes (see runtime.go) — and Content-Type is never inspected.
 func (rt *Runtime) readBody(w http.ResponseWriter, r *http.Request, max int64) ([]byte, error) {
-	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, max))
+	raw, err := kit.ReadAll(http.MaxBytesReader(w, r.Body, max), max)
 	if err != nil {
 		var tooLarge *http.MaxBytesError
 		if errors.As(err, &tooLarge) {
