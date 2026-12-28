@@ -16,7 +16,7 @@ import (
 )
 
 func (h *Handlers) ListPaperFilters(ctx context.Context, req *v1.PaperFilterListRequest) (*v1.PaperFilterList, error) {
-	rs, _, rerr := h.runner(ctx, req.GetTopicId())
+	rs, _, rerr := h.runner(ctx)
 	if rerr != nil {
 		return nil, rerr
 	}
@@ -28,7 +28,7 @@ func (h *Handlers) ListPaperFilters(ctx context.Context, req *v1.PaperFilterList
 }
 
 func (h *Handlers) GetPaperFilter(ctx context.Context, req *v1.PaperFilterGetRequest) (*v1.PaperFilter, error) {
-	rs, _, rerr := h.runner(ctx, req.GetTopicId())
+	rs, _, rerr := h.runner(ctx)
 	if rerr != nil {
 		return nil, rerr
 	}
@@ -40,7 +40,7 @@ func (h *Handlers) GetPaperFilter(ctx context.Context, req *v1.PaperFilterGetReq
 }
 
 func (h *Handlers) CreatePaperFilter(ctx context.Context, req *v1.PaperFilterCreateRequest) (*v1.PaperFilter, error) {
-	rs, caller, rerr := h.runner(ctx, req.GetTopicId())
+	rs, caller, rerr := h.runner(ctx)
 	if rerr != nil {
 		return nil, rerr
 	}
@@ -71,7 +71,7 @@ func (h *Handlers) CreatePaperFilter(ctx context.Context, req *v1.PaperFilterCre
 }
 
 func (h *Handlers) UpdatePaperFilter(ctx context.Context, req *v1.PaperFilterUpdateRequest) (*v1.PaperFilter, error) {
-	rs, caller, rerr := h.runner(ctx, req.GetTopicId())
+	rs, caller, rerr := h.runner(ctx)
 	if rerr != nil {
 		return nil, rerr
 	}
@@ -109,7 +109,7 @@ func (h *Handlers) UpdatePaperFilter(ctx context.Context, req *v1.PaperFilterUpd
 }
 
 func (h *Handlers) PreviewPaperFilter(ctx context.Context, req *v1.PaperFilterPreviewRequest) (*v1.PaperFilter, error) {
-	rs, caller, rerr := h.runner(ctx, req.GetTopicId())
+	rs, caller, rerr := h.runner(ctx)
 	if rerr != nil {
 		return nil, rerr
 	}

@@ -17,7 +17,7 @@ import (
 )
 
 func (h *Handlers) ListRuns(ctx context.Context, req *v1.RunListRequest) (*v1.RunList, error) {
-	rs, _, rerr := h.runner(ctx, req.GetTopicId())
+	rs, _, rerr := h.runner(ctx)
 	if rerr != nil {
 		return nil, rerr
 	}
@@ -37,7 +37,7 @@ func (h *Handlers) GetRun(ctx context.Context, req *v1.RunGetRequest) (*v1.Run, 
 }
 
 func (h *Handlers) CreateRun(ctx context.Context, req *v1.RunCreateRequest) (*v1.Run, error) {
-	rs, caller, rerr := h.runner(ctx, req.GetTopicId())
+	rs, caller, rerr := h.runner(ctx)
 	if rerr != nil {
 		return nil, rerr
 	}
@@ -78,7 +78,7 @@ func (h *Handlers) ListResults(ctx context.Context, req *v1.ResultListRequest) (
 }
 
 func (h *Handlers) GetResult(ctx context.Context, req *v1.ResultGetRequest) (*v1.Result, error) {
-	rs, _, rerr := h.runner(ctx, req.GetTopicId())
+	rs, _, rerr := h.runner(ctx)
 	if rerr != nil {
 		return nil, rerr
 	}
@@ -320,15 +320,14 @@ func (h *Handlers) runStore() (store.Runs, *server.Error) {
 	return h.runs, nil
 }
 
-// runner is the runs backend and the caller, once the caller is a member of
-// the topic; a 501 when no backend holds runs.
-func (h *Handlers) runner(ctx context.Context, topicID string) (store.Runs, string, *server.Error) {
+// runner is the runs backend and the caller; a 501 when no backend holds runs.
+func (h *Handlers) runner(ctx context.Context) (store.Runs, string, *server.Error) {
 	if _, rerr := h.runStore(); rerr != nil {
 		return nil, "", rerr
 	}
-	caller, merr := h.member(ctx, topicID)
-	if merr != nil {
-		return nil, "", merr
+	caller, cerr := h.caller(ctx)
+	if cerr != nil {
+		return nil, "", cerr
 	}
 	return h.runs, caller, nil
 }
@@ -336,7 +335,7 @@ func (h *Handlers) runner(ctx context.Context, topicID string) (store.Runs, stri
 // heldRun is runner's backend with the topic's run, or a 404 for an unknown
 // one.
 func (h *Handlers) heldRun(ctx context.Context, topicID, runID string) (store.Runs, *v1.Run, *server.Error) {
-	rs, _, rerr := h.runner(ctx, topicID)
+	rs, _, rerr := h.runner(ctx)
 	if rerr != nil {
 		return nil, nil, rerr
 	}

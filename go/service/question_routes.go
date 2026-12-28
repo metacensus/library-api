@@ -13,7 +13,7 @@ import (
 )
 
 func (h *Handlers) ListQuestions(ctx context.Context, req *v1.QuestionListRequest) (*v1.QuestionList, error) {
-	rs, _, rerr := h.reviewer(ctx, req.GetTopicId())
+	rs, _, rerr := h.reviewer(ctx)
 	if rerr != nil {
 		return nil, rerr
 	}
@@ -25,7 +25,7 @@ func (h *Handlers) ListQuestions(ctx context.Context, req *v1.QuestionListReques
 }
 
 func (h *Handlers) GetQuestion(ctx context.Context, req *v1.QuestionGetRequest) (*v1.Question, error) {
-	rs, _, rerr := h.reviewer(ctx, req.GetTopicId())
+	rs, _, rerr := h.reviewer(ctx)
 	if rerr != nil {
 		return nil, rerr
 	}
@@ -40,7 +40,7 @@ func (h *Handlers) GetQuestion(ctx context.Context, req *v1.QuestionGetRequest) 
 // read of the question after the write returns its error, though the hold was
 // written.
 func (h *Handlers) SetHold(ctx context.Context, req *v1.HoldSetRequest) (*v1.Hold, error) {
-	rs, caller, rerr := h.reviewer(ctx, req.GetTopicId())
+	rs, caller, rerr := h.reviewer(ctx)
 	if rerr != nil {
 		return nil, rerr
 	}
@@ -67,7 +67,7 @@ func (h *Handlers) SetHold(ctx context.Context, req *v1.HoldSetRequest) (*v1.Hol
 }
 
 func (h *Handlers) ListAnswers(ctx context.Context, req *v1.AnswerListRequest) (*v1.AnswerList, error) {
-	rs, caller, rerr := h.reviewer(ctx, req.GetTopicId())
+	rs, caller, rerr := h.reviewer(ctx)
 	if rerr != nil {
 		return nil, rerr
 	}
@@ -79,7 +79,7 @@ func (h *Handlers) ListAnswers(ctx context.Context, req *v1.AnswerListRequest) (
 }
 
 func (h *Handlers) SetAnswer(ctx context.Context, req *v1.AnswerSetRequest) (*v1.Answer, error) {
-	rs, caller, rerr := h.reviewer(ctx, req.GetTopicId())
+	rs, caller, rerr := h.reviewer(ctx)
 	if rerr != nil {
 		return nil, rerr
 	}
@@ -115,7 +115,7 @@ func (h *Handlers) SetAnswer(ctx context.Context, req *v1.AnswerSetRequest) (*v1
 }
 
 func (h *Handlers) ListGrades(ctx context.Context, req *v1.GradeListRequest) (*v1.GradeList, error) {
-	rs, caller, rerr := h.reviewer(ctx, req.GetTopicId())
+	rs, caller, rerr := h.reviewer(ctx)
 	if rerr != nil {
 		return nil, rerr
 	}
@@ -127,7 +127,7 @@ func (h *Handlers) ListGrades(ctx context.Context, req *v1.GradeListRequest) (*v
 }
 
 func (h *Handlers) SetGrade(ctx context.Context, req *v1.GradeSetRequest) (*v1.Grade, error) {
-	rs, caller, rerr := h.reviewer(ctx, req.GetTopicId())
+	rs, caller, rerr := h.reviewer(ctx)
 	if rerr != nil {
 		return nil, rerr
 	}
@@ -150,7 +150,7 @@ func (h *Handlers) SetGrade(ctx context.Context, req *v1.GradeSetRequest) (*v1.G
 }
 
 func (h *Handlers) SetQuestionPaperFilter(ctx context.Context, req *v1.QuestionPaperFilterSetRequest) (*v1.Question, error) {
-	rs, _, rerr := h.reviewer(ctx, req.GetTopicId())
+	rs, _, rerr := h.reviewer(ctx)
 	if rerr != nil {
 		return nil, rerr
 	}

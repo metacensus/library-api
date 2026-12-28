@@ -89,9 +89,14 @@ func (h *Handlers) checkGuideline(ctx context.Context, c *v1.Prop) *server.Error
 	if differs != (g.GetReason() != "") {
 		return badRequest(routes.CodeGuidelineInvalid, "a guideline's reason is set exactly when its published level differs")
 	}
-	rs, _, rerr := h.reviewer(ctx, c.GetTopicId())
+	// Only a GuidelineStatement asks membership, so the body, not the route,
+	// decides it, and the route's gate is Session.
+	rs, rerr := h.reviewStore()
 	if rerr != nil {
 		return rerr
+	}
+	if _, merr := h.member(ctx, c.GetTopicId()); merr != nil {
+		return merr
 	}
 	var methodologyID string
 	for _, e := range g.GetEvidence() {
