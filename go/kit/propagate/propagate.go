@@ -9,39 +9,36 @@ import (
 
 	"go.temporal.io/sdk/converter"
 	"go.temporal.io/sdk/workflow"
+
+	"github.com/metacensus/library-api/go/kit"
 )
 
 // HeaderKey is the Temporal header that carries the request id.
 const HeaderKey = "request-id"
 
-// RequestID returns the propagator for the request id. get reads the id from a
-// context.Context, and set returns a context.Context holding it; they are the
-// service's own request-id accessors, so an activity reads the id the way a
-// handler does. An empty id travels as no header, and a header that does not
-// decode arrives as no id, so a log field never fails a workflow task.
-func RequestID(get func(context.Context) string, set func(context.Context, string) context.Context) workflow.ContextPropagator {
-	return requestID{get: get, set: set}
-}
+// RequestID returns the propagator for the request id kit.RequestID reads,
+// which an activity's context then holds through kit.WithRequestID, so an
+// activity's logger carries it as a handler's does. An empty id travels as no
+// header, and a header that does not decode arrives as no id, so a log field
+// never fails a workflow task.
+func RequestID() workflow.ContextPropagator { return requestID{} }
 
-type requestID struct {
-	get func(context.Context) string
-	set func(context.Context, string) context.Context
-}
+type requestID struct{}
 
-// workflowKey holds the id in a workflow.Context, which no service accessor
-// reads.
+// workflowKey holds the id in a workflow.Context, which kit's accessors do
+// not read.
 type workflowKey struct{}
 
-func (p requestID) Inject(ctx context.Context, w workflow.HeaderWriter) error {
-	return inject(p.get(ctx), w)
+func (requestID) Inject(ctx context.Context, w workflow.HeaderWriter) error {
+	return inject(kit.RequestID(ctx), w)
 }
 
-func (p requestID) Extract(ctx context.Context, r workflow.HeaderReader) (context.Context, error) {
+func (requestID) Extract(ctx context.Context, r workflow.HeaderReader) (context.Context, error) {
 	id := extract(r)
 	if id == "" {
 		return ctx, nil
 	}
-	return p.set(ctx, id), nil
+	return kit.WithRequestID(ctx, id), nil
 }
 
 func (requestID) InjectFromWorkflow(ctx workflow.Context, w workflow.HeaderWriter) error {

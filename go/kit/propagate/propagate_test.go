@@ -9,26 +9,16 @@ import (
 	"go.temporal.io/sdk/testsuite"
 	"go.temporal.io/sdk/workflow"
 
+	"github.com/metacensus/library-api/go/kit"
 	"github.com/metacensus/library-api/go/kit/propagate"
 )
-
-type idKey struct{}
-
-func getID(ctx context.Context) string {
-	id, _ := ctx.Value(idKey{}).(string)
-	return id
-}
-
-func setID(ctx context.Context, id string) context.Context {
-	return context.WithValue(ctx, idKey{}, id)
-}
 
 // header is the HeaderWriter a client fills before it starts a workflow.
 type header map[string]*commonpb.Payload
 
 func (h header) Set(k string, v *commonpb.Payload) { h[k] = v }
 
-func activityID(ctx context.Context) (string, error) { return getID(ctx), nil }
+func activityID(ctx context.Context) (string, error) { return kit.RequestID(ctx), nil }
 
 func callActivity(ctx workflow.Context) (string, error) {
 	ctx = workflow.WithActivityOptions(ctx, workflow.ActivityOptions{StartToCloseTimeout: time.Minute})
@@ -49,12 +39,12 @@ func TestRequestID_ReachesActivity(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			p := propagate.RequestID(getID, setID)
+			p := propagate.RequestID()
 
 			h := header{}
 			ctx := context.Background()
 			if tt.id != "" {
-				ctx = setID(ctx, tt.id)
+				ctx = kit.WithRequestID(ctx, tt.id)
 			}
 			if err := p.Inject(ctx, h); err != nil {
 				t.Fatalf("Inject: %v", err)
@@ -87,7 +77,7 @@ func TestRequestID_ReachesActivity(t *testing.T) {
 // A request-id header that does not decode arrives as no id, and the workflow
 // and its activity run as if it were absent.
 func TestRequestID_UndecodableHeaderIsNoID(t *testing.T) {
-	p := propagate.RequestID(getID, setID)
+	p := propagate.RequestID()
 	h := header{propagate.HeaderKey: {
 		Metadata: map[string][]byte{"encoding": []byte("json/plain")},
 		Data:     []byte("123"),
