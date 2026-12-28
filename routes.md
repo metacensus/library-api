@@ -3831,7 +3831,15 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "why": "<why>"
       }
     ],
-    "sandbox": "StatsPython"
+    "sandbox": "StatsPython",
+    "reasons": [
+      {
+        "part": "Question",
+        "key": "<key>",
+        "param": "<param>",
+        "why": "<why>"
+      }
+    ]
   },
   "inReplyTo": 1
 }
@@ -4132,7 +4140,15 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "why": "<why>"
       }
     ],
-    "sandbox": "StatsR"
+    "sandbox": "StatsR",
+    "reasons": [
+      {
+        "part": "Run",
+        "key": "<key>",
+        "param": "<param>",
+        "why": "<why>"
+      }
+    ]
   },
   "inReplyTo": 1
 }
@@ -4431,7 +4447,15 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "why": "<why>"
       }
     ],
-    "sandbox": "StatsPython"
+    "sandbox": "StatsPython",
+    "reasons": [
+      {
+        "part": "Question",
+        "key": "<key>",
+        "param": "<param>",
+        "why": "<why>"
+      }
+    ]
   },
   "inReplyTo": 1
 }
@@ -4728,7 +4752,15 @@ Session and health routes carry no record, and a route serving bytes answers wit
         "why": "<why>"
       }
     ],
-    "sandbox": "StatsR"
+    "sandbox": "StatsR",
+    "reasons": [
+      {
+        "part": "Run",
+        "key": "<key>",
+        "param": "<param>",
+        "why": "<why>"
+      }
+    ]
   },
   "inReplyTo": 1
 }
@@ -5055,7 +5087,15 @@ Session and health routes carry no record, and a route serving bytes answers wit
             "why": "<why>"
           }
         ],
-        "sandbox": "StatsPython"
+        "sandbox": "StatsPython",
+        "reasons": [
+          {
+            "part": "Question",
+            "key": "<key>",
+            "param": "<param>",
+            "why": "<why>"
+          }
+        ]
       },
       "inReplyTo": 1
     }
@@ -5360,7 +5400,15 @@ Session and health routes carry no record, and a route serving bytes answers wit
             "why": "<why>"
           }
         ],
-        "sandbox": "StatsR"
+        "sandbox": "StatsR",
+        "reasons": [
+          {
+            "part": "Run",
+            "key": "<key>",
+            "param": "<param>",
+            "why": "<why>"
+          }
+        ]
       },
       "inReplyTo": 1
     }
@@ -12767,11 +12815,15 @@ Session and health routes carry no record, and a route serving bytes answers wit
           "name": "<name>",
           "required": true,
           "defaultValue": "<default_value>",
-          "oneOf": [
-            "<one_of>"
-          ],
           "pattern": "<pattern>",
-          "refers": "<refers>"
+          "refers": "<refers>",
+          "choices": [
+            {
+              "value": "<value>",
+              "reads": "<reads>"
+            }
+          ],
+          "unsetReads": "<unset_reads>"
         }
       ]
     }

@@ -859,6 +859,7 @@ type AnalysisSpec struct {
 	// holds the proposal's value, so the latest revision whose `changes` name a
 	// part says whether the agent proposed what the part holds. A member edits
 	// what they applied in a revision of their own, saved without this field.
+	// That message's `reasons` say why the agent set each part it applied.
 	FromProposal  uint32 `protobuf:"varint,14,opt,name=from_proposal,json=fromProposal,proto3" json:"from_proposal,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -3827,8 +3828,14 @@ type AnalysisCall struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// As `AnalysisStep.call`: "pool".
 	Call string `protobuf:"bytes,1,opt,name=call,proto3" json:"call,omitempty"`
-	// The step in words, each parameter's value in braces: "Pool the studies
-	// of {effect_sizes} by {method}".
+	// The step in words, each brace filled from the step:
+	//   - `{p}` reads parameter p's value: its choice's `reads`, braces filled
+	//     the same way, where p has choices, else the value itself;
+	//   - `{p.q}` reads parameter q of the earlier step p names, and so on
+	//     along `refers`;
+	//   - an unset p reads as though set to its `default_value`, through
+	//     that choice's `reads`; with no default, as its `unset_reads`.
+	// "Pool the studies of {effect_sizes} into one estimate, {method}".
 	Reads string `protobuf:"bytes,2,opt,name=reads,proto3" json:"reads,omitempty"`
 	// In the order a step lists them.
 	Params        []*AnalysisCall_Param `protobuf:"bytes,3,rep,name=params,proto3" json:"params,omitempty"`
@@ -4737,7 +4744,7 @@ func (x *AnalysisChatMessage_About) GetQuote() string {
 }
 
 // `AnalysisSpecUpdateRequest`'s content, which the member applies with
-// `expected_revision` = `base_revision`.
+// `expected_revision` = `base_revision`, and the agent's reasons for it.
 type AnalysisChatMessage_Proposal struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	BaseRevision  uint32                 `protobuf:"varint,1,opt,name=base_revision,json=baseRevision,proto3" json:"base_revision,omitempty"`
@@ -4746,6 +4753,9 @@ type AnalysisChatMessage_Proposal struct {
 	Comparability *AnalysisComparability `protobuf:"bytes,4,opt,name=comparability,proto3" json:"comparability,omitempty"`
 	Plan          []*AnalysisStep        `protobuf:"bytes,5,rep,name=plan,proto3" json:"plan,omitempty"`
 	Sandbox       AnalysisSandbox_Kind   `protobuf:"varint,6,opt,name=sandbox,proto3,enum=metacensus.v1.AnalysisSandbox_Kind" json:"sandbox,omitempty"`
+	// Why the agent set each part or step parameter it names. A variant,
+	// study, overlap, exclusion and step give their own reason in `why`.
+	Reasons       []*AnalysisChatMessage_Proposal_Reason `protobuf:"bytes,7,rep,name=reasons,proto3" json:"reasons,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -4822,25 +4832,110 @@ func (x *AnalysisChatMessage_Proposal) GetSandbox() AnalysisSandbox_Kind {
 	return AnalysisSandbox_Unspecified
 }
 
+func (x *AnalysisChatMessage_Proposal) GetReasons() []*AnalysisChatMessage_Proposal_Reason {
+	if x != nil {
+		return x.Reasons
+	}
+	return nil
+}
+
+// Why the agent set one part, or one parameter of a step.
+type AnalysisChatMessage_Proposal_Reason struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Never Unspecified, Variant, Study, Overlap or Exclusion.
+	Part AnalysisSpec_Part `protobuf:"varint,1,opt,name=part,proto3,enum=metacensus.v1.AnalysisSpec_Part" json:"part,omitempty"`
+	// As `AnalysisSpec.Change.key`.
+	Key string `protobuf:"bytes,2,opt,name=key,proto3" json:"key,omitempty"`
+	// A parameter of the step `key` names, as `AnalysisStep.Param.name`;
+	// set for a `Step` part, and only for one.
+	Param string `protobuf:"bytes,3,opt,name=param,proto3" json:"param,omitempty"`
+	// For a person, a sentence or two; never empty.
+	Why           string `protobuf:"bytes,4,opt,name=why,proto3" json:"why,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AnalysisChatMessage_Proposal_Reason) Reset() {
+	*x = AnalysisChatMessage_Proposal_Reason{}
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[57]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AnalysisChatMessage_Proposal_Reason) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AnalysisChatMessage_Proposal_Reason) ProtoMessage() {}
+
+func (x *AnalysisChatMessage_Proposal_Reason) ProtoReflect() protoreflect.Message {
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[57]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AnalysisChatMessage_Proposal_Reason.ProtoReflect.Descriptor instead.
+func (*AnalysisChatMessage_Proposal_Reason) Descriptor() ([]byte, []int) {
+	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{34, 1, 0}
+}
+
+func (x *AnalysisChatMessage_Proposal_Reason) GetPart() AnalysisSpec_Part {
+	if x != nil {
+		return x.Part
+	}
+	return AnalysisSpec_Unspecified
+}
+
+func (x *AnalysisChatMessage_Proposal_Reason) GetKey() string {
+	if x != nil {
+		return x.Key
+	}
+	return ""
+}
+
+func (x *AnalysisChatMessage_Proposal_Reason) GetParam() string {
+	if x != nil {
+		return x.Param
+	}
+	return ""
+}
+
+func (x *AnalysisChatMessage_Proposal_Reason) GetWhy() string {
+	if x != nil {
+		return x.Why
+	}
+	return ""
+}
+
 type AnalysisCall_Param struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Name     string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	Required bool                   `protobuf:"varint,2,opt,name=required,proto3" json:"required,omitempty"`
 	// What an unset parameter takes; empty when it has none.
 	DefaultValue string `protobuf:"bytes,3,opt,name=default_value,json=defaultValue,proto3" json:"default_value,omitempty"`
-	// The values it takes; empty for any.
-	OneOf []string `protobuf:"bytes,4,rep,name=one_of,json=oneOf,proto3" json:"one_of,omitempty"`
-	// The regex its value matches; empty when one_of or refers holds it.
+	// The regex its value matches; empty when `choices` or `refers` holds
+	// it.
 	Pattern string `protobuf:"bytes,5,opt,name=pattern,proto3" json:"pattern,omitempty"`
 	// The call of the earlier step its value names: "effect_sizes".
-	Refers        string `protobuf:"bytes,6,opt,name=refers,proto3" json:"refers,omitempty"`
+	Refers string `protobuf:"bytes,6,opt,name=refers,proto3" json:"refers,omitempty"`
+	// The values it takes, each with its words; empty for any.
+	Choices []*AnalysisCall_Param_Choice `protobuf:"bytes,7,rep,name=choices,proto3" json:"choices,omitempty"`
+	// What its brace reads when a step leaves it unset; set only on an
+	// optional parameter with no `default_value`: "every study".
+	UnsetReads    string `protobuf:"bytes,8,opt,name=unset_reads,json=unsetReads,proto3" json:"unset_reads,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *AnalysisCall_Param) Reset() {
 	*x = AnalysisCall_Param{}
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[57]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4852,7 +4947,7 @@ func (x *AnalysisCall_Param) String() string {
 func (*AnalysisCall_Param) ProtoMessage() {}
 
 func (x *AnalysisCall_Param) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[57]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4889,13 +4984,6 @@ func (x *AnalysisCall_Param) GetDefaultValue() string {
 	return ""
 }
 
-func (x *AnalysisCall_Param) GetOneOf() []string {
-	if x != nil {
-		return x.OneOf
-	}
-	return nil
-}
-
 func (x *AnalysisCall_Param) GetPattern() string {
 	if x != nil {
 		return x.Pattern
@@ -4906,6 +4994,78 @@ func (x *AnalysisCall_Param) GetPattern() string {
 func (x *AnalysisCall_Param) GetRefers() string {
 	if x != nil {
 		return x.Refers
+	}
+	return ""
+}
+
+func (x *AnalysisCall_Param) GetChoices() []*AnalysisCall_Param_Choice {
+	if x != nil {
+		return x.Choices
+	}
+	return nil
+}
+
+func (x *AnalysisCall_Param) GetUnsetReads() string {
+	if x != nil {
+		return x.UnsetReads
+	}
+	return ""
+}
+
+// One value a parameter takes.
+type AnalysisCall_Param_Choice struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// As `AnalysisStep.Param.value` holds it: "random_effects".
+	Value string `protobuf:"bytes,1,opt,name=value,proto3" json:"value,omitempty"`
+	// The value in words, lower case as it reads mid-sentence, braces as
+	// in `AnalysisCall.reads`: "letting each study have its own true
+	// effect, the spread between studies estimated by {tau_squared}".
+	// Its braces never lead back to its own parameter.
+	Reads         string `protobuf:"bytes,2,opt,name=reads,proto3" json:"reads,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AnalysisCall_Param_Choice) Reset() {
+	*x = AnalysisCall_Param_Choice{}
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[59]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AnalysisCall_Param_Choice) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AnalysisCall_Param_Choice) ProtoMessage() {}
+
+func (x *AnalysisCall_Param_Choice) ProtoReflect() protoreflect.Message {
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[59]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AnalysisCall_Param_Choice.ProtoReflect.Descriptor instead.
+func (*AnalysisCall_Param_Choice) Descriptor() ([]byte, []int) {
+	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{41, 0, 0}
+}
+
+func (x *AnalysisCall_Param_Choice) GetValue() string {
+	if x != nil {
+		return x.Value
+	}
+	return ""
+}
+
+func (x *AnalysisCall_Param_Choice) GetReads() string {
+	if x != nil {
+		return x.Reads
 	}
 	return ""
 }
@@ -5235,7 +5395,7 @@ const file_metacensus_v1_analysis_proto_rawDesc = "" +
 	"\x06status\x18\x03 \x01(\x0e2\x1e.metacensus.v1.Analysis.StatusR\x06status\x12\x14\n" +
 	"\x05error\x18\x04 \x01(\tR\x05error\x128\n" +
 	"\areceipt\x18\x05 \x01(\v2\x1e.metacensus.v1.AnalysisReceiptR\areceipt\x12:\n" +
-	"\bfindings\x18\x06 \x03(\v2\x1e.metacensus.v1.AnalysisFindingR\bfindings\"\xd5\a\n" +
+	"\bfindings\x18\x06 \x03(\v2\x1e.metacensus.v1.AnalysisFindingR\bfindings\"\x9d\t\n" +
 	"\x13AnalysisChatMessage\x126\n" +
 	"\brecorded\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\brecorded\x12\x19\n" +
 	"\btopic_id\x18\x03 \x01(\tR\atopicId\x12(\n" +
@@ -5254,14 +5414,20 @@ const file_metacensus_v1_analysis_proto_rawDesc = "" +
 	"analysisId\x12\x12\n" +
 	"\x04step\x18\x03 \x01(\tR\x04step\x12\x10\n" +
 	"\x03ref\x18\x04 \x01(\tR\x03ref\x12\x14\n" +
-	"\x05quote\x18\x05 \x01(\tR\x05quote\x1a\xc7\x02\n" +
+	"\x05quote\x18\x05 \x01(\tR\x05quote\x1a\x8f\x04\n" +
 	"\bProposal\x12#\n" +
 	"\rbase_revision\x18\x01 \x01(\rR\fbaseRevision\x12\x1a\n" +
 	"\bquestion\x18\x02 \x01(\tR\bquestion\x12>\n" +
 	"\tselection\x18\x03 \x01(\v2 .metacensus.v1.AnalysisSelectionR\tselection\x12J\n" +
 	"\rcomparability\x18\x04 \x01(\v2$.metacensus.v1.AnalysisComparabilityR\rcomparability\x12/\n" +
 	"\x04plan\x18\x05 \x03(\v2\x1b.metacensus.v1.AnalysisStepR\x04plan\x12=\n" +
-	"\asandbox\x18\x06 \x01(\x0e2#.metacensus.v1.AnalysisSandbox.KindR\asandbox\".\n" +
+	"\asandbox\x18\x06 \x01(\x0e2#.metacensus.v1.AnalysisSandbox.KindR\asandbox\x12L\n" +
+	"\areasons\x18\a \x03(\v22.metacensus.v1.AnalysisChatMessage.Proposal.ReasonR\areasons\x1ax\n" +
+	"\x06Reason\x124\n" +
+	"\x04part\x18\x01 \x01(\x0e2 .metacensus.v1.AnalysisSpec.PartR\x04part\x12\x10\n" +
+	"\x03key\x18\x02 \x01(\tR\x03key\x12\x14\n" +
+	"\x05param\x18\x03 \x01(\tR\x05param\x12\x10\n" +
+	"\x03why\x18\x04 \x01(\tR\x03why\".\n" +
 	"\x04Role\x12\x0f\n" +
 	"\vUnspecified\x10\x00\x12\n" +
 	"\n" +
@@ -5298,18 +5464,23 @@ const file_metacensus_v1_analysis_proto_rawDesc = "" +
 	"\x06Failed\x10\x03:\x04\x80\xb5\x18\x01\"`\n" +
 	"\x19AnalysisSessionGetRequest\x12\x19\n" +
 	"\btopic_id\x18\x01 \x01(\tR\atopicId\x12(\n" +
-	"\x10analysis_spec_id\x18\x02 \x01(\tR\x0eanalysisSpecId\"\x9b\x02\n" +
+	"\x10analysis_spec_id\x18\x02 \x01(\tR\x0eanalysisSpecId\"\xad\x03\n" +
 	"\fAnalysisCall\x12\x12\n" +
 	"\x04call\x18\x01 \x01(\tR\x04call\x12\x14\n" +
 	"\x05reads\x18\x02 \x01(\tR\x05reads\x129\n" +
-	"\x06params\x18\x03 \x03(\v2!.metacensus.v1.AnalysisCall.ParamR\x06params\x1a\xa5\x01\n" +
+	"\x06params\x18\x03 \x03(\v2!.metacensus.v1.AnalysisCall.ParamR\x06params\x1a\xb7\x02\n" +
 	"\x05Param\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1a\n" +
 	"\brequired\x18\x02 \x01(\bR\brequired\x12#\n" +
-	"\rdefault_value\x18\x03 \x01(\tR\fdefaultValue\x12\x15\n" +
-	"\x06one_of\x18\x04 \x03(\tR\x05oneOf\x12\x18\n" +
+	"\rdefault_value\x18\x03 \x01(\tR\fdefaultValue\x12\x18\n" +
 	"\apattern\x18\x05 \x01(\tR\apattern\x12\x16\n" +
-	"\x06refers\x18\x06 \x01(\tR\x06refers\"\x19\n" +
+	"\x06refers\x18\x06 \x01(\tR\x06refers\x12B\n" +
+	"\achoices\x18\a \x03(\v2(.metacensus.v1.AnalysisCall.Param.ChoiceR\achoices\x12\x1f\n" +
+	"\vunset_reads\x18\b \x01(\tR\n" +
+	"unsetReads\x1a4\n" +
+	"\x06Choice\x12\x14\n" +
+	"\x05value\x18\x01 \x01(\tR\x05value\x12\x14\n" +
+	"\x05reads\x18\x02 \x01(\tR\x05readsJ\x04\b\x04\x10\x05R\x06one_of\"\x19\n" +
 	"\x17AnalysisCallListRequest\"E\n" +
 	"\x10AnalysisCallList\x121\n" +
 	"\x05items\x18\x01 \x03(\v2\x1b.metacensus.v1.AnalysisCallR\x05items2\xbf\x10\n" +
@@ -5342,84 +5513,86 @@ func file_metacensus_v1_analysis_proto_rawDescGZIP() []byte {
 }
 
 var file_metacensus_v1_analysis_proto_enumTypes = make([]protoimpl.EnumInfo, 13)
-var file_metacensus_v1_analysis_proto_msgTypes = make([]protoimpl.MessageInfo, 58)
+var file_metacensus_v1_analysis_proto_msgTypes = make([]protoimpl.MessageInfo, 60)
 var file_metacensus_v1_analysis_proto_goTypes = []any{
-	(AnalysisSpec_Part)(0),                  // 0: metacensus.v1.AnalysisSpec.Part
-	(AnalysisSpec_Change_Kind)(0),           // 1: metacensus.v1.AnalysisSpec.Change.Kind
-	(AnalysisMeasure_Kind)(0),               // 2: metacensus.v1.AnalysisMeasure.Kind
-	(AnalysisFilter_Operator)(0),            // 3: metacensus.v1.AnalysisFilter.Operator
-	(AnalysisDrop_Reason)(0),                // 4: metacensus.v1.AnalysisDrop.Reason
-	(Analysis_Status)(0),                    // 5: metacensus.v1.Analysis.Status
-	(AnalysisSandbox_Kind)(0),               // 6: metacensus.v1.AnalysisSandbox.Kind
-	(AnalysisFinding_Kind)(0),               // 7: metacensus.v1.AnalysisFinding.Kind
-	(AnalysisCaution_Kind)(0),               // 8: metacensus.v1.AnalysisCaution.Kind
-	(AnalysisTable_Column_Role)(0),          // 9: metacensus.v1.AnalysisTable.Column.Role
-	(AnalysisNotPoolable_Reason)(0),         // 10: metacensus.v1.AnalysisNotPoolable.Reason
-	(AnalysisChatMessage_Role)(0),           // 11: metacensus.v1.AnalysisChatMessage.Role
-	(AnalysisSession_State)(0),              // 12: metacensus.v1.AnalysisSession.State
-	(*AnalysisSpec)(nil),                    // 13: metacensus.v1.AnalysisSpec
-	(*AnalysisMeasure)(nil),                 // 14: metacensus.v1.AnalysisMeasure
-	(*AnalysisSelection)(nil),               // 15: metacensus.v1.AnalysisSelection
-	(*AnalysisCounts)(nil),                  // 16: metacensus.v1.AnalysisCounts
-	(*AnalysisFilter)(nil),                  // 17: metacensus.v1.AnalysisFilter
-	(*AnalysisComparability)(nil),           // 18: metacensus.v1.AnalysisComparability
-	(*AnalysisStep)(nil),                    // 19: metacensus.v1.AnalysisStep
-	(*AnalysisPreview)(nil),                 // 20: metacensus.v1.AnalysisPreview
-	(*AnalysisInclusion)(nil),               // 21: metacensus.v1.AnalysisInclusion
-	(*AnalysisDrop)(nil),                    // 22: metacensus.v1.AnalysisDrop
-	(*AnalysisConfirmation)(nil),            // 23: metacensus.v1.AnalysisConfirmation
-	(*Analysis)(nil),                        // 24: metacensus.v1.Analysis
-	(*AnalysisSandbox)(nil),                 // 25: metacensus.v1.AnalysisSandbox
-	(*AnalysisReceipt)(nil),                 // 26: metacensus.v1.AnalysisReceipt
-	(*AnalysisFinding)(nil),                 // 27: metacensus.v1.AnalysisFinding
-	(*AnalysisCaution)(nil),                 // 28: metacensus.v1.AnalysisCaution
-	(*AnalysisPooledEstimate)(nil),          // 29: metacensus.v1.AnalysisPooledEstimate
-	(*AnalysisStudyEstimate)(nil),           // 30: metacensus.v1.AnalysisStudyEstimate
-	(*AnalysisCell)(nil),                    // 31: metacensus.v1.AnalysisCell
-	(*AnalysisHeterogeneity)(nil),           // 32: metacensus.v1.AnalysisHeterogeneity
-	(*AnalysisTable)(nil),                   // 33: metacensus.v1.AnalysisTable
-	(*AnalysisNarrative)(nil),               // 34: metacensus.v1.AnalysisNarrative
-	(*AnalysisNotPoolable)(nil),             // 35: metacensus.v1.AnalysisNotPoolable
-	(*AnalysisSpecListRequest)(nil),         // 36: metacensus.v1.AnalysisSpecListRequest
-	(*AnalysisSpecList)(nil),                // 37: metacensus.v1.AnalysisSpecList
-	(*AnalysisSpecGetRequest)(nil),          // 38: metacensus.v1.AnalysisSpecGetRequest
-	(*AnalysisSpecCreateRequest)(nil),       // 39: metacensus.v1.AnalysisSpecCreateRequest
-	(*AnalysisSpecUpdateRequest)(nil),       // 40: metacensus.v1.AnalysisSpecUpdateRequest
-	(*AnalysisConfirmationSetRequest)(nil),  // 41: metacensus.v1.AnalysisConfirmationSetRequest
-	(*AnalysisListRequest)(nil),             // 42: metacensus.v1.AnalysisListRequest
-	(*AnalysisList)(nil),                    // 43: metacensus.v1.AnalysisList
-	(*AnalysisGetRequest)(nil),              // 44: metacensus.v1.AnalysisGetRequest
-	(*AnalysisCreateRequest)(nil),           // 45: metacensus.v1.AnalysisCreateRequest
-	(*AnalysisUpdateRequest)(nil),           // 46: metacensus.v1.AnalysisUpdateRequest
-	(*AnalysisChatMessage)(nil),             // 47: metacensus.v1.AnalysisChatMessage
-	(*AnalysisChatMessageSendRequest)(nil),  // 48: metacensus.v1.AnalysisChatMessageSendRequest
-	(*AnalysisChatMessageReplyRequest)(nil), // 49: metacensus.v1.AnalysisChatMessageReplyRequest
-	(*AnalysisChatMessageListRequest)(nil),  // 50: metacensus.v1.AnalysisChatMessageListRequest
-	(*AnalysisChatMessageList)(nil),         // 51: metacensus.v1.AnalysisChatMessageList
-	(*AnalysisSession)(nil),                 // 52: metacensus.v1.AnalysisSession
-	(*AnalysisSessionGetRequest)(nil),       // 53: metacensus.v1.AnalysisSessionGetRequest
-	(*AnalysisCall)(nil),                    // 54: metacensus.v1.AnalysisCall
-	(*AnalysisCallListRequest)(nil),         // 55: metacensus.v1.AnalysisCallListRequest
-	(*AnalysisCallList)(nil),                // 56: metacensus.v1.AnalysisCallList
-	(*AnalysisSpec_Change)(nil),             // 57: metacensus.v1.AnalysisSpec.Change
-	(*AnalysisComparability_Variant)(nil),   // 58: metacensus.v1.AnalysisComparability.Variant
-	(*AnalysisComparability_Study)(nil),     // 59: metacensus.v1.AnalysisComparability.Study
-	(*AnalysisComparability_Overlap)(nil),   // 60: metacensus.v1.AnalysisComparability.Overlap
-	(*AnalysisComparability_Exclusion)(nil), // 61: metacensus.v1.AnalysisComparability.Exclusion
-	(*AnalysisStep_Param)(nil),              // 62: metacensus.v1.AnalysisStep.Param
-	(*AnalysisReceipt_Fit)(nil),             // 63: metacensus.v1.AnalysisReceipt.Fit
-	(*AnalysisReceipt_Value)(nil),           // 64: metacensus.v1.AnalysisReceipt.Value
-	(*AnalysisTable_Column)(nil),            // 65: metacensus.v1.AnalysisTable.Column
-	(*AnalysisTable_Row)(nil),               // 66: metacensus.v1.AnalysisTable.Row
-	(*AnalysisTable_Cell)(nil),              // 67: metacensus.v1.AnalysisTable.Cell
-	(*AnalysisChatMessage_About)(nil),       // 68: metacensus.v1.AnalysisChatMessage.About
-	(*AnalysisChatMessage_Proposal)(nil),    // 69: metacensus.v1.AnalysisChatMessage.Proposal
-	(*AnalysisCall_Param)(nil),              // 70: metacensus.v1.AnalysisCall.Param
-	(*timestamppb.Timestamp)(nil),           // 71: google.protobuf.Timestamp
-	(*Provenance)(nil),                      // 72: metacensus.v1.Provenance
+	(AnalysisSpec_Part)(0),                      // 0: metacensus.v1.AnalysisSpec.Part
+	(AnalysisSpec_Change_Kind)(0),               // 1: metacensus.v1.AnalysisSpec.Change.Kind
+	(AnalysisMeasure_Kind)(0),                   // 2: metacensus.v1.AnalysisMeasure.Kind
+	(AnalysisFilter_Operator)(0),                // 3: metacensus.v1.AnalysisFilter.Operator
+	(AnalysisDrop_Reason)(0),                    // 4: metacensus.v1.AnalysisDrop.Reason
+	(Analysis_Status)(0),                        // 5: metacensus.v1.Analysis.Status
+	(AnalysisSandbox_Kind)(0),                   // 6: metacensus.v1.AnalysisSandbox.Kind
+	(AnalysisFinding_Kind)(0),                   // 7: metacensus.v1.AnalysisFinding.Kind
+	(AnalysisCaution_Kind)(0),                   // 8: metacensus.v1.AnalysisCaution.Kind
+	(AnalysisTable_Column_Role)(0),              // 9: metacensus.v1.AnalysisTable.Column.Role
+	(AnalysisNotPoolable_Reason)(0),             // 10: metacensus.v1.AnalysisNotPoolable.Reason
+	(AnalysisChatMessage_Role)(0),               // 11: metacensus.v1.AnalysisChatMessage.Role
+	(AnalysisSession_State)(0),                  // 12: metacensus.v1.AnalysisSession.State
+	(*AnalysisSpec)(nil),                        // 13: metacensus.v1.AnalysisSpec
+	(*AnalysisMeasure)(nil),                     // 14: metacensus.v1.AnalysisMeasure
+	(*AnalysisSelection)(nil),                   // 15: metacensus.v1.AnalysisSelection
+	(*AnalysisCounts)(nil),                      // 16: metacensus.v1.AnalysisCounts
+	(*AnalysisFilter)(nil),                      // 17: metacensus.v1.AnalysisFilter
+	(*AnalysisComparability)(nil),               // 18: metacensus.v1.AnalysisComparability
+	(*AnalysisStep)(nil),                        // 19: metacensus.v1.AnalysisStep
+	(*AnalysisPreview)(nil),                     // 20: metacensus.v1.AnalysisPreview
+	(*AnalysisInclusion)(nil),                   // 21: metacensus.v1.AnalysisInclusion
+	(*AnalysisDrop)(nil),                        // 22: metacensus.v1.AnalysisDrop
+	(*AnalysisConfirmation)(nil),                // 23: metacensus.v1.AnalysisConfirmation
+	(*Analysis)(nil),                            // 24: metacensus.v1.Analysis
+	(*AnalysisSandbox)(nil),                     // 25: metacensus.v1.AnalysisSandbox
+	(*AnalysisReceipt)(nil),                     // 26: metacensus.v1.AnalysisReceipt
+	(*AnalysisFinding)(nil),                     // 27: metacensus.v1.AnalysisFinding
+	(*AnalysisCaution)(nil),                     // 28: metacensus.v1.AnalysisCaution
+	(*AnalysisPooledEstimate)(nil),              // 29: metacensus.v1.AnalysisPooledEstimate
+	(*AnalysisStudyEstimate)(nil),               // 30: metacensus.v1.AnalysisStudyEstimate
+	(*AnalysisCell)(nil),                        // 31: metacensus.v1.AnalysisCell
+	(*AnalysisHeterogeneity)(nil),               // 32: metacensus.v1.AnalysisHeterogeneity
+	(*AnalysisTable)(nil),                       // 33: metacensus.v1.AnalysisTable
+	(*AnalysisNarrative)(nil),                   // 34: metacensus.v1.AnalysisNarrative
+	(*AnalysisNotPoolable)(nil),                 // 35: metacensus.v1.AnalysisNotPoolable
+	(*AnalysisSpecListRequest)(nil),             // 36: metacensus.v1.AnalysisSpecListRequest
+	(*AnalysisSpecList)(nil),                    // 37: metacensus.v1.AnalysisSpecList
+	(*AnalysisSpecGetRequest)(nil),              // 38: metacensus.v1.AnalysisSpecGetRequest
+	(*AnalysisSpecCreateRequest)(nil),           // 39: metacensus.v1.AnalysisSpecCreateRequest
+	(*AnalysisSpecUpdateRequest)(nil),           // 40: metacensus.v1.AnalysisSpecUpdateRequest
+	(*AnalysisConfirmationSetRequest)(nil),      // 41: metacensus.v1.AnalysisConfirmationSetRequest
+	(*AnalysisListRequest)(nil),                 // 42: metacensus.v1.AnalysisListRequest
+	(*AnalysisList)(nil),                        // 43: metacensus.v1.AnalysisList
+	(*AnalysisGetRequest)(nil),                  // 44: metacensus.v1.AnalysisGetRequest
+	(*AnalysisCreateRequest)(nil),               // 45: metacensus.v1.AnalysisCreateRequest
+	(*AnalysisUpdateRequest)(nil),               // 46: metacensus.v1.AnalysisUpdateRequest
+	(*AnalysisChatMessage)(nil),                 // 47: metacensus.v1.AnalysisChatMessage
+	(*AnalysisChatMessageSendRequest)(nil),      // 48: metacensus.v1.AnalysisChatMessageSendRequest
+	(*AnalysisChatMessageReplyRequest)(nil),     // 49: metacensus.v1.AnalysisChatMessageReplyRequest
+	(*AnalysisChatMessageListRequest)(nil),      // 50: metacensus.v1.AnalysisChatMessageListRequest
+	(*AnalysisChatMessageList)(nil),             // 51: metacensus.v1.AnalysisChatMessageList
+	(*AnalysisSession)(nil),                     // 52: metacensus.v1.AnalysisSession
+	(*AnalysisSessionGetRequest)(nil),           // 53: metacensus.v1.AnalysisSessionGetRequest
+	(*AnalysisCall)(nil),                        // 54: metacensus.v1.AnalysisCall
+	(*AnalysisCallListRequest)(nil),             // 55: metacensus.v1.AnalysisCallListRequest
+	(*AnalysisCallList)(nil),                    // 56: metacensus.v1.AnalysisCallList
+	(*AnalysisSpec_Change)(nil),                 // 57: metacensus.v1.AnalysisSpec.Change
+	(*AnalysisComparability_Variant)(nil),       // 58: metacensus.v1.AnalysisComparability.Variant
+	(*AnalysisComparability_Study)(nil),         // 59: metacensus.v1.AnalysisComparability.Study
+	(*AnalysisComparability_Overlap)(nil),       // 60: metacensus.v1.AnalysisComparability.Overlap
+	(*AnalysisComparability_Exclusion)(nil),     // 61: metacensus.v1.AnalysisComparability.Exclusion
+	(*AnalysisStep_Param)(nil),                  // 62: metacensus.v1.AnalysisStep.Param
+	(*AnalysisReceipt_Fit)(nil),                 // 63: metacensus.v1.AnalysisReceipt.Fit
+	(*AnalysisReceipt_Value)(nil),               // 64: metacensus.v1.AnalysisReceipt.Value
+	(*AnalysisTable_Column)(nil),                // 65: metacensus.v1.AnalysisTable.Column
+	(*AnalysisTable_Row)(nil),                   // 66: metacensus.v1.AnalysisTable.Row
+	(*AnalysisTable_Cell)(nil),                  // 67: metacensus.v1.AnalysisTable.Cell
+	(*AnalysisChatMessage_About)(nil),           // 68: metacensus.v1.AnalysisChatMessage.About
+	(*AnalysisChatMessage_Proposal)(nil),        // 69: metacensus.v1.AnalysisChatMessage.Proposal
+	(*AnalysisChatMessage_Proposal_Reason)(nil), // 70: metacensus.v1.AnalysisChatMessage.Proposal.Reason
+	(*AnalysisCall_Param)(nil),                  // 71: metacensus.v1.AnalysisCall.Param
+	(*AnalysisCall_Param_Choice)(nil),           // 72: metacensus.v1.AnalysisCall.Param.Choice
+	(*timestamppb.Timestamp)(nil),               // 73: google.protobuf.Timestamp
+	(*Provenance)(nil),                          // 74: metacensus.v1.Provenance
 }
 var file_metacensus_v1_analysis_proto_depIdxs = []int32{
-	71,  // 0: metacensus.v1.AnalysisSpec.recorded:type_name -> google.protobuf.Timestamp
+	73,  // 0: metacensus.v1.AnalysisSpec.recorded:type_name -> google.protobuf.Timestamp
 	15,  // 1: metacensus.v1.AnalysisSpec.selection:type_name -> metacensus.v1.AnalysisSelection
 	18,  // 2: metacensus.v1.AnalysisSpec.comparability:type_name -> metacensus.v1.AnalysisComparability
 	19,  // 3: metacensus.v1.AnalysisSpec.plan:type_name -> metacensus.v1.AnalysisStep
@@ -5434,7 +5607,7 @@ var file_metacensus_v1_analysis_proto_depIdxs = []int32{
 	17,  // 12: metacensus.v1.AnalysisSelection.filters:type_name -> metacensus.v1.AnalysisFilter
 	16,  // 13: metacensus.v1.AnalysisSelection.counts:type_name -> metacensus.v1.AnalysisCounts
 	3,   // 14: metacensus.v1.AnalysisFilter.operator:type_name -> metacensus.v1.AnalysisFilter.Operator
-	72,  // 15: metacensus.v1.AnalysisFilter.acts:type_name -> metacensus.v1.Provenance
+	74,  // 15: metacensus.v1.AnalysisFilter.acts:type_name -> metacensus.v1.Provenance
 	58,  // 16: metacensus.v1.AnalysisComparability.variants:type_name -> metacensus.v1.AnalysisComparability.Variant
 	59,  // 17: metacensus.v1.AnalysisComparability.studies:type_name -> metacensus.v1.AnalysisComparability.Study
 	60,  // 18: metacensus.v1.AnalysisComparability.overlaps:type_name -> metacensus.v1.AnalysisComparability.Overlap
@@ -5444,13 +5617,13 @@ var file_metacensus_v1_analysis_proto_depIdxs = []int32{
 	10,  // 22: metacensus.v1.AnalysisPreview.not_poolable:type_name -> metacensus.v1.AnalysisNotPoolable.Reason
 	22,  // 23: metacensus.v1.AnalysisInclusion.dropped:type_name -> metacensus.v1.AnalysisDrop
 	4,   // 24: metacensus.v1.AnalysisDrop.reason:type_name -> metacensus.v1.AnalysisDrop.Reason
-	71,  // 25: metacensus.v1.AnalysisConfirmation.recorded:type_name -> google.protobuf.Timestamp
-	71,  // 26: metacensus.v1.Analysis.recorded:type_name -> google.protobuf.Timestamp
+	73,  // 25: metacensus.v1.AnalysisConfirmation.recorded:type_name -> google.protobuf.Timestamp
+	73,  // 26: metacensus.v1.Analysis.recorded:type_name -> google.protobuf.Timestamp
 	6,   // 27: metacensus.v1.Analysis.sandbox:type_name -> metacensus.v1.AnalysisSandbox.Kind
 	5,   // 28: metacensus.v1.Analysis.status:type_name -> metacensus.v1.Analysis.Status
 	26,  // 29: metacensus.v1.Analysis.receipt:type_name -> metacensus.v1.AnalysisReceipt
 	27,  // 30: metacensus.v1.Analysis.findings:type_name -> metacensus.v1.AnalysisFinding
-	71,  // 31: metacensus.v1.Analysis.started:type_name -> google.protobuf.Timestamp
+	73,  // 31: metacensus.v1.Analysis.started:type_name -> google.protobuf.Timestamp
 	63,  // 32: metacensus.v1.AnalysisReceipt.fits:type_name -> metacensus.v1.AnalysisReceipt.Fit
 	64,  // 33: metacensus.v1.AnalysisReceipt.values:type_name -> metacensus.v1.AnalysisReceipt.Value
 	7,   // 34: metacensus.v1.AnalysisFinding.kind:type_name -> metacensus.v1.AnalysisFinding.Kind
@@ -5482,7 +5655,7 @@ var file_metacensus_v1_analysis_proto_depIdxs = []int32{
 	5,   // 60: metacensus.v1.AnalysisUpdateRequest.status:type_name -> metacensus.v1.Analysis.Status
 	26,  // 61: metacensus.v1.AnalysisUpdateRequest.receipt:type_name -> metacensus.v1.AnalysisReceipt
 	27,  // 62: metacensus.v1.AnalysisUpdateRequest.findings:type_name -> metacensus.v1.AnalysisFinding
-	71,  // 63: metacensus.v1.AnalysisChatMessage.recorded:type_name -> google.protobuf.Timestamp
+	73,  // 63: metacensus.v1.AnalysisChatMessage.recorded:type_name -> google.protobuf.Timestamp
 	11,  // 64: metacensus.v1.AnalysisChatMessage.role:type_name -> metacensus.v1.AnalysisChatMessage.Role
 	68,  // 65: metacensus.v1.AnalysisChatMessage.about:type_name -> metacensus.v1.AnalysisChatMessage.About
 	69,  // 66: metacensus.v1.AnalysisChatMessage.proposal:type_name -> metacensus.v1.AnalysisChatMessage.Proposal
@@ -5491,16 +5664,16 @@ var file_metacensus_v1_analysis_proto_depIdxs = []int32{
 	69,  // 69: metacensus.v1.AnalysisChatMessageReplyRequest.proposal:type_name -> metacensus.v1.AnalysisChatMessage.Proposal
 	47,  // 70: metacensus.v1.AnalysisChatMessageList.items:type_name -> metacensus.v1.AnalysisChatMessage
 	12,  // 71: metacensus.v1.AnalysisSession.state:type_name -> metacensus.v1.AnalysisSession.State
-	71,  // 72: metacensus.v1.AnalysisSession.since:type_name -> google.protobuf.Timestamp
-	70,  // 73: metacensus.v1.AnalysisCall.params:type_name -> metacensus.v1.AnalysisCall.Param
+	73,  // 72: metacensus.v1.AnalysisSession.since:type_name -> google.protobuf.Timestamp
+	71,  // 73: metacensus.v1.AnalysisCall.params:type_name -> metacensus.v1.AnalysisCall.Param
 	54,  // 74: metacensus.v1.AnalysisCallList.items:type_name -> metacensus.v1.AnalysisCall
 	0,   // 75: metacensus.v1.AnalysisSpec.Change.part:type_name -> metacensus.v1.AnalysisSpec.Part
 	1,   // 76: metacensus.v1.AnalysisSpec.Change.kind:type_name -> metacensus.v1.AnalysisSpec.Change.Kind
-	72,  // 77: metacensus.v1.AnalysisComparability.Variant.acts:type_name -> metacensus.v1.Provenance
-	72,  // 78: metacensus.v1.AnalysisComparability.Study.acts:type_name -> metacensus.v1.Provenance
-	72,  // 79: metacensus.v1.AnalysisComparability.Overlap.acts:type_name -> metacensus.v1.Provenance
-	72,  // 80: metacensus.v1.AnalysisComparability.Exclusion.acts:type_name -> metacensus.v1.Provenance
-	71,  // 81: metacensus.v1.AnalysisReceipt.Fit.time:type_name -> google.protobuf.Timestamp
+	74,  // 77: metacensus.v1.AnalysisComparability.Variant.acts:type_name -> metacensus.v1.Provenance
+	74,  // 78: metacensus.v1.AnalysisComparability.Study.acts:type_name -> metacensus.v1.Provenance
+	74,  // 79: metacensus.v1.AnalysisComparability.Overlap.acts:type_name -> metacensus.v1.Provenance
+	74,  // 80: metacensus.v1.AnalysisComparability.Exclusion.acts:type_name -> metacensus.v1.Provenance
+	73,  // 81: metacensus.v1.AnalysisReceipt.Fit.time:type_name -> google.protobuf.Timestamp
 	9,   // 82: metacensus.v1.AnalysisTable.Column.role:type_name -> metacensus.v1.AnalysisTable.Column.Role
 	67,  // 83: metacensus.v1.AnalysisTable.Row.cells:type_name -> metacensus.v1.AnalysisTable.Cell
 	31,  // 84: metacensus.v1.AnalysisChatMessage.About.cell:type_name -> metacensus.v1.AnalysisCell
@@ -5508,39 +5681,42 @@ var file_metacensus_v1_analysis_proto_depIdxs = []int32{
 	18,  // 86: metacensus.v1.AnalysisChatMessage.Proposal.comparability:type_name -> metacensus.v1.AnalysisComparability
 	19,  // 87: metacensus.v1.AnalysisChatMessage.Proposal.plan:type_name -> metacensus.v1.AnalysisStep
 	6,   // 88: metacensus.v1.AnalysisChatMessage.Proposal.sandbox:type_name -> metacensus.v1.AnalysisSandbox.Kind
-	36,  // 89: metacensus.v1.AnalysisRoutes.ListAnalysisSpecs:input_type -> metacensus.v1.AnalysisSpecListRequest
-	38,  // 90: metacensus.v1.AnalysisRoutes.GetAnalysisSpec:input_type -> metacensus.v1.AnalysisSpecGetRequest
-	39,  // 91: metacensus.v1.AnalysisRoutes.CreateAnalysisSpec:input_type -> metacensus.v1.AnalysisSpecCreateRequest
-	40,  // 92: metacensus.v1.AnalysisRoutes.UpdateAnalysisSpec:input_type -> metacensus.v1.AnalysisSpecUpdateRequest
-	41,  // 93: metacensus.v1.AnalysisRoutes.SetAnalysisConfirmation:input_type -> metacensus.v1.AnalysisConfirmationSetRequest
-	42,  // 94: metacensus.v1.AnalysisRoutes.ListAnalyses:input_type -> metacensus.v1.AnalysisListRequest
-	44,  // 95: metacensus.v1.AnalysisRoutes.GetAnalysis:input_type -> metacensus.v1.AnalysisGetRequest
-	45,  // 96: metacensus.v1.AnalysisRoutes.CreateAnalysis:input_type -> metacensus.v1.AnalysisCreateRequest
-	46,  // 97: metacensus.v1.AnalysisRoutes.UpdateAnalysis:input_type -> metacensus.v1.AnalysisUpdateRequest
-	48,  // 98: metacensus.v1.AnalysisRoutes.SendAnalysisChatMessage:input_type -> metacensus.v1.AnalysisChatMessageSendRequest
-	49,  // 99: metacensus.v1.AnalysisRoutes.ReplyAnalysisChatMessage:input_type -> metacensus.v1.AnalysisChatMessageReplyRequest
-	50,  // 100: metacensus.v1.AnalysisRoutes.ListAnalysisChatMessages:input_type -> metacensus.v1.AnalysisChatMessageListRequest
-	53,  // 101: metacensus.v1.AnalysisRoutes.GetAnalysisSession:input_type -> metacensus.v1.AnalysisSessionGetRequest
-	55,  // 102: metacensus.v1.AnalysisRoutes.ListAnalysisCalls:input_type -> metacensus.v1.AnalysisCallListRequest
-	37,  // 103: metacensus.v1.AnalysisRoutes.ListAnalysisSpecs:output_type -> metacensus.v1.AnalysisSpecList
-	13,  // 104: metacensus.v1.AnalysisRoutes.GetAnalysisSpec:output_type -> metacensus.v1.AnalysisSpec
-	13,  // 105: metacensus.v1.AnalysisRoutes.CreateAnalysisSpec:output_type -> metacensus.v1.AnalysisSpec
-	13,  // 106: metacensus.v1.AnalysisRoutes.UpdateAnalysisSpec:output_type -> metacensus.v1.AnalysisSpec
-	23,  // 107: metacensus.v1.AnalysisRoutes.SetAnalysisConfirmation:output_type -> metacensus.v1.AnalysisConfirmation
-	43,  // 108: metacensus.v1.AnalysisRoutes.ListAnalyses:output_type -> metacensus.v1.AnalysisList
-	24,  // 109: metacensus.v1.AnalysisRoutes.GetAnalysis:output_type -> metacensus.v1.Analysis
-	24,  // 110: metacensus.v1.AnalysisRoutes.CreateAnalysis:output_type -> metacensus.v1.Analysis
-	24,  // 111: metacensus.v1.AnalysisRoutes.UpdateAnalysis:output_type -> metacensus.v1.Analysis
-	47,  // 112: metacensus.v1.AnalysisRoutes.SendAnalysisChatMessage:output_type -> metacensus.v1.AnalysisChatMessage
-	47,  // 113: metacensus.v1.AnalysisRoutes.ReplyAnalysisChatMessage:output_type -> metacensus.v1.AnalysisChatMessage
-	51,  // 114: metacensus.v1.AnalysisRoutes.ListAnalysisChatMessages:output_type -> metacensus.v1.AnalysisChatMessageList
-	52,  // 115: metacensus.v1.AnalysisRoutes.GetAnalysisSession:output_type -> metacensus.v1.AnalysisSession
-	56,  // 116: metacensus.v1.AnalysisRoutes.ListAnalysisCalls:output_type -> metacensus.v1.AnalysisCallList
-	103, // [103:117] is the sub-list for method output_type
-	89,  // [89:103] is the sub-list for method input_type
-	89,  // [89:89] is the sub-list for extension type_name
-	89,  // [89:89] is the sub-list for extension extendee
-	0,   // [0:89] is the sub-list for field type_name
+	70,  // 89: metacensus.v1.AnalysisChatMessage.Proposal.reasons:type_name -> metacensus.v1.AnalysisChatMessage.Proposal.Reason
+	0,   // 90: metacensus.v1.AnalysisChatMessage.Proposal.Reason.part:type_name -> metacensus.v1.AnalysisSpec.Part
+	72,  // 91: metacensus.v1.AnalysisCall.Param.choices:type_name -> metacensus.v1.AnalysisCall.Param.Choice
+	36,  // 92: metacensus.v1.AnalysisRoutes.ListAnalysisSpecs:input_type -> metacensus.v1.AnalysisSpecListRequest
+	38,  // 93: metacensus.v1.AnalysisRoutes.GetAnalysisSpec:input_type -> metacensus.v1.AnalysisSpecGetRequest
+	39,  // 94: metacensus.v1.AnalysisRoutes.CreateAnalysisSpec:input_type -> metacensus.v1.AnalysisSpecCreateRequest
+	40,  // 95: metacensus.v1.AnalysisRoutes.UpdateAnalysisSpec:input_type -> metacensus.v1.AnalysisSpecUpdateRequest
+	41,  // 96: metacensus.v1.AnalysisRoutes.SetAnalysisConfirmation:input_type -> metacensus.v1.AnalysisConfirmationSetRequest
+	42,  // 97: metacensus.v1.AnalysisRoutes.ListAnalyses:input_type -> metacensus.v1.AnalysisListRequest
+	44,  // 98: metacensus.v1.AnalysisRoutes.GetAnalysis:input_type -> metacensus.v1.AnalysisGetRequest
+	45,  // 99: metacensus.v1.AnalysisRoutes.CreateAnalysis:input_type -> metacensus.v1.AnalysisCreateRequest
+	46,  // 100: metacensus.v1.AnalysisRoutes.UpdateAnalysis:input_type -> metacensus.v1.AnalysisUpdateRequest
+	48,  // 101: metacensus.v1.AnalysisRoutes.SendAnalysisChatMessage:input_type -> metacensus.v1.AnalysisChatMessageSendRequest
+	49,  // 102: metacensus.v1.AnalysisRoutes.ReplyAnalysisChatMessage:input_type -> metacensus.v1.AnalysisChatMessageReplyRequest
+	50,  // 103: metacensus.v1.AnalysisRoutes.ListAnalysisChatMessages:input_type -> metacensus.v1.AnalysisChatMessageListRequest
+	53,  // 104: metacensus.v1.AnalysisRoutes.GetAnalysisSession:input_type -> metacensus.v1.AnalysisSessionGetRequest
+	55,  // 105: metacensus.v1.AnalysisRoutes.ListAnalysisCalls:input_type -> metacensus.v1.AnalysisCallListRequest
+	37,  // 106: metacensus.v1.AnalysisRoutes.ListAnalysisSpecs:output_type -> metacensus.v1.AnalysisSpecList
+	13,  // 107: metacensus.v1.AnalysisRoutes.GetAnalysisSpec:output_type -> metacensus.v1.AnalysisSpec
+	13,  // 108: metacensus.v1.AnalysisRoutes.CreateAnalysisSpec:output_type -> metacensus.v1.AnalysisSpec
+	13,  // 109: metacensus.v1.AnalysisRoutes.UpdateAnalysisSpec:output_type -> metacensus.v1.AnalysisSpec
+	23,  // 110: metacensus.v1.AnalysisRoutes.SetAnalysisConfirmation:output_type -> metacensus.v1.AnalysisConfirmation
+	43,  // 111: metacensus.v1.AnalysisRoutes.ListAnalyses:output_type -> metacensus.v1.AnalysisList
+	24,  // 112: metacensus.v1.AnalysisRoutes.GetAnalysis:output_type -> metacensus.v1.Analysis
+	24,  // 113: metacensus.v1.AnalysisRoutes.CreateAnalysis:output_type -> metacensus.v1.Analysis
+	24,  // 114: metacensus.v1.AnalysisRoutes.UpdateAnalysis:output_type -> metacensus.v1.Analysis
+	47,  // 115: metacensus.v1.AnalysisRoutes.SendAnalysisChatMessage:output_type -> metacensus.v1.AnalysisChatMessage
+	47,  // 116: metacensus.v1.AnalysisRoutes.ReplyAnalysisChatMessage:output_type -> metacensus.v1.AnalysisChatMessage
+	51,  // 117: metacensus.v1.AnalysisRoutes.ListAnalysisChatMessages:output_type -> metacensus.v1.AnalysisChatMessageList
+	52,  // 118: metacensus.v1.AnalysisRoutes.GetAnalysisSession:output_type -> metacensus.v1.AnalysisSession
+	56,  // 119: metacensus.v1.AnalysisRoutes.ListAnalysisCalls:output_type -> metacensus.v1.AnalysisCallList
+	106, // [106:120] is the sub-list for method output_type
+	92,  // [92:106] is the sub-list for method input_type
+	92,  // [92:92] is the sub-list for extension type_name
+	92,  // [92:92] is the sub-list for extension extendee
+	0,   // [0:92] is the sub-list for field type_name
 }
 
 func init() { file_metacensus_v1_analysis_proto_init() }
@@ -5555,7 +5731,7 @@ func file_metacensus_v1_analysis_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_metacensus_v1_analysis_proto_rawDesc), len(file_metacensus_v1_analysis_proto_rawDesc)),
 			NumEnums:      13,
-			NumMessages:   58,
+			NumMessages:   60,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
