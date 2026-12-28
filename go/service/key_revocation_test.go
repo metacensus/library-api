@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/metacensus/library-api/go/auth"
+	"github.com/metacensus/library-api/go/kit"
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/store"
 	"github.com/metacensus/library-api/internal/memstore"
@@ -464,13 +465,10 @@ func TestKeyRoutes_CreateKeyRevocationEndsSessionsAroundTheWrite(t *testing.T) {
 // fails is in force: the handler answers it and logs the failure.
 func TestKeyRoutes_CreateKeyRevocationAnswersTheStoredRecordWhenSessionsStayOpen(t *testing.T) {
 	var logs bytes.Buffer
-	prev := slog.Default()
-	slog.SetDefault(slog.New(slog.NewJSONHandler(&logs, nil)))
-	t.Cleanup(func() { slog.SetDefault(prev) })
 	now := func() time.Time { return testNow }
 	st := memstore.New(nil)
 	sessions := &countingSessions{MemorySessions: auth.NewMemorySessionsWith(auth.MemoryConfig{Now: now}), fail: 2}
-	mux := mount(newInMemory(Config{Store: st, Now: now, Sessions: sessions}))
+	mux := kit.Handler(slog.New(slog.NewJSONHandler(&logs, nil)), mount(newInMemory(Config{Store: st, Now: now, Sessions: sessions})))
 	ada := newClient(t, mux)
 	signUpAs(t, ada, "Ada", "ada@example.com")
 	adaID := userIDOf(t, ada)

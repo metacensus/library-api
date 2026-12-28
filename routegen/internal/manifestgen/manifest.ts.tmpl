@@ -5,7 +5,11 @@
 // repository README, "Routes". Each surface has its own prefix:
 //
 {{range .Packages}}//   {{printf "%-12s %-20s %s" .TSConst .Prefix .Summary}}
-{{end}}{{end}}
+{{end}}
+// The header a request's id travels in: every response carries it, and a
+// request may send one of its own.
+export const requestIdHeader = {{printf "%q" .RequestIDHeader}};
+{{end}}
 {{define "prefix"}}
 // The path {{.Proto}} routes hang off ({{.Summary}}). Join it with a route's
 // `path` for the path a client requests; a route carries its own `prefix`, so

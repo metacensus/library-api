@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/metacensus/library-api/go/kit"
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/service"
 	"google.golang.org/protobuf/proto"
@@ -263,6 +264,21 @@ func TestConfigReachesNCBI(t *testing.T) {
 	}
 	if len(n.got) != 1 {
 		t.Errorf("a failed Wait still sent a request: %v", n.got)
+	}
+}
+
+func TestTheDefaultClientSendsTheRequestID(t *testing.T) {
+	var id string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		id = r.Header.Get(kit.RequestIDHeader)
+		w.Write([]byte(`{"esearchresult":{"count":"0","idlist":[]}}`))
+	}))
+	defer srv.Close()
+	if _, err := New(Config{BaseURL: srv.URL}).Search(kit.WithRequestID(context.Background(), "req-1"), "x", 20); err != nil {
+		t.Fatal(err)
+	}
+	if id != "req-1" {
+		t.Errorf("request id = %q, want the context's", id)
 	}
 }
 

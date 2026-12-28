@@ -6,6 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Client, UnsignedClient, ApiError, isFailure } from "../dist/src/client.js";
 import { failureCodes } from "../dist/src/failure.js";
+import { requestIdHeader } from "../dist/src/route-manifest.js";
 
 const BASE = "https://api.test";
 
@@ -355,6 +356,16 @@ test("a refusal carries the response's headers, and Retry-After as seconds", asy
       assert.equal(e.headers.get("Retry-After"), headers["Retry-After"]?.trim() ?? null);
       if (headers["Retry-After"]?.includes("GMT") && seconds > 0) assert.ok(e.retryAfter >= seconds && e.retryAfter <= seconds + 1);
       else assert.equal(e.retryAfter, seconds);
+      return true;
+    });
+  }
+});
+
+test("a refusal carries the response's request id, and none when it names none", async () => {
+  for (const [headers, requestId] of [[{ [requestIdHeader]: "req-1" }, "req-1"], [{}, undefined]]) {
+    const { fetch } = fetcher({ status: 500, body: "internal error\n", headers });
+    await assert.rejects(new Client({ baseUrl: BASE, fetch }).getTopic({ topicId: "x" }), (e) => {
+      assert.equal(e.requestId, requestId);
       return true;
     });
   }

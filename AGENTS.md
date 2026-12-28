@@ -54,9 +54,9 @@ Every route in `metacensus.v1` is measured against this table. It stands with th
 
 **Extending it.** A shape with no precedent here — bulk writes, filtering, async work — starts from the closest existing pattern and adds no structure until a second consumer needs it. The same PR adds the rule to this table, with a test where one is possible. A file travels in `metacensus.v1`: an upload carries its bytes as the request's one `bytes` field, base64 in the JSON body, on a signed write beside its signed record and on an unsigned one beside the rest of the request, and the bytes are read back from a route that serves them.
 
-## Why /healthz is not in the contract
+## Why /healthz and /readyz are not in the contract
 
-`Serve` answers `GET /healthz`, and the manifest does not declare it: every route in the manifest is relative to a prefix, and `/healthz` is relative to nothing. A container runtime probes a service directly rather than through a proxy, which is why it must not move. Including it would mean an absolute path in an otherwise-relative manifest, or a second, empty prefix that makes "prefix" meaningless — and nothing would consume it (its caller is a runtime, not a type importer). `metacensus.v1` already declares `HealthRoutes` at `/healthcheck`, under a prefix; a second prefixless shape would leave two meaning different things. `TestEveryRouteHangsOffADeclaredPrefix` records this. Revisit only if something starts consuming it programmatically.
+`Serve` answers `GET /healthz` and `GET /readyz`, and the manifest declares neither: every route in the manifest is relative to a prefix, and each is relative to nothing. A container runtime probes a service directly rather than through a proxy, which is why neither may move. Including them would mean an absolute path in an otherwise-relative manifest, or a second, empty prefix that makes "prefix" meaningless — and nothing would consume them (their caller is a runtime, not a type importer). `metacensus.v1` already declares `HealthRoutes` at `/healthcheck`, under a prefix; a second prefixless shape would leave two meaning different things. `TestEveryRouteHangsOffADeclaredPrefix` records this. Revisit only if something starts consuming them programmatically.
 
 ## Errors
 
@@ -78,6 +78,7 @@ Two costs weigh heaviest: a requirement in the root `go.mod` reaches every consu
 |---|---|---|
 | Go (module, generator build, consumer floor) | `go` directive in `go.mod`; `routegen/go.mod` matches | CI `setup-go`, Makefile `GOTOOLCHAIN_PIN` |
 | `buf`, `protoc-gen-go` | `routegen/go.mod` `tool` directives | `make tools` |
+| `golangci-lint` | `tools/go.mod` `tool` directive | `make tools`, `make lint` |
 | `ts-proto`, `typescript` (the TypeScript 6 API), `@typescript/native` (`tsc`), pnpm | `ts/package.json` + `pnpm-lock.yaml` | `pnpm install --frozen-lockfile` |
 | Node | `ts/.nvmrc` + `engines` floor | `nvm use`, CI `setup-node` |
 | `chi` (conformance test only) | `routegen/go.mod` | `make test`; never the contract module |

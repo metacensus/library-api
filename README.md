@@ -79,7 +79,7 @@ The prefix (`routes.Prefix`) is part of the contract and generated from `model.P
 
 ## Layout
 
-**Two Go modules.** The contract, which consumers import, and the generator, which nobody does.
+**Three Go modules.** The contract, which consumers import, and the generator and the linter, which nobody does.
 
 ```
 proto/            .proto sources and buf config
@@ -87,6 +87,7 @@ go/               the contract in Go (go/metacensus/v1)
 go/contract/      the wire encoder and the whole-contract schema tests
 go/server/        generated handler interfaces + registration, hand-written runtime
 go/server/routes/ the generated route manifest (routes.Prefix, routes.Routes)
+go/kit/           what every Go service shares over HTTP: logger, request id, access log, health, error write, outbound client, bounded reads
 go/signing/       the signing chain: JCS, the digest, sign and verify, key recovery
 go/analysis/      the rules by which an analysis's selection reads a run's results
 go/store/         the persistence port a backend implements
@@ -101,6 +102,7 @@ ts/               the contract in TypeScript — the npm package
 internal/         protoscan (the .proto tree scan both modules check against), memstore (an in-memory store.Store, store.Unsigned, store.Bytes, store.Protocols, store.Reviews, store.Analyses, store.Runs and store.RunChats)
 routegen/         module 2: the generator, renderers, templates, pinned tools,
                   and the suites that exercise what it emits (chitest, wireserver)
+tools/            module 3: golangci-lint, pinned, which make lint runs over modules 1 and 2
 scripts/          version.sh, which make release uses to mint tags
 ```
 
@@ -108,8 +110,9 @@ scripts/          version.sh, which make release uses to mint tags
 |---|---|---|---|
 | `github.com/metacensus/library-api` | the contract | little, each addition weighed | consumers |
 | `github.com/metacensus/library-api/routegen` | generation and its tests | anything — chi, buf, protoc-gen-go | nobody, ever |
+| `github.com/metacensus/library-api/tools` | the linter | golangci-lint | nobody, ever |
 
-The split has one reason: a `tool` directive is a real module requirement, so buf's ~90 transitive requirements and chi would land on every consumer. Both are generation, so both live in module 2, which is `replace`d onto the working tree. **The Go packages sit under `go/`** (imports read `github.com/metacensus/library-api/go/metacensus/v1`) and **`go.mod` is at the repository root** — both one-way doors once a tag exists, both explained in [AGENTS.md](AGENTS.md).
+The split has one reason: a `tool` directive is a real module requirement, so buf's ~90 transitive requirements and chi would land on every consumer. Both are generation, so both live in module 2, which is `replace`d onto the working tree. golangci-lint's graph is the same weight, kept apart in module 3 so it cannot move generation's pins. **The Go packages sit under `go/`** (imports read `github.com/metacensus/library-api/go/metacensus/v1`) and **`go.mod` is at the repository root** — both one-way doors once a tag exists, both explained in [AGENTS.md](AGENTS.md).
 
 ## Consuming it
 
