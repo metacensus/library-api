@@ -106,16 +106,37 @@ func TestParseKey_Refuses(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if _, err := githubapp.ParseKey(tt.data); err == nil {
-				t.Error("ParseKey succeeded; want an error")
+			_, err := githubapp.ParseKey(tt.data)
+			if err == nil {
+				t.Fatal("ParseKey succeeded; want an error")
+			}
+			if !strings.HasPrefix(err.Error(), "githubapp: ") {
+				t.Errorf("error %q does not name the package", err)
 			}
 		})
 	}
 }
 
-func TestSigner_JWTNeedsKey(t *testing.T) {
-	if _, err := (githubapp.Signer{AppID: 1}).JWT(time.Now()); err == nil {
-		t.Error("JWT with no key succeeded; want an error")
+// A signer with no key, or an app id that is not positive, mints nothing.
+func TestSigner_JWTRefuses(t *testing.T) {
+	key, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tests := []struct {
+		name   string
+		signer githubapp.Signer
+	}{
+		{name: "no key", signer: githubapp.Signer{AppID: 1}},
+		{name: "zero app id", signer: githubapp.Signer{AppID: 0, Key: key}},
+		{name: "negative app id", signer: githubapp.Signer{AppID: -1, Key: key}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if _, err := tt.signer.JWT(time.Now()); err == nil {
+				t.Error("JWT succeeded; want an error")
+			}
+		})
 	}
 }
 

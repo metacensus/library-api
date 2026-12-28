@@ -17,7 +17,8 @@ const HeaderKey = "request-id"
 // RequestID returns the propagator for the request id. get reads the id from a
 // context.Context, and set returns a context.Context holding it; they are the
 // service's own request-id accessors, so an activity reads the id the way a
-// handler does. An empty id travels as no header.
+// handler does. An empty id travels as no header, and a header that does not
+// decode arrives as no id, so a log field never fails a workflow task.
 func RequestID(get func(context.Context) string, set func(context.Context, string) context.Context) workflow.ContextPropagator {
 	return requestID{get: get, set: set}
 }
@@ -36,9 +37,9 @@ func (p requestID) Inject(ctx context.Context, w workflow.HeaderWriter) error {
 }
 
 func (p requestID) Extract(ctx context.Context, r workflow.HeaderReader) (context.Context, error) {
-	id, err := extract(r)
-	if err != nil || id == "" {
-		return ctx, err
+	id := extract(r)
+	if id == "" {
+		return ctx, nil
 	}
 	return p.set(ctx, id), nil
 }
@@ -49,9 +50,9 @@ func (requestID) InjectFromWorkflow(ctx workflow.Context, w workflow.HeaderWrite
 }
 
 func (requestID) ExtractToWorkflow(ctx workflow.Context, r workflow.HeaderReader) (workflow.Context, error) {
-	id, err := extract(r)
-	if err != nil || id == "" {
-		return ctx, err
+	id := extract(r)
+	if id == "" {
+		return ctx, nil
 	}
 	return workflow.WithValue(ctx, workflowKey{}, id), nil
 }
@@ -68,14 +69,16 @@ func inject(id string, w workflow.HeaderWriter) error {
 	return nil
 }
 
-func extract(r workflow.HeaderReader) (string, error) {
+// extract returns the id the header carries, or "" when it carries none or
+// one that does not decode.
+func extract(r workflow.HeaderReader) string {
 	payload, ok := r.Get(HeaderKey)
 	if !ok {
-		return "", nil
+		return ""
 	}
 	var id string
 	if err := converter.GetDefaultDataConverter().FromPayload(payload, &id); err != nil {
-		return "", err
+		return ""
 	}
-	return id, nil
+	return id
 }

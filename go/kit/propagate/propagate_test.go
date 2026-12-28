@@ -83,3 +83,31 @@ func TestRequestID_ReachesActivity(t *testing.T) {
 		})
 	}
 }
+
+// A request-id header that does not decode arrives as no id, and the workflow
+// and its activity run as if it were absent.
+func TestRequestID_UndecodableHeaderIsNoID(t *testing.T) {
+	p := propagate.RequestID(getID, setID)
+	h := header{propagate.HeaderKey: {
+		Metadata: map[string][]byte{"encoding": []byte("json/plain")},
+		Data:     []byte("123"),
+	}}
+
+	var s testsuite.WorkflowTestSuite
+	env := s.NewTestWorkflowEnvironment()
+	env.SetContextPropagators([]workflow.ContextPropagator{p})
+	env.SetHeader(&commonpb.Header{Fields: h})
+	env.RegisterActivity(activityID)
+	env.ExecuteWorkflow(callActivity)
+
+	if err := env.GetWorkflowError(); err != nil {
+		t.Fatalf("workflow: %v", err)
+	}
+	var got string
+	if err := env.GetWorkflowResult(&got); err != nil {
+		t.Fatalf("result: %v", err)
+	}
+	if got != "" {
+		t.Errorf("activity's request id = %q; want none", got)
+	}
+}

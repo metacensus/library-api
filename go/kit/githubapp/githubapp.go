@@ -39,6 +39,9 @@ var header = base64.RawURLEncoding.EncodeToString([]byte(`{"alg":"RS256","typ":"
 // JWT returns a token issued by the App, valid from Backdate before now until
 // Lifetime after it.
 func (s Signer) JWT(now time.Time) (string, error) {
+	if s.AppID <= 0 {
+		return "", fmt.Errorf("githubapp: app id %d is not positive", s.AppID)
+	}
 	if s.Key == nil {
 		return "", errors.New("githubapp: no key")
 	}
@@ -72,11 +75,15 @@ func ParseKey(data []byte) (*rsa.PrivateKey, error) {
 	}
 	switch block.Type {
 	case "RSA PRIVATE KEY":
-		return x509.ParsePKCS1PrivateKey(block.Bytes)
+		key, err := x509.ParsePKCS1PrivateKey(block.Bytes)
+		if err != nil {
+			return nil, fmt.Errorf("githubapp: PKCS1 key: %w", err)
+		}
+		return key, nil
 	case "PRIVATE KEY":
 		key, err := x509.ParsePKCS8PrivateKey(block.Bytes)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("githubapp: PKCS8 key: %w", err)
 		}
 		rsaKey, ok := key.(*rsa.PrivateKey)
 		if !ok {

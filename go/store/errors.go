@@ -150,7 +150,8 @@ func KindOf(err error) Kind {
 // every backend shares. An error that already carries a Kind, a bare Kind or
 // an *Error, passes through as it is. Otherwise classify, the backend's own
 // driver table, names its Kind, or "" for none; classify may be nil. Then a
-// cancelled or expired context, a net.Error and an EOF are Unavailable.
+// cancelled or expired context, a *net.OpError, a net.Error that timed out
+// and an EOF are Unavailable.
 // Anything left is wrapped with op and carries no Kind, which the server
 // answers as an internal error. A nil err is nil.
 func Wrap(op string, err error, classify func(error) Kind) error {
@@ -166,11 +167,13 @@ func Wrap(op string, err error, classify func(error) Kind) error {
 			return Errf(kind, op, err)
 		}
 	}
+	var opErr *net.OpError
 	var netErr net.Error
 	switch {
 	case errors.Is(err, context.Canceled),
 		errors.Is(err, context.DeadlineExceeded),
-		errors.As(err, &netErr),
+		errors.As(err, &opErr),
+		errors.As(err, &netErr) && netErr.Timeout(),
 		errors.Is(err, io.EOF),
 		errors.Is(err, io.ErrUnexpectedEOF):
 		return Errf(Unavailable, op, err)
