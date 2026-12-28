@@ -1,7 +1,9 @@
 package service
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"maps"
@@ -12,6 +14,7 @@ import (
 	"time"
 
 	"github.com/metacensus/library-api/go/auth"
+	"github.com/metacensus/library-api/go/kit"
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/server"
 	"github.com/metacensus/library-api/go/server/routes"
@@ -265,39 +268,48 @@ func TestMemberGateAnswersBeforeABackendOrABody(t *testing.T) {
 	}
 }
 
-// TestExportedMethodsServedOutsideRegisterRecheck: a backend serves
-// SendAnalysisChatMessage and SendRunChatMessage outside Register, calling the
-// exported method from its own route behind the session middleware alone, so
-// each refuses a non-member itself.
-func TestExportedMethodsServedOutsideRegisterRecheck(t *testing.T) {
-	m := memstore.New(nil)
-	sessions := auth.NewMemorySessionsWith(auth.MemoryConfig{Now: func() time.Time { return testNow }})
-	cfg := Config{Store: m, Analyses: m, Runs: m, RunChats: m, RunWorker: "agent", Sessions: sessions}
-	member := signedUpWith(t, cfg)
+// topicFails is a store whose GetTopic fails once fail is set, which a Member
+// gate answers 500.
+type topicFails struct {
+	store.Store
+	fail bool
+}
+
+func (s *topicFails) GetTopic(ctx context.Context, id string) (*v1.TopicSigned, error) {
+	if s.fail {
+		return nil, errors.New("the topic table is gone")
+	}
+	return s.Store.GetTopic(ctx, id)
+}
+
+// TestMemberGate5xxLogsItsRequestID: a Member gate's 5xx logs its cause under
+// the request id its access line carries.
+func TestMemberGate5xxLogsItsRequestID(t *testing.T) {
+	st := &topicFails{Store: memstore.New(nil)}
+	var logs bytes.Buffer
+	mux := kit.Handler(kit.NewLogger(&logs), mount(newInMemory(Config{Store: st, Now: func() time.Time { return testNow }})))
+	member := signedUpOn(t, mux, "ada@example.com")
 	topic := member.topic()
-	outsider := signedUpOn(t, member.mux, "grace@example.com")
-	h := newInMemory(cfg)
-	for name, call := range map[string]func(ctx context.Context) error{
-		"SendAnalysisChatMessage": func(ctx context.Context) error {
-			_, err := h.SendAnalysisChatMessage(ctx, &v1.AnalysisChatMessageSendRequest{TopicId: topic, AnalysisSpecId: "x", Text: "Why?"})
-			return err
-		},
-		"SendRunChatMessage": func(ctx context.Context) error {
-			_, err := h.SendRunChatMessage(ctx, &v1.RunChatMessageSendRequest{TopicId: topic, RunId: "x", Text: "Why?"})
-			return err
-		},
-	} {
-		t.Run(name, func(t *testing.T) {
-			var err error
-			own := auth.Middleware(sessions)(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) { err = call(r.Context()) }))
-			req := httptest.NewRequest("POST", "/", nil)
-			req.Header.Set("Authorization", "Bearer "+outsider.token)
-			own.ServeHTTP(httptest.NewRecorder(), req)
-			var e *server.Error
-			if !errors.As(err, &e) || e.Status != http.StatusForbidden || e.Code != routes.CodeNotMember {
-				t.Errorf("a non-member's call: %v, want 403 not_member", err)
-			}
-		})
+	st.fail = true
+	logs.Reset()
+
+	if rec := member.do("GET", "/topic/"+topic+"/run", nil); rec.Code != http.StatusInternalServerError {
+		t.Fatalf("%d %s, want 500", rec.Code, rec.Body)
+	}
+	byMsg := map[string]map[string]any{}
+	for _, line := range strings.Split(strings.TrimSpace(logs.String()), "\n") {
+		var entry map[string]any
+		if err := json.Unmarshal([]byte(line), &entry); err != nil {
+			t.Fatalf("a log line that is not JSON: %q", line)
+		}
+		byMsg[entry["msg"].(string)] = entry
+	}
+	access, errLine := byMsg["access"], byMsg["error response"]
+	if access == nil || errLine == nil {
+		t.Fatalf("want an access line and an error response line, got %s", logs.String())
+	}
+	if id := access["request_id"]; id == nil || id == "" || errLine["request_id"] != id {
+		t.Errorf("error response request_id %v, access request_id %v; want the same id", errLine["request_id"], id)
 	}
 }
 

@@ -26,10 +26,13 @@ const backdate = 60 * time.Second
 // minutes.
 const lifetime = 9 * time.Minute
 
-// Signer mints JWTs for the App AppID, signed with its private key.
+// Signer mints JWTs for an App, signed with its private key. The App is named
+// by exactly one of AppID and ClientID, either of which GitHub takes as the
+// JWT's issuer.
 type Signer struct {
-	AppID int64
-	Key   *rsa.PrivateKey
+	AppID    int64
+	ClientID string
+	Key      *rsa.PrivateKey
 }
 
 var header = base64.RawURLEncoding.EncodeToString([]byte(`{"alg":"RS256","typ":"JWT"}`))
@@ -37,8 +40,9 @@ var header = base64.RawURLEncoding.EncodeToString([]byte(`{"alg":"RS256","typ":"
 // JWT returns a token issued by the App, valid from backdate before now until
 // lifetime after it.
 func (s Signer) JWT(now time.Time) (string, error) {
-	if s.AppID <= 0 {
-		return "", fmt.Errorf("githubapp: app id %d is not positive", s.AppID)
+	iss, err := s.issuer()
+	if err != nil {
+		return "", err
 	}
 	if s.Key == nil {
 		return "", errors.New("githubapp: no key")
@@ -50,7 +54,7 @@ func (s Signer) JWT(now time.Time) (string, error) {
 	}{
 		IAT: now.Add(-backdate).Unix(),
 		EXP: now.Add(lifetime).Unix(),
-		ISS: strconv.FormatInt(s.AppID, 10),
+		ISS: iss,
 	})
 	if err != nil {
 		return "", err
@@ -62,6 +66,22 @@ func (s Signer) JWT(now time.Time) (string, error) {
 		return "", fmt.Errorf("githubapp: sign: %w", err)
 	}
 	return signed + "." + base64.RawURLEncoding.EncodeToString(sig), nil
+}
+
+// issuer is the JWT's iss: the App's id or its client id, whichever is set.
+func (s Signer) issuer() (string, error) {
+	switch {
+	case s.AppID != 0 && s.ClientID != "":
+		return "", errors.New("githubapp: both an app id and a client id are set")
+	case s.ClientID != "":
+		return s.ClientID, nil
+	case s.AppID > 0:
+		return strconv.FormatInt(s.AppID, 10), nil
+	case s.AppID < 0:
+		return "", fmt.Errorf("githubapp: app id %d is not positive", s.AppID)
+	default:
+		return "", errors.New("githubapp: neither an app id nor a client id is set")
+	}
 }
 
 // ParseKey reads an App's private key from PEM, in PKCS1 ("RSA PRIVATE KEY",

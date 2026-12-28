@@ -71,9 +71,8 @@ var (
 // body names, and ListRunChatMessages admits the run worker, who is no member,
 // besides a member reading their own conversation.
 //
-// Two Member routes are re-checked in the handler because a backend serves
-// them outside Register, calling the exported method from its own route:
-// SendAnalysisChatMessage and SendRunChatMessage.
+// A route a backend serves outside Register goes through Gate, so its gate
+// here is the whole of its access check, as for every other route.
 var gates = map[string]gate{
 	// A reader checks a seal without an account.
 	"Healthcheck":         open,
@@ -223,9 +222,8 @@ func checkGates(gs map[string]gate, rs []routes.Route) error {
 
 // Gate is mux with every route registered through it behind its gate in
 // gates, found by the route's method and its path under rt's prefix. Register
-// mounts every route through it. A backend that serves a route outside
-// Register must pass it through Gate too: until it does, the handler re-checks
-// what the gate would (see gates). rt is the one the routes are registered
+// mounts every route through it, and a backend that serves a route outside
+// Register mounts it through Gate too. rt is the one the routes are registered
 // under; Gate resolves its PathValue from mux as Register does, so pass the
 // same rt on. A route the manifest does not hold panics as it is registered.
 func (h *Handlers) Gate(mux server.Mux, rt *server.Runtime) server.Mux {
@@ -278,14 +276,14 @@ func (h *Handlers) membership(route, param string, rt *server.Runtime, next http
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		topicID, err := rt.PathValue(r, param)
 		if err != nil {
-			server.WriteError(w, err)
+			server.WriteRequestError(w, r, err)
 			return
 		}
 		if _, merr := h.member(r.Context(), topicID); merr != nil {
 			if rt.OnError != nil && merr.Status >= http.StatusInternalServerError {
 				rt.OnError(route, merr)
 			}
-			server.WriteError(w, merr)
+			server.WriteRequestError(w, r, merr)
 			return
 		}
 		next.ServeHTTP(w, r)

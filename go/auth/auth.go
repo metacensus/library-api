@@ -158,7 +158,7 @@ func Middleware(s Sessions) func(http.Handler) http.Handler {
 				return
 			}
 			if errors.Is(err, ErrUnavailable) {
-				server.WriteError(w, unavailable(err))
+				server.WriteRequestError(w, r, unavailable(err))
 				return
 			}
 			if err != nil {
@@ -185,7 +185,7 @@ func OptionalMiddleware(s Sessions) func(http.Handler) http.Handler {
 					return
 				}
 				if errors.Is(err, ErrUnavailable) {
-					server.WriteError(w, unavailable(err))
+					server.WriteRequestError(w, r, unavailable(err))
 					return
 				}
 				if err == nil {
