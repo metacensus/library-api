@@ -1,8 +1,12 @@
 package store_test
 
 import (
+	"context"
 	"errors"
 	"fmt"
+	"io"
+	"net"
+	"strings"
 	"testing"
 
 	"github.com/metacensus/library-api/go/store"
@@ -47,5 +51,65 @@ func TestKindOfUnclassified(t *testing.T) {
 	}
 	if got := store.KindOf(nil); got != "" {
 		t.Errorf("KindOf(nil) = %q; want \"\"", got)
+	}
+}
+
+// Wrap passes a classified error through, then asks the backend's table, then
+// applies the shared rules, and wraps what is left with no Kind.
+func TestWrap(t *testing.T) {
+	driverDup := errors.New("driver: duplicate key")
+	driverOther := errors.New("driver: something else")
+	classify := func(err error) store.Kind {
+		if errors.Is(err, driverDup) {
+			return store.AlreadyExists
+		}
+		return ""
+	}
+	alreadyWrapped := store.Errf(store.NotFound, "Earlier", nil)
+	netErr := &net.OpError{Op: "dial", Net: "tcp", Err: errors.New("connection refused")}
+
+	tests := []struct {
+		name     string
+		err      error
+		classify func(error) store.Kind
+		wantKind store.Kind
+		wantSame bool // the error passes through as it is
+	}{
+		{name: "nil is nil", err: nil, classify: classify},
+		{name: "a bare Kind passes through", err: store.StaleRevision, classify: classify, wantKind: store.StaleRevision, wantSame: true},
+		{name: "an *Error passes through", err: alreadyWrapped, classify: classify, wantKind: store.NotFound, wantSame: true},
+		{name: "a wrapped Kind passes through", err: fmt.Errorf("tx: %w", store.Finished), classify: classify, wantKind: store.Finished, wantSame: true},
+		{name: "the backend's table names a Kind", err: fmt.Errorf("exec: %w", driverDup), classify: classify, wantKind: store.AlreadyExists},
+		{name: "the backend's table runs before the shared rules", err: context.Canceled, classify: func(error) store.Kind { return store.InvalidContent }, wantKind: store.InvalidContent},
+		{name: "context cancelled is Unavailable", err: fmt.Errorf("query: %w", context.Canceled), classify: classify, wantKind: store.Unavailable},
+		{name: "deadline exceeded is Unavailable", err: context.DeadlineExceeded, classify: classify, wantKind: store.Unavailable},
+		{name: "a net.Error is Unavailable", err: fmt.Errorf("conn: %w", netErr), classify: classify, wantKind: store.Unavailable},
+		{name: "EOF is Unavailable", err: io.EOF, classify: classify, wantKind: store.Unavailable},
+		{name: "unexpected EOF is Unavailable", err: io.ErrUnexpectedEOF, classify: classify, wantKind: store.Unavailable},
+		{name: "a nil table applies the shared rules", err: io.EOF, classify: nil, wantKind: store.Unavailable},
+		{name: "anything left carries no Kind", err: driverOther, classify: classify, wantKind: ""},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := store.Wrap("CreateProp", tt.err, tt.classify)
+			if tt.err == nil {
+				if got != nil {
+					t.Fatalf("Wrap(nil) = %v; want nil", got)
+				}
+				return
+			}
+			if tt.wantSame && got != tt.err {
+				t.Errorf("Wrap = %v; want the error as it is", got)
+			}
+			if k := store.KindOf(got); k != tt.wantKind {
+				t.Errorf("KindOf(Wrap) = %q; want %q", k, tt.wantKind)
+			}
+			if !errors.Is(got, tt.err) {
+				t.Errorf("the cause did not survive Wrap")
+			}
+			if !tt.wantSame && !strings.Contains(got.Error(), "CreateProp") {
+				t.Errorf("Wrap = %q; want it to name the op", got)
+			}
+		})
 	}
 }
