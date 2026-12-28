@@ -18,8 +18,9 @@ import (
 	"github.com/metacensus/library-api/go/kit/githubapp"
 )
 
-// A key in either PEM form parses, and a JWT minted with it verifies against
-// its public key and carries the App's claims.
+// A key in either PEM form parses, and a JWT minted with it, the App named by
+// its id or its client id, verifies against its public key and carries the
+// App's claims.
 func TestSigner_JWTVerifies(t *testing.T) {
 	key, err := rsa.GenerateKey(rand.Reader, 2048)
 	if err != nil {
@@ -29,12 +30,17 @@ func TestSigner_JWTVerifies(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	pkcs1PEM := pem.EncodeToMemory(&pem.Block{Type: "RSA PRIVATE KEY", Bytes: x509.MarshalPKCS1PrivateKey(key)})
+	pkcs8PEM := pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: pkcs8})
 	tests := []struct {
-		name string
-		pem  []byte
+		name    string
+		pem     []byte
+		signer  githubapp.Signer
+		wantISS string
 	}{
-		{name: "PKCS1", pem: pem.EncodeToMemory(&pem.Block{Type: "RSA PRIVATE KEY", Bytes: x509.MarshalPKCS1PrivateKey(key)})},
-		{name: "PKCS8", pem: pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: pkcs8})},
+		{name: "PKCS1, app id", pem: pkcs1PEM, signer: githubapp.Signer{AppID: 4242}, wantISS: "4242"},
+		{name: "PKCS8, app id", pem: pkcs8PEM, signer: githubapp.Signer{AppID: 4242}, wantISS: "4242"},
+		{name: "PKCS1, client id", pem: pkcs1PEM, signer: githubapp.Signer{ClientID: "Iv23liExample"}, wantISS: "Iv23liExample"},
 	}
 	now := time.Unix(1_800_000_000, 0)
 	for _, tt := range tests {
@@ -43,7 +49,9 @@ func TestSigner_JWTVerifies(t *testing.T) {
 			if err != nil {
 				t.Fatalf("ParseKey: %v", err)
 			}
-			token, err := githubapp.Signer{AppID: 4242, Key: parsed}.JWT(now)
+			signer := tt.signer
+			signer.Key = parsed
+			token, err := signer.JWT(now)
 			if err != nil {
 				t.Fatalf("JWT: %v", err)
 			}
@@ -72,8 +80,8 @@ func TestSigner_JWTVerifies(t *testing.T) {
 				ISS string `json:"iss"`
 			}
 			decode(t, parts[1], &claims)
-			if claims.ISS != "4242" {
-				t.Errorf("iss = %q; want %q", claims.ISS, "4242")
+			if claims.ISS != tt.wantISS {
+				t.Errorf("iss = %q; want %q", claims.ISS, tt.wantISS)
 			}
 			if want := now.Add(-60 * time.Second).Unix(); claims.IAT != want {
 				t.Errorf("iat = %d; want %d", claims.IAT, want)
@@ -117,7 +125,8 @@ func TestParseKey_Refuses(t *testing.T) {
 	}
 }
 
-// A signer with no key, or an app id that is not positive, mints nothing.
+// A signer with no key, an app id that is not positive, or not exactly one of
+// an app id and a client id mints nothing.
 func TestSigner_JWTRefuses(t *testing.T) {
 	key, err := rsa.GenerateKey(rand.Reader, 2048)
 	if err != nil {
@@ -130,6 +139,9 @@ func TestSigner_JWTRefuses(t *testing.T) {
 		{name: "no key", signer: githubapp.Signer{AppID: 1}},
 		{name: "zero app id", signer: githubapp.Signer{AppID: 0, Key: key}},
 		{name: "negative app id", signer: githubapp.Signer{AppID: -1, Key: key}},
+		{name: "no client id either", signer: githubapp.Signer{ClientID: "", Key: key}},
+		{name: "both", signer: githubapp.Signer{AppID: 1, ClientID: "Iv23liExample", Key: key}},
+		{name: "client id, no key", signer: githubapp.Signer{ClientID: "Iv23liExample"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

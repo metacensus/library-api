@@ -343,9 +343,10 @@ func withClientIP(hops int, next http.Handler) http.Handler {
 }
 
 // takeIP counts a hit on the caller's address, an IPv6 one by its /64, which
-// a single host rotates freely. A request served outside Register carries
-// none, and an address limit does not apply to it: SignUp is still limited by
-// email, and the device-link routes by link or account.
+// a single host rotates freely. A call that bypasses its route's gate, as a
+// method called directly does, carries none, and an address limit does not
+// apply to it: SignUp is still limited by email, and the device-link
+// routes by link or account.
 func takeIP(ctx context.Context, l *limiter) *server.Error {
 	ip, _ := ctx.Value(clientIPKey{}).(string)
 	if ip == "" {
