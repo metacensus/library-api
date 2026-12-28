@@ -1,14 +1,21 @@
 package service
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"maps"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/metacensus/library-api/go/auth"
+	v1 "github.com/metacensus/library-api/go/metacensus/v1"
+	"github.com/metacensus/library-api/go/server"
 	"github.com/metacensus/library-api/go/server/routes"
+	"github.com/metacensus/library-api/go/store"
 	"github.com/metacensus/library-api/internal/memstore"
 )
 
@@ -75,10 +82,10 @@ var todayAccess = map[string]access{
 	"SendRunChatMessage":         Member,
 }
 
-// handlerMember are the Session routes whose handler asks membership, since
-// the route alone does not decide it: ListRunChatMessages of every caller but
-// the run worker (run_chat_test.go holds the worker's branch), and CreateProp
-// of a GuidelineStatement alone (guideline_test.go holds that branch).
+// handlerMember are the Session routes whose handler asks membership:
+// ListRunChatMessages, whose handler asks membership of every caller but the
+// run worker; CreateProp asks it only of a GuidelineStatement, which
+// guideline_test.go holds.
 var handlerMember = map[string]bool{
 	"ListRunChatMessages": true,
 }
@@ -157,6 +164,11 @@ func TestGatesAnswerAsPinned(t *testing.T) {
 			}
 			unknown := probe(r, outsider, "no-such-topic").Code
 			held := probe(r, outsider, topic)
+			if a == Member {
+				if in := probe(r, member, topic); in.Code == http.StatusUnauthorized || in.Code == http.StatusForbidden || strings.Contains(in.Body.String(), string(routes.CodeNotMember)) {
+					t.Errorf("a member naming their topic: %d %s", in.Code, in.Body)
+				}
+			}
 			if a == Member || handlerMember[r.RPC] {
 				if unknown != http.StatusNotFound {
 					t.Errorf("a non-member naming an unknown topic: %d, want 404", unknown)
@@ -250,5 +262,111 @@ func TestMemberGateAnswersBeforeABackendOrABody(t *testing.T) {
 				t.Errorf("%d %s, want 403 not_member", rec.Code, rec.Body)
 			}
 		})
+	}
+}
+
+// TestExportedMethodsServedOutsideRegisterRecheck: a backend serves
+// SendAnalysisChatMessage and SendRunChatMessage outside Register, calling the
+// exported method from its own route behind the session middleware alone, so
+// each refuses a non-member itself.
+func TestExportedMethodsServedOutsideRegisterRecheck(t *testing.T) {
+	m := memstore.New(nil)
+	sessions := auth.NewMemorySessionsWith(auth.MemoryConfig{Now: func() time.Time { return testNow }})
+	cfg := Config{Store: m, Analyses: m, Runs: m, RunChats: m, RunWorker: "agent", Sessions: sessions}
+	member := signedUpWith(t, cfg)
+	topic := member.topic()
+	outsider := signedUpOn(t, member.mux, "grace@example.com")
+	h := newInMemory(cfg)
+	for name, call := range map[string]func(ctx context.Context) error{
+		"SendAnalysisChatMessage": func(ctx context.Context) error {
+			_, err := h.SendAnalysisChatMessage(ctx, &v1.AnalysisChatMessageSendRequest{TopicId: topic, AnalysisSpecId: "x", Text: "Why?"})
+			return err
+		},
+		"SendRunChatMessage": func(ctx context.Context) error {
+			_, err := h.SendRunChatMessage(ctx, &v1.RunChatMessageSendRequest{TopicId: topic, RunId: "x", Text: "Why?"})
+			return err
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var err error
+			own := auth.Middleware(sessions)(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) { err = call(r.Context()) }))
+			req := httptest.NewRequest("POST", "/", nil)
+			req.Header.Set("Authorization", "Bearer "+outsider.token)
+			own.ServeHTTP(httptest.NewRecorder(), req)
+			var e *server.Error
+			if !errors.As(err, &e) || e.Status != http.StatusForbidden || e.Code != routes.CodeNotMember {
+				t.Errorf("a non-member's call: %v, want 403 not_member", err)
+			}
+		})
+	}
+}
+
+// sentRunChat is a backend's own RunChatRoutes, counting the sends it serves.
+type sentRunChat struct {
+	server.UnimplementedRunChatRoutes
+	sends int
+}
+
+func (s *sentRunChat) SendRunChatMessage(context.Context, *v1.RunChatMessageSendRequest) (*v1.RunChatMessage, error) {
+	s.sends++
+	return &v1.RunChatMessage{}, nil
+}
+
+// TestGateServesARouteOutsideRegister: a backend's own route, mounted through
+// Gate, answers a non-member 403 before its handler runs, and serves a member.
+func TestGateServesARouteOutsideRegister(t *testing.T) {
+	m := memstore.New(nil)
+	sessions := auth.NewMemorySessionsWith(auth.MemoryConfig{Now: func() time.Time { return testNow }})
+	cfg := Config{Store: m, Sessions: sessions}
+	member := signedUpWith(t, cfg)
+	topic := member.topic()
+	outsider := signedUpOn(t, member.mux, "grace@example.com")
+
+	h := newInMemory(cfg)
+	own := &sentRunChat{}
+	mux := http.NewServeMux()
+	rt := &server.Runtime{Prefix: routes.Prefix}
+	server.RegisterRunChatRoutes(h.Gate(server.StdMux{ServeMux: mux}, rt), &server.Runtime{Prefix: routes.Prefix, PathValue: server.StdPathValue}, own)
+
+	path := "/topic/" + topic + "/run/x/message"
+	outsider.mux, member.mux = mux, mux
+	if rec := outsider.do("POST", path, &v1.RunChatMessageSendRequest{Text: "Why?"}); rec.Code != http.StatusForbidden || errorCode(t, rec) != string(routes.CodeNotMember) {
+		t.Errorf("a non-member: %d %s, want 403 not_member", rec.Code, rec.Body)
+	}
+	if own.sends != 0 {
+		t.Fatalf("the backend's handler ran %d times for a non-member", own.sends)
+	}
+	if rec := member.do("POST", path, &v1.RunChatMessageSendRequest{Text: "Why?"}); rec.Code != http.StatusOK || own.sends != 1 {
+		t.Errorf("a member: %d %s, %d sends; want 200 and one send", rec.Code, rec.Body, own.sends)
+	}
+}
+
+// memberUnavailable is a store whose membership lookup is down.
+type memberUnavailable struct{ store.Store }
+
+func (memberUnavailable) GetMember(context.Context, string, string) (*v1.Member, error) {
+	return nil, store.Unavailable
+}
+
+// TestMemberGateReportsA5xx: a membership lookup that fails 5xx goes to
+// rt.OnError under the route's name, as a generated route's 5xx does.
+func TestMemberGateReportsA5xx(t *testing.T) {
+	m := memstore.New(nil)
+	sessions := auth.NewMemorySessionsWith(auth.MemoryConfig{Now: func() time.Time { return testNow }})
+	member := signedUpWith(t, Config{Store: m, Sessions: sessions})
+	topic := member.topic()
+
+	var reported []string
+	mux := http.NewServeMux()
+	newInMemory(Config{Store: memberUnavailable{m}, Runs: m, Sessions: sessions}).Register(server.StdMux{ServeMux: mux}, &server.Runtime{
+		Prefix:  routes.Prefix,
+		OnError: func(route string, _ error) { reported = append(reported, route) },
+	})
+	member.mux = mux
+	if rec := member.do("GET", "/topic/"+topic+"/run", nil); rec.Code != http.StatusServiceUnavailable {
+		t.Errorf("%d %s, want 503", rec.Code, rec.Body)
+	}
+	if len(reported) != 1 || reported[0] != "RunRoutes.ListRuns" {
+		t.Errorf("OnError saw %v, want [RunRoutes.ListRuns]", reported)
 	}
 }

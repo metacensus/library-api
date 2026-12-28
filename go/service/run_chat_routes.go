@@ -24,6 +24,11 @@ func (h *Handlers) SendRunChatMessage(ctx context.Context, req *v1.RunChatMessag
 	if rerr != nil {
 		return nil, rerr
 	}
+	// A backend serves this route outside Register, calling this method
+	// from its own handler, so it re-checks what the gate does.
+	if _, merr := h.member(ctx, req.GetTopicId()); merr != nil {
+		return nil, merr
+	}
 	if h.runWorker == "" {
 		return nil, unavailable("no agent is bound to answer", nil)
 	}

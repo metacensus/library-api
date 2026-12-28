@@ -327,13 +327,13 @@ func (h *Handlers) Register(mux server.Mux, rt *server.Runtime) {
 	if limit := rt.FileLimit(); !h.fileCap.CompareAndSwap(0, limit) && h.fileCap.Load() != limit {
 		panic(fmt.Sprintf("service: Register with a file cap of %d bytes after one of %d", limit, h.fileCap.Load()))
 	}
-	// Wrapping the mux hides a StdMux from the runtime's own path-value
+	// Gate's wrapping hides a StdMux from the runtime's own path-value
 	// inference, which would then panic. Resolve the convention once, here,
 	// from the real mux, so a StdMux caller still needs no PathValue and a chi
 	// caller still gets the guiding panic if they forgot
 	// server.EscapedPathValue.
 	rt = resolvePathValue(mux, rt)
-	gated := newGatedMux(mux, h, rt)
+	gated := h.Gate(mux, rt)
 
 	server.RegisterHealthRoutes(gated, rt, h)
 	server.RegisterInstitutionRoutes(gated, rt, h)

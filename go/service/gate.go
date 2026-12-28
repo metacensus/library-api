@@ -70,6 +70,10 @@ var (
 // alone does not: CreateProp asks it only of a GuidelineStatement, which the
 // body names, and ListRunChatMessages admits the run worker, who is no member,
 // besides a member reading their own conversation.
+//
+// Two Member routes are re-checked in the handler because a backend serves
+// them outside Register, calling the exported method from its own route:
+// SendAnalysisChatMessage and SendRunChatMessage.
 var gates = map[string]gate{
 	// A reader checks a seal without an account.
 	"Healthcheck":         open,
@@ -217,33 +221,39 @@ func checkGates(gs map[string]gate, rs []routes.Route) error {
 	return fmt.Errorf("service: %s", strings.Join(faults, "; "))
 }
 
-// gatedMux mounts each route behind its gate, which it finds by the route's
-// method and its path under rt's prefix.
-type gatedMux struct {
-	inner server.Mux
-	h     *Handlers
-	rt    *server.Runtime
-	rpcs  map[string]string // "METHOD path", the path under the prefix, to RPC
+// Gate is mux with every route registered through it behind its gate in
+// gates, found by the route's method and its path under rt's prefix. Register
+// mounts every route through it. A backend that serves a route outside
+// Register must pass it through Gate too: until it does, the handler re-checks
+// what the gate would (see gates). rt is the one the routes are registered
+// under; Gate resolves its PathValue from mux as Register does, so pass the
+// same rt on. A route the manifest does not hold panics as it is registered.
+func (h *Handlers) Gate(mux server.Mux, rt *server.Runtime) server.Mux {
+	rt = resolvePathValue(mux, rt)
+	byPath := make(map[string]routes.Route, len(routes.Routes))
+	for _, r := range routes.Routes {
+		byPath[r.Method+" "+r.Path] = r
+	}
+	return gatedMux{inner: mux, h: h, rt: rt, byPath: byPath}
 }
 
-func newGatedMux(mux server.Mux, h *Handlers, rt *server.Runtime) gatedMux {
-	rpcs := make(map[string]string, len(routes.Routes))
-	for _, r := range routes.Routes {
-		rpcs[r.Method+" "+r.Path] = r.RPC
-	}
-	return gatedMux{inner: mux, h: h, rt: rt, rpcs: rpcs}
+type gatedMux struct {
+	inner  server.Mux
+	h      *Handlers
+	rt     *server.Runtime
+	byPath map[string]routes.Route // "METHOD path", the path under the prefix
 }
 
 func (m gatedMux) Method(method, pattern string, handler http.Handler) {
-	rpc, ok := m.rpcs[method+" "+strings.TrimPrefix(pattern, m.rt.Prefix)]
+	r, ok := m.byPath[method+" "+strings.TrimPrefix(pattern, m.rt.Prefix)]
 	if !ok {
 		panic(fmt.Sprintf("service: %s %s is no route of the manifest", method, pattern))
 	}
-	m.inner.Method(method, pattern, m.h.gated(gates[rpc], m.rt, handler))
+	m.inner.Method(method, pattern, m.h.gated(r, gates[r.RPC], m.rt, handler))
 }
 
-// gated is next behind g.
-func (h *Handlers) gated(g gate, rt *server.Runtime, next http.Handler) http.Handler {
+// gated is next, route r's handler, behind g.
+func (h *Handlers) gated(r routes.Route, g gate, rt *server.Runtime, next http.Handler) http.Handler {
 	switch g.kind {
 	case Open:
 		return next
@@ -256,21 +266,25 @@ func (h *Handlers) gated(g gate, rt *server.Runtime, next http.Handler) http.Han
 	case Session:
 		return auth.Middleware(h.sessions)(next)
 	case Member:
-		return auth.Middleware(h.sessions)(h.membership(g.topic, rt.PathValue, next))
+		return auth.Middleware(h.sessions)(h.membership(r.Service+"."+r.RPC, g.topic, rt, next))
 	}
 	panic(fmt.Sprintf("service: a gate of kind %v", g.kind))
 }
 
 // membership serves next once the caller is a member of the topic the path
-// parameter param names.
-func (h *Handlers) membership(param string, pathValue server.PathValueFunc, next http.Handler) http.Handler {
+// parameter param names. A 5xx goes to rt.OnError under route, as a generated
+// route's does.
+func (h *Handlers) membership(route, param string, rt *server.Runtime, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		topicID, err := pathValue(r, param)
+		topicID, err := rt.PathValue(r, param)
 		if err != nil {
 			server.WriteError(w, err)
 			return
 		}
 		if _, merr := h.member(r.Context(), topicID); merr != nil {
+			if rt.OnError != nil && merr.Status >= http.StatusInternalServerError {
+				rt.OnError(route, merr)
+			}
 			server.WriteError(w, merr)
 			return
 		}

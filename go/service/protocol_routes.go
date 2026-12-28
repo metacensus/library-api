@@ -151,8 +151,9 @@ func (h *Handlers) protocolStore() (store.Protocols, *server.Error) {
 
 // member is the caller when they are a member of the topic: a 404 for an
 // unknown topic, and a 403 for a caller who is not its member. A Member gate
-// asks it, and so do the two Session routes whose body or caller decides
-// membership, CreateProp and ListRunChatMessages.
+// asks it; so do the two Session routes whose body or caller decides
+// membership, CreateProp and ListRunChatMessages, and the two Member routes a
+// backend serves outside Register (see gates).
 func (h *Handlers) member(ctx context.Context, topicID string) (string, *server.Error) {
 	caller, cerr := h.caller(ctx)
 	if cerr != nil {

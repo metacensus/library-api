@@ -17,6 +17,11 @@ func (h *Handlers) SendAnalysisChatMessage(ctx context.Context, req *v1.Analysis
 	if aerr != nil {
 		return nil, aerr
 	}
+	// A backend serves this route outside Register, calling this method
+	// from its own handler, so it re-checks what the gate does.
+	if _, merr := h.member(ctx, req.GetTopicId()); merr != nil {
+		return nil, merr
+	}
 	if merr := checkMessage(req.GetText(), req.GetAbout()); merr != nil {
 		return nil, merr
 	}
