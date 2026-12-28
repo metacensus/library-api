@@ -478,8 +478,9 @@ func Render(routes []model.Route) ([]byte, error) {
 		}
 	}
 
-	// The prefix constants come from route-manifest.ts, their one home.
-	consts := map[string]bool{}
+	// The prefix constants and requestIdHeader come from route-manifest.ts,
+	// their one home.
+	consts := map[string]bool{"requestIdHeader": true}
 	for _, s := range surfaces {
 		consts[s.TSConst] = true
 	}

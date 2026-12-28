@@ -3,7 +3,6 @@ package service
 import (
 	"context"
 	"crypto/sha256"
-	"log/slog"
 	"net"
 	"net/http"
 	"net/netip"
@@ -13,6 +12,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/metacensus/library-api/go/kit"
 	"github.com/metacensus/library-api/go/server"
 	"github.com/metacensus/library-api/go/server/routes"
 )
@@ -160,7 +160,7 @@ func (l *limiter) take(ctx context.Context, key string) *server.Error {
 		}
 		if ctx.Err() == nil {
 			l.fallbacks.Add(1)
-			l.warn("rate counters unavailable; counting in this process", err)
+			l.warn(ctx, "rate counters unavailable; counting in this process", err)
 		}
 	}
 	allowed, retry, _ := l.memory.Take(ctx, key, l.Rate)
@@ -181,18 +181,18 @@ func (l *limiter) give(ctx context.Context, key string) {
 			return
 		}
 		if ctx.Err() == nil {
-			l.warn("rate counters unavailable; giving back in this process", err)
+			l.warn(ctx, "rate counters unavailable; giving back in this process", err)
 		}
 	}
 	_ = l.memory.Give(ctx, key)
 }
 
 // warn logs msg for shared's err, with the fallbacks so far, at most once a
-// minute.
-func (l *limiter) warn(msg string, err error) {
+// minute, through the request's logger.
+func (l *limiter) warn(ctx context.Context, msg string, err error) {
 	now := l.memory.now().UnixNano()
 	if last := l.lastWarn.Load(); now-last >= int64(time.Minute) && l.lastWarn.CompareAndSwap(last, now) {
-		slog.Warn(msg, "limiter", l.name, "fallbacks", l.fallbacks.Load(), "err", err)
+		kit.Logger(ctx).WarnContext(ctx, msg, "limiter", l.name, "fallbacks", l.fallbacks.Load(), "err", err)
 	}
 }
 
@@ -237,7 +237,7 @@ func NewMemoryCounters(now func() time.Time) *MemoryCounters {
 // Take is Counters.Take in this process. At maxKeys live keys it refuses a new
 // key for a whole window, or, failing open, serves it uncounted. It never
 // errors.
-func (m *MemoryCounters) Take(_ context.Context, key string, r Rate) (bool, time.Duration, error) {
+func (m *MemoryCounters) Take(ctx context.Context, key string, r Rate) (bool, time.Duration, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	now := m.now()
@@ -249,7 +249,7 @@ func (m *MemoryCounters) Take(_ context.Context, key string, r Rate) (bool, time
 				if m.failOpen {
 					if !now.Before(m.lastWarn.Add(time.Minute)) {
 						m.lastWarn = now
-						slog.Warn("rate limiter full of live keys; letting new keys through", "keys", len(m.windows), "window", r.Window)
+						kit.Logger(ctx).WarnContext(ctx, "rate limiter full of live keys; letting new keys through", "keys", len(m.windows), "window", r.Window)
 					}
 					return true, 0, nil
 				}

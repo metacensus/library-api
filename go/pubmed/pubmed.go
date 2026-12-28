@@ -15,12 +15,13 @@ import (
 	"encoding/json"
 	"encoding/xml"
 	"fmt"
-	"io"
 	"net/http"
 	"net/url"
 	"regexp"
 	"strings"
+	"time"
 
+	"github.com/metacensus/library-api/go/kit"
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/service"
 )
@@ -32,11 +33,14 @@ const DefaultBaseURL = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/"
 // included, is well under it.
 const maxBody = 4 << 20
 
+// DefaultTimeout bounds each request to NCBI when Config names no HTTPClient.
+const DefaultTimeout = 10 * time.Second
+
 // maxMatches caps the PMIDs a DOI search fetches. A DOI names one work, but
 // PubMed indexes errata and comments under their parent's DOI.
 const maxMatches = 5
 
-// Config is everything the backend owns. Only BaseURL has a default.
+// Config is everything the backend owns. BaseURL and HTTPClient have defaults.
 type Config struct {
 	// BaseURL is DefaultBaseURL if empty; tests point it at a local server.
 	BaseURL string
@@ -48,8 +52,8 @@ type Config struct {
 	Tool  string
 	Email string
 
-	// HTTPClient is http.DefaultClient if nil. Timeouts are the caller's, or
-	// the context's.
+	// HTTPClient is kit.NewClient(DefaultTimeout) if nil. It must bound each
+	// request.
 	HTTPClient *http.Client
 
 	// Wait is called before every request to NCBI and fails it on error —
@@ -75,7 +79,7 @@ func New(cfg Config) *Client {
 		base = DefaultBaseURL
 	}
 	if cfg.HTTPClient == nil {
-		cfg.HTTPClient = http.DefaultClient
+		cfg.HTTPClient = kit.NewClient(DefaultTimeout)
 	}
 	return &Client{cfg: cfg, base: strings.TrimSuffix(base, "/") + "/"}
 }
@@ -241,12 +245,9 @@ func (c *Client) get(ctx context.Context, endpoint string, q url.Values) ([]byte
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("pubmed: %s: %s", endpoint, resp.Status)
 	}
-	body, err := io.ReadAll(io.LimitReader(resp.Body, maxBody+1))
+	body, err := kit.ReadAll(resp.Body, maxBody)
 	if err != nil {
 		return nil, fmt.Errorf("pubmed: %s: %w", endpoint, err)
-	}
-	if len(body) > maxBody {
-		return nil, fmt.Errorf("pubmed: %s: response over %d bytes", endpoint, maxBody)
 	}
 	return body, nil
 }

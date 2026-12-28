@@ -11,6 +11,7 @@ import (
 	"strings"
 	"text/template"
 
+	"github.com/metacensus/library-api/go/kit"
 	"github.com/metacensus/library-api/routegen/internal/model"
 )
 
@@ -32,8 +33,12 @@ var (
 	tsTmpl = template.Must(template.New("manifest.ts.tmpl").Funcs(funcs).Parse(tsTmplSrc))
 )
 
-// packagesData is what the header block needs: the surfaces.
-type packagesData struct{ Packages []model.Package }
+// packagesData is what the header block needs: the surfaces, and the header
+// a request's id travels in.
+type packagesData struct {
+	Packages        []model.Package
+	RequestIDHeader string
+}
 
 // RenderGo writes go/server/routes/manifest.go: a constant per prefix and the
 // whole route table as a []Route literal, gofmt'd, in a data-only sub-package
@@ -58,7 +63,7 @@ func RenderTS(routes []model.Route) ([]byte, error) {
 // another surface is a table entry rather than an edit to two templates.
 func render(t *template.Template, routes []model.Route, format func([]byte) ([]byte, error)) ([]byte, error) {
 	var b bytes.Buffer
-	if err := execute(&b, t, "header", packagesData{model.Packages}); err != nil {
+	if err := execute(&b, t, "header", packagesData{model.Packages, kit.RequestIDHeader}); err != nil {
 		return nil, err
 	}
 	for _, pkg := range model.Packages {

@@ -7,9 +7,9 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
-	"runtime/debug"
 	"time"
 
+	"github.com/metacensus/library-api/go/kit"
 	"github.com/metacensus/library-api/go/server"
 	"github.com/metacensus/library-api/go/server/routes"
 )
@@ -17,22 +17,24 @@ import (
 const shutdownGrace = 10 * time.Second
 
 // Serve is a backend's whole HTTP process on port: the API under
-// routes.Prefix, GET /healthz outside it, request logging, panic recovery and
-// timeouts. Cancelling ctx drains in-flight requests for up to 10s.
-func (h *Handlers) Serve(ctx context.Context, port int, logger *slog.Logger) error {
+// routes.Prefix, and outside it GET /healthz, its liveness, and GET /readyz,
+// which answers 503 while any of checks fails; behind kit.Handler, with a
+// panic answered as a Failure, and timeouts. Cancelling ctx drains in-flight
+// requests for up to 10s.
+func (h *Handlers) Serve(ctx context.Context, port int, logger *slog.Logger, checks ...kit.Check) error {
 	addr := fmt.Sprintf(":%d", port)
-	listener, err := net.Listen("tcp", addr)
+	listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp", addr)
 	if err != nil {
 		return fmt.Errorf("listen on %s: %w", addr, err)
 	}
-	logger.Info("listening", slog.String("event", "listening"),
+	logger.InfoContext(ctx, "listening", slog.String("event", "listening"),
 		slog.Int("port", port), slog.String("prefix", routes.Prefix))
-	return h.serve(ctx, listener, logger)
+	return h.serve(ctx, listener, logger, checks...)
 }
 
-func (h *Handlers) serve(ctx context.Context, listener net.Listener, logger *slog.Logger) error {
+func (h *Handlers) serve(ctx context.Context, listener net.Listener, logger *slog.Logger, checks ...kit.Check) error {
 	srv := &http.Server{
-		Handler:           h.handler(logger),
+		Handler:           h.handler(logger, checks...),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      30 * time.Second,
@@ -54,7 +56,7 @@ func (h *Handlers) serve(ctx context.Context, listener net.Listener, logger *slo
 	case <-ctx.Done():
 	}
 
-	logger.Info("shutting down", slog.String("event", "shutting_down"),
+	logger.InfoContext(ctx, "shutting down", slog.String("event", "shutting_down"),
 		slog.Duration("grace", shutdownGrace))
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownGrace)
 	defer cancel()
@@ -65,75 +67,11 @@ func (h *Handlers) serve(ctx context.Context, listener net.Listener, logger *slo
 	return <-served
 }
 
-func (h *Handlers) handler(logger *slog.Logger) http.Handler {
+func (h *Handlers) handler(logger *slog.Logger, checks ...kit.Check) http.Handler {
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		w.Header().Set("Cache-Control", "no-store")
-		_, _ = w.Write([]byte(`{"ok":true}`))
-	})
+	live, ready := kit.Health(checks...)
+	mux.Handle("GET /healthz", live)
+	mux.Handle("GET /readyz", ready)
 	h.Register(server.StdMux{ServeMux: mux}, &server.Runtime{Prefix: routes.Prefix})
-	return logRequests(logger, recoverPanics(logger, mux))
-}
-
-type statusRecorder struct {
-	http.ResponseWriter
-	status int
-	wrote  bool
-	bytes  int
-}
-
-func (r *statusRecorder) WriteHeader(status int) {
-	if !r.wrote {
-		r.status, r.wrote = status, true
-	}
-	r.ResponseWriter.WriteHeader(status)
-}
-
-func (r *statusRecorder) Write(b []byte) (int, error) {
-	r.wrote = true
-	n, err := r.ResponseWriter.Write(b)
-	r.bytes += n
-	return n, err
-}
-
-func (r *statusRecorder) Unwrap() http.ResponseWriter { return r.ResponseWriter }
-
-func logRequests(logger *slog.Logger, next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		started := time.Now()
-		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
-		defer func() {
-			logger.Info("request completed",
-				slog.String("event", "request_completed"),
-				slog.String("method", r.Method),
-				slog.String("path", r.URL.Path),
-				slog.Int("status", rec.status),
-				slog.Int("bytes", rec.bytes),
-				slog.Duration("elapsed", time.Since(started)),
-			)
-		}()
-		next.ServeHTTP(rec, r)
-	})
-}
-
-func recoverPanics(logger *slog.Logger, next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		defer func() {
-			recovered := recover()
-			if recovered == nil {
-				return
-			}
-			if recovered == http.ErrAbortHandler {
-				panic(recovered)
-			}
-			logger.Error("request panicked",
-				slog.String("event", "request_panicked"),
-				slog.Any("panic", recovered),
-				slog.String("stack", string(debug.Stack())),
-			)
-			server.WriteError(w, nil)
-		}()
-		next.ServeHTTP(w, r)
-	})
+	return kit.Handler(logger, server.Recover(mux))
 }

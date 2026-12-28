@@ -305,7 +305,7 @@ func TestPrefix(t *testing.T) {
 }
 
 // A route whose prefix is not the declared constant is one nothing routes.
-// This is also why /healthz is not in the contract — see AGENTS.md.
+// This is also why /healthz and /readyz are not in the contract — see AGENTS.md.
 func TestEveryRouteHangsOffADeclaredPrefix(t *testing.T) {
 	for _, r := range routes.Routes {
 		if r.Prefix != routes.Prefix {

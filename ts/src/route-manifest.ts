@@ -6,6 +6,10 @@
 //
 //   apiPrefix    /metacensus/api/v1   the authenticated API
 
+// The header a request's id travels in: every response carries it, and a
+// request may send one of its own.
+export const requestIdHeader = "X-Request-Id";
+
 // The path metacensus.v1 routes hang off (the authenticated API). Join it with a route's
 // `path` for the path a client requests; a route carries its own `prefix`, so
 // joining needs no knowledge of which surface it came from.

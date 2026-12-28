@@ -2,11 +2,11 @@ package service
 
 import (
 	"context"
-	"log/slog"
 	"net/http"
 	"slices"
 
 	"github.com/metacensus/library-api/go/auth"
+	"github.com/metacensus/library-api/go/kit"
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/server"
 	"github.com/metacensus/library-api/go/server/routes"
@@ -181,7 +181,7 @@ func (h *Handlers) CreateKeyRevocation(ctx context.Context, req *v1.KeyRevocatio
 		return nil, mapErr(err)
 	}
 	if err := sessions.RevokeCaller(ctx, id); err != nil {
-		slog.ErrorContext(ctx, "sessions not ended after a stored key revocation", "user", id, "revocation", record.GetId(), "err", err)
+		kit.Logger(ctx).ErrorContext(ctx, "sessions not ended after a stored key revocation", "user", id, "revocation", record.GetId(), "err", err)
 	}
 	return record, nil
 }

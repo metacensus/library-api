@@ -4,7 +4,8 @@
 // becomes a v1.Publication. It needs no key. Standard library only, since
 // every consumer of the module would carry a dependency here (as go/pubmed).
 //
-// The rate limit and timeouts are the caller's, passed in Config.
+// The rate limit is the caller's, passed in Config; each request is bounded by
+// DefaultTimeout or the caller's client.
 package doi
 
 import (
@@ -12,13 +13,14 @@ import (
 	"encoding/json"
 	"fmt"
 	"html"
-	"io"
 	"mime"
 	"net/http"
 	"net/url"
 	"regexp"
 	"strings"
+	"time"
 
+	"github.com/metacensus/library-api/go/kit"
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/service"
 )
@@ -32,13 +34,16 @@ const cslJSON = "application/vnd.citationstyles.csl+json"
 // maxBody caps a response read; a record with its abstract is far smaller.
 const maxBody = 4 << 20
 
-// Config is everything the backend owns. Only BaseURL has a default.
+// DefaultTimeout bounds each request to doi.org when Config names no HTTPClient.
+const DefaultTimeout = 10 * time.Second
+
+// Config is everything the backend owns. BaseURL and HTTPClient have defaults.
 type Config struct {
 	// BaseURL is DefaultBaseURL if empty; tests point it at a local server.
 	BaseURL string
 
-	// HTTPClient is http.DefaultClient if nil. It must follow redirects, which
-	// doi.org answers with. Timeouts are the caller's, or the context's.
+	// HTTPClient is kit.NewClient(DefaultTimeout) if nil. It must follow
+	// redirects, which doi.org answers with, and bound each request.
 	HTTPClient *http.Client
 
 	// Wait is called before every request to doi.org and fails it on error —
@@ -61,7 +66,7 @@ func New(cfg Config) *Client {
 		base = DefaultBaseURL
 	}
 	if cfg.HTTPClient == nil {
-		cfg.HTTPClient = http.DefaultClient
+		cfg.HTTPClient = kit.NewClient(DefaultTimeout)
 	}
 	return &Client{cfg: cfg, base: strings.TrimSuffix(base, "/") + "/"}
 }
@@ -104,12 +109,9 @@ func (c *Client) Resolve(ctx context.Context, id *v1.Identifier) (*v1.Publicatio
 	if mt, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type")); err != nil || (mt != cslJSON && !strings.HasSuffix(mt, "json")) {
 		return nil, service.ErrUnresolved
 	}
-	body, err := io.ReadAll(io.LimitReader(resp.Body, maxBody+1))
+	body, err := kit.ReadAll(resp.Body, maxBody)
 	if err != nil {
 		return nil, fmt.Errorf("doi: %s: %w", doi, err)
-	}
-	if len(body) > maxBody {
-		return nil, fmt.Errorf("doi: %s: response over %d bytes", doi, maxBody)
 	}
 	var rec record
 	if err := json.Unmarshal(body, &rec); err != nil {
