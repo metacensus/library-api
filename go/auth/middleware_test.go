@@ -1,7 +1,9 @@
 package auth_test
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -9,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/metacensus/library-api/go/auth"
+	"github.com/metacensus/library-api/go/kit"
 )
 
 // downSessions is a Sessions whose store cannot answer.
@@ -125,4 +128,42 @@ func serve(h http.Handler, authHeader string, cancel bool) *httptest.ResponseRec
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, r)
 	return rec
+}
+
+// TestMiddleware503LogsItsRequestID: a store that cannot answer is a 503 whose
+// cause is logged under the request's id, through either middleware.
+func TestMiddleware503LogsItsRequestID(t *testing.T) {
+	for name, mw := range map[string]func(auth.Sessions) func(http.Handler) http.Handler{
+		"Middleware":         auth.Middleware,
+		"OptionalMiddleware": auth.OptionalMiddleware,
+	} {
+		t.Run(name, func(t *testing.T) {
+			var logs bytes.Buffer
+			h := kit.Handler(kit.NewLogger(&logs), mw(downSessions{})(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})))
+			req := httptest.NewRequest("GET", "/", nil)
+			req.Header.Set("Authorization", "Bearer token")
+			req.Header.Set(kit.RequestIDHeader, "req-503")
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, req)
+			if rec.Code != http.StatusServiceUnavailable {
+				t.Fatalf("status %d, want 503", rec.Code)
+			}
+			var found bool
+			for _, line := range strings.Split(strings.TrimSpace(logs.String()), "\n") {
+				var entry map[string]any
+				if err := json.Unmarshal([]byte(line), &entry); err != nil {
+					t.Fatalf("a log line that is not JSON: %q", line)
+				}
+				if entry["msg"] == "error response" {
+					found = true
+					if entry["request_id"] != "req-503" {
+						t.Errorf("error response request_id %v, want req-503", entry["request_id"])
+					}
+				}
+			}
+			if !found {
+				t.Errorf("no error response line in %s", logs.String())
+			}
+		})
+	}
 }
