@@ -21,6 +21,10 @@ func TestRecover(t *testing.T) {
 	}{
 		{"a panic is the contract's 500, logged once under its id", func(http.ResponseWriter, *http.Request) { panic("secret") },
 			http.StatusInternalServerError, `{"error":"internal error","code":"internal"}`, 1},
+		{"a panic after the response began writes nothing more", func(w http.ResponseWriter, _ *http.Request) {
+			_, _ = w.Write([]byte("partial"))
+			panic("secret")
+		}, http.StatusOK, "partial", 0},
 		{"no panic passes through", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("ok")) },
 			http.StatusOK, "ok", 0},
 	}
@@ -32,7 +36,9 @@ func TestRecover(t *testing.T) {
 			resp := httptest.NewRecorder()
 			kit.Handler(kit.NewLogger(&logs), server.Recover(tt.handler)).ServeHTTP(resp, req)
 
-			if resp.Code != tt.wantStatus || resp.Body.String() != tt.wantBody {
+			// protojson varies its spacing on purpose; compare without it.
+			body := strings.ReplaceAll(resp.Body.String(), ", ", ",")
+			if resp.Code != tt.wantStatus || body != tt.wantBody {
 				t.Errorf("response = %d %q, want %d %q", resp.Code, resp.Body.String(), tt.wantStatus, tt.wantBody)
 			}
 			var errs []string
