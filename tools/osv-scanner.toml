@@ -1,0 +1,7 @@
+# chroma's code is under MIT (its COPYING); only the Liberation Mono font it embeds, in formatters/svg/font_liberation_mono.go, is under OFL-1.1, and deps.dev reports both. This module builds golangci-lint alone and is never linked into the contract.
+[[PackageOverrides]]
+name = "github.com/alecthomas/chroma/v2"
+version = "2.27.0"
+ecosystem = "Go"
+license.override = ["MIT"]
+reason = "Code is MIT; OFL-1.1 covers its embedded font only."
