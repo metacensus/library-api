@@ -42,19 +42,20 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
-          # routegen is where the expensive graph lives; cache on both
-          # modules, since each resolves its own.
+          # routegen and tools are where the expensive graphs live; cache on
+          # every module, since each resolves its own.
           cache-dependency-path: |
             go.sum
             routegen/go.sum
+            tools/go.sum
 
-      - name: Restore the built code generators
+      - name: Restore the built code generators and linter
         # Building buf from source is 54s of a ~78s job, and it only changes
-        # when routegen's requirements do.
+        # when routegen's requirements do; golangci-lint, when tools' do.
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: bin
-          key: gentools-${{ runner.os }}-${{ hashFiles('routegen/go.sum', 'routegen/go.mod', 'Makefile') }}
+          key: gentools-${{ runner.os }}-${{ hashFiles('routegen/go.sum', 'routegen/go.mod', 'tools/go.sum', 'tools/go.mod', 'Makefile') }}
 
       - name: Install corepack
         run: npm install -g corepack@0.36.0 && corepack enable
@@ -68,7 +69,7 @@ jobs:
       - name: Install the TypeScript toolchain
         run: make deps
 
-      - name: Build the pinned code generators
+      - name: Build the pinned code generators and linter
         run: make tools
 
       # `make check` — not a re-spelled list of steps — so CI and a local

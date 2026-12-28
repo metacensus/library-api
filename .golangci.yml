@@ -51,8 +51,7 @@ linters:
         linters:
           - noctx
     paths:
-      # Sessions and their routes belong to another team, which brings them
-      # onto the kit in its own work.
+      # Session code and its routes are excluded until they move onto the kit.
       - go/auth/
       - go/service/auth_routes\.go
       # The wire test's server prints its startup lines to stdout, which the

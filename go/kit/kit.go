@@ -8,6 +8,7 @@ import (
 	"context"
 	"io"
 	"log/slog"
+	"os"
 )
 
 // NewLogger is a JSON logger on w that adds request_id, from the context, to
@@ -46,13 +47,13 @@ func hasRequestID(rec slog.Record) bool {
 
 type loggerKey struct{}
 
-// Logger is the logger Handler put on ctx, or one that discards when ctx
+// Logger is the logger Handler put on ctx, or NewLogger(os.Stderr) when ctx
 // came through no Handler.
 func Logger(ctx context.Context) *slog.Logger {
 	if l, ok := ctx.Value(loggerKey{}).(*slog.Logger); ok {
 		return l
 	}
-	return slog.New(slog.DiscardHandler)
+	return NewLogger(os.Stderr)
 }
 
 func withLogger(ctx context.Context, l *slog.Logger) context.Context {

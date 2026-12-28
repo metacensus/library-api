@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"runtime/debug"
 	"time"
 
 	"github.com/metacensus/library-api/go/kit"
@@ -18,8 +19,9 @@ const shutdownGrace = 10 * time.Second
 
 // Serve is a backend's whole HTTP process on port: the API under
 // routes.Prefix, and outside it GET /healthz, its liveness, and GET /readyz,
-// which answers 503 while any of checks fails; behind kit.Handler, with
-// timeouts. Cancelling ctx drains in-flight requests for up to 10s.
+// which answers 503 while any of checks fails; behind kit.Handler, with a
+// panic answered as a Failure, and timeouts. Cancelling ctx drains in-flight
+// requests for up to 10s.
 func (h *Handlers) Serve(ctx context.Context, port int, logger *slog.Logger, checks ...kit.Check) error {
 	addr := fmt.Sprintf(":%d", port)
 	listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp", addr)
@@ -72,5 +74,26 @@ func (h *Handlers) handler(logger *slog.Logger, checks ...kit.Check) http.Handle
 	mux.Handle("GET /healthz", live)
 	mux.Handle("GET /readyz", ready)
 	h.Register(server.StdMux{ServeMux: mux}, &server.Runtime{Prefix: routes.Prefix})
-	return kit.Handler(logger, mux)
+	return kit.Handler(logger, recoverAsFailure(mux))
+}
+
+// recoverAsFailure answers a panic as the contract's 500, a Failure body,
+// where kit.Handler's own recovery knows no contract. It logs the panic
+// through the request's logger; http.ErrAbortHandler panics on.
+func recoverAsFailure(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		defer func() {
+			p := recover()
+			if p == nil {
+				return
+			}
+			if p == http.ErrAbortHandler {
+				panic(p)
+			}
+			kit.Logger(r.Context()).ErrorContext(r.Context(), "panic",
+				slog.Any("panic", p), slog.String("stack", string(debug.Stack())))
+			server.WriteError(w, nil)
+		}()
+		next.ServeHTTP(w, r)
+	})
 }

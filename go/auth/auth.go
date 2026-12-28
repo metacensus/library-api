@@ -150,7 +150,7 @@ func Middleware(s Sessions) func(http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			token, err := tokenFromHeader(r)
 			if err != nil {
-				server.WriteError(w, r, unauthorized("no bearer token"))
+				server.WriteError(w, unauthorized("no bearer token"))
 				return
 			}
 			callerID, err := s.Resolve(r.Context(), token)
@@ -158,11 +158,11 @@ func Middleware(s Sessions) func(http.Handler) http.Handler {
 				return
 			}
 			if errors.Is(err, ErrUnavailable) {
-				server.WriteError(w, r, unavailable(err))
+				server.WriteError(w, unavailable(err))
 				return
 			}
 			if err != nil {
-				server.WriteError(w, r, unauthorized("token does not resolve to a caller"))
+				server.WriteError(w, unauthorized("token does not resolve to a caller"))
 				return
 			}
 			ctx := context.WithValue(r.Context(), callerKey, callerID)
@@ -185,7 +185,7 @@ func OptionalMiddleware(s Sessions) func(http.Handler) http.Handler {
 					return
 				}
 				if errors.Is(err, ErrUnavailable) {
-					server.WriteError(w, r, unavailable(err))
+					server.WriteError(w, unavailable(err))
 					return
 				}
 				if err == nil {

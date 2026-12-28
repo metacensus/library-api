@@ -4,6 +4,7 @@ updates:
     directories:
       - /
       - /routegen
+      - /tools
     schedule:
       interval: weekly
     ignore:

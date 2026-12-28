@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -358,3 +359,47 @@ var errBoom = errors.New("boom")
 type errReader struct{}
 
 func (errReader) Read([]byte) (int, error) { return 0, errBoom }
+
+func TestWriteErrorWithoutARequest(t *testing.T) {
+	resp := httptest.NewRecorder()
+	kit.WriteError(resp, nil, http.StatusInternalServerError, "application/json", []byte(`{}`), errors.New("why"))
+	if resp.Code != http.StatusInternalServerError || resp.Body.String() != `{}` {
+		t.Errorf("response = %d %q, want 500 {}", resp.Code, resp.Body.String())
+	}
+}
+
+func TestLogger(t *testing.T) {
+	var logs bytes.Buffer
+	own := kit.NewLogger(&logs)
+	tests := []struct {
+		name string
+		ctx  context.Context
+		want func(*slog.Logger) bool
+	}{
+		{"a context from Handler holds its logger", nil, func(l *slog.Logger) bool { return l == own }},
+		{"any other falls back to stderr", context.Background(), func(l *slog.Logger) bool {
+			stderr := os.Stderr
+			f, err := os.CreateTemp(t.TempDir(), "stderr")
+			if err != nil {
+				t.Fatal(err)
+			}
+			os.Stderr = f
+			defer func() { os.Stderr = stderr }()
+			kit.Logger(context.Background()).InfoContext(context.Background(), "fell back")
+			b, _ := os.ReadFile(f.Name())
+			return strings.Contains(string(b), `"msg":"fell back"`)
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx := tt.ctx
+			if ctx == nil {
+				kit.Handler(own, http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) { ctx = r.Context() })).
+					ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", "/", nil))
+			}
+			if !tt.want(kit.Logger(ctx)) {
+				t.Error("Logger is not the one expected")
+			}
+		})
+	}
+}

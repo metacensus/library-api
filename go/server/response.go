@@ -55,14 +55,15 @@ func (rt *Runtime) respondBytes(w http.ResponseWriter, r *http.Request, route st
 }
 
 // WriteError writes err as {"error": message, "code": code} through
-// kit.WriteError, which logs a 5xx's cause. An error that is not an *Error
+// kit.WriteError, which logs a 5xx's cause, with no request to name in the
+// log. An error that is not an *Error
 // becomes a fixed-message 500 — its text stays server-side. The envelope is a
 // v1.Failure, encoded via the contract's MarshalOptions. Exported for a
 // caller outside a generated handler — the auth middleware turns a failed
 // session into a 401 this way; inside a handler the error is returned, and
 // respond routes it here. The error's Header is written with it.
-func WriteError(w http.ResponseWriter, r *http.Request, err error) {
-	writeError(w, r, asError(err))
+func WriteError(w http.ResponseWriter, err error) {
+	writeError(w, nil, asError(err))
 }
 
 // asError is err as the *Error the response is written from.
