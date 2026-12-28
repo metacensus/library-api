@@ -49,7 +49,7 @@ func TestHandler(t *testing.T) {
 		{"healthz does not move under the prefix", "GET", routes.Prefix + "/healthz", http.StatusNotFound, "", ""},
 		{"the API is routed under the prefix", "GET", routes.Prefix + "/healthcheck", http.StatusOK, "healthy", ""},
 		{"the API is not routed outside the prefix", "GET", "/healthcheck", http.StatusNotFound, "", ""},
-		{"a panic is a 500 that leaks nothing", "POST", routes.Prefix + "/signup", http.StatusInternalServerError, `"code":"internal"`, `"msg":"panic"`},
+		{"a panic is a 500 that leaks nothing", "POST", routes.Prefix + "/signup", http.StatusInternalServerError, `"code":"internal"`, `internal error: panic: `},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
