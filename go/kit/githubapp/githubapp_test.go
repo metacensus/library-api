@@ -75,10 +75,10 @@ func TestSigner_JWTVerifies(t *testing.T) {
 			if claims.ISS != "4242" {
 				t.Errorf("iss = %q; want %q", claims.ISS, "4242")
 			}
-			if want := now.Add(-githubapp.Backdate).Unix(); claims.IAT != want {
+			if want := now.Add(-60 * time.Second).Unix(); claims.IAT != want {
 				t.Errorf("iat = %d; want %d", claims.IAT, want)
 			}
-			if want := now.Add(githubapp.Lifetime).Unix(); claims.EXP != want {
+			if want := now.Add(9 * time.Minute).Unix(); claims.EXP != want {
 				t.Errorf("exp = %d; want %d", claims.EXP, want)
 			}
 		})

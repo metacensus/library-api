@@ -13,14 +13,12 @@ import (
 	"github.com/metacensus/library-api/go/kit"
 )
 
-// HeaderKey is the Temporal header that carries the request id.
-const HeaderKey = "request-id"
+// headerKey is the Temporal header that carries the request id.
+const headerKey = "request-id"
 
-// RequestID returns the propagator for the request id kit.RequestID reads,
-// which an activity's context then holds through kit.WithRequestID, so an
-// activity's logger carries it as a handler's does. An empty id travels as no
-// header, and a header that does not decode arrives as no id, so a log field
-// never fails a workflow task.
+// RequestID returns the propagator for the id kit.RequestID reads; an
+// activity's context holds it through kit.WithRequestID. An empty id sends no
+// header; an undecodable one arrives as none.
 func RequestID() workflow.ContextPropagator { return requestID{} }
 
 type requestID struct{}
@@ -62,14 +60,14 @@ func inject(id string, w workflow.HeaderWriter) error {
 	if err != nil {
 		return err
 	}
-	w.Set(HeaderKey, payload)
+	w.Set(headerKey, payload)
 	return nil
 }
 
 // extract returns the id the header carries, or "" when it carries none or
 // one that does not decode.
 func extract(r workflow.HeaderReader) string {
-	payload, ok := r.Get(HeaderKey)
+	payload, ok := r.Get(headerKey)
 	if !ok {
 		return ""
 	}

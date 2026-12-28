@@ -18,13 +18,13 @@ import (
 	"time"
 )
 
-// Backdate is how far before now a JWT's iat is set, to absorb clock drift
+// backdate is how far before now a JWT's iat is set, to absorb clock drift
 // between this host and GitHub's.
-const Backdate = 60 * time.Second
+const backdate = 60 * time.Second
 
-// Lifetime is how long after now a JWT expires; GitHub refuses more than ten
+// lifetime is how long after now a JWT expires; GitHub refuses more than ten
 // minutes.
-const Lifetime = 9 * time.Minute
+const lifetime = 9 * time.Minute
 
 // Signer mints JWTs for the App AppID, signed with its private key.
 type Signer struct {
@@ -32,12 +32,10 @@ type Signer struct {
 	Key   *rsa.PrivateKey
 }
 
-// header is the JOSE header every JWT carries: base64url of
-// {"alg":"RS256","typ":"JWT"}.
 var header = base64.RawURLEncoding.EncodeToString([]byte(`{"alg":"RS256","typ":"JWT"}`))
 
-// JWT returns a token issued by the App, valid from Backdate before now until
-// Lifetime after it.
+// JWT returns a token issued by the App, valid from backdate before now until
+// lifetime after it.
 func (s Signer) JWT(now time.Time) (string, error) {
 	if s.AppID <= 0 {
 		return "", fmt.Errorf("githubapp: app id %d is not positive", s.AppID)
@@ -50,8 +48,8 @@ func (s Signer) JWT(now time.Time) (string, error) {
 		EXP int64  `json:"exp"`
 		ISS string `json:"iss"`
 	}{
-		IAT: now.Add(-Backdate).Unix(),
-		EXP: now.Add(Lifetime).Unix(),
+		IAT: now.Add(-backdate).Unix(),
+		EXP: now.Add(lifetime).Unix(),
 		ISS: strconv.FormatInt(s.AppID, 10),
 	})
 	if err != nil {

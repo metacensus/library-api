@@ -49,8 +49,8 @@ func TestRequestID_ReachesActivity(t *testing.T) {
 			if err := p.Inject(ctx, h); err != nil {
 				t.Fatalf("Inject: %v", err)
 			}
-			if _, ok := h[propagate.HeaderKey]; ok != (tt.id != "") {
-				t.Fatalf("header %q set = %v; want %v", propagate.HeaderKey, ok, tt.id != "")
+			if _, ok := h["request-id"]; ok != (tt.id != "") {
+				t.Fatalf("header %q set = %v; want %v", "request-id", ok, tt.id != "")
 			}
 
 			var s testsuite.WorkflowTestSuite
@@ -78,7 +78,7 @@ func TestRequestID_ReachesActivity(t *testing.T) {
 // and its activity run as if it were absent.
 func TestRequestID_UndecodableHeaderIsNoID(t *testing.T) {
 	p := propagate.RequestID()
-	h := header{propagate.HeaderKey: {
+	h := header{"request-id": {
 		Metadata: map[string][]byte{"encoding": []byte("json/plain")},
 		Data:     []byte("123"),
 	}}

@@ -147,8 +147,8 @@ func KindOf(err error) Kind {
 }
 
 // Wrap classifies a backend's error from the Store method op, the one rule
-// every backend shares. An error that already carries a Kind, a bare Kind or
-// an *Error, passes through as it is. Otherwise classify, the backend's own
+// every backend shares. An error that already carries a Kind (bare, wrapped,
+// or inside an *Error) passes through as it is. Otherwise classify, the backend's own
 // driver table, names its Kind, or "" for none; classify may be nil. Then a
 // cancelled or expired context, a *net.OpError, a net.Error that timed out
 // and an EOF are Unavailable.
@@ -158,8 +158,7 @@ func Wrap(op string, err error, classify func(error) Kind) error {
 	if err == nil {
 		return nil
 	}
-	var se *Error
-	if KindOf(err) != "" || errors.As(err, &se) {
+	if KindOf(err) != "" {
 		return err
 	}
 	if classify != nil {
