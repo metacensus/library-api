@@ -1,6 +1,8 @@
 package service
 
 import (
+	"fmt"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -71,7 +73,14 @@ var todayAccess = map[string]access{
 	"GetApprovedRun":             Member,
 	"UpdateApprovedRun":          Member,
 	"SendRunChatMessage":         Member,
-	"ListRunChatMessages":        Member,
+}
+
+// handlerMember are the Session routes whose handler asks membership, since
+// the route alone does not decide it: ListRunChatMessages of every caller but
+// the run worker (run_chat_test.go holds the worker's branch), and CreateProp
+// of a GuidelineStatement alone (guideline_test.go holds that branch).
+var handlerMember = map[string]bool{
+	"ListRunChatMessages": true,
 }
 
 // accessOf is todayAccess with every route it does not name a Session one.
@@ -148,7 +157,7 @@ func TestGatesAnswerAsPinned(t *testing.T) {
 			}
 			unknown := probe(r, outsider, "no-such-topic").Code
 			held := probe(r, outsider, topic)
-			if a == Member {
+			if a == Member || handlerMember[r.RPC] {
 				if unknown != http.StatusNotFound {
 					t.Errorf("a non-member naming an unknown topic: %d, want 404", unknown)
 				}
@@ -180,4 +189,66 @@ func hasParam(r routes.Route, name string) bool {
 		}
 	}
 	return false
+}
+
+// TestEveryRouteHasAGate: every route of the manifest has a gate, each gate
+// names a route, and a Member gate reads its route's path parameter; New
+// refuses a table that misses a route.
+func TestEveryRouteHasAGate(t *testing.T) {
+	if err := checkGates(gates, routes.Routes); err != nil {
+		t.Fatal(err)
+	}
+	for rpc, g := range gates {
+		if want := accessOf(rpc); g.kind != want {
+			t.Errorf("%s is gated %v, pinned %v", rpc, g.kind, want)
+		}
+	}
+
+	missing := maps.Clone(gates)
+	delete(missing, "GetRun")
+	if err := checkGates(missing, routes.Routes); err == nil || !strings.Contains(err.Error(), "GetRun has no gate") {
+		t.Errorf("a table without GetRun: %v, want GetRun named", err)
+	}
+	bodyTopic := maps.Clone(gates)
+	bodyTopic["GetRun"] = gate{kind: Member, topic: "content.topicId"}
+	if err := checkGates(bodyTopic, routes.Routes); err == nil || !strings.Contains(err.Error(), "not its path parameter") {
+		t.Errorf("a Member gate off the path: %v, want it refused", err)
+	}
+
+	held := gates["GetRun"]
+	delete(gates, "GetRun")
+	defer func() {
+		gates["GetRun"] = held
+		if got := fmt.Sprint(recover()); !strings.Contains(got, "GetRun has no gate") {
+			t.Errorf("New panicked with %q, want GetRun named", got)
+		}
+	}()
+	newInMemory(Config{Store: memstore.New(nil)})
+}
+
+// TestMemberGateAnswersBeforeABackendOrABody: a non-member is refused 403
+// ahead of a backend the service lacks and of a body that does not bind.
+func TestMemberGateAnswersBeforeABackendOrABody(t *testing.T) {
+	m := memstore.New(nil)
+	member := signedUpWith(t, Config{Store: m})
+	topic := member.topic()
+	outsider := signedUpOn(t, member.mux, "grace@example.com")
+	for _, tt := range []struct {
+		name, method, path, body string
+	}{
+		{name: "no runs backend", method: "GET", path: "/topic/" + topic + "/run"},
+		{name: "no reviews backend", method: "GET", path: "/topic/" + topic + "/question"},
+		{name: "no analyses backend", method: "GET", path: "/topic/" + topic + "/analysis"},
+		{name: "a body that does not decode", method: "POST", path: "/topic/" + topic + "/protocol", body: "{"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			req := httptest.NewRequest(tt.method, routes.Prefix+tt.path, strings.NewReader(tt.body))
+			req.Header.Set("Authorization", "Bearer "+outsider.token)
+			rec := httptest.NewRecorder()
+			member.mux.ServeHTTP(rec, req)
+			if rec.Code != http.StatusForbidden || errorCode(t, rec) != string(routes.CodeNotMember) {
+				t.Errorf("%d %s, want 403 not_member", rec.Code, rec.Body)
+			}
+		})
+	}
 }

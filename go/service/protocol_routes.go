@@ -29,9 +29,6 @@ func (h *Handlers) CreateProtocol(ctx context.Context, req *v1.ProtocolCreateReq
 	if perr != nil {
 		return nil, perr
 	}
-	if _, merr := h.member(ctx, req.GetTopicId()); merr != nil {
-		return nil, merr
-	}
 	record := &v1.Protocol{
 		Id:       store.NewID(store.ProtocolID),
 		Recorded: timestamppb.New(h.now()),
@@ -57,9 +54,6 @@ func (h *Handlers) UpdateProtocol(ctx context.Context, req *v1.ProtocolUpdateReq
 	ps, perr := h.protocolStore()
 	if perr != nil {
 		return nil, perr
-	}
-	if _, merr := h.member(ctx, req.GetTopicId()); merr != nil {
-		return nil, merr
 	}
 	held, herr := topicProtocol(ctx, ps, req.GetTopicId(), req.GetProtocolId())
 	if herr != nil {
@@ -88,9 +82,9 @@ func (h *Handlers) CreateProtocolRegistration(ctx context.Context, req *v1.Proto
 	if perr != nil {
 		return nil, perr
 	}
-	caller, merr := h.member(ctx, req.GetTopicId())
-	if merr != nil {
-		return nil, merr
+	caller, cerr := h.caller(ctx)
+	if cerr != nil {
+		return nil, cerr
 	}
 	draft, herr := topicProtocol(ctx, ps, req.GetTopicId(), req.GetProtocolId())
 	if herr != nil {
@@ -156,7 +150,9 @@ func (h *Handlers) protocolStore() (store.Protocols, *server.Error) {
 }
 
 // member is the caller when they are a member of the topic: a 404 for an
-// unknown topic, and a 403 for a caller who is not its member.
+// unknown topic, and a 403 for a caller who is not its member. A Member gate
+// asks it, and so do the two Session routes whose body or caller decides
+// membership, CreateProp and ListRunChatMessages.
 func (h *Handlers) member(ctx context.Context, topicID string) (string, *server.Error) {
 	caller, cerr := h.caller(ctx)
 	if cerr != nil {

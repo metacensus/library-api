@@ -20,7 +20,7 @@ func (h *Handlers) SendRunChatMessage(ctx context.Context, req *v1.RunChatMessag
 	if cerr != nil {
 		return nil, cerr
 	}
-	rs, caller, rerr := h.runner(ctx, req.GetTopicId())
+	rs, caller, rerr := h.runner(ctx)
 	if rerr != nil {
 		return nil, rerr
 	}

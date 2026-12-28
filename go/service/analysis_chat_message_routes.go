@@ -13,7 +13,7 @@ import (
 )
 
 func (h *Handlers) SendAnalysisChatMessage(ctx context.Context, req *v1.AnalysisChatMessageSendRequest) (*v1.AnalysisChatMessage, error) {
-	as, caller, aerr := h.analyst(ctx, req.GetTopicId())
+	as, caller, aerr := h.analyst(ctx)
 	if aerr != nil {
 		return nil, aerr
 	}
@@ -95,7 +95,7 @@ func (h *Handlers) ReplyAnalysisChatMessage(ctx context.Context, req *v1.Analysi
 }
 
 func (h *Handlers) ListAnalysisChatMessages(ctx context.Context, req *v1.AnalysisChatMessageListRequest) (*v1.AnalysisChatMessageList, error) {
-	as, _, aerr := h.analyst(ctx, req.GetTopicId())
+	as, _, aerr := h.analyst(ctx)
 	if aerr != nil {
 		return nil, aerr
 	}
@@ -107,7 +107,7 @@ func (h *Handlers) ListAnalysisChatMessages(ctx context.Context, req *v1.Analysi
 }
 
 func (h *Handlers) GetAnalysisSession(ctx context.Context, req *v1.AnalysisSessionGetRequest) (*v1.AnalysisSession, error) {
-	as, _, aerr := h.analyst(ctx, req.GetTopicId())
+	as, _, aerr := h.analyst(ctx)
 	if aerr != nil {
 		return nil, aerr
 	}
