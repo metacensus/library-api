@@ -7,6 +7,7 @@ import (
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"encoding/pem"
+	"errors"
 	"math/big"
 	"os"
 	"path/filepath"
@@ -102,6 +103,26 @@ func TestAddress(t *testing.T) {
 	}
 }
 
+func TestDialAddress(t *testing.T) {
+	for value, ok := range map[string]bool{"temporal:7233": true, ":7233": false, "temporal:0": false, "temporal": false} {
+		r := env.New(getenv(map[string]string{"ADDR": value}))
+		r.DialAddress("ADDR")
+		if err := r.Err(); (err == nil) != ok {
+			t.Errorf("DialAddress(%q): Err = %v, ok want %v", value, err, ok)
+		}
+	}
+}
+
+func TestFailJoinsAppProblems(t *testing.T) {
+	r := env.New(getenv(map[string]string{"N": "x"}))
+	r.Required("MISSING")
+	r.Fail("N", errors.New("not an integer"))
+	err := r.Err()
+	if err == nil || !strings.Contains(err.Error(), "MISSING is unset") || !strings.Contains(err.Error(), "N: not an integer") {
+		t.Errorf("Err = %v", err)
+	}
+}
+
 func TestTemporalPlaintext(t *testing.T) {
 	r := env.New(getenv(map[string]string{
 		"TEMPORAL_ADDRESS":   "temporal:7233",
@@ -151,6 +172,22 @@ func TestTemporalPartialTLSRefused(t *testing.T) {
 				t.Errorf("Err = %v", err)
 			}
 		})
+	}
+}
+
+func TestTemporalReportsEveryTLSFailure(t *testing.T) {
+	dir := writeTLS(t)
+	r := env.New(getenv(map[string]string{
+		"TEMPORAL_ADDRESS":       "temporal:7233",
+		"TEMPORAL_NAMESPACE":     "app-staging",
+		"TEMPORAL_TLS_CA_PATH":   "/nonexistent/ca.pem",
+		"TEMPORAL_TLS_CERT_PATH": filepath.Join(dir, "cert.pem"),
+		"TEMPORAL_TLS_KEY_PATH":  "/nonexistent/key.pem",
+	}))
+	r.Temporal()
+	err := r.Err()
+	if err == nil || !strings.Contains(err.Error(), "TEMPORAL_TLS_CA_PATH") || !strings.Contains(err.Error(), "TEMPORAL_TLS_KEY_PATH") {
+		t.Errorf("Err = %v", err)
 	}
 }
 
