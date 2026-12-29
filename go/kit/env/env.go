@@ -1,8 +1,10 @@
 // Package env reads a Go worker's environment at startup: the Temporal
 // connection and the health address every worker shares, and the app's own
 // fields through the same Reader. Nothing has a default, and Err names every
-// problem at once. Each method returns the zero value for a problem. It imports only the standard library and holds no globals:
-// the environment arrives as a getenv function, os.Getenv in main.
+// problem at once. A method that finds a problem records it and still returns
+// what it read; the caller checks Err once. It imports only the standard
+// library and holds no globals: the environment arrives as a getenv function,
+// os.Getenv in main.
 package env
 
 import (
