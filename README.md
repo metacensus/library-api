@@ -89,6 +89,7 @@ go/server/        generated handler interfaces + registration, hand-written runt
 go/server/routes/ the generated route manifest (routes.Prefix, routes.Routes)
 go/kit/           what every Go service shares over HTTP: logger, request id, access log, health, error write, outbound client, bounded reads
 go/kit/propagate/ the request id carried through Temporal, from a client into its workflows and activities
+go/kit/env/       a worker's environment at startup: its Temporal connection, its health address and its own fields, read once with every problem reported together
 go/kit/githubapp/ the JWT a GitHub App authenticates with, signed RS256 over the standard library
 go/signing/       the signing chain: JCS, the digest, sign and verify, key recovery
 go/analysis/      the rules by which an analysis's selection reads a run's results
