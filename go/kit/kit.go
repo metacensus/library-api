@@ -1,7 +1,9 @@
 // Package kit is what every Go service shares over HTTP: one logger, the
 // request id, the access log and panic recovery, liveness and readiness, the
 // one write of an error response, an outbound client with a timeout, and
-// bounded reads. It knows no contract and imports only the standard library.
+// bounded reads. Its subpackages hold what workers share besides: env reads
+// a worker's environment. It knows no contract and imports only the standard
+// library.
 package kit
 
 import (
