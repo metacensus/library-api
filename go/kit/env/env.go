@@ -1,7 +1,7 @@
 // Package env reads a Go worker's environment at startup: the Temporal
 // connection and the health address every worker shares, and the app's own
 // fields through the same Reader. Nothing has a default, and Err names every
-// problem at once. It imports only the standard library and holds no globals:
+// problem at once. Each method returns the zero value for a problem. It imports only the standard library and holds no globals:
 // the environment arrives as a getenv function, os.Getenv in main.
 package env
 
@@ -15,19 +15,17 @@ import (
 	"strconv"
 )
 
-// Reader reads named variables and keeps each problem it finds. Its methods
-// return the zero value for a problem, and Err reports them together.
+// Reader reads named variables and keeps each problem it finds.
 type Reader struct {
 	getenv func(string) string
 	errs   []error
 }
 
-// New is a Reader over getenv, os.Getenv in a binary.
+// New is a Reader over getenv.
 func New(getenv func(string) string) *Reader {
 	return &Reader{getenv: getenv}
 }
 
-// Err is every problem the Reader found, joined, or nil.
 func (r *Reader) Err() error {
 	return errors.Join(r.errs...)
 }
@@ -45,7 +43,6 @@ func (r *Reader) Required(name string) string {
 	return v
 }
 
-// Optional is the value of name, empty when unset.
 func (r *Reader) Optional(name string) string {
 	return r.getenv(name)
 }
@@ -100,14 +97,13 @@ type Temporal struct {
 	// Namespace is TEMPORAL_NAMESPACE.
 	Namespace string
 	// TLS is built from the TEMPORAL_TLS_* variables, nil for a plaintext dial.
-	// TEMPORAL_TLS_SERVER_NAME applies only with the full trio of paths.
+	// TEMPORAL_TLS_SERVER_NAME names the frontend's certificate, and applies
+	// only with the full trio of paths.
 	TLS *tls.Config
 }
 
-// Temporal reads TEMPORAL_ADDRESS and TEMPORAL_NAMESPACE, and builds the TLS
-// config from TEMPORAL_TLS_CA_PATH, TEMPORAL_TLS_CERT_PATH and
-// TEMPORAL_TLS_KEY_PATH, which are set together or not at all, with
-// TEMPORAL_TLS_SERVER_NAME as the name the frontend's certificate bears.
+// Temporal reads the Temporal section; its three TLS paths are set together or
+// not at all.
 func (r *Reader) Temporal() Temporal {
 	t := Temporal{
 		Address:   r.DialAddress("TEMPORAL_ADDRESS"),
