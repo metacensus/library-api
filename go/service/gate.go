@@ -190,6 +190,10 @@ var gates = map[string]gate{
 	"CreateKeyRevocation":    session,
 	"ListKeyRevocations":     session,
 	"ListUserKeyRevocations": session,
+
+	"GetEmailVerification":        session,
+	"CreateEmailVerification":     session,
+	"CreateEmailVerificationCode": session,
 }
 
 // checkGates is an error naming each route of rs with no gate in gs, each gate
@@ -262,9 +266,9 @@ func (h *Handlers) gated(r routes.Route, g gate, rt *server.Runtime, next http.H
 		// The device-link routes carry the caller's address, which their rate limits key on.
 		return withClientIP(h.trustedHops, auth.OptionalMiddleware(h.sessions)(next))
 	case Session:
-		return auth.Middleware(h.sessions)(next)
+		return auth.Middleware(h.sessions)(h.verified(r, next))
 	case Member:
-		return auth.Middleware(h.sessions)(h.membership(r.Service+"."+r.RPC, g.topic, rt, next))
+		return auth.Middleware(h.sessions)(h.verified(r, h.membership(r.Service+"."+r.RPC, g.topic, rt, next)))
 	}
 	panic(fmt.Sprintf("service: a gate of kind %v", g.kind))
 }

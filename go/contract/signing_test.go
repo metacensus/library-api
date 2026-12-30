@@ -61,6 +61,8 @@ var unsignedWrites = map[string]string{
 	"POST /metacensus/api/v1/topic/{topicId}/run/{runId}/approved-run":                    "an approved run is Unsigned and records its actor: a member saves the version of a run they stand behind, and each removal carries its Confirmed act",
 	"POST /metacensus/api/v1/topic/{topicId}/run/{runId}/message":                         "a message is Unsigned and not evidence: a member's words to the run's agent, and nobody signs them",
 	"POST /metacensus/api/v1/topic/{topicId}/run/{runId}/reply":                           "as a message: the agent's reply, posted by the worker the service bound",
+	"POST /metacensus/api/v1/self/email-verification":                                     "moves no content; the caller proves they read the email the server sent their address",
+	"POST /metacensus/api/v1/self/email-verification/code":                                "moves no content; the server sends the caller's address a new code",
 	"POST /metacensus/api/v1/topic/{topicId}/paper-filter":                                "a paper filter is Unsigned and records its actor: a member saves a filter over a run's approved papers, and nobody signs it",
 	"POST /metacensus/api/v1/topic/{topicId}/paper-filter/{paperFilterId}":                "as creating a paper filter",
 	"POST /metacensus/api/v1/topic/{topicId}/paper-filter-preview":                        "moves no content; it stores nothing and answers the filter a save would store",

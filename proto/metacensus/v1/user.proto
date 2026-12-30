@@ -118,6 +118,39 @@ service UserRoutes {
   rpc ListUserKeyRevocations(UserKeyRevocationListRequest) returns (KeyRevocationList) {
     option (google.api.http) = {get: "/user/{user_id}/key-revocation"};
   }
+
+  // Whether the caller's email address is verified, and if not, when its
+  // code expires and when another may be sent.
+  rpc GetEmailVerification(EmailVerificationGetRequest) returns (EmailVerification) {
+    option (google.api.http) = {get: "/self/email-verification"};
+  }
+
+  // Verifies the caller's email address with the code sent to it; until
+  // then, the account's writes are refused.
+  //
+  // Refuses:
+  //   - 422 `code_spent`
+  //   - 422 `code_wrong`
+  rpc CreateEmailVerification(EmailVerificationCreateRequest) returns (EmailVerification) {
+    option (google.api.http) = {
+      post: "/self/email-verification"
+      body: "*"
+    };
+  }
+
+  // Sends a new code to the caller's address, replacing the last: at most
+  // one a minute and 10 a day.
+  //
+  // Refuses:
+  //   - 422 `invalid_content`: an address already verified.
+  //   - 429 `rate_limited`: within a minute of the last code, or past 10 a
+  //     day.
+  rpc CreateEmailVerificationCode(EmailVerificationCodeCreateRequest) returns (EmailVerificationCode) {
+    option (google.api.http) = {
+      post: "/self/email-verification/code"
+      body: "*"
+    };
+  }
 }
 
 // A signed record. Also the key directory, with ListUserKeys' items: the
@@ -329,4 +362,36 @@ message UserKeyRevocationListRequest {
 
 message KeyRevocationList {
   repeated KeyRevocationSigned items = 1;
+}
+
+message EmailVerificationGetRequest {}
+
+// Whether the caller's email address is verified. An account created before
+// sign-up verified addresses counts as verified.
+message EmailVerification {
+  option (form) = Unsigned;
+
+  bool verified = 1;
+
+  // The latest code sent; unset once the address is verified.
+  EmailVerificationCode code = 2;
+}
+
+message EmailVerificationCreateRequest {
+  // The six digits the email carried.
+  string code = 1;
+}
+
+message EmailVerificationCodeCreateRequest {}
+
+// A code sent to the caller's address. The code itself travels only in the
+// email.
+message EmailVerificationCode {
+  option (form) = Unsigned;
+
+  // 15 minutes after it was sent; 5 wrong tries end it sooner.
+  google.protobuf.Timestamp expires = 1;
+
+  // When CreateEmailVerificationCode next sends one.
+  google.protobuf.Timestamp next_send = 2;
 }

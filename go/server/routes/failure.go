@@ -13,7 +13,10 @@ const (
 	CodeBodyInvalid         Code = "body_invalid"
 	CodeBodyTooLarge        Code = "body_too_large"
 	CodeBodyUnreadable      Code = "body_unreadable"
+	CodeCodeSpent           Code = "code_spent"
+	CodeCodeWrong           Code = "code_wrong"
 	CodeDOIInvalid          Code = "doi_invalid"
+	CodeEmailUnverified     Code = "email_unverified"
 	CodeEncodeFailed        Code = "encode_failed"
 	CodeFieldInvalid        Code = "field_invalid"
 	CodeFieldMissing        Code = "field_missing"
@@ -74,7 +77,10 @@ var Codes = map[Code][]int{
 	CodeBodyInvalid:         {400},
 	CodeBodyTooLarge:        {413},
 	CodeBodyUnreadable:      {400},
+	CodeCodeSpent:           {422},
+	CodeCodeWrong:           {422},
 	CodeDOIInvalid:          {400},
+	CodeEmailUnverified:     {403},
 	CodeEncodeFailed:        {500},
 	CodeFieldInvalid:        {400},
 	CodeFieldMissing:        {400},
