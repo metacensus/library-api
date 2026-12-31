@@ -56,7 +56,9 @@ func (h *Handlers) GetUserPreview(ctx context.Context, req *v1.UserPreviewGetReq
 }
 
 // maskEmail is email's first character, an ellipsis, and its domain, or the
-// ellipsis alone for an email with no local part or no domain.
+// ellipsis alone for an email with no local part or no domain. The ellipsis
+// stands for the rest of the local part whatever its length, so the mask
+// hides how long it is.
 func maskEmail(email string) string {
 	local, domain, ok := strings.Cut(email, "@")
 	first, _ := utf8.DecodeRuneInString(local)

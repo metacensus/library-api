@@ -558,24 +558,40 @@ func TestKeyRequestRoutes_CreateKeyRequestSessionEndsAfterTheCallerGoes(t *testi
 	}
 }
 
-// Whoever saw a request's possession cannot post it again under an id and a
-// session secret of their own: approval follows the key, so their request
-// would read Approved once the device's is, and trade for a session.
+// A request for a key already on the account is refused: an enrolled key
+// needs no request. The first request is posted the signature window before
+// the test client signs, and approved; the second is posted as the first
+// expires, the window after, so both possessions are timely.
+func TestKeyRequestRoutes_CreateKeyRequestForAKeyOnTheAccount(t *testing.T) {
+	rig := newRequestRig(t, RateLimits{})
+	rig.now = testNow.Add(-store.SignatureWindow)
+	kr := rig.posted()
+	rig.approve(kr)
+	rig.now = kr.GetExpires().AsTime()
+	rec := rig.post(rig.draft(aKeyRequestID(), rig.adaID), chromeOnWindows)
+	wantStatus(t, rec, http.StatusConflict, "already_exists")
+	if !strings.Contains(rec.Body.String(), "already on the account") {
+		t.Errorf("refused with %s, want the key named as already on the account", rec.Body.String())
+	}
+}
+
+// A request for a key another live request holds is refused, under any id
+// and session verifier, and only the request that holds it trades.
 func TestKeyRequestRoutes_CreateKeyRequestRefusesAHeldKey(t *testing.T) {
 	rig := newRequestRig(t, RateLimits{})
 	kr := rig.posted()
-	replay := rig.draft(aKeyRequestID(), rig.adaID)
-	replay.Possession = kr.GetPossession()
+	second := rig.draft(aKeyRequestID(), rig.adaID)
+	second.Possession = kr.GetPossession()
 	rig.secret = aKeyRequestID()
-	theirs, ok := sessionVerifier(rig.secret)
+	verifier, ok := sessionVerifier(rig.secret)
 	if !ok {
-		t.Fatal("the replayer's secret is not 32 bytes")
+		t.Fatal("the second secret is not 32 bytes")
 	}
-	replay.SessionVerifier = theirs
-	wantStatus(t, rig.post(replay, chromeOnWindows), http.StatusConflict, "already_exists")
+	second.SessionVerifier = verifier
+	wantStatus(t, rig.post(second, chromeOnWindows), http.StatusConflict, "already_exists")
 
 	rig.approve(kr)
-	wantStatus(t, rig.trade(replay.GetKeyRequestId()), http.StatusNotFound, "not_found")
+	wantStatus(t, rig.trade(second.GetKeyRequestId()), http.StatusNotFound, "not_found")
 }
 
 // A trade with another device's secret ends the session it was issued, and
