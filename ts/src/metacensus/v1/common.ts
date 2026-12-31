@@ -154,14 +154,12 @@ export enum Form_Kind {
    * removing it is free and unrecorded.
    */
   Unsigned = "Unsigned",
-  /**
-   * Signed - Its author signs it and the institution countersigns, with no ledger
-   * behind it; it is never removed.
-   */
+  /** Signed - Its author signs it, with no ledger behind it; it is never removed. */
   Signed = "Signed",
   /**
-   * Anchored - Signed, and its digest is what a ledger protects: the user signature's
-   * challenge, which a read checks the content against. Its content alone
+   * Anchored - Signed, the institution countersigns it, and its digest is what a
+   * ledger protects: the user signature's challenge, which a read checks
+   * the content against. Its content alone
    * can be removed; the digest and both signatures stay, and a read says
    * so through `removal`.
    */

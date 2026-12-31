@@ -93,7 +93,9 @@ service UserRoutes {
   // and every session of the account ends, this request's included. What a
   // named key signed before stays, and still verifies. A live key of the
   // account signs it, a named key included. A revoked key stays bound, so it
-  // is never enrolled again.
+  // is never enrolled again. Its content is checked against the account's
+  // keys before its signature: a refusal for its content answers first, and
+  // the signing key and signature are checked as the revocation is stored.
   //
   // Refuses:
   //   - 400 `signature_invalid`

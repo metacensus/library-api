@@ -136,12 +136,12 @@ message Form {
     // removing it is free and unrecorded.
     Unsigned = 1;
 
-    // Its author signs it and the institution countersigns, with no ledger
-    // behind it; it is never removed.
+    // Its author signs it, with no ledger behind it; it is never removed.
     Signed = 2;
 
-    // Signed, and its digest is what a ledger protects: the user signature's
-    // challenge, which a read checks the content against. Its content alone
+    // Signed, the institution countersigns it, and its digest is what a
+    // ledger protects: the user signature's challenge, which a read checks
+    // the content against. Its content alone
     // can be removed; the digest and both signatures stay, and a read says
     // so through `removal`.
     Anchored = 3;

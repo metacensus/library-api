@@ -33,11 +33,11 @@ const (
 	// Nobody attests it: the server fills and corrects it freely, and
 	// removing it is free and unrecorded.
 	Form_Unsigned Form_Kind = 1
-	// Its author signs it and the institution countersigns, with no ledger
-	// behind it; it is never removed.
+	// Its author signs it, with no ledger behind it; it is never removed.
 	Form_Signed Form_Kind = 2
-	// Signed, and its digest is what a ledger protects: the user signature's
-	// challenge, which a read checks the content against. Its content alone
+	// Signed, the institution countersigns it, and its digest is what a
+	// ledger protects: the user signature's challenge, which a read checks
+	// the content against. Its content alone
 	// can be removed; the digest and both signatures stay, and a read says
 	// so through `removal`.
 	Form_Anchored Form_Kind = 3
