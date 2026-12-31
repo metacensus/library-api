@@ -23,6 +23,7 @@ export type FailureCode =
   | "incomplete"
   | "internal"
   | "invalid_content"
+  | "key_on_account"
   | "message_invalid"
   | "not_approved"
   | "not_found"
@@ -85,6 +86,7 @@ export const failureCodes: Readonly<Record<FailureCode, readonly number[]>> = {
   incomplete: [400, 422],
   internal: [500],
   invalid_content: [422],
+  key_on_account: [409],
   message_invalid: [400],
   not_approved: [422],
   not_found: [404],

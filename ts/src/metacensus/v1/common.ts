@@ -159,9 +159,8 @@ export enum Form_Kind {
   /**
    * Anchored - Signed, the institution countersigns it, and its digest is what a
    * ledger protects: the user signature's challenge, which a read checks
-   * the content against. Its content alone
-   * can be removed; the digest and both signatures stay, and a read says
-   * so through `removal`.
+   * the content against. Its content alone can be removed; the digest and
+   * both signatures stay, and a read says so through `removal`.
    */
   Anchored = "Anchored",
   /**
@@ -547,6 +546,8 @@ export interface PaperFilterRevision {
  *     whose session was already taken.
  *   - 409 `finished`: the analysis is no longer running, or the run is
  *     complete.
+ *   - 409 `key_on_account`: a key request for a key the account already
+ *     holds.
  *   - 409 `sandbox_changed`: a write whose sandbox is `Unspecified` or a named
  *     kind other than its spec's session's.
  *   - 409 `sandbox_required`: no sandbox is named where one is needed.

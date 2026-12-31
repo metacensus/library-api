@@ -556,8 +556,8 @@ func TestKeyRequestRoutes_CreateKeyRequestSessionEndsAfterTheCallerGoes(t *testi
 	}
 }
 
-// A request for a key already on the account is refused: an enrolled key
-// needs no request. The first request is posted the signature window before
+// A request for a key already on the account is refused with key_on_account:
+// an enrolled key needs no request. The first request is posted the signature window before
 // the test client signs, and approved; the second is posted as the first
 // expires, the window after, so both possessions are timely.
 func TestKeyRequestRoutes_CreateKeyRequestForAKeyOnTheAccount(t *testing.T) {
@@ -567,10 +567,7 @@ func TestKeyRequestRoutes_CreateKeyRequestForAKeyOnTheAccount(t *testing.T) {
 	rig.approve(kr)
 	rig.now = kr.GetExpires().AsTime()
 	rec := rig.post(rig.draft(aKeyRequestID(), rig.adaID), chromeOnWindows)
-	wantStatus(t, rec, http.StatusConflict, "already_exists")
-	if !strings.Contains(rec.Body.String(), "already on the account") {
-		t.Errorf("refused with %s, want the key named as already on the account", rec.Body.String())
-	}
+	wantStatus(t, rec, http.StatusConflict, "key_on_account")
 }
 
 // A request for a key another live request holds is refused, under any id

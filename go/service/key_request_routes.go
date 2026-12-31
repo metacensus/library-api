@@ -84,7 +84,7 @@ func (h *Handlers) CreateKeyRequest(ctx context.Context, req *v1.KeyRequestCreat
 		return nil, err
 	}
 	if enrolled {
-		return nil, &server.Error{Status: http.StatusConflict, Code: routes.CodeAlreadyExists, Message: "This key is already on the account."}
+		return nil, &server.Error{Status: http.StatusConflict, Code: routes.CodeKeyOnAccount, Message: "This key is already on the account."}
 	}
 	now := h.now()
 	kr := &v1.KeyRequest{
