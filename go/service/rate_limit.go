@@ -24,7 +24,7 @@ type Rate struct {
 }
 
 // RateLimits sets the rates CreateLoginChallenge, Login, SignUp, the
-// device-link routes and SendRunChatMessage are held to. A Rate left zero takes its default; Disabled
+// device-link and key-request routes and SendRunChatMessage are held to. A Rate left zero takes its default; Disabled
 // turns the limits off, for a deployment that limits at its edge or a test that signs in repeatedly.
 type RateLimits struct {
 	Disabled bool
@@ -56,6 +56,16 @@ type RateLimits struct {
 	// hour.
 	LookupPerIP Rate
 
+	// KeyRequestPerIP counts every CreateKeyRequest per address. Default 10 an
+	// hour.
+	KeyRequestPerIP Rate
+	// KeyRequestPerRequest counts every GetKeyRequest per request id. Default
+	// 120 a minute: the signed-in browser polls every 2 seconds.
+	KeyRequestPerRequest Rate
+	// KeyRequestSessionPerRequest counts every CreateKeyRequestSession per
+	// request id. Default 10 a minute.
+	KeyRequestSessionPerRequest Rate
+
 	// RunChatPerUser counts every SendRunChatMessage that passes the route's
 	// other checks per member. Default 60 an hour.
 	RunChatPerUser Rate
@@ -79,6 +89,10 @@ var defaultRates = RateLimits{
 	DeviceLinkClaimPerIP:        Rate{30, time.Hour},
 	LookupMissPerUser:           Rate{10, time.Hour},
 	LookupPerIP:                 Rate{30, time.Hour},
+
+	KeyRequestPerIP:             Rate{10, time.Hour},
+	KeyRequestPerRequest:        Rate{120, time.Minute},
+	KeyRequestSessionPerRequest: Rate{10, time.Minute},
 
 	RunChatPerUser: Rate{60, time.Hour},
 }
@@ -345,8 +359,9 @@ func withClientIP(hops int, next http.Handler) http.Handler {
 // takeIP counts a hit on the caller's address, an IPv6 one by its /64, which
 // a single host rotates freely. A call that bypasses its route's gate, as a
 // method called directly does, carries none, and an address limit does not
-// apply to it: SignUp is still limited by email, and the device-link
-// routes by link or account.
+// apply to it: SignUp is still limited by email, the device-link routes by
+// link or account, and the key-request routes but CreateKeyRequest by request
+// id.
 func takeIP(ctx context.Context, l *limiter) *server.Error {
 	ip, _ := ctx.Value(clientIPKey{}).(string)
 	if ip == "" {

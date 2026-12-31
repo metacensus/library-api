@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/rand"
 	"math/big"
-	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -200,23 +199,11 @@ func (h *Handlers) approval(ctx context.Context, link *v1.DeviceLink) (*v1.Devic
 	if link.GetState() != v1.DeviceLink_Proven {
 		return link, nil
 	}
-	userID := link.GetClaim().GetUserId()
-	keys, err := h.store.ListKeys(ctx, userID)
+	approved, err := h.keyApproved(ctx, link.GetClaim().GetUserId(), link.GetPublicKey())
 	if err != nil {
-		return nil, mapErr(err)
+		return nil, err
 	}
-	if !slices.ContainsFunc(keys, func(k *v1.KeySigned) bool { return k.GetContent().GetPublicKey() == link.GetPublicKey() }) {
-		return link, nil
-	}
-	revoked, serr := h.revokedKeys(ctx, userID)
-	if serr != nil {
-		return nil, serr
-	}
-	keyID, err := keyIDOf(link.GetPublicKey())
-	if err != nil {
-		return nil, internal(err)
-	}
-	if !revoked[keyID] {
+	if approved {
 		link.State = v1.DeviceLink_Approved
 	}
 	return link, nil

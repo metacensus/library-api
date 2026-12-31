@@ -98,9 +98,9 @@ export interface KeyCreateRequest {
    * By the key being enrolled, over the same `content` and `interpretation`;
    * its `key_id` must thumbprint `content.public_key`, and it is verified
    * against that key (signing.EnrolledKey), as SignUpRequest.user_signature
-   * is. Checked at the write for possession and not time, since a device link's
-   * possession can be as old as the link; `user_signature` holds the write to
-   * the window. Not stored.
+   * is. Checked at the write for possession and not time, since a device
+   * link's or a key request's possession can be as old as the link or the
+   * request; `user_signature` holds the write to the window. Not stored.
    */
   possession?: Signature | undefined;
 }

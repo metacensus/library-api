@@ -769,6 +769,99 @@ func RegisterInstitutionRoutes(mux Mux, rt *Runtime, impl InstitutionRoutes) {
 	}))
 }
 
+// KeyRequestRoutes is what an implementation of the KeyRequestRoutes service provides.
+// One method per route; the request carries path, query and body fields
+// already bound. Its routes hang off routes.Prefix.
+type KeyRequestRoutes interface {
+	// POST /key-request
+	CreateKeyRequest(context.Context, *v1.KeyRequestCreateRequest) (*v1.KeyRequest, error)
+	// GET /key-request/{keyRequestId}
+	GetKeyRequest(context.Context, *v1.KeyRequestGetRequest) (*v1.KeyRequest, error)
+	// POST /key-request/{keyRequestId}/session
+	CreateKeyRequestSession(context.Context, *v1.KeyRequestSessionCreateRequest) (*v1.Session, error)
+}
+
+// UnimplementedKeyRequestRoutes answers every KeyRequestRoutes route with 501. Embed it to
+// implement a service one route at a time.
+type UnimplementedKeyRequestRoutes struct{}
+
+func (UnimplementedKeyRequestRoutes) CreateKeyRequest(context.Context, *v1.KeyRequestCreateRequest) (*v1.KeyRequest, error) {
+	return nil, errNotImplemented("KeyRequestRoutes.CreateKeyRequest")
+}
+
+func (UnimplementedKeyRequestRoutes) GetKeyRequest(context.Context, *v1.KeyRequestGetRequest) (*v1.KeyRequest, error) {
+	return nil, errNotImplemented("KeyRequestRoutes.GetKeyRequest")
+}
+
+func (UnimplementedKeyRequestRoutes) CreateKeyRequestSession(context.Context, *v1.KeyRequestSessionCreateRequest) (*v1.Session, error) {
+	return nil, errNotImplemented("KeyRequestRoutes.CreateKeyRequestSession")
+}
+
+// RegisterKeyRequestRoutes registers every KeyRequestRoutes route on mux, under rt.Prefix,
+// which for this service is routes.Prefix.
+//
+// How to mount: see [Mux], [Runtime.Prefix] and [Runtime.PathValue].
+func RegisterKeyRequestRoutes(mux Mux, rt *Runtime, impl KeyRequestRoutes) {
+	rt.checkPathValue(mux)
+	mux.Method("POST", rt.Prefix+"/key-request", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "KeyRequestRoutes.CreateKeyRequest"
+		req := new(v1.KeyRequestCreateRequest)
+		raw, err := rt.readBody(w, r, rt.maxBody())
+		if err != nil {
+			rt.writeError(w, r, route, err)
+			return
+		}
+		if err := rt.decodeBody(raw, req); err != nil {
+			rt.writeError(w, r, route, err)
+			return
+		}
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, r, route, err)
+			return
+		}
+		resp, err := impl.CreateKeyRequest(r.Context(), req)
+		rt.respond(w, r, route, resp, err)
+	}))
+	mux.Method("GET", rt.Prefix+"/key-request/{keyRequestId}", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "KeyRequestRoutes.GetKeyRequest"
+		req := new(v1.KeyRequestGetRequest)
+		var err error
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, r, route, err)
+			return
+		}
+		if req.KeyRequestId, err = rt.pathParam(r, "keyRequestId", req.KeyRequestId); err != nil {
+			rt.writeError(w, r, route, err)
+			return
+		}
+		resp, err := impl.GetKeyRequest(r.Context(), req)
+		rt.respond(w, r, route, resp, err)
+	}))
+	mux.Method("POST", rt.Prefix+"/key-request/{keyRequestId}/session", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "KeyRequestRoutes.CreateKeyRequestSession"
+		req := new(v1.KeyRequestSessionCreateRequest)
+		raw, err := rt.readBody(w, r, rt.maxBody())
+		if err != nil {
+			rt.writeError(w, r, route, err)
+			return
+		}
+		if err := rt.decodeBody(raw, req); err != nil {
+			rt.writeError(w, r, route, err)
+			return
+		}
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, r, route, err)
+			return
+		}
+		if req.KeyRequestId, err = rt.pathParam(r, "keyRequestId", req.KeyRequestId); err != nil {
+			rt.writeError(w, r, route, err)
+			return
+		}
+		resp, err := impl.CreateKeyRequestSession(r.Context(), req)
+		rt.respond(w, r, route, resp, err)
+	}))
+}
+
 // MethodologyRoutes is what an implementation of the MethodologyRoutes service provides.
 // One method per route; the request carries path, query and body fields
 // already bound. Its routes hang off routes.Prefix.

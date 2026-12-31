@@ -293,6 +293,51 @@ func TestRunDeviceLinks_Memstore(t *testing.T) {
 	}
 }
 
+func TestRunKeyRequests_Memstore(t *testing.T) {
+	hard := signing.ParticipantPolicy(Origin)
+	for _, tt := range []struct {
+		name   string
+		policy *signing.Policy
+		verify Verification
+		shared bool
+	}{
+		{name: "soft, fresh per case", verify: Soft},
+		{name: "soft, one shared store", verify: Soft, shared: true},
+		{name: "hard, fresh per case", policy: &hard, verify: Hard},
+		{name: "hard, one shared store", policy: &hard, verify: Hard, shared: true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			shared := memstore.New(tt.policy)
+			RunKeyRequests(t, KeyRequestsHarness{Parallel: !tt.shared, Signatures: tt.verify, Open: func(*testing.T) store.KeyRequests {
+				if tt.shared {
+					return shared
+				}
+				return memstore.New(tt.policy)
+			}})
+		})
+	}
+}
+
+// lockedRequests serializes a memstore's spends, as lockedLinks does its
+// claims.
+type lockedRequests struct {
+	mu sync.Mutex
+	store.KeyRequests
+}
+
+func (l *lockedRequests) SpendKeyRequest(ctx context.Context, spend store.KeyRequestSpend) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.KeyRequests.SpendKeyRequest(ctx, spend)
+}
+
+func TestRunKeyRequests_Concurrent(t *testing.T) {
+	RunKeyRequests(t, KeyRequestsHarness{Parallel: true, Signatures: Soft, Concurrent: true, Open: func(*testing.T) store.KeyRequests {
+		return &lockedRequests{KeyRequests: memstore.New(nil)}
+	}})
+}
+
 // lockedLinks serializes a memstore, which is not safe for concurrent use, so
 // that the concurrent case runs against something sound.
 type lockedLinks struct {
@@ -394,7 +439,7 @@ func TestHarness_Validate(t *testing.T) {
 }
 
 // A store.Store, store.Remover, store.Unsigned, store.Bytes, store.Protocols,
-// store.Reviews, store.Analyses, store.Runs, store.RunChats or store.DeviceLinks method with no cases would land unchecked; a table keyed by a
+// store.Reviews, store.Analyses, store.Runs, store.RunChats, store.DeviceLinks or store.KeyRequests method with no cases would land unchecked; a table keyed by a
 // method that no longer exists would never run.
 func TestSuiteCoversEveryStoreMethod(t *testing.T) {
 	for _, tt := range []struct {
@@ -412,6 +457,7 @@ func TestSuiteCoversEveryStoreMethod(t *testing.T) {
 		{name: "RunRuns", methods: runsMethods(), suite: runsSuite},
 		{name: "RunRunChats", methods: runChatsMethods(), suite: runChatsSuite},
 		{name: "RunDeviceLinks", methods: deviceLinksMethods(), suite: deviceLinksSuite},
+		{name: "RunKeyRequests", methods: keyRequestsMethods(), suite: keyRequestsSuite},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			for _, m := range tt.methods {
@@ -430,7 +476,7 @@ func TestSuiteCoversEveryStoreMethod(t *testing.T) {
 
 func TestEveryPromiseIsQuoted(t *testing.T) {
 	var doc strings.Builder
-	for _, f := range []string{"doc.go", "store.go", "unsigned.go", "files.go", "bytes.go", "protocols.go", "reviews.go", "analyses.go", "runs.go", "run_chats.go", "device_links.go", "errors.go", "form.go", "window.go"} {
+	for _, f := range []string{"doc.go", "store.go", "unsigned.go", "files.go", "bytes.go", "protocols.go", "reviews.go", "analyses.go", "runs.go", "run_chats.go", "device_links.go", "key_requests.go", "errors.go", "form.go", "window.go"} {
 		b, err := os.ReadFile(filepath.Join("..", f))
 		if err != nil {
 			t.Fatal(err)
@@ -444,7 +490,7 @@ func TestEveryPromiseIsQuoted(t *testing.T) {
 	quoted := normalize(doc.String())
 
 	var promises []string
-	for _, s := range []map[string][]storeCase{suite, unsignedSuite, filesSuite, bytesSuite, protocolsSuite, reviewsSuite, analysesSuite, runsSuite, runChatsSuite, deviceLinksSuite} {
+	for _, s := range []map[string][]storeCase{suite, unsignedSuite, filesSuite, bytesSuite, protocolsSuite, reviewsSuite, analysesSuite, runsSuite, runChatsSuite, deviceLinksSuite, keyRequestsSuite} {
 		for _, cases := range s {
 			for _, c := range cases {
 				promises = append(promises, c.promise)

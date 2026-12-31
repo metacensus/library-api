@@ -1,9 +1,9 @@
 // Package service is the middle of the MetaCensus API: it implements the
 // generated handler interfaces (go/server) in terms of the persistence ports
 // (go/store's Store, Unsigned, Files, Protocols, Reviews, Analyses, Runs,
-// RunChats, DeviceLinks and Bytes) and the session port (go/auth). A backend
-// supplies only its own stores and sessions, and either serves the handlers
-// (Serve) or mounts them on its own mux (Register).
+// RunChats, DeviceLinks, KeyRequests and Bytes) and the session port
+// (go/auth). A backend supplies only its own stores and sessions, and either
+// serves the handlers (Serve) or mounts them on its own mux (Register).
 //
 // Its job is everything that is neither routing nor persistence:
 //
@@ -137,6 +137,10 @@ type Config struct {
 	// routes answer 503.
 	DeviceLinks store.DeviceLinks
 
+	// KeyRequests holds key requests. Optional: without it, the key-request
+	// routes answer 503.
+	KeyRequests store.KeyRequests
+
 	// Sessions resolves a token to a caller. Required, on Now's clock;
 	// auth.NewMemorySessionsWith is the in-memory one.
 	Sessions auth.Sessions
@@ -180,7 +184,8 @@ type Config struct {
 	// Counters counts the rate limits every replica shares, on Now's clock.
 	// Optional: without it, each limit counts in this process's memory, as it
 	// does call by call while Counters errors. The limits keyed by what a
-	// caller chooses freely (an email, a device link) count in memory always.
+	// caller chooses freely (an email, a device link, a key request) count in
+	// memory always.
 	Counters Counters
 }
 
@@ -196,6 +201,7 @@ type Handlers struct {
 	analyses     store.Analyses    // nil if no backend holds analyses
 	runs         store.Runs        // nil if no backend holds runs
 	deviceLinks  store.DeviceLinks // nil if no backend holds device links
+	keyRequests  store.KeyRequests // nil if no backend holds key requests
 	worker       string            // the caller ReplyAnalysisChatMessage admits; empty admits none
 	calls        Calls             // nil if no backend lists the stats library's calls
 	runChats     store.RunChats    // nil if no backend holds run conversations
@@ -217,6 +223,7 @@ type Handlers struct {
 	runChatUser                                                     *limiter
 	loginIP, signUpIP, signUpEmail                                  *limiter
 	linkIP, linkPoll, linkPossession, lookupMiss, lookupIP, claimIP *limiter
+	keyRequestIP, keyRequestPoll, keyRequestSession                 *limiter
 	trustedHops                                                     int
 
 	// institutionKeys is what ListInstitutionKeys answers; nil if the service holds no key.
@@ -229,6 +236,7 @@ var (
 	_ server.HealthRoutes      = (*Handlers)(nil)
 	_ server.DeviceLinkRoutes  = (*Handlers)(nil)
 	_ server.InstitutionRoutes = (*Handlers)(nil)
+	_ server.KeyRequestRoutes  = (*Handlers)(nil)
 	_ server.MethodologyRoutes = (*Handlers)(nil)
 	_ server.PaperRoutes       = (*Handlers)(nil)
 	_ server.PaperFilterRoutes = (*Handlers)(nil)
@@ -287,6 +295,7 @@ func New(cfg Config) *Handlers {
 		analyses:       cfg.Analyses,
 		runs:           cfg.Runs,
 		deviceLinks:    cfg.DeviceLinks,
+		keyRequests:    cfg.KeyRequests,
 		worker:         cfg.Worker,
 		calls:          cfg.Calls,
 		runChats:       cfg.RunChats,
@@ -313,6 +322,10 @@ func New(cfg Config) *Handlers {
 		claimIP:        cfg.RateLimits.limiterFor("claim-ip", cfg.RateLimits.DeviceLinkClaimPerIP, defaultRates.DeviceLinkClaimPerIP, now, cfg.Counters),
 		lookupMiss:     cfg.RateLimits.limiterFor("lookup-miss", cfg.RateLimits.LookupMissPerUser, defaultRates.LookupMissPerUser, now, cfg.Counters),
 		lookupIP:       cfg.RateLimits.limiterFor("lookup-ip", cfg.RateLimits.LookupPerIP, defaultRates.LookupPerIP, now, cfg.Counters),
+
+		keyRequestIP:      cfg.RateLimits.limiterFor("key-request-ip", cfg.RateLimits.KeyRequestPerIP, defaultRates.KeyRequestPerIP, now, cfg.Counters),
+		keyRequestPoll:    failingOpen(cfg.RateLimits.limiterFor("key-request-poll", cfg.RateLimits.KeyRequestPerRequest, defaultRates.KeyRequestPerRequest, now, nil)),
+		keyRequestSession: failingOpen(cfg.RateLimits.limiterFor("key-request-session", cfg.RateLimits.KeyRequestSessionPerRequest, defaultRates.KeyRequestSessionPerRequest, now, nil)),
 
 		institutionKeys: institutionKeys(cfg.InstitutionKey, cfg.EarlierInstitutionKeys),
 	}
@@ -350,6 +363,7 @@ func (h *Handlers) Register(mux server.Mux, rt *server.Runtime) {
 	server.RegisterPaperFilterRoutes(gated, rt, h)
 	server.RegisterRunChatRoutes(gated, rt, h)
 	server.RegisterDeviceLinkRoutes(gated, rt, h)
+	server.RegisterKeyRequestRoutes(gated, rt, h)
 	server.RegisterAuthRoutes(gated, rt, h)
 }
 
@@ -357,8 +371,9 @@ func (h *Handlers) Register(mux server.Mux, rt *server.Runtime) {
 // scoped to the API prefix — both routes that consume it, /refresh and /logout,
 // hang off that prefix as siblings, and an RFC 6265 path only matches a request
 // under it, so a cookie pinned to /refresh alone would never reach /logout and
-// browser logout could not revoke the lineage. Only the auth routes are wrapped
-// by the adapter, so the cookie riding the other prefixed routes is inert there.
+// browser logout could not revoke the lineage. Only the auth routes and
+// CreateKeyRequestSession, which opens a session as Login does, are wrapped by
+// the adapter, so the cookie riding the other prefixed routes is inert there.
 func (h *Handlers) cookieConfig(rt *server.Runtime) auth.CookieConfig {
 	path := rt.Prefix
 	if path == "" {

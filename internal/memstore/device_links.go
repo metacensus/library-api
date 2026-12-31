@@ -10,8 +10,8 @@ import (
 	"github.com/metacensus/library-api/go/store"
 )
 
-// WithClock sets the clock a device link's expiry is read against, which
-// defaults to time.Now. It returns s.
+// WithClock sets the clock a device link's or a key request's expiry is read
+// against, which defaults to time.Now. It returns s.
 func (s *Store) WithClock(now func() time.Time) *Store {
 	s.now = now
 	return s

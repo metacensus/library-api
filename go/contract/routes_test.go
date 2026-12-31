@@ -425,6 +425,8 @@ var unrecordedRoutes = map[string]string{
 	"POST /metacensus/api/v1/refresh":    "a session verb: it answers with a Session, not a record",
 	"POST /metacensus/api/v1/logout":     "a session verb: it answers with an empty LogoutResponse",
 	"GET /metacensus/api/v1/healthcheck": "a status, not a resource: HealthcheckResponse",
+
+	"POST /metacensus/api/v1/key-request/{keyRequestId}/session": "a session verb: it trades an approved key request for a Session",
 }
 
 // Holds the record message names of every route unless listed in
