@@ -69,11 +69,6 @@ export interface AnalysisSpec {
     | AnalysisPreview
     | undefined;
   /**
-   * What this revision changed from the one before it, filled by the server;
-   * empty for revision 1.
-   */
-  changes: AnalysisSpec_Change[];
-  /**
    * This revision's confirmation, filled by the server; unset until a member
    * confirms it. A new revision starts unconfirmed.
    */
@@ -85,7 +80,9 @@ export interface AnalysisSpec {
   /**
    * The `seq` of the agent's message whose proposal this revision applies,
    * whole or in part; 0 when a member wrote it. Each part and key it changes
-   * holds the proposal's value, so the latest revision whose `changes` name a
+   * from the revision before it holds the proposal's value. A client finds
+   * what a revision changed by comparing it with the one before, read by
+   * `GetAnalysisSpec` at `revision - 1`, so the latest revision that changes a
    * part says whether the agent proposed what the part holds. A member edits
    * what they applied in a revision of their own, saved without this field.
    * That message's `reasons` say why the agent set each part it applied.
@@ -93,6 +90,7 @@ export interface AnalysisSpec {
   fromProposal: number;
 }
 
+/** One part of a spec's content. */
 export enum AnalysisSpec_Part {
   Unspecified = "Unspecified",
   Question = "Question",
@@ -112,28 +110,6 @@ export enum AnalysisSpec_Part {
   Sandbox = "Sandbox",
   Counts = "Counts",
   Tally = "Tally",
-}
-
-/** One part of the content a revision added, removed or changed. */
-export interface AnalysisSpec_Change {
-  /** Never Unspecified. */
-  part: AnalysisSpec_Part;
-  /**
-   * The part's key: a filter's `field`, a variant's `name`, a study's or
-   * exclusion's `paper_id`, an overlap's `dropped_paper_id`, a step's
-   * `step`; empty for a part the spec holds once, a clause among them.
-   */
-  key: string;
-  /** Never Unspecified. */
-  kind: AnalysisSpec_Change_Kind;
-}
-
-/** What happened to it. */
-export enum AnalysisSpec_Change_Kind {
-  Unspecified = "Unspecified",
-  Added = "Added",
-  Removed = "Removed",
-  Changed = "Changed",
 }
 
 /** How two groups' risks are compared. */
@@ -493,11 +469,6 @@ export interface AnalysisReceipt_Value {
 export interface AnalysisFinding {
   /** Never Unspecified. */
   kind: AnalysisFinding_Kind;
-  /**
-   * Set by the server from its rules; cautions posted with a finding are
-   * ignored.
-   */
-  cautions: AnalysisCaution_Kind[];
   pooledEstimate?: AnalysisPooledEstimate | undefined;
   heterogeneity?: AnalysisHeterogeneity | undefined;
   table?: AnalysisTable | undefined;
@@ -514,20 +485,6 @@ export enum AnalysisFinding_Kind {
   Narrative = "Narrative",
   Inclusion = "Inclusion",
   NotPoolable = "NotPoolable",
-}
-
-/** A warning a fixed rule in code puts on a finding. */
-export interface AnalysisCaution {
-}
-
-export enum AnalysisCaution_Kind {
-  Unspecified = "Unspecified",
-  /** FewerThanFiveStudies - Fewer than five studies pooled. */
-  FewerThanFiveStudies = "FewerThanFiveStudies",
-  /** HeterogeneityUnreliable - Too few studies to measure how much they disagree. */
-  HeterogeneityUnreliable = "HeterogeneityUnreliable",
-  /** ZeroCellsRepaired - A study's group had no events, and the step repaired it. */
-  ZeroCellsRepaired = "ZeroCellsRepaired",
 }
 
 /** The studies combined into one estimate. */
@@ -799,7 +756,11 @@ export interface AnalysisChatMessage_Proposal {
 export interface AnalysisChatMessage_Proposal_Reason {
   /** Never Unspecified, Variant, Study, Overlap or Exclusion. */
   part: AnalysisSpec_Part;
-  /** As `AnalysisSpec.Change.key`. */
+  /**
+   * The part's key: a filter's `field`, a variant's `name`, a study's or
+   * exclusion's `paper_id`, an overlap's `dropped_paper_id`, a step's
+   * `step`; empty for a part the spec holds once, a clause among them.
+   */
   key: string;
   /**
    * A parameter of the step `key` names, as `AnalysisStep.Param.name`;

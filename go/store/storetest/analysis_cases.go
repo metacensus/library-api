@@ -469,10 +469,6 @@ func specEdited(sc *scene) {
 	s.Recorded = timestamppb.New(recordedAt.Add(time.Second))
 	s.Question = "Does DPYD*2A raise the odds of any toxicity?"
 	s.Plan = append(s.Plan, &v1.AnalysisStep{Step: "s2", Call: "heterogeneity"})
-	s.Changes = []*v1.AnalysisSpec_Change{
-		{Part: v1.AnalysisSpec_Question, Kind: v1.AnalysisSpec_Change_Changed},
-		{Part: v1.AnalysisSpec_Step, Key: "s2", Kind: v1.AnalysisSpec_Change_Added},
-	}
 	sc.an.spec = s
 }
 

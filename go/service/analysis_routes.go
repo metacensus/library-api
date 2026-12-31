@@ -103,7 +103,6 @@ func (h *Handlers) UpdateAnalysisSpec(ctx context.Context, req *v1.AnalysisSpecU
 	if rerr := h.previewSpec(ctx, req.GetTopicId(), record); rerr != nil {
 		return nil, rerr
 	}
-	record.Changes = changes(held, record)
 	if rerr := h.checkFromProposal(ctx, as, req, held, record); rerr != nil {
 		return nil, rerr
 	}
@@ -138,31 +137,26 @@ func (h *Handlers) checkFromProposal(ctx context.Context, as store.Analyses, req
 	case proposal.GetBaseRevision() != req.GetExpectedRevision():
 		return invalidContent("the proposal was made at another revision than expected_revision")
 	}
-	type part struct {
-		part v1.AnalysisSpec_Part
-		key  string
-	}
 	proposedSpec := &v1.AnalysisSpec{
 		Question: proposal.GetQuestion(), Selection: proposal.GetSelection(), Comparability: proposal.GetComparability(),
 		Plan: proposal.GetPlan(), Sandbox: proposal.GetSandbox(),
 	}
-	proposed := map[part]bool{}
+	proposed := map[specPart]bool{}
 	for _, c := range changes(held, proposedSpec) {
-		proposed[part{c.GetPart(), c.GetKey()}] = true
+		proposed[c] = true
 	}
 	// A part the update holds as the proposal does differs from the proposal's
 	// in no change, a removed step's included.
-	differs := map[part]bool{}
+	differs := map[specPart]bool{}
 	for _, c := range changes(record, proposedSpec) {
-		differs[part{c.GetPart(), c.GetKey()}] = true
+		differs[c] = true
 	}
-	for _, c := range record.GetChanges() {
-		at := part{c.GetPart(), c.GetKey()}
+	for _, c := range changes(held, record) {
 		switch {
-		case !proposed[at]:
-			return invalidContent(fmt.Sprintf("the update changes a part the proposal does not: %s", c.GetPart()))
-		case differs[at]:
-			return invalidContent(fmt.Sprintf("the update holds %s %q other than the proposal does", c.GetPart(), c.GetKey()))
+		case !proposed[c]:
+			return invalidContent(fmt.Sprintf("the update changes a part the proposal does not: %s", c.part))
+		case differs[c]:
+			return invalidContent(fmt.Sprintf("the update holds %s %q other than the proposal does", c.part, c.key))
 		}
 	}
 	return nil
@@ -270,7 +264,6 @@ func (h *Handlers) UpdateAnalysis(ctx context.Context, req *v1.AnalysisUpdateReq
 	if rerr := checkResult(ctx, as, record); rerr != nil {
 		return nil, rerr
 	}
-	caution(record.GetFindings())
 	if err := markAfterResult(ctx, as, record); err != nil {
 		return nil, err
 	}

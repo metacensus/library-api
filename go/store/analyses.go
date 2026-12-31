@@ -11,10 +11,10 @@ import (
 // each spec's conversation, all Unsigned (FormOf): nothing beneath it verifies
 // a signature, and a chain-backed Store does not implement it. Every record is
 // fully minted above this seam: ids, recorded, user_id as the caller, a spec's
-// revision, preview and changes, an analysis's cautions, and a message's role,
-// but its seq, which the store sets. Above it are also checked that the caller
-// is a member of the topic and that the content is what analysis.proto lets a
-// spec, an analysis or a message hold. A backend keys each record by its id
+// revision and preview, and a message's role, but its seq, which the store
+// sets. Above it are also checked that the caller is a member of the topic and
+// that the content is what analysis.proto lets a spec, an analysis or a
+// message hold. A backend keys each record by its id
 // under the topic_id it is given, and holds it for any topic_id. Each write's
 // checks against stored state and its store happen as one step.
 type Analyses interface {

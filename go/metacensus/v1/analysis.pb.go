@@ -47,6 +47,7 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// One part of a spec's content.
 type AnalysisSpec_Part int32
 
 const (
@@ -139,59 +140,6 @@ func (AnalysisSpec_Part) EnumDescriptor() ([]byte, []int) {
 	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{0, 0}
 }
 
-// What happened to it.
-type AnalysisSpec_Change_Kind int32
-
-const (
-	AnalysisSpec_Change_Unspecified AnalysisSpec_Change_Kind = 0
-	AnalysisSpec_Change_Added       AnalysisSpec_Change_Kind = 1
-	AnalysisSpec_Change_Removed     AnalysisSpec_Change_Kind = 2
-	AnalysisSpec_Change_Changed     AnalysisSpec_Change_Kind = 3
-)
-
-// Enum value maps for AnalysisSpec_Change_Kind.
-var (
-	AnalysisSpec_Change_Kind_name = map[int32]string{
-		0: "Unspecified",
-		1: "Added",
-		2: "Removed",
-		3: "Changed",
-	}
-	AnalysisSpec_Change_Kind_value = map[string]int32{
-		"Unspecified": 0,
-		"Added":       1,
-		"Removed":     2,
-		"Changed":     3,
-	}
-)
-
-func (x AnalysisSpec_Change_Kind) Enum() *AnalysisSpec_Change_Kind {
-	p := new(AnalysisSpec_Change_Kind)
-	*p = x
-	return p
-}
-
-func (x AnalysisSpec_Change_Kind) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (AnalysisSpec_Change_Kind) Descriptor() protoreflect.EnumDescriptor {
-	return file_metacensus_v1_analysis_proto_enumTypes[1].Descriptor()
-}
-
-func (AnalysisSpec_Change_Kind) Type() protoreflect.EnumType {
-	return &file_metacensus_v1_analysis_proto_enumTypes[1]
-}
-
-func (x AnalysisSpec_Change_Kind) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use AnalysisSpec_Change_Kind.Descriptor instead.
-func (AnalysisSpec_Change_Kind) EnumDescriptor() ([]byte, []int) {
-	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{0, 0, 0}
-}
-
 type AnalysisMeasure_Kind int32
 
 const (
@@ -225,11 +173,11 @@ func (x AnalysisMeasure_Kind) String() string {
 }
 
 func (AnalysisMeasure_Kind) Descriptor() protoreflect.EnumDescriptor {
-	return file_metacensus_v1_analysis_proto_enumTypes[2].Descriptor()
+	return file_metacensus_v1_analysis_proto_enumTypes[1].Descriptor()
 }
 
 func (AnalysisMeasure_Kind) Type() protoreflect.EnumType {
-	return &file_metacensus_v1_analysis_proto_enumTypes[2]
+	return &file_metacensus_v1_analysis_proto_enumTypes[1]
 }
 
 func (x AnalysisMeasure_Kind) Number() protoreflect.EnumNumber {
@@ -278,11 +226,11 @@ func (x AnalysisFilter_Operator) String() string {
 }
 
 func (AnalysisFilter_Operator) Descriptor() protoreflect.EnumDescriptor {
-	return file_metacensus_v1_analysis_proto_enumTypes[3].Descriptor()
+	return file_metacensus_v1_analysis_proto_enumTypes[2].Descriptor()
 }
 
 func (AnalysisFilter_Operator) Type() protoreflect.EnumType {
-	return &file_metacensus_v1_analysis_proto_enumTypes[3]
+	return &file_metacensus_v1_analysis_proto_enumTypes[2]
 }
 
 func (x AnalysisFilter_Operator) Number() protoreflect.EnumNumber {
@@ -357,11 +305,11 @@ func (x AnalysisDrop_Reason) String() string {
 }
 
 func (AnalysisDrop_Reason) Descriptor() protoreflect.EnumDescriptor {
-	return file_metacensus_v1_analysis_proto_enumTypes[4].Descriptor()
+	return file_metacensus_v1_analysis_proto_enumTypes[3].Descriptor()
 }
 
 func (AnalysisDrop_Reason) Type() protoreflect.EnumType {
-	return &file_metacensus_v1_analysis_proto_enumTypes[4]
+	return &file_metacensus_v1_analysis_proto_enumTypes[3]
 }
 
 func (x AnalysisDrop_Reason) Number() protoreflect.EnumNumber {
@@ -411,11 +359,11 @@ func (x Analysis_Status) String() string {
 }
 
 func (Analysis_Status) Descriptor() protoreflect.EnumDescriptor {
-	return file_metacensus_v1_analysis_proto_enumTypes[5].Descriptor()
+	return file_metacensus_v1_analysis_proto_enumTypes[4].Descriptor()
 }
 
 func (Analysis_Status) Type() protoreflect.EnumType {
-	return &file_metacensus_v1_analysis_proto_enumTypes[5]
+	return &file_metacensus_v1_analysis_proto_enumTypes[4]
 }
 
 func (x Analysis_Status) Number() protoreflect.EnumNumber {
@@ -460,11 +408,11 @@ func (x AnalysisSandbox_Kind) String() string {
 }
 
 func (AnalysisSandbox_Kind) Descriptor() protoreflect.EnumDescriptor {
-	return file_metacensus_v1_analysis_proto_enumTypes[6].Descriptor()
+	return file_metacensus_v1_analysis_proto_enumTypes[5].Descriptor()
 }
 
 func (AnalysisSandbox_Kind) Type() protoreflect.EnumType {
-	return &file_metacensus_v1_analysis_proto_enumTypes[6]
+	return &file_metacensus_v1_analysis_proto_enumTypes[5]
 }
 
 func (x AnalysisSandbox_Kind) Number() protoreflect.EnumNumber {
@@ -521,11 +469,11 @@ func (x AnalysisFinding_Kind) String() string {
 }
 
 func (AnalysisFinding_Kind) Descriptor() protoreflect.EnumDescriptor {
-	return file_metacensus_v1_analysis_proto_enumTypes[7].Descriptor()
+	return file_metacensus_v1_analysis_proto_enumTypes[6].Descriptor()
 }
 
 func (AnalysisFinding_Kind) Type() protoreflect.EnumType {
-	return &file_metacensus_v1_analysis_proto_enumTypes[7]
+	return &file_metacensus_v1_analysis_proto_enumTypes[6]
 }
 
 func (x AnalysisFinding_Kind) Number() protoreflect.EnumNumber {
@@ -535,61 +483,6 @@ func (x AnalysisFinding_Kind) Number() protoreflect.EnumNumber {
 // Deprecated: Use AnalysisFinding_Kind.Descriptor instead.
 func (AnalysisFinding_Kind) EnumDescriptor() ([]byte, []int) {
 	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{14, 0}
-}
-
-type AnalysisCaution_Kind int32
-
-const (
-	AnalysisCaution_Unspecified AnalysisCaution_Kind = 0
-	// Fewer than five studies pooled.
-	AnalysisCaution_FewerThanFiveStudies AnalysisCaution_Kind = 1
-	// Too few studies to measure how much they disagree.
-	AnalysisCaution_HeterogeneityUnreliable AnalysisCaution_Kind = 2
-	// A study's group had no events, and the step repaired it.
-	AnalysisCaution_ZeroCellsRepaired AnalysisCaution_Kind = 3
-)
-
-// Enum value maps for AnalysisCaution_Kind.
-var (
-	AnalysisCaution_Kind_name = map[int32]string{
-		0: "Unspecified",
-		1: "FewerThanFiveStudies",
-		2: "HeterogeneityUnreliable",
-		3: "ZeroCellsRepaired",
-	}
-	AnalysisCaution_Kind_value = map[string]int32{
-		"Unspecified":             0,
-		"FewerThanFiveStudies":    1,
-		"HeterogeneityUnreliable": 2,
-		"ZeroCellsRepaired":       3,
-	}
-)
-
-func (x AnalysisCaution_Kind) Enum() *AnalysisCaution_Kind {
-	p := new(AnalysisCaution_Kind)
-	*p = x
-	return p
-}
-
-func (x AnalysisCaution_Kind) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (AnalysisCaution_Kind) Descriptor() protoreflect.EnumDescriptor {
-	return file_metacensus_v1_analysis_proto_enumTypes[8].Descriptor()
-}
-
-func (AnalysisCaution_Kind) Type() protoreflect.EnumType {
-	return &file_metacensus_v1_analysis_proto_enumTypes[8]
-}
-
-func (x AnalysisCaution_Kind) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use AnalysisCaution_Kind.Descriptor instead.
-func (AnalysisCaution_Kind) EnumDescriptor() ([]byte, []int) {
-	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{15, 0}
 }
 
 // What a column holds.
@@ -638,11 +531,11 @@ func (x AnalysisTable_Column_Role) String() string {
 }
 
 func (AnalysisTable_Column_Role) Descriptor() protoreflect.EnumDescriptor {
-	return file_metacensus_v1_analysis_proto_enumTypes[9].Descriptor()
+	return file_metacensus_v1_analysis_proto_enumTypes[7].Descriptor()
 }
 
 func (AnalysisTable_Column_Role) Type() protoreflect.EnumType {
-	return &file_metacensus_v1_analysis_proto_enumTypes[9]
+	return &file_metacensus_v1_analysis_proto_enumTypes[7]
 }
 
 func (x AnalysisTable_Column_Role) Number() protoreflect.EnumNumber {
@@ -651,7 +544,7 @@ func (x AnalysisTable_Column_Role) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use AnalysisTable_Column_Role.Descriptor instead.
 func (AnalysisTable_Column_Role) EnumDescriptor() ([]byte, []int) {
-	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{20, 0, 0}
+	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{19, 0, 0}
 }
 
 // Why a selection cannot pool.
@@ -701,11 +594,11 @@ func (x AnalysisNotPoolable_Reason) String() string {
 }
 
 func (AnalysisNotPoolable_Reason) Descriptor() protoreflect.EnumDescriptor {
-	return file_metacensus_v1_analysis_proto_enumTypes[10].Descriptor()
+	return file_metacensus_v1_analysis_proto_enumTypes[8].Descriptor()
 }
 
 func (AnalysisNotPoolable_Reason) Type() protoreflect.EnumType {
-	return &file_metacensus_v1_analysis_proto_enumTypes[10]
+	return &file_metacensus_v1_analysis_proto_enumTypes[8]
 }
 
 func (x AnalysisNotPoolable_Reason) Number() protoreflect.EnumNumber {
@@ -714,7 +607,7 @@ func (x AnalysisNotPoolable_Reason) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use AnalysisNotPoolable_Reason.Descriptor instead.
 func (AnalysisNotPoolable_Reason) EnumDescriptor() ([]byte, []int) {
-	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{22, 0}
+	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{21, 0}
 }
 
 type AnalysisChatMessage_Role int32
@@ -750,11 +643,11 @@ func (x AnalysisChatMessage_Role) String() string {
 }
 
 func (AnalysisChatMessage_Role) Descriptor() protoreflect.EnumDescriptor {
-	return file_metacensus_v1_analysis_proto_enumTypes[11].Descriptor()
+	return file_metacensus_v1_analysis_proto_enumTypes[9].Descriptor()
 }
 
 func (AnalysisChatMessage_Role) Type() protoreflect.EnumType {
-	return &file_metacensus_v1_analysis_proto_enumTypes[11]
+	return &file_metacensus_v1_analysis_proto_enumTypes[9]
 }
 
 func (x AnalysisChatMessage_Role) Number() protoreflect.EnumNumber {
@@ -763,7 +656,7 @@ func (x AnalysisChatMessage_Role) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use AnalysisChatMessage_Role.Descriptor instead.
 func (AnalysisChatMessage_Role) EnumDescriptor() ([]byte, []int) {
-	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{34, 0}
+	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{33, 0}
 }
 
 type AnalysisSession_State int32
@@ -806,11 +699,11 @@ func (x AnalysisSession_State) String() string {
 }
 
 func (AnalysisSession_State) Descriptor() protoreflect.EnumDescriptor {
-	return file_metacensus_v1_analysis_proto_enumTypes[12].Descriptor()
+	return file_metacensus_v1_analysis_proto_enumTypes[10].Descriptor()
 }
 
 func (AnalysisSession_State) Type() protoreflect.EnumType {
-	return &file_metacensus_v1_analysis_proto_enumTypes[12]
+	return &file_metacensus_v1_analysis_proto_enumTypes[10]
 }
 
 func (x AnalysisSession_State) Number() protoreflect.EnumNumber {
@@ -819,7 +712,7 @@ func (x AnalysisSession_State) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use AnalysisSession_State.Descriptor instead.
 func (AnalysisSession_State) EnumDescriptor() ([]byte, []int) {
-	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{39, 0}
+	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{38, 0}
 }
 
 // One revision of a member's statistical question over a topic: which rows,
@@ -846,9 +739,6 @@ type AnalysisSpec struct {
 	Plan []*AnalysisStep `protobuf:"bytes,9,rep,name=plan,proto3" json:"plan,omitempty"`
 	// What this revision selects, filled by the server from the run's rows.
 	Preview *AnalysisPreview `protobuf:"bytes,10,opt,name=preview,proto3" json:"preview,omitempty"`
-	// What this revision changed from the one before it, filled by the server;
-	// empty for revision 1.
-	Changes []*AnalysisSpec_Change `protobuf:"bytes,11,rep,name=changes,proto3" json:"changes,omitempty"`
 	// This revision's confirmation, filled by the server; unset until a member
 	// confirms it. A new revision starts unconfirmed.
 	Confirmation *AnalysisConfirmation `protobuf:"bytes,12,opt,name=confirmation,proto3" json:"confirmation,omitempty"`
@@ -856,7 +746,9 @@ type AnalysisSpec struct {
 	Sandbox AnalysisSandbox_Kind `protobuf:"varint,13,opt,name=sandbox,proto3,enum=metacensus.v1.AnalysisSandbox_Kind" json:"sandbox,omitempty"`
 	// The `seq` of the agent's message whose proposal this revision applies,
 	// whole or in part; 0 when a member wrote it. Each part and key it changes
-	// holds the proposal's value, so the latest revision whose `changes` name a
+	// from the revision before it holds the proposal's value. A client finds
+	// what a revision changed by comparing it with the one before, read by
+	// `GetAnalysisSpec` at `revision - 1`, so the latest revision that changes a
 	// part says whether the agent proposed what the part holds. A member edits
 	// what they applied in a revision of their own, saved without this field.
 	// That message's `reasons` say why the agent set each part it applied.
@@ -961,13 +853,6 @@ func (x *AnalysisSpec) GetPlan() []*AnalysisStep {
 func (x *AnalysisSpec) GetPreview() *AnalysisPreview {
 	if x != nil {
 		return x.Preview
-	}
-	return nil
-}
-
-func (x *AnalysisSpec) GetChanges() []*AnalysisSpec_Change {
-	if x != nil {
-		return x.Changes
 	}
 	return nil
 }
@@ -1982,10 +1867,7 @@ func (x *AnalysisReceipt) GetValues() []*AnalysisReceipt_Value {
 type AnalysisFinding struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Never Unspecified.
-	Kind AnalysisFinding_Kind `protobuf:"varint,1,opt,name=kind,proto3,enum=metacensus.v1.AnalysisFinding_Kind" json:"kind,omitempty"`
-	// Set by the server from its rules; cautions posted with a finding are
-	// ignored.
-	Cautions       []AnalysisCaution_Kind  `protobuf:"varint,2,rep,packed,name=cautions,proto3,enum=metacensus.v1.AnalysisCaution_Kind" json:"cautions,omitempty"`
+	Kind           AnalysisFinding_Kind    `protobuf:"varint,1,opt,name=kind,proto3,enum=metacensus.v1.AnalysisFinding_Kind" json:"kind,omitempty"`
 	PooledEstimate *AnalysisPooledEstimate `protobuf:"bytes,3,opt,name=pooled_estimate,json=pooledEstimate,proto3" json:"pooled_estimate,omitempty"`
 	Heterogeneity  *AnalysisHeterogeneity  `protobuf:"bytes,4,opt,name=heterogeneity,proto3" json:"heterogeneity,omitempty"`
 	Table          *AnalysisTable          `protobuf:"bytes,5,opt,name=table,proto3" json:"table,omitempty"`
@@ -2033,13 +1915,6 @@ func (x *AnalysisFinding) GetKind() AnalysisFinding_Kind {
 	return AnalysisFinding_Unspecified
 }
 
-func (x *AnalysisFinding) GetCautions() []AnalysisCaution_Kind {
-	if x != nil {
-		return x.Cautions
-	}
-	return nil
-}
-
 func (x *AnalysisFinding) GetPooledEstimate() *AnalysisPooledEstimate {
 	if x != nil {
 		return x.PooledEstimate
@@ -2082,43 +1957,6 @@ func (x *AnalysisFinding) GetNotPoolable() *AnalysisNotPoolable {
 	return nil
 }
 
-// A warning a fixed rule in code puts on a finding.
-type AnalysisCaution struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *AnalysisCaution) Reset() {
-	*x = AnalysisCaution{}
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[15]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *AnalysisCaution) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*AnalysisCaution) ProtoMessage() {}
-
-func (x *AnalysisCaution) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[15]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use AnalysisCaution.ProtoReflect.Descriptor instead.
-func (*AnalysisCaution) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{15}
-}
-
 // The studies combined into one estimate.
 type AnalysisPooledEstimate struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -2138,7 +1976,7 @@ type AnalysisPooledEstimate struct {
 
 func (x *AnalysisPooledEstimate) Reset() {
 	*x = AnalysisPooledEstimate{}
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[16]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2150,7 +1988,7 @@ func (x *AnalysisPooledEstimate) String() string {
 func (*AnalysisPooledEstimate) ProtoMessage() {}
 
 func (x *AnalysisPooledEstimate) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[16]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2163,7 +2001,7 @@ func (x *AnalysisPooledEstimate) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnalysisPooledEstimate.ProtoReflect.Descriptor instead.
 func (*AnalysisPooledEstimate) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{16}
+	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *AnalysisPooledEstimate) GetStep() string {
@@ -2229,7 +2067,7 @@ type AnalysisStudyEstimate struct {
 
 func (x *AnalysisStudyEstimate) Reset() {
 	*x = AnalysisStudyEstimate{}
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[17]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2241,7 +2079,7 @@ func (x *AnalysisStudyEstimate) String() string {
 func (*AnalysisStudyEstimate) ProtoMessage() {}
 
 func (x *AnalysisStudyEstimate) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[17]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2254,7 +2092,7 @@ func (x *AnalysisStudyEstimate) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnalysisStudyEstimate.ProtoReflect.Descriptor instead.
 func (*AnalysisStudyEstimate) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{17}
+	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *AnalysisStudyEstimate) GetPaperId() string {
@@ -2333,7 +2171,7 @@ type AnalysisCell struct {
 
 func (x *AnalysisCell) Reset() {
 	*x = AnalysisCell{}
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[18]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2345,7 +2183,7 @@ func (x *AnalysisCell) String() string {
 func (*AnalysisCell) ProtoMessage() {}
 
 func (x *AnalysisCell) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[18]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2358,7 +2196,7 @@ func (x *AnalysisCell) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnalysisCell.ProtoReflect.Descriptor instead.
 func (*AnalysisCell) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{18}
+	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *AnalysisCell) GetRowId() string {
@@ -2390,7 +2228,7 @@ type AnalysisHeterogeneity struct {
 
 func (x *AnalysisHeterogeneity) Reset() {
 	*x = AnalysisHeterogeneity{}
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[19]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2402,7 +2240,7 @@ func (x *AnalysisHeterogeneity) String() string {
 func (*AnalysisHeterogeneity) ProtoMessage() {}
 
 func (x *AnalysisHeterogeneity) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[19]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2415,7 +2253,7 @@ func (x *AnalysisHeterogeneity) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnalysisHeterogeneity.ProtoReflect.Descriptor instead.
 func (*AnalysisHeterogeneity) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{19}
+	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *AnalysisHeterogeneity) GetStep() string {
@@ -2459,7 +2297,7 @@ type AnalysisTable struct {
 
 func (x *AnalysisTable) Reset() {
 	*x = AnalysisTable{}
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[20]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2471,7 +2309,7 @@ func (x *AnalysisTable) String() string {
 func (*AnalysisTable) ProtoMessage() {}
 
 func (x *AnalysisTable) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[20]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2484,7 +2322,7 @@ func (x *AnalysisTable) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnalysisTable.ProtoReflect.Descriptor instead.
 func (*AnalysisTable) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{20}
+	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *AnalysisTable) GetStep() string {
@@ -2526,7 +2364,7 @@ type AnalysisNarrative struct {
 
 func (x *AnalysisNarrative) Reset() {
 	*x = AnalysisNarrative{}
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[21]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2538,7 +2376,7 @@ func (x *AnalysisNarrative) String() string {
 func (*AnalysisNarrative) ProtoMessage() {}
 
 func (x *AnalysisNarrative) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[21]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2551,7 +2389,7 @@ func (x *AnalysisNarrative) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnalysisNarrative.ProtoReflect.Descriptor instead.
 func (*AnalysisNarrative) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{21}
+	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *AnalysisNarrative) GetText() string {
@@ -2575,7 +2413,7 @@ type AnalysisNotPoolable struct {
 
 func (x *AnalysisNotPoolable) Reset() {
 	*x = AnalysisNotPoolable{}
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[22]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2587,7 +2425,7 @@ func (x *AnalysisNotPoolable) String() string {
 func (*AnalysisNotPoolable) ProtoMessage() {}
 
 func (x *AnalysisNotPoolable) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[22]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2600,7 +2438,7 @@ func (x *AnalysisNotPoolable) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnalysisNotPoolable.ProtoReflect.Descriptor instead.
 func (*AnalysisNotPoolable) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{22}
+	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *AnalysisNotPoolable) GetReasons() []AnalysisNotPoolable_Reason {
@@ -2633,7 +2471,7 @@ type AnalysisSpecListRequest struct {
 
 func (x *AnalysisSpecListRequest) Reset() {
 	*x = AnalysisSpecListRequest{}
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[23]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2645,7 +2483,7 @@ func (x *AnalysisSpecListRequest) String() string {
 func (*AnalysisSpecListRequest) ProtoMessage() {}
 
 func (x *AnalysisSpecListRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[23]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2658,7 +2496,7 @@ func (x *AnalysisSpecListRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnalysisSpecListRequest.ProtoReflect.Descriptor instead.
 func (*AnalysisSpecListRequest) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{23}
+	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *AnalysisSpecListRequest) GetTopicId() string {
@@ -2677,7 +2515,7 @@ type AnalysisSpecList struct {
 
 func (x *AnalysisSpecList) Reset() {
 	*x = AnalysisSpecList{}
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[24]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2689,7 +2527,7 @@ func (x *AnalysisSpecList) String() string {
 func (*AnalysisSpecList) ProtoMessage() {}
 
 func (x *AnalysisSpecList) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[24]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2702,7 +2540,7 @@ func (x *AnalysisSpecList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnalysisSpecList.ProtoReflect.Descriptor instead.
 func (*AnalysisSpecList) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{24}
+	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *AnalysisSpecList) GetItems() []*AnalysisSpec {
@@ -2724,7 +2562,7 @@ type AnalysisSpecGetRequest struct {
 
 func (x *AnalysisSpecGetRequest) Reset() {
 	*x = AnalysisSpecGetRequest{}
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[25]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2736,7 +2574,7 @@ func (x *AnalysisSpecGetRequest) String() string {
 func (*AnalysisSpecGetRequest) ProtoMessage() {}
 
 func (x *AnalysisSpecGetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[25]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2749,7 +2587,7 @@ func (x *AnalysisSpecGetRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnalysisSpecGetRequest.ProtoReflect.Descriptor instead.
 func (*AnalysisSpecGetRequest) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{25}
+	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *AnalysisSpecGetRequest) GetTopicId() string {
@@ -2787,7 +2625,7 @@ type AnalysisSpecCreateRequest struct {
 
 func (x *AnalysisSpecCreateRequest) Reset() {
 	*x = AnalysisSpecCreateRequest{}
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[26]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2799,7 +2637,7 @@ func (x *AnalysisSpecCreateRequest) String() string {
 func (*AnalysisSpecCreateRequest) ProtoMessage() {}
 
 func (x *AnalysisSpecCreateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[26]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2812,7 +2650,7 @@ func (x *AnalysisSpecCreateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnalysisSpecCreateRequest.ProtoReflect.Descriptor instead.
 func (*AnalysisSpecCreateRequest) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{26}
+	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *AnalysisSpecCreateRequest) GetTopicId() string {
@@ -2876,7 +2714,7 @@ type AnalysisSpecUpdateRequest struct {
 
 func (x *AnalysisSpecUpdateRequest) Reset() {
 	*x = AnalysisSpecUpdateRequest{}
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[27]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2888,7 +2726,7 @@ func (x *AnalysisSpecUpdateRequest) String() string {
 func (*AnalysisSpecUpdateRequest) ProtoMessage() {}
 
 func (x *AnalysisSpecUpdateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[27]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2901,7 +2739,7 @@ func (x *AnalysisSpecUpdateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnalysisSpecUpdateRequest.ProtoReflect.Descriptor instead.
 func (*AnalysisSpecUpdateRequest) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{27}
+	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *AnalysisSpecUpdateRequest) GetTopicId() string {
@@ -2979,7 +2817,7 @@ type AnalysisConfirmationSetRequest struct {
 
 func (x *AnalysisConfirmationSetRequest) Reset() {
 	*x = AnalysisConfirmationSetRequest{}
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[28]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2991,7 +2829,7 @@ func (x *AnalysisConfirmationSetRequest) String() string {
 func (*AnalysisConfirmationSetRequest) ProtoMessage() {}
 
 func (x *AnalysisConfirmationSetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[28]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3004,7 +2842,7 @@ func (x *AnalysisConfirmationSetRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnalysisConfirmationSetRequest.ProtoReflect.Descriptor instead.
 func (*AnalysisConfirmationSetRequest) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{28}
+	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *AnalysisConfirmationSetRequest) GetTopicId() string {
@@ -3037,7 +2875,7 @@ type AnalysisListRequest struct {
 
 func (x *AnalysisListRequest) Reset() {
 	*x = AnalysisListRequest{}
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[29]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3049,7 +2887,7 @@ func (x *AnalysisListRequest) String() string {
 func (*AnalysisListRequest) ProtoMessage() {}
 
 func (x *AnalysisListRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[29]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3062,7 +2900,7 @@ func (x *AnalysisListRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnalysisListRequest.ProtoReflect.Descriptor instead.
 func (*AnalysisListRequest) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{29}
+	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *AnalysisListRequest) GetTopicId() string {
@@ -3081,7 +2919,7 @@ type AnalysisList struct {
 
 func (x *AnalysisList) Reset() {
 	*x = AnalysisList{}
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[30]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3093,7 +2931,7 @@ func (x *AnalysisList) String() string {
 func (*AnalysisList) ProtoMessage() {}
 
 func (x *AnalysisList) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[30]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3106,7 +2944,7 @@ func (x *AnalysisList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnalysisList.ProtoReflect.Descriptor instead.
 func (*AnalysisList) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{30}
+	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *AnalysisList) GetItems() []*Analysis {
@@ -3126,7 +2964,7 @@ type AnalysisGetRequest struct {
 
 func (x *AnalysisGetRequest) Reset() {
 	*x = AnalysisGetRequest{}
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[31]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3138,7 +2976,7 @@ func (x *AnalysisGetRequest) String() string {
 func (*AnalysisGetRequest) ProtoMessage() {}
 
 func (x *AnalysisGetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[31]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3151,7 +2989,7 @@ func (x *AnalysisGetRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnalysisGetRequest.ProtoReflect.Descriptor instead.
 func (*AnalysisGetRequest) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{31}
+	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *AnalysisGetRequest) GetTopicId() string {
@@ -3183,7 +3021,7 @@ type AnalysisCreateRequest struct {
 
 func (x *AnalysisCreateRequest) Reset() {
 	*x = AnalysisCreateRequest{}
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[32]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3195,7 +3033,7 @@ func (x *AnalysisCreateRequest) String() string {
 func (*AnalysisCreateRequest) ProtoMessage() {}
 
 func (x *AnalysisCreateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[32]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3208,7 +3046,7 @@ func (x *AnalysisCreateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnalysisCreateRequest.ProtoReflect.Descriptor instead.
 func (*AnalysisCreateRequest) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{32}
+	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *AnalysisCreateRequest) GetTopicId() string {
@@ -3253,7 +3091,7 @@ type AnalysisUpdateRequest struct {
 
 func (x *AnalysisUpdateRequest) Reset() {
 	*x = AnalysisUpdateRequest{}
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[33]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3265,7 +3103,7 @@ func (x *AnalysisUpdateRequest) String() string {
 func (*AnalysisUpdateRequest) ProtoMessage() {}
 
 func (x *AnalysisUpdateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[33]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3278,7 +3116,7 @@ func (x *AnalysisUpdateRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnalysisUpdateRequest.ProtoReflect.Descriptor instead.
 func (*AnalysisUpdateRequest) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{33}
+	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *AnalysisUpdateRequest) GetTopicId() string {
@@ -3349,7 +3187,7 @@ type AnalysisChatMessage struct {
 
 func (x *AnalysisChatMessage) Reset() {
 	*x = AnalysisChatMessage{}
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[34]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3361,7 +3199,7 @@ func (x *AnalysisChatMessage) String() string {
 func (*AnalysisChatMessage) ProtoMessage() {}
 
 func (x *AnalysisChatMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[34]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3374,7 +3212,7 @@ func (x *AnalysisChatMessage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnalysisChatMessage.ProtoReflect.Descriptor instead.
 func (*AnalysisChatMessage) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{34}
+	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *AnalysisChatMessage) GetRecorded() *timestamppb.Timestamp {
@@ -3459,7 +3297,7 @@ type AnalysisChatMessageSendRequest struct {
 
 func (x *AnalysisChatMessageSendRequest) Reset() {
 	*x = AnalysisChatMessageSendRequest{}
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[35]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3471,7 +3309,7 @@ func (x *AnalysisChatMessageSendRequest) String() string {
 func (*AnalysisChatMessageSendRequest) ProtoMessage() {}
 
 func (x *AnalysisChatMessageSendRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[35]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3484,7 +3322,7 @@ func (x *AnalysisChatMessageSendRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnalysisChatMessageSendRequest.ProtoReflect.Descriptor instead.
 func (*AnalysisChatMessageSendRequest) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{35}
+	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *AnalysisChatMessageSendRequest) GetTopicId() string {
@@ -3530,7 +3368,7 @@ type AnalysisChatMessageReplyRequest struct {
 
 func (x *AnalysisChatMessageReplyRequest) Reset() {
 	*x = AnalysisChatMessageReplyRequest{}
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[36]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3542,7 +3380,7 @@ func (x *AnalysisChatMessageReplyRequest) String() string {
 func (*AnalysisChatMessageReplyRequest) ProtoMessage() {}
 
 func (x *AnalysisChatMessageReplyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[36]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3555,7 +3393,7 @@ func (x *AnalysisChatMessageReplyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnalysisChatMessageReplyRequest.ProtoReflect.Descriptor instead.
 func (*AnalysisChatMessageReplyRequest) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{36}
+	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *AnalysisChatMessageReplyRequest) GetTopicId() string {
@@ -3611,7 +3449,7 @@ type AnalysisChatMessageListRequest struct {
 
 func (x *AnalysisChatMessageListRequest) Reset() {
 	*x = AnalysisChatMessageListRequest{}
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[37]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3623,7 +3461,7 @@ func (x *AnalysisChatMessageListRequest) String() string {
 func (*AnalysisChatMessageListRequest) ProtoMessage() {}
 
 func (x *AnalysisChatMessageListRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[37]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3636,7 +3474,7 @@ func (x *AnalysisChatMessageListRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnalysisChatMessageListRequest.ProtoReflect.Descriptor instead.
 func (*AnalysisChatMessageListRequest) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{37}
+	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *AnalysisChatMessageListRequest) GetTopicId() string {
@@ -3669,7 +3507,7 @@ type AnalysisChatMessageList struct {
 
 func (x *AnalysisChatMessageList) Reset() {
 	*x = AnalysisChatMessageList{}
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[38]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3681,7 +3519,7 @@ func (x *AnalysisChatMessageList) String() string {
 func (*AnalysisChatMessageList) ProtoMessage() {}
 
 func (x *AnalysisChatMessageList) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[38]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3694,7 +3532,7 @@ func (x *AnalysisChatMessageList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnalysisChatMessageList.ProtoReflect.Descriptor instead.
 func (*AnalysisChatMessageList) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{38}
+	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *AnalysisChatMessageList) GetItems() []*AnalysisChatMessage {
@@ -3719,7 +3557,7 @@ type AnalysisSession struct {
 
 func (x *AnalysisSession) Reset() {
 	*x = AnalysisSession{}
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[39]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3731,7 +3569,7 @@ func (x *AnalysisSession) String() string {
 func (*AnalysisSession) ProtoMessage() {}
 
 func (x *AnalysisSession) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[39]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3744,7 +3582,7 @@ func (x *AnalysisSession) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnalysisSession.ProtoReflect.Descriptor instead.
 func (*AnalysisSession) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{39}
+	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *AnalysisSession) GetTopicId() string {
@@ -3785,7 +3623,7 @@ type AnalysisSessionGetRequest struct {
 
 func (x *AnalysisSessionGetRequest) Reset() {
 	*x = AnalysisSessionGetRequest{}
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[40]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3797,7 +3635,7 @@ func (x *AnalysisSessionGetRequest) String() string {
 func (*AnalysisSessionGetRequest) ProtoMessage() {}
 
 func (x *AnalysisSessionGetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[40]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3810,7 +3648,7 @@ func (x *AnalysisSessionGetRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnalysisSessionGetRequest.ProtoReflect.Descriptor instead.
 func (*AnalysisSessionGetRequest) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{40}
+	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *AnalysisSessionGetRequest) GetTopicId() string {
@@ -3848,7 +3686,7 @@ type AnalysisCall struct {
 
 func (x *AnalysisCall) Reset() {
 	*x = AnalysisCall{}
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[41]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3860,7 +3698,7 @@ func (x *AnalysisCall) String() string {
 func (*AnalysisCall) ProtoMessage() {}
 
 func (x *AnalysisCall) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[41]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3873,7 +3711,7 @@ func (x *AnalysisCall) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnalysisCall.ProtoReflect.Descriptor instead.
 func (*AnalysisCall) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{41}
+	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *AnalysisCall) GetCall() string {
@@ -3905,7 +3743,7 @@ type AnalysisCallListRequest struct {
 
 func (x *AnalysisCallListRequest) Reset() {
 	*x = AnalysisCallListRequest{}
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[42]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3917,7 +3755,7 @@ func (x *AnalysisCallListRequest) String() string {
 func (*AnalysisCallListRequest) ProtoMessage() {}
 
 func (x *AnalysisCallListRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[42]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3930,7 +3768,7 @@ func (x *AnalysisCallListRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnalysisCallListRequest.ProtoReflect.Descriptor instead.
 func (*AnalysisCallListRequest) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{42}
+	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{41}
 }
 
 type AnalysisCallList struct {
@@ -3942,7 +3780,7 @@ type AnalysisCallList struct {
 
 func (x *AnalysisCallList) Reset() {
 	*x = AnalysisCallList{}
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[43]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3954,7 +3792,7 @@ func (x *AnalysisCallList) String() string {
 func (*AnalysisCallList) ProtoMessage() {}
 
 func (x *AnalysisCallList) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[43]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3967,7 +3805,7 @@ func (x *AnalysisCallList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnalysisCallList.ProtoReflect.Descriptor instead.
 func (*AnalysisCallList) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{43}
+	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *AnalysisCallList) GetItems() []*AnalysisCall {
@@ -3975,72 +3813,6 @@ func (x *AnalysisCallList) GetItems() []*AnalysisCall {
 		return x.Items
 	}
 	return nil
-}
-
-// One part of the content a revision added, removed or changed.
-type AnalysisSpec_Change struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Never Unspecified.
-	Part AnalysisSpec_Part `protobuf:"varint,1,opt,name=part,proto3,enum=metacensus.v1.AnalysisSpec_Part" json:"part,omitempty"`
-	// The part's key: a filter's `field`, a variant's `name`, a study's or
-	// exclusion's `paper_id`, an overlap's `dropped_paper_id`, a step's
-	// `step`; empty for a part the spec holds once, a clause among them.
-	Key string `protobuf:"bytes,2,opt,name=key,proto3" json:"key,omitempty"`
-	// Never Unspecified.
-	Kind          AnalysisSpec_Change_Kind `protobuf:"varint,3,opt,name=kind,proto3,enum=metacensus.v1.AnalysisSpec_Change_Kind" json:"kind,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *AnalysisSpec_Change) Reset() {
-	*x = AnalysisSpec_Change{}
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[44]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *AnalysisSpec_Change) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*AnalysisSpec_Change) ProtoMessage() {}
-
-func (x *AnalysisSpec_Change) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[44]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use AnalysisSpec_Change.ProtoReflect.Descriptor instead.
-func (*AnalysisSpec_Change) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{0, 0}
-}
-
-func (x *AnalysisSpec_Change) GetPart() AnalysisSpec_Part {
-	if x != nil {
-		return x.Part
-	}
-	return AnalysisSpec_Unspecified
-}
-
-func (x *AnalysisSpec_Change) GetKey() string {
-	if x != nil {
-		return x.Key
-	}
-	return ""
-}
-
-func (x *AnalysisSpec_Change) GetKind() AnalysisSpec_Change_Kind {
-	if x != nil {
-		return x.Kind
-	}
-	return AnalysisSpec_Change_Unspecified
 }
 
 type AnalysisComparability_Variant struct {
@@ -4057,7 +3829,7 @@ type AnalysisComparability_Variant struct {
 
 func (x *AnalysisComparability_Variant) Reset() {
 	*x = AnalysisComparability_Variant{}
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[45]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4069,7 +3841,7 @@ func (x *AnalysisComparability_Variant) String() string {
 func (*AnalysisComparability_Variant) ProtoMessage() {}
 
 func (x *AnalysisComparability_Variant) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[45]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4132,7 +3904,7 @@ type AnalysisComparability_Study struct {
 
 func (x *AnalysisComparability_Study) Reset() {
 	*x = AnalysisComparability_Study{}
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[46]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4144,7 +3916,7 @@ func (x *AnalysisComparability_Study) String() string {
 func (*AnalysisComparability_Study) ProtoMessage() {}
 
 func (x *AnalysisComparability_Study) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[46]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4214,7 +3986,7 @@ type AnalysisComparability_Overlap struct {
 
 func (x *AnalysisComparability_Overlap) Reset() {
 	*x = AnalysisComparability_Overlap{}
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[47]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4226,7 +3998,7 @@ func (x *AnalysisComparability_Overlap) String() string {
 func (*AnalysisComparability_Overlap) ProtoMessage() {}
 
 func (x *AnalysisComparability_Overlap) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[47]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4281,7 +4053,7 @@ type AnalysisComparability_Exclusion struct {
 
 func (x *AnalysisComparability_Exclusion) Reset() {
 	*x = AnalysisComparability_Exclusion{}
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[48]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4293,7 +4065,7 @@ func (x *AnalysisComparability_Exclusion) String() string {
 func (*AnalysisComparability_Exclusion) ProtoMessage() {}
 
 func (x *AnalysisComparability_Exclusion) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[48]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4341,7 +4113,7 @@ type AnalysisStep_Param struct {
 
 func (x *AnalysisStep_Param) Reset() {
 	*x = AnalysisStep_Param{}
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[49]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4353,7 +4125,7 @@ func (x *AnalysisStep_Param) String() string {
 func (*AnalysisStep_Param) ProtoMessage() {}
 
 func (x *AnalysisStep_Param) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[49]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4400,7 +4172,7 @@ type AnalysisReceipt_Fit struct {
 
 func (x *AnalysisReceipt_Fit) Reset() {
 	*x = AnalysisReceipt_Fit{}
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[50]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4412,7 +4184,7 @@ func (x *AnalysisReceipt_Fit) String() string {
 func (*AnalysisReceipt_Fit) ProtoMessage() {}
 
 func (x *AnalysisReceipt_Fit) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[50]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4462,7 +4234,7 @@ type AnalysisReceipt_Value struct {
 
 func (x *AnalysisReceipt_Value) Reset() {
 	*x = AnalysisReceipt_Value{}
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[51]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4474,7 +4246,7 @@ func (x *AnalysisReceipt_Value) String() string {
 func (*AnalysisReceipt_Value) ProtoMessage() {}
 
 func (x *AnalysisReceipt_Value) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[51]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4516,7 +4288,7 @@ type AnalysisTable_Column struct {
 
 func (x *AnalysisTable_Column) Reset() {
 	*x = AnalysisTable_Column{}
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[52]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4528,7 +4300,7 @@ func (x *AnalysisTable_Column) String() string {
 func (*AnalysisTable_Column) ProtoMessage() {}
 
 func (x *AnalysisTable_Column) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[52]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4541,7 +4313,7 @@ func (x *AnalysisTable_Column) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnalysisTable_Column.ProtoReflect.Descriptor instead.
 func (*AnalysisTable_Column) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{20, 0}
+	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{19, 0}
 }
 
 func (x *AnalysisTable_Column) GetKey() string {
@@ -4575,7 +4347,7 @@ type AnalysisTable_Row struct {
 
 func (x *AnalysisTable_Row) Reset() {
 	*x = AnalysisTable_Row{}
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[53]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4587,7 +4359,7 @@ func (x *AnalysisTable_Row) String() string {
 func (*AnalysisTable_Row) ProtoMessage() {}
 
 func (x *AnalysisTable_Row) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[53]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4600,7 +4372,7 @@ func (x *AnalysisTable_Row) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnalysisTable_Row.ProtoReflect.Descriptor instead.
 func (*AnalysisTable_Row) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{20, 1}
+	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{19, 1}
 }
 
 func (x *AnalysisTable_Row) GetCells() []*AnalysisTable_Cell {
@@ -4622,7 +4394,7 @@ type AnalysisTable_Cell struct {
 
 func (x *AnalysisTable_Cell) Reset() {
 	*x = AnalysisTable_Cell{}
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[54]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4634,7 +4406,7 @@ func (x *AnalysisTable_Cell) String() string {
 func (*AnalysisTable_Cell) ProtoMessage() {}
 
 func (x *AnalysisTable_Cell) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[54]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4647,7 +4419,7 @@ func (x *AnalysisTable_Cell) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnalysisTable_Cell.ProtoReflect.Descriptor instead.
 func (*AnalysisTable_Cell) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{20, 2}
+	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{19, 2}
 }
 
 func (x *AnalysisTable_Cell) GetText() string {
@@ -4683,7 +4455,7 @@ type AnalysisChatMessage_About struct {
 
 func (x *AnalysisChatMessage_About) Reset() {
 	*x = AnalysisChatMessage_About{}
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[55]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4695,7 +4467,7 @@ func (x *AnalysisChatMessage_About) String() string {
 func (*AnalysisChatMessage_About) ProtoMessage() {}
 
 func (x *AnalysisChatMessage_About) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[55]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4708,7 +4480,7 @@ func (x *AnalysisChatMessage_About) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnalysisChatMessage_About.ProtoReflect.Descriptor instead.
 func (*AnalysisChatMessage_About) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{34, 0}
+	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{33, 0}
 }
 
 func (x *AnalysisChatMessage_About) GetCell() *AnalysisCell {
@@ -4765,7 +4537,7 @@ type AnalysisChatMessage_Proposal struct {
 
 func (x *AnalysisChatMessage_Proposal) Reset() {
 	*x = AnalysisChatMessage_Proposal{}
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[56]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4777,7 +4549,7 @@ func (x *AnalysisChatMessage_Proposal) String() string {
 func (*AnalysisChatMessage_Proposal) ProtoMessage() {}
 
 func (x *AnalysisChatMessage_Proposal) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[56]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4790,7 +4562,7 @@ func (x *AnalysisChatMessage_Proposal) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnalysisChatMessage_Proposal.ProtoReflect.Descriptor instead.
 func (*AnalysisChatMessage_Proposal) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{34, 1}
+	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{33, 1}
 }
 
 func (x *AnalysisChatMessage_Proposal) GetBaseRevision() uint32 {
@@ -4847,7 +4619,9 @@ type AnalysisChatMessage_Proposal_Reason struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Never Unspecified, Variant, Study, Overlap or Exclusion.
 	Part AnalysisSpec_Part `protobuf:"varint,1,opt,name=part,proto3,enum=metacensus.v1.AnalysisSpec_Part" json:"part,omitempty"`
-	// As `AnalysisSpec.Change.key`.
+	// The part's key: a filter's `field`, a variant's `name`, a study's or
+	// exclusion's `paper_id`, an overlap's `dropped_paper_id`, a step's
+	// `step`; empty for a part the spec holds once, a clause among them.
 	Key string `protobuf:"bytes,2,opt,name=key,proto3" json:"key,omitempty"`
 	// A parameter of the step `key` names, as `AnalysisStep.Param.name`;
 	// set for a `Step` part, and only for one.
@@ -4860,7 +4634,7 @@ type AnalysisChatMessage_Proposal_Reason struct {
 
 func (x *AnalysisChatMessage_Proposal_Reason) Reset() {
 	*x = AnalysisChatMessage_Proposal_Reason{}
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[57]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4872,7 +4646,7 @@ func (x *AnalysisChatMessage_Proposal_Reason) String() string {
 func (*AnalysisChatMessage_Proposal_Reason) ProtoMessage() {}
 
 func (x *AnalysisChatMessage_Proposal_Reason) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[57]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4885,7 +4659,7 @@ func (x *AnalysisChatMessage_Proposal_Reason) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use AnalysisChatMessage_Proposal_Reason.ProtoReflect.Descriptor instead.
 func (*AnalysisChatMessage_Proposal_Reason) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{34, 1, 0}
+	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{33, 1, 0}
 }
 
 func (x *AnalysisChatMessage_Proposal_Reason) GetPart() AnalysisSpec_Part {
@@ -4938,7 +4712,7 @@ type AnalysisCall_Param struct {
 
 func (x *AnalysisCall_Param) Reset() {
 	*x = AnalysisCall_Param{}
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[58]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4950,7 +4724,7 @@ func (x *AnalysisCall_Param) String() string {
 func (*AnalysisCall_Param) ProtoMessage() {}
 
 func (x *AnalysisCall_Param) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[58]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4963,7 +4737,7 @@ func (x *AnalysisCall_Param) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnalysisCall_Param.ProtoReflect.Descriptor instead.
 func (*AnalysisCall_Param) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{41, 0}
+	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{40, 0}
 }
 
 func (x *AnalysisCall_Param) GetName() string {
@@ -5031,7 +4805,7 @@ type AnalysisCall_Param_Choice struct {
 
 func (x *AnalysisCall_Param_Choice) Reset() {
 	*x = AnalysisCall_Param_Choice{}
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[59]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5043,7 +4817,7 @@ func (x *AnalysisCall_Param_Choice) String() string {
 func (*AnalysisCall_Param_Choice) ProtoMessage() {}
 
 func (x *AnalysisCall_Param_Choice) ProtoReflect() protoreflect.Message {
-	mi := &file_metacensus_v1_analysis_proto_msgTypes[59]
+	mi := &file_metacensus_v1_analysis_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5056,7 +4830,7 @@ func (x *AnalysisCall_Param_Choice) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnalysisCall_Param_Choice.ProtoReflect.Descriptor instead.
 func (*AnalysisCall_Param_Choice) Descriptor() ([]byte, []int) {
-	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{41, 0, 0}
+	return file_metacensus_v1_analysis_proto_rawDescGZIP(), []int{40, 0, 0}
 }
 
 func (x *AnalysisCall_Param_Choice) GetValue() string {
@@ -5077,7 +4851,7 @@ var File_metacensus_v1_analysis_proto protoreflect.FileDescriptor
 
 const file_metacensus_v1_analysis_proto_rawDesc = "" +
 	"\n" +
-	"\x1cmetacensus/v1/analysis.proto\x12\rmetacensus.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1ametacensus/v1/common.proto\"\xdc\b\n" +
+	"\x1cmetacensus/v1/analysis.proto\x12\rmetacensus.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1ametacensus/v1/common.proto\"\xdf\x06\n" +
 	"\fAnalysisSpec\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x126\n" +
 	"\brecorded\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\brecorded\x12\x19\n" +
@@ -5089,20 +4863,10 @@ const file_metacensus_v1_analysis_proto_rawDesc = "" +
 	"\rcomparability\x18\b \x01(\v2$.metacensus.v1.AnalysisComparabilityR\rcomparability\x12/\n" +
 	"\x04plan\x18\t \x03(\v2\x1b.metacensus.v1.AnalysisStepR\x04plan\x128\n" +
 	"\apreview\x18\n" +
-	" \x01(\v2\x1e.metacensus.v1.AnalysisPreviewR\apreview\x12<\n" +
-	"\achanges\x18\v \x03(\v2\".metacensus.v1.AnalysisSpec.ChangeR\achanges\x12G\n" +
+	" \x01(\v2\x1e.metacensus.v1.AnalysisPreviewR\apreview\x12G\n" +
 	"\fconfirmation\x18\f \x01(\v2#.metacensus.v1.AnalysisConfirmationR\fconfirmation\x12=\n" +
 	"\asandbox\x18\r \x01(\x0e2#.metacensus.v1.AnalysisSandbox.KindR\asandbox\x12#\n" +
-	"\rfrom_proposal\x18\x0e \x01(\rR\ffromProposal\x1a\xcb\x01\n" +
-	"\x06Change\x124\n" +
-	"\x04part\x18\x01 \x01(\x0e2 .metacensus.v1.AnalysisSpec.PartR\x04part\x12\x10\n" +
-	"\x03key\x18\x02 \x01(\tR\x03key\x12;\n" +
-	"\x04kind\x18\x03 \x01(\x0e2'.metacensus.v1.AnalysisSpec.Change.KindR\x04kind\"<\n" +
-	"\x04Kind\x12\x0f\n" +
-	"\vUnspecified\x10\x00\x12\t\n" +
-	"\x05Added\x10\x01\x12\v\n" +
-	"\aRemoved\x10\x02\x12\v\n" +
-	"\aChanged\x10\x03\"\xe1\x01\n" +
+	"\rfrom_proposal\x18\x0e \x01(\rR\ffromProposal\"\xe1\x01\n" +
 	"\x04Part\x12\x0f\n" +
 	"\vUnspecified\x10\x00\x12\f\n" +
 	"\bQuestion\x10\x01\x12\a\n" +
@@ -5124,7 +4888,7 @@ const file_metacensus_v1_analysis_proto_rawDesc = "" +
 	"\aSandbox\x10\x0e\x12\n" +
 	"\n" +
 	"\x06Counts\x10\x0f\x12\t\n" +
-	"\x05Tally\x10\x10:\x04\x80\xb5\x18\x01\"H\n" +
+	"\x05Tally\x10\x10:\x04\x80\xb5\x18\x01J\x04\b\v\x10\fR\achanges\"H\n" +
 	"\x0fAnalysisMeasure\"5\n" +
 	"\x04Kind\x12\x0f\n" +
 	"\vUnspecified\x10\x00\x12\r\n" +
@@ -5259,10 +5023,9 @@ const file_metacensus_v1_analysis_proto_rawDesc = "" +
 	"\x11after_result_seen\x18\x03 \x01(\bR\x0fafterResultSeen\x1a/\n" +
 	"\x05Value\x12\x10\n" +
 	"\x03ref\x18\x01 \x01(\tR\x03ref\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value\"\x9c\x05\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value\"\xeb\x04\n" +
 	"\x0fAnalysisFinding\x127\n" +
-	"\x04kind\x18\x01 \x01(\x0e2#.metacensus.v1.AnalysisFinding.KindR\x04kind\x12?\n" +
-	"\bcautions\x18\x02 \x03(\x0e2#.metacensus.v1.AnalysisCaution.KindR\bcautions\x12N\n" +
+	"\x04kind\x18\x01 \x01(\x0e2#.metacensus.v1.AnalysisFinding.KindR\x04kind\x12N\n" +
 	"\x0fpooled_estimate\x18\x03 \x01(\v2%.metacensus.v1.AnalysisPooledEstimateR\x0epooledEstimate\x12J\n" +
 	"\rheterogeneity\x18\x04 \x01(\v2$.metacensus.v1.AnalysisHeterogeneityR\rheterogeneity\x122\n" +
 	"\x05table\x18\x05 \x01(\v2\x1c.metacensus.v1.AnalysisTableR\x05table\x12>\n" +
@@ -5276,13 +5039,7 @@ const file_metacensus_v1_analysis_proto_rawDesc = "" +
 	"\x05Table\x10\x03\x12\r\n" +
 	"\tNarrative\x10\x04\x12\r\n" +
 	"\tInclusion\x10\x05\x12\x0f\n" +
-	"\vNotPoolable\x10\x06\"x\n" +
-	"\x0fAnalysisCaution\"e\n" +
-	"\x04Kind\x12\x0f\n" +
-	"\vUnspecified\x10\x00\x12\x18\n" +
-	"\x14FewerThanFiveStudies\x10\x01\x12\x1b\n" +
-	"\x17HeterogeneityUnreliable\x10\x02\x12\x15\n" +
-	"\x11ZeroCellsRepaired\x10\x03\"\xff\x01\n" +
+	"\vNotPoolable\x10\x06J\x04\b\x02\x10\x03R\bcautions\"\xff\x01\n" +
 	"\x16AnalysisPooledEstimate\x12\x12\n" +
 	"\x04step\x18\x01 \x01(\tR\x04step\x12=\n" +
 	"\ameasure\x18\x02 \x01(\x0e2#.metacensus.v1.AnalysisMeasure.KindR\ameasure\x12\x1a\n" +
@@ -5515,211 +5272,203 @@ func file_metacensus_v1_analysis_proto_rawDescGZIP() []byte {
 	return file_metacensus_v1_analysis_proto_rawDescData
 }
 
-var file_metacensus_v1_analysis_proto_enumTypes = make([]protoimpl.EnumInfo, 13)
-var file_metacensus_v1_analysis_proto_msgTypes = make([]protoimpl.MessageInfo, 60)
+var file_metacensus_v1_analysis_proto_enumTypes = make([]protoimpl.EnumInfo, 11)
+var file_metacensus_v1_analysis_proto_msgTypes = make([]protoimpl.MessageInfo, 58)
 var file_metacensus_v1_analysis_proto_goTypes = []any{
 	(AnalysisSpec_Part)(0),                      // 0: metacensus.v1.AnalysisSpec.Part
-	(AnalysisSpec_Change_Kind)(0),               // 1: metacensus.v1.AnalysisSpec.Change.Kind
-	(AnalysisMeasure_Kind)(0),                   // 2: metacensus.v1.AnalysisMeasure.Kind
-	(AnalysisFilter_Operator)(0),                // 3: metacensus.v1.AnalysisFilter.Operator
-	(AnalysisDrop_Reason)(0),                    // 4: metacensus.v1.AnalysisDrop.Reason
-	(Analysis_Status)(0),                        // 5: metacensus.v1.Analysis.Status
-	(AnalysisSandbox_Kind)(0),                   // 6: metacensus.v1.AnalysisSandbox.Kind
-	(AnalysisFinding_Kind)(0),                   // 7: metacensus.v1.AnalysisFinding.Kind
-	(AnalysisCaution_Kind)(0),                   // 8: metacensus.v1.AnalysisCaution.Kind
-	(AnalysisTable_Column_Role)(0),              // 9: metacensus.v1.AnalysisTable.Column.Role
-	(AnalysisNotPoolable_Reason)(0),             // 10: metacensus.v1.AnalysisNotPoolable.Reason
-	(AnalysisChatMessage_Role)(0),               // 11: metacensus.v1.AnalysisChatMessage.Role
-	(AnalysisSession_State)(0),                  // 12: metacensus.v1.AnalysisSession.State
-	(*AnalysisSpec)(nil),                        // 13: metacensus.v1.AnalysisSpec
-	(*AnalysisMeasure)(nil),                     // 14: metacensus.v1.AnalysisMeasure
-	(*AnalysisSelection)(nil),                   // 15: metacensus.v1.AnalysisSelection
-	(*AnalysisCounts)(nil),                      // 16: metacensus.v1.AnalysisCounts
-	(*AnalysisFilter)(nil),                      // 17: metacensus.v1.AnalysisFilter
-	(*AnalysisComparability)(nil),               // 18: metacensus.v1.AnalysisComparability
-	(*AnalysisStep)(nil),                        // 19: metacensus.v1.AnalysisStep
-	(*AnalysisPreview)(nil),                     // 20: metacensus.v1.AnalysisPreview
-	(*AnalysisInclusion)(nil),                   // 21: metacensus.v1.AnalysisInclusion
-	(*AnalysisDrop)(nil),                        // 22: metacensus.v1.AnalysisDrop
-	(*AnalysisConfirmation)(nil),                // 23: metacensus.v1.AnalysisConfirmation
-	(*Analysis)(nil),                            // 24: metacensus.v1.Analysis
-	(*AnalysisSandbox)(nil),                     // 25: metacensus.v1.AnalysisSandbox
-	(*AnalysisReceipt)(nil),                     // 26: metacensus.v1.AnalysisReceipt
-	(*AnalysisFinding)(nil),                     // 27: metacensus.v1.AnalysisFinding
-	(*AnalysisCaution)(nil),                     // 28: metacensus.v1.AnalysisCaution
-	(*AnalysisPooledEstimate)(nil),              // 29: metacensus.v1.AnalysisPooledEstimate
-	(*AnalysisStudyEstimate)(nil),               // 30: metacensus.v1.AnalysisStudyEstimate
-	(*AnalysisCell)(nil),                        // 31: metacensus.v1.AnalysisCell
-	(*AnalysisHeterogeneity)(nil),               // 32: metacensus.v1.AnalysisHeterogeneity
-	(*AnalysisTable)(nil),                       // 33: metacensus.v1.AnalysisTable
-	(*AnalysisNarrative)(nil),                   // 34: metacensus.v1.AnalysisNarrative
-	(*AnalysisNotPoolable)(nil),                 // 35: metacensus.v1.AnalysisNotPoolable
-	(*AnalysisSpecListRequest)(nil),             // 36: metacensus.v1.AnalysisSpecListRequest
-	(*AnalysisSpecList)(nil),                    // 37: metacensus.v1.AnalysisSpecList
-	(*AnalysisSpecGetRequest)(nil),              // 38: metacensus.v1.AnalysisSpecGetRequest
-	(*AnalysisSpecCreateRequest)(nil),           // 39: metacensus.v1.AnalysisSpecCreateRequest
-	(*AnalysisSpecUpdateRequest)(nil),           // 40: metacensus.v1.AnalysisSpecUpdateRequest
-	(*AnalysisConfirmationSetRequest)(nil),      // 41: metacensus.v1.AnalysisConfirmationSetRequest
-	(*AnalysisListRequest)(nil),                 // 42: metacensus.v1.AnalysisListRequest
-	(*AnalysisList)(nil),                        // 43: metacensus.v1.AnalysisList
-	(*AnalysisGetRequest)(nil),                  // 44: metacensus.v1.AnalysisGetRequest
-	(*AnalysisCreateRequest)(nil),               // 45: metacensus.v1.AnalysisCreateRequest
-	(*AnalysisUpdateRequest)(nil),               // 46: metacensus.v1.AnalysisUpdateRequest
-	(*AnalysisChatMessage)(nil),                 // 47: metacensus.v1.AnalysisChatMessage
-	(*AnalysisChatMessageSendRequest)(nil),      // 48: metacensus.v1.AnalysisChatMessageSendRequest
-	(*AnalysisChatMessageReplyRequest)(nil),     // 49: metacensus.v1.AnalysisChatMessageReplyRequest
-	(*AnalysisChatMessageListRequest)(nil),      // 50: metacensus.v1.AnalysisChatMessageListRequest
-	(*AnalysisChatMessageList)(nil),             // 51: metacensus.v1.AnalysisChatMessageList
-	(*AnalysisSession)(nil),                     // 52: metacensus.v1.AnalysisSession
-	(*AnalysisSessionGetRequest)(nil),           // 53: metacensus.v1.AnalysisSessionGetRequest
-	(*AnalysisCall)(nil),                        // 54: metacensus.v1.AnalysisCall
-	(*AnalysisCallListRequest)(nil),             // 55: metacensus.v1.AnalysisCallListRequest
-	(*AnalysisCallList)(nil),                    // 56: metacensus.v1.AnalysisCallList
-	(*AnalysisSpec_Change)(nil),                 // 57: metacensus.v1.AnalysisSpec.Change
-	(*AnalysisComparability_Variant)(nil),       // 58: metacensus.v1.AnalysisComparability.Variant
-	(*AnalysisComparability_Study)(nil),         // 59: metacensus.v1.AnalysisComparability.Study
-	(*AnalysisComparability_Overlap)(nil),       // 60: metacensus.v1.AnalysisComparability.Overlap
-	(*AnalysisComparability_Exclusion)(nil),     // 61: metacensus.v1.AnalysisComparability.Exclusion
-	(*AnalysisStep_Param)(nil),                  // 62: metacensus.v1.AnalysisStep.Param
-	(*AnalysisReceipt_Fit)(nil),                 // 63: metacensus.v1.AnalysisReceipt.Fit
-	(*AnalysisReceipt_Value)(nil),               // 64: metacensus.v1.AnalysisReceipt.Value
-	(*AnalysisTable_Column)(nil),                // 65: metacensus.v1.AnalysisTable.Column
-	(*AnalysisTable_Row)(nil),                   // 66: metacensus.v1.AnalysisTable.Row
-	(*AnalysisTable_Cell)(nil),                  // 67: metacensus.v1.AnalysisTable.Cell
-	(*AnalysisChatMessage_About)(nil),           // 68: metacensus.v1.AnalysisChatMessage.About
-	(*AnalysisChatMessage_Proposal)(nil),        // 69: metacensus.v1.AnalysisChatMessage.Proposal
-	(*AnalysisChatMessage_Proposal_Reason)(nil), // 70: metacensus.v1.AnalysisChatMessage.Proposal.Reason
-	(*AnalysisCall_Param)(nil),                  // 71: metacensus.v1.AnalysisCall.Param
-	(*AnalysisCall_Param_Choice)(nil),           // 72: metacensus.v1.AnalysisCall.Param.Choice
-	(*timestamppb.Timestamp)(nil),               // 73: google.protobuf.Timestamp
-	(*Provenance)(nil),                          // 74: metacensus.v1.Provenance
+	(AnalysisMeasure_Kind)(0),                   // 1: metacensus.v1.AnalysisMeasure.Kind
+	(AnalysisFilter_Operator)(0),                // 2: metacensus.v1.AnalysisFilter.Operator
+	(AnalysisDrop_Reason)(0),                    // 3: metacensus.v1.AnalysisDrop.Reason
+	(Analysis_Status)(0),                        // 4: metacensus.v1.Analysis.Status
+	(AnalysisSandbox_Kind)(0),                   // 5: metacensus.v1.AnalysisSandbox.Kind
+	(AnalysisFinding_Kind)(0),                   // 6: metacensus.v1.AnalysisFinding.Kind
+	(AnalysisTable_Column_Role)(0),              // 7: metacensus.v1.AnalysisTable.Column.Role
+	(AnalysisNotPoolable_Reason)(0),             // 8: metacensus.v1.AnalysisNotPoolable.Reason
+	(AnalysisChatMessage_Role)(0),               // 9: metacensus.v1.AnalysisChatMessage.Role
+	(AnalysisSession_State)(0),                  // 10: metacensus.v1.AnalysisSession.State
+	(*AnalysisSpec)(nil),                        // 11: metacensus.v1.AnalysisSpec
+	(*AnalysisMeasure)(nil),                     // 12: metacensus.v1.AnalysisMeasure
+	(*AnalysisSelection)(nil),                   // 13: metacensus.v1.AnalysisSelection
+	(*AnalysisCounts)(nil),                      // 14: metacensus.v1.AnalysisCounts
+	(*AnalysisFilter)(nil),                      // 15: metacensus.v1.AnalysisFilter
+	(*AnalysisComparability)(nil),               // 16: metacensus.v1.AnalysisComparability
+	(*AnalysisStep)(nil),                        // 17: metacensus.v1.AnalysisStep
+	(*AnalysisPreview)(nil),                     // 18: metacensus.v1.AnalysisPreview
+	(*AnalysisInclusion)(nil),                   // 19: metacensus.v1.AnalysisInclusion
+	(*AnalysisDrop)(nil),                        // 20: metacensus.v1.AnalysisDrop
+	(*AnalysisConfirmation)(nil),                // 21: metacensus.v1.AnalysisConfirmation
+	(*Analysis)(nil),                            // 22: metacensus.v1.Analysis
+	(*AnalysisSandbox)(nil),                     // 23: metacensus.v1.AnalysisSandbox
+	(*AnalysisReceipt)(nil),                     // 24: metacensus.v1.AnalysisReceipt
+	(*AnalysisFinding)(nil),                     // 25: metacensus.v1.AnalysisFinding
+	(*AnalysisPooledEstimate)(nil),              // 26: metacensus.v1.AnalysisPooledEstimate
+	(*AnalysisStudyEstimate)(nil),               // 27: metacensus.v1.AnalysisStudyEstimate
+	(*AnalysisCell)(nil),                        // 28: metacensus.v1.AnalysisCell
+	(*AnalysisHeterogeneity)(nil),               // 29: metacensus.v1.AnalysisHeterogeneity
+	(*AnalysisTable)(nil),                       // 30: metacensus.v1.AnalysisTable
+	(*AnalysisNarrative)(nil),                   // 31: metacensus.v1.AnalysisNarrative
+	(*AnalysisNotPoolable)(nil),                 // 32: metacensus.v1.AnalysisNotPoolable
+	(*AnalysisSpecListRequest)(nil),             // 33: metacensus.v1.AnalysisSpecListRequest
+	(*AnalysisSpecList)(nil),                    // 34: metacensus.v1.AnalysisSpecList
+	(*AnalysisSpecGetRequest)(nil),              // 35: metacensus.v1.AnalysisSpecGetRequest
+	(*AnalysisSpecCreateRequest)(nil),           // 36: metacensus.v1.AnalysisSpecCreateRequest
+	(*AnalysisSpecUpdateRequest)(nil),           // 37: metacensus.v1.AnalysisSpecUpdateRequest
+	(*AnalysisConfirmationSetRequest)(nil),      // 38: metacensus.v1.AnalysisConfirmationSetRequest
+	(*AnalysisListRequest)(nil),                 // 39: metacensus.v1.AnalysisListRequest
+	(*AnalysisList)(nil),                        // 40: metacensus.v1.AnalysisList
+	(*AnalysisGetRequest)(nil),                  // 41: metacensus.v1.AnalysisGetRequest
+	(*AnalysisCreateRequest)(nil),               // 42: metacensus.v1.AnalysisCreateRequest
+	(*AnalysisUpdateRequest)(nil),               // 43: metacensus.v1.AnalysisUpdateRequest
+	(*AnalysisChatMessage)(nil),                 // 44: metacensus.v1.AnalysisChatMessage
+	(*AnalysisChatMessageSendRequest)(nil),      // 45: metacensus.v1.AnalysisChatMessageSendRequest
+	(*AnalysisChatMessageReplyRequest)(nil),     // 46: metacensus.v1.AnalysisChatMessageReplyRequest
+	(*AnalysisChatMessageListRequest)(nil),      // 47: metacensus.v1.AnalysisChatMessageListRequest
+	(*AnalysisChatMessageList)(nil),             // 48: metacensus.v1.AnalysisChatMessageList
+	(*AnalysisSession)(nil),                     // 49: metacensus.v1.AnalysisSession
+	(*AnalysisSessionGetRequest)(nil),           // 50: metacensus.v1.AnalysisSessionGetRequest
+	(*AnalysisCall)(nil),                        // 51: metacensus.v1.AnalysisCall
+	(*AnalysisCallListRequest)(nil),             // 52: metacensus.v1.AnalysisCallListRequest
+	(*AnalysisCallList)(nil),                    // 53: metacensus.v1.AnalysisCallList
+	(*AnalysisComparability_Variant)(nil),       // 54: metacensus.v1.AnalysisComparability.Variant
+	(*AnalysisComparability_Study)(nil),         // 55: metacensus.v1.AnalysisComparability.Study
+	(*AnalysisComparability_Overlap)(nil),       // 56: metacensus.v1.AnalysisComparability.Overlap
+	(*AnalysisComparability_Exclusion)(nil),     // 57: metacensus.v1.AnalysisComparability.Exclusion
+	(*AnalysisStep_Param)(nil),                  // 58: metacensus.v1.AnalysisStep.Param
+	(*AnalysisReceipt_Fit)(nil),                 // 59: metacensus.v1.AnalysisReceipt.Fit
+	(*AnalysisReceipt_Value)(nil),               // 60: metacensus.v1.AnalysisReceipt.Value
+	(*AnalysisTable_Column)(nil),                // 61: metacensus.v1.AnalysisTable.Column
+	(*AnalysisTable_Row)(nil),                   // 62: metacensus.v1.AnalysisTable.Row
+	(*AnalysisTable_Cell)(nil),                  // 63: metacensus.v1.AnalysisTable.Cell
+	(*AnalysisChatMessage_About)(nil),           // 64: metacensus.v1.AnalysisChatMessage.About
+	(*AnalysisChatMessage_Proposal)(nil),        // 65: metacensus.v1.AnalysisChatMessage.Proposal
+	(*AnalysisChatMessage_Proposal_Reason)(nil), // 66: metacensus.v1.AnalysisChatMessage.Proposal.Reason
+	(*AnalysisCall_Param)(nil),                  // 67: metacensus.v1.AnalysisCall.Param
+	(*AnalysisCall_Param_Choice)(nil),           // 68: metacensus.v1.AnalysisCall.Param.Choice
+	(*timestamppb.Timestamp)(nil),               // 69: google.protobuf.Timestamp
+	(*Provenance)(nil),                          // 70: metacensus.v1.Provenance
 }
 var file_metacensus_v1_analysis_proto_depIdxs = []int32{
-	73,  // 0: metacensus.v1.AnalysisSpec.recorded:type_name -> google.protobuf.Timestamp
-	15,  // 1: metacensus.v1.AnalysisSpec.selection:type_name -> metacensus.v1.AnalysisSelection
-	18,  // 2: metacensus.v1.AnalysisSpec.comparability:type_name -> metacensus.v1.AnalysisComparability
-	19,  // 3: metacensus.v1.AnalysisSpec.plan:type_name -> metacensus.v1.AnalysisStep
-	20,  // 4: metacensus.v1.AnalysisSpec.preview:type_name -> metacensus.v1.AnalysisPreview
-	57,  // 5: metacensus.v1.AnalysisSpec.changes:type_name -> metacensus.v1.AnalysisSpec.Change
-	23,  // 6: metacensus.v1.AnalysisSpec.confirmation:type_name -> metacensus.v1.AnalysisConfirmation
-	6,   // 7: metacensus.v1.AnalysisSpec.sandbox:type_name -> metacensus.v1.AnalysisSandbox.Kind
-	17,  // 8: metacensus.v1.AnalysisSelection.outcome:type_name -> metacensus.v1.AnalysisFilter
-	17,  // 9: metacensus.v1.AnalysisSelection.exposure:type_name -> metacensus.v1.AnalysisFilter
-	17,  // 10: metacensus.v1.AnalysisSelection.comparator:type_name -> metacensus.v1.AnalysisFilter
-	2,   // 11: metacensus.v1.AnalysisSelection.measure:type_name -> metacensus.v1.AnalysisMeasure.Kind
-	17,  // 12: metacensus.v1.AnalysisSelection.filters:type_name -> metacensus.v1.AnalysisFilter
-	16,  // 13: metacensus.v1.AnalysisSelection.counts:type_name -> metacensus.v1.AnalysisCounts
-	3,   // 14: metacensus.v1.AnalysisFilter.operator:type_name -> metacensus.v1.AnalysisFilter.Operator
-	74,  // 15: metacensus.v1.AnalysisFilter.acts:type_name -> metacensus.v1.Provenance
-	58,  // 16: metacensus.v1.AnalysisComparability.variants:type_name -> metacensus.v1.AnalysisComparability.Variant
-	59,  // 17: metacensus.v1.AnalysisComparability.studies:type_name -> metacensus.v1.AnalysisComparability.Study
-	60,  // 18: metacensus.v1.AnalysisComparability.overlaps:type_name -> metacensus.v1.AnalysisComparability.Overlap
-	61,  // 19: metacensus.v1.AnalysisComparability.exclusions:type_name -> metacensus.v1.AnalysisComparability.Exclusion
-	62,  // 20: metacensus.v1.AnalysisStep.params:type_name -> metacensus.v1.AnalysisStep.Param
-	21,  // 21: metacensus.v1.AnalysisPreview.inclusion:type_name -> metacensus.v1.AnalysisInclusion
-	10,  // 22: metacensus.v1.AnalysisPreview.not_poolable:type_name -> metacensus.v1.AnalysisNotPoolable.Reason
-	22,  // 23: metacensus.v1.AnalysisInclusion.dropped:type_name -> metacensus.v1.AnalysisDrop
-	4,   // 24: metacensus.v1.AnalysisDrop.reason:type_name -> metacensus.v1.AnalysisDrop.Reason
-	73,  // 25: metacensus.v1.AnalysisConfirmation.recorded:type_name -> google.protobuf.Timestamp
-	73,  // 26: metacensus.v1.Analysis.recorded:type_name -> google.protobuf.Timestamp
-	6,   // 27: metacensus.v1.Analysis.sandbox:type_name -> metacensus.v1.AnalysisSandbox.Kind
-	5,   // 28: metacensus.v1.Analysis.status:type_name -> metacensus.v1.Analysis.Status
-	26,  // 29: metacensus.v1.Analysis.receipt:type_name -> metacensus.v1.AnalysisReceipt
-	27,  // 30: metacensus.v1.Analysis.findings:type_name -> metacensus.v1.AnalysisFinding
-	73,  // 31: metacensus.v1.Analysis.started:type_name -> google.protobuf.Timestamp
-	63,  // 32: metacensus.v1.AnalysisReceipt.fits:type_name -> metacensus.v1.AnalysisReceipt.Fit
-	64,  // 33: metacensus.v1.AnalysisReceipt.values:type_name -> metacensus.v1.AnalysisReceipt.Value
-	7,   // 34: metacensus.v1.AnalysisFinding.kind:type_name -> metacensus.v1.AnalysisFinding.Kind
-	8,   // 35: metacensus.v1.AnalysisFinding.cautions:type_name -> metacensus.v1.AnalysisCaution.Kind
-	29,  // 36: metacensus.v1.AnalysisFinding.pooled_estimate:type_name -> metacensus.v1.AnalysisPooledEstimate
-	32,  // 37: metacensus.v1.AnalysisFinding.heterogeneity:type_name -> metacensus.v1.AnalysisHeterogeneity
-	33,  // 38: metacensus.v1.AnalysisFinding.table:type_name -> metacensus.v1.AnalysisTable
-	34,  // 39: metacensus.v1.AnalysisFinding.narrative:type_name -> metacensus.v1.AnalysisNarrative
-	21,  // 40: metacensus.v1.AnalysisFinding.inclusion:type_name -> metacensus.v1.AnalysisInclusion
-	35,  // 41: metacensus.v1.AnalysisFinding.not_poolable:type_name -> metacensus.v1.AnalysisNotPoolable
-	2,   // 42: metacensus.v1.AnalysisPooledEstimate.measure:type_name -> metacensus.v1.AnalysisMeasure.Kind
-	30,  // 43: metacensus.v1.AnalysisPooledEstimate.rows:type_name -> metacensus.v1.AnalysisStudyEstimate
-	31,  // 44: metacensus.v1.AnalysisStudyEstimate.from:type_name -> metacensus.v1.AnalysisCell
-	65,  // 45: metacensus.v1.AnalysisTable.columns:type_name -> metacensus.v1.AnalysisTable.Column
-	66,  // 46: metacensus.v1.AnalysisTable.rows:type_name -> metacensus.v1.AnalysisTable.Row
-	10,  // 47: metacensus.v1.AnalysisNotPoolable.reasons:type_name -> metacensus.v1.AnalysisNotPoolable.Reason
-	30,  // 48: metacensus.v1.AnalysisNotPoolable.studies:type_name -> metacensus.v1.AnalysisStudyEstimate
-	13,  // 49: metacensus.v1.AnalysisSpecList.items:type_name -> metacensus.v1.AnalysisSpec
-	15,  // 50: metacensus.v1.AnalysisSpecCreateRequest.selection:type_name -> metacensus.v1.AnalysisSelection
-	18,  // 51: metacensus.v1.AnalysisSpecCreateRequest.comparability:type_name -> metacensus.v1.AnalysisComparability
-	19,  // 52: metacensus.v1.AnalysisSpecCreateRequest.plan:type_name -> metacensus.v1.AnalysisStep
-	6,   // 53: metacensus.v1.AnalysisSpecCreateRequest.sandbox:type_name -> metacensus.v1.AnalysisSandbox.Kind
-	15,  // 54: metacensus.v1.AnalysisSpecUpdateRequest.selection:type_name -> metacensus.v1.AnalysisSelection
-	18,  // 55: metacensus.v1.AnalysisSpecUpdateRequest.comparability:type_name -> metacensus.v1.AnalysisComparability
-	19,  // 56: metacensus.v1.AnalysisSpecUpdateRequest.plan:type_name -> metacensus.v1.AnalysisStep
-	6,   // 57: metacensus.v1.AnalysisSpecUpdateRequest.sandbox:type_name -> metacensus.v1.AnalysisSandbox.Kind
-	24,  // 58: metacensus.v1.AnalysisList.items:type_name -> metacensus.v1.Analysis
-	6,   // 59: metacensus.v1.AnalysisCreateRequest.sandbox:type_name -> metacensus.v1.AnalysisSandbox.Kind
-	5,   // 60: metacensus.v1.AnalysisUpdateRequest.status:type_name -> metacensus.v1.Analysis.Status
-	26,  // 61: metacensus.v1.AnalysisUpdateRequest.receipt:type_name -> metacensus.v1.AnalysisReceipt
-	27,  // 62: metacensus.v1.AnalysisUpdateRequest.findings:type_name -> metacensus.v1.AnalysisFinding
-	73,  // 63: metacensus.v1.AnalysisChatMessage.recorded:type_name -> google.protobuf.Timestamp
-	11,  // 64: metacensus.v1.AnalysisChatMessage.role:type_name -> metacensus.v1.AnalysisChatMessage.Role
-	68,  // 65: metacensus.v1.AnalysisChatMessage.about:type_name -> metacensus.v1.AnalysisChatMessage.About
-	69,  // 66: metacensus.v1.AnalysisChatMessage.proposal:type_name -> metacensus.v1.AnalysisChatMessage.Proposal
-	68,  // 67: metacensus.v1.AnalysisChatMessageSendRequest.about:type_name -> metacensus.v1.AnalysisChatMessage.About
-	68,  // 68: metacensus.v1.AnalysisChatMessageReplyRequest.about:type_name -> metacensus.v1.AnalysisChatMessage.About
-	69,  // 69: metacensus.v1.AnalysisChatMessageReplyRequest.proposal:type_name -> metacensus.v1.AnalysisChatMessage.Proposal
-	47,  // 70: metacensus.v1.AnalysisChatMessageList.items:type_name -> metacensus.v1.AnalysisChatMessage
-	12,  // 71: metacensus.v1.AnalysisSession.state:type_name -> metacensus.v1.AnalysisSession.State
-	73,  // 72: metacensus.v1.AnalysisSession.since:type_name -> google.protobuf.Timestamp
-	71,  // 73: metacensus.v1.AnalysisCall.params:type_name -> metacensus.v1.AnalysisCall.Param
-	54,  // 74: metacensus.v1.AnalysisCallList.items:type_name -> metacensus.v1.AnalysisCall
-	0,   // 75: metacensus.v1.AnalysisSpec.Change.part:type_name -> metacensus.v1.AnalysisSpec.Part
-	1,   // 76: metacensus.v1.AnalysisSpec.Change.kind:type_name -> metacensus.v1.AnalysisSpec.Change.Kind
-	74,  // 77: metacensus.v1.AnalysisComparability.Variant.acts:type_name -> metacensus.v1.Provenance
-	74,  // 78: metacensus.v1.AnalysisComparability.Study.acts:type_name -> metacensus.v1.Provenance
-	74,  // 79: metacensus.v1.AnalysisComparability.Overlap.acts:type_name -> metacensus.v1.Provenance
-	74,  // 80: metacensus.v1.AnalysisComparability.Exclusion.acts:type_name -> metacensus.v1.Provenance
-	73,  // 81: metacensus.v1.AnalysisReceipt.Fit.time:type_name -> google.protobuf.Timestamp
-	9,   // 82: metacensus.v1.AnalysisTable.Column.role:type_name -> metacensus.v1.AnalysisTable.Column.Role
-	67,  // 83: metacensus.v1.AnalysisTable.Row.cells:type_name -> metacensus.v1.AnalysisTable.Cell
-	31,  // 84: metacensus.v1.AnalysisChatMessage.About.cell:type_name -> metacensus.v1.AnalysisCell
-	15,  // 85: metacensus.v1.AnalysisChatMessage.Proposal.selection:type_name -> metacensus.v1.AnalysisSelection
-	18,  // 86: metacensus.v1.AnalysisChatMessage.Proposal.comparability:type_name -> metacensus.v1.AnalysisComparability
-	19,  // 87: metacensus.v1.AnalysisChatMessage.Proposal.plan:type_name -> metacensus.v1.AnalysisStep
-	6,   // 88: metacensus.v1.AnalysisChatMessage.Proposal.sandbox:type_name -> metacensus.v1.AnalysisSandbox.Kind
-	70,  // 89: metacensus.v1.AnalysisChatMessage.Proposal.reasons:type_name -> metacensus.v1.AnalysisChatMessage.Proposal.Reason
-	0,   // 90: metacensus.v1.AnalysisChatMessage.Proposal.Reason.part:type_name -> metacensus.v1.AnalysisSpec.Part
-	72,  // 91: metacensus.v1.AnalysisCall.Param.choices:type_name -> metacensus.v1.AnalysisCall.Param.Choice
-	36,  // 92: metacensus.v1.AnalysisRoutes.ListAnalysisSpecs:input_type -> metacensus.v1.AnalysisSpecListRequest
-	38,  // 93: metacensus.v1.AnalysisRoutes.GetAnalysisSpec:input_type -> metacensus.v1.AnalysisSpecGetRequest
-	39,  // 94: metacensus.v1.AnalysisRoutes.CreateAnalysisSpec:input_type -> metacensus.v1.AnalysisSpecCreateRequest
-	40,  // 95: metacensus.v1.AnalysisRoutes.UpdateAnalysisSpec:input_type -> metacensus.v1.AnalysisSpecUpdateRequest
-	41,  // 96: metacensus.v1.AnalysisRoutes.SetAnalysisConfirmation:input_type -> metacensus.v1.AnalysisConfirmationSetRequest
-	42,  // 97: metacensus.v1.AnalysisRoutes.ListAnalyses:input_type -> metacensus.v1.AnalysisListRequest
-	44,  // 98: metacensus.v1.AnalysisRoutes.GetAnalysis:input_type -> metacensus.v1.AnalysisGetRequest
-	45,  // 99: metacensus.v1.AnalysisRoutes.CreateAnalysis:input_type -> metacensus.v1.AnalysisCreateRequest
-	46,  // 100: metacensus.v1.AnalysisRoutes.UpdateAnalysis:input_type -> metacensus.v1.AnalysisUpdateRequest
-	48,  // 101: metacensus.v1.AnalysisRoutes.SendAnalysisChatMessage:input_type -> metacensus.v1.AnalysisChatMessageSendRequest
-	49,  // 102: metacensus.v1.AnalysisRoutes.ReplyAnalysisChatMessage:input_type -> metacensus.v1.AnalysisChatMessageReplyRequest
-	50,  // 103: metacensus.v1.AnalysisRoutes.ListAnalysisChatMessages:input_type -> metacensus.v1.AnalysisChatMessageListRequest
-	53,  // 104: metacensus.v1.AnalysisRoutes.GetAnalysisSession:input_type -> metacensus.v1.AnalysisSessionGetRequest
-	55,  // 105: metacensus.v1.AnalysisRoutes.ListAnalysisCalls:input_type -> metacensus.v1.AnalysisCallListRequest
-	37,  // 106: metacensus.v1.AnalysisRoutes.ListAnalysisSpecs:output_type -> metacensus.v1.AnalysisSpecList
-	13,  // 107: metacensus.v1.AnalysisRoutes.GetAnalysisSpec:output_type -> metacensus.v1.AnalysisSpec
-	13,  // 108: metacensus.v1.AnalysisRoutes.CreateAnalysisSpec:output_type -> metacensus.v1.AnalysisSpec
-	13,  // 109: metacensus.v1.AnalysisRoutes.UpdateAnalysisSpec:output_type -> metacensus.v1.AnalysisSpec
-	23,  // 110: metacensus.v1.AnalysisRoutes.SetAnalysisConfirmation:output_type -> metacensus.v1.AnalysisConfirmation
-	43,  // 111: metacensus.v1.AnalysisRoutes.ListAnalyses:output_type -> metacensus.v1.AnalysisList
-	24,  // 112: metacensus.v1.AnalysisRoutes.GetAnalysis:output_type -> metacensus.v1.Analysis
-	24,  // 113: metacensus.v1.AnalysisRoutes.CreateAnalysis:output_type -> metacensus.v1.Analysis
-	24,  // 114: metacensus.v1.AnalysisRoutes.UpdateAnalysis:output_type -> metacensus.v1.Analysis
-	47,  // 115: metacensus.v1.AnalysisRoutes.SendAnalysisChatMessage:output_type -> metacensus.v1.AnalysisChatMessage
-	47,  // 116: metacensus.v1.AnalysisRoutes.ReplyAnalysisChatMessage:output_type -> metacensus.v1.AnalysisChatMessage
-	51,  // 117: metacensus.v1.AnalysisRoutes.ListAnalysisChatMessages:output_type -> metacensus.v1.AnalysisChatMessageList
-	52,  // 118: metacensus.v1.AnalysisRoutes.GetAnalysisSession:output_type -> metacensus.v1.AnalysisSession
-	56,  // 119: metacensus.v1.AnalysisRoutes.ListAnalysisCalls:output_type -> metacensus.v1.AnalysisCallList
-	106, // [106:120] is the sub-list for method output_type
-	92,  // [92:106] is the sub-list for method input_type
-	92,  // [92:92] is the sub-list for extension type_name
-	92,  // [92:92] is the sub-list for extension extendee
-	0,   // [0:92] is the sub-list for field type_name
+	69,  // 0: metacensus.v1.AnalysisSpec.recorded:type_name -> google.protobuf.Timestamp
+	13,  // 1: metacensus.v1.AnalysisSpec.selection:type_name -> metacensus.v1.AnalysisSelection
+	16,  // 2: metacensus.v1.AnalysisSpec.comparability:type_name -> metacensus.v1.AnalysisComparability
+	17,  // 3: metacensus.v1.AnalysisSpec.plan:type_name -> metacensus.v1.AnalysisStep
+	18,  // 4: metacensus.v1.AnalysisSpec.preview:type_name -> metacensus.v1.AnalysisPreview
+	21,  // 5: metacensus.v1.AnalysisSpec.confirmation:type_name -> metacensus.v1.AnalysisConfirmation
+	5,   // 6: metacensus.v1.AnalysisSpec.sandbox:type_name -> metacensus.v1.AnalysisSandbox.Kind
+	15,  // 7: metacensus.v1.AnalysisSelection.outcome:type_name -> metacensus.v1.AnalysisFilter
+	15,  // 8: metacensus.v1.AnalysisSelection.exposure:type_name -> metacensus.v1.AnalysisFilter
+	15,  // 9: metacensus.v1.AnalysisSelection.comparator:type_name -> metacensus.v1.AnalysisFilter
+	1,   // 10: metacensus.v1.AnalysisSelection.measure:type_name -> metacensus.v1.AnalysisMeasure.Kind
+	15,  // 11: metacensus.v1.AnalysisSelection.filters:type_name -> metacensus.v1.AnalysisFilter
+	14,  // 12: metacensus.v1.AnalysisSelection.counts:type_name -> metacensus.v1.AnalysisCounts
+	2,   // 13: metacensus.v1.AnalysisFilter.operator:type_name -> metacensus.v1.AnalysisFilter.Operator
+	70,  // 14: metacensus.v1.AnalysisFilter.acts:type_name -> metacensus.v1.Provenance
+	54,  // 15: metacensus.v1.AnalysisComparability.variants:type_name -> metacensus.v1.AnalysisComparability.Variant
+	55,  // 16: metacensus.v1.AnalysisComparability.studies:type_name -> metacensus.v1.AnalysisComparability.Study
+	56,  // 17: metacensus.v1.AnalysisComparability.overlaps:type_name -> metacensus.v1.AnalysisComparability.Overlap
+	57,  // 18: metacensus.v1.AnalysisComparability.exclusions:type_name -> metacensus.v1.AnalysisComparability.Exclusion
+	58,  // 19: metacensus.v1.AnalysisStep.params:type_name -> metacensus.v1.AnalysisStep.Param
+	19,  // 20: metacensus.v1.AnalysisPreview.inclusion:type_name -> metacensus.v1.AnalysisInclusion
+	8,   // 21: metacensus.v1.AnalysisPreview.not_poolable:type_name -> metacensus.v1.AnalysisNotPoolable.Reason
+	20,  // 22: metacensus.v1.AnalysisInclusion.dropped:type_name -> metacensus.v1.AnalysisDrop
+	3,   // 23: metacensus.v1.AnalysisDrop.reason:type_name -> metacensus.v1.AnalysisDrop.Reason
+	69,  // 24: metacensus.v1.AnalysisConfirmation.recorded:type_name -> google.protobuf.Timestamp
+	69,  // 25: metacensus.v1.Analysis.recorded:type_name -> google.protobuf.Timestamp
+	5,   // 26: metacensus.v1.Analysis.sandbox:type_name -> metacensus.v1.AnalysisSandbox.Kind
+	4,   // 27: metacensus.v1.Analysis.status:type_name -> metacensus.v1.Analysis.Status
+	24,  // 28: metacensus.v1.Analysis.receipt:type_name -> metacensus.v1.AnalysisReceipt
+	25,  // 29: metacensus.v1.Analysis.findings:type_name -> metacensus.v1.AnalysisFinding
+	69,  // 30: metacensus.v1.Analysis.started:type_name -> google.protobuf.Timestamp
+	59,  // 31: metacensus.v1.AnalysisReceipt.fits:type_name -> metacensus.v1.AnalysisReceipt.Fit
+	60,  // 32: metacensus.v1.AnalysisReceipt.values:type_name -> metacensus.v1.AnalysisReceipt.Value
+	6,   // 33: metacensus.v1.AnalysisFinding.kind:type_name -> metacensus.v1.AnalysisFinding.Kind
+	26,  // 34: metacensus.v1.AnalysisFinding.pooled_estimate:type_name -> metacensus.v1.AnalysisPooledEstimate
+	29,  // 35: metacensus.v1.AnalysisFinding.heterogeneity:type_name -> metacensus.v1.AnalysisHeterogeneity
+	30,  // 36: metacensus.v1.AnalysisFinding.table:type_name -> metacensus.v1.AnalysisTable
+	31,  // 37: metacensus.v1.AnalysisFinding.narrative:type_name -> metacensus.v1.AnalysisNarrative
+	19,  // 38: metacensus.v1.AnalysisFinding.inclusion:type_name -> metacensus.v1.AnalysisInclusion
+	32,  // 39: metacensus.v1.AnalysisFinding.not_poolable:type_name -> metacensus.v1.AnalysisNotPoolable
+	1,   // 40: metacensus.v1.AnalysisPooledEstimate.measure:type_name -> metacensus.v1.AnalysisMeasure.Kind
+	27,  // 41: metacensus.v1.AnalysisPooledEstimate.rows:type_name -> metacensus.v1.AnalysisStudyEstimate
+	28,  // 42: metacensus.v1.AnalysisStudyEstimate.from:type_name -> metacensus.v1.AnalysisCell
+	61,  // 43: metacensus.v1.AnalysisTable.columns:type_name -> metacensus.v1.AnalysisTable.Column
+	62,  // 44: metacensus.v1.AnalysisTable.rows:type_name -> metacensus.v1.AnalysisTable.Row
+	8,   // 45: metacensus.v1.AnalysisNotPoolable.reasons:type_name -> metacensus.v1.AnalysisNotPoolable.Reason
+	27,  // 46: metacensus.v1.AnalysisNotPoolable.studies:type_name -> metacensus.v1.AnalysisStudyEstimate
+	11,  // 47: metacensus.v1.AnalysisSpecList.items:type_name -> metacensus.v1.AnalysisSpec
+	13,  // 48: metacensus.v1.AnalysisSpecCreateRequest.selection:type_name -> metacensus.v1.AnalysisSelection
+	16,  // 49: metacensus.v1.AnalysisSpecCreateRequest.comparability:type_name -> metacensus.v1.AnalysisComparability
+	17,  // 50: metacensus.v1.AnalysisSpecCreateRequest.plan:type_name -> metacensus.v1.AnalysisStep
+	5,   // 51: metacensus.v1.AnalysisSpecCreateRequest.sandbox:type_name -> metacensus.v1.AnalysisSandbox.Kind
+	13,  // 52: metacensus.v1.AnalysisSpecUpdateRequest.selection:type_name -> metacensus.v1.AnalysisSelection
+	16,  // 53: metacensus.v1.AnalysisSpecUpdateRequest.comparability:type_name -> metacensus.v1.AnalysisComparability
+	17,  // 54: metacensus.v1.AnalysisSpecUpdateRequest.plan:type_name -> metacensus.v1.AnalysisStep
+	5,   // 55: metacensus.v1.AnalysisSpecUpdateRequest.sandbox:type_name -> metacensus.v1.AnalysisSandbox.Kind
+	22,  // 56: metacensus.v1.AnalysisList.items:type_name -> metacensus.v1.Analysis
+	5,   // 57: metacensus.v1.AnalysisCreateRequest.sandbox:type_name -> metacensus.v1.AnalysisSandbox.Kind
+	4,   // 58: metacensus.v1.AnalysisUpdateRequest.status:type_name -> metacensus.v1.Analysis.Status
+	24,  // 59: metacensus.v1.AnalysisUpdateRequest.receipt:type_name -> metacensus.v1.AnalysisReceipt
+	25,  // 60: metacensus.v1.AnalysisUpdateRequest.findings:type_name -> metacensus.v1.AnalysisFinding
+	69,  // 61: metacensus.v1.AnalysisChatMessage.recorded:type_name -> google.protobuf.Timestamp
+	9,   // 62: metacensus.v1.AnalysisChatMessage.role:type_name -> metacensus.v1.AnalysisChatMessage.Role
+	64,  // 63: metacensus.v1.AnalysisChatMessage.about:type_name -> metacensus.v1.AnalysisChatMessage.About
+	65,  // 64: metacensus.v1.AnalysisChatMessage.proposal:type_name -> metacensus.v1.AnalysisChatMessage.Proposal
+	64,  // 65: metacensus.v1.AnalysisChatMessageSendRequest.about:type_name -> metacensus.v1.AnalysisChatMessage.About
+	64,  // 66: metacensus.v1.AnalysisChatMessageReplyRequest.about:type_name -> metacensus.v1.AnalysisChatMessage.About
+	65,  // 67: metacensus.v1.AnalysisChatMessageReplyRequest.proposal:type_name -> metacensus.v1.AnalysisChatMessage.Proposal
+	44,  // 68: metacensus.v1.AnalysisChatMessageList.items:type_name -> metacensus.v1.AnalysisChatMessage
+	10,  // 69: metacensus.v1.AnalysisSession.state:type_name -> metacensus.v1.AnalysisSession.State
+	69,  // 70: metacensus.v1.AnalysisSession.since:type_name -> google.protobuf.Timestamp
+	67,  // 71: metacensus.v1.AnalysisCall.params:type_name -> metacensus.v1.AnalysisCall.Param
+	51,  // 72: metacensus.v1.AnalysisCallList.items:type_name -> metacensus.v1.AnalysisCall
+	70,  // 73: metacensus.v1.AnalysisComparability.Variant.acts:type_name -> metacensus.v1.Provenance
+	70,  // 74: metacensus.v1.AnalysisComparability.Study.acts:type_name -> metacensus.v1.Provenance
+	70,  // 75: metacensus.v1.AnalysisComparability.Overlap.acts:type_name -> metacensus.v1.Provenance
+	70,  // 76: metacensus.v1.AnalysisComparability.Exclusion.acts:type_name -> metacensus.v1.Provenance
+	69,  // 77: metacensus.v1.AnalysisReceipt.Fit.time:type_name -> google.protobuf.Timestamp
+	7,   // 78: metacensus.v1.AnalysisTable.Column.role:type_name -> metacensus.v1.AnalysisTable.Column.Role
+	63,  // 79: metacensus.v1.AnalysisTable.Row.cells:type_name -> metacensus.v1.AnalysisTable.Cell
+	28,  // 80: metacensus.v1.AnalysisChatMessage.About.cell:type_name -> metacensus.v1.AnalysisCell
+	13,  // 81: metacensus.v1.AnalysisChatMessage.Proposal.selection:type_name -> metacensus.v1.AnalysisSelection
+	16,  // 82: metacensus.v1.AnalysisChatMessage.Proposal.comparability:type_name -> metacensus.v1.AnalysisComparability
+	17,  // 83: metacensus.v1.AnalysisChatMessage.Proposal.plan:type_name -> metacensus.v1.AnalysisStep
+	5,   // 84: metacensus.v1.AnalysisChatMessage.Proposal.sandbox:type_name -> metacensus.v1.AnalysisSandbox.Kind
+	66,  // 85: metacensus.v1.AnalysisChatMessage.Proposal.reasons:type_name -> metacensus.v1.AnalysisChatMessage.Proposal.Reason
+	0,   // 86: metacensus.v1.AnalysisChatMessage.Proposal.Reason.part:type_name -> metacensus.v1.AnalysisSpec.Part
+	68,  // 87: metacensus.v1.AnalysisCall.Param.choices:type_name -> metacensus.v1.AnalysisCall.Param.Choice
+	33,  // 88: metacensus.v1.AnalysisRoutes.ListAnalysisSpecs:input_type -> metacensus.v1.AnalysisSpecListRequest
+	35,  // 89: metacensus.v1.AnalysisRoutes.GetAnalysisSpec:input_type -> metacensus.v1.AnalysisSpecGetRequest
+	36,  // 90: metacensus.v1.AnalysisRoutes.CreateAnalysisSpec:input_type -> metacensus.v1.AnalysisSpecCreateRequest
+	37,  // 91: metacensus.v1.AnalysisRoutes.UpdateAnalysisSpec:input_type -> metacensus.v1.AnalysisSpecUpdateRequest
+	38,  // 92: metacensus.v1.AnalysisRoutes.SetAnalysisConfirmation:input_type -> metacensus.v1.AnalysisConfirmationSetRequest
+	39,  // 93: metacensus.v1.AnalysisRoutes.ListAnalyses:input_type -> metacensus.v1.AnalysisListRequest
+	41,  // 94: metacensus.v1.AnalysisRoutes.GetAnalysis:input_type -> metacensus.v1.AnalysisGetRequest
+	42,  // 95: metacensus.v1.AnalysisRoutes.CreateAnalysis:input_type -> metacensus.v1.AnalysisCreateRequest
+	43,  // 96: metacensus.v1.AnalysisRoutes.UpdateAnalysis:input_type -> metacensus.v1.AnalysisUpdateRequest
+	45,  // 97: metacensus.v1.AnalysisRoutes.SendAnalysisChatMessage:input_type -> metacensus.v1.AnalysisChatMessageSendRequest
+	46,  // 98: metacensus.v1.AnalysisRoutes.ReplyAnalysisChatMessage:input_type -> metacensus.v1.AnalysisChatMessageReplyRequest
+	47,  // 99: metacensus.v1.AnalysisRoutes.ListAnalysisChatMessages:input_type -> metacensus.v1.AnalysisChatMessageListRequest
+	50,  // 100: metacensus.v1.AnalysisRoutes.GetAnalysisSession:input_type -> metacensus.v1.AnalysisSessionGetRequest
+	52,  // 101: metacensus.v1.AnalysisRoutes.ListAnalysisCalls:input_type -> metacensus.v1.AnalysisCallListRequest
+	34,  // 102: metacensus.v1.AnalysisRoutes.ListAnalysisSpecs:output_type -> metacensus.v1.AnalysisSpecList
+	11,  // 103: metacensus.v1.AnalysisRoutes.GetAnalysisSpec:output_type -> metacensus.v1.AnalysisSpec
+	11,  // 104: metacensus.v1.AnalysisRoutes.CreateAnalysisSpec:output_type -> metacensus.v1.AnalysisSpec
+	11,  // 105: metacensus.v1.AnalysisRoutes.UpdateAnalysisSpec:output_type -> metacensus.v1.AnalysisSpec
+	21,  // 106: metacensus.v1.AnalysisRoutes.SetAnalysisConfirmation:output_type -> metacensus.v1.AnalysisConfirmation
+	40,  // 107: metacensus.v1.AnalysisRoutes.ListAnalyses:output_type -> metacensus.v1.AnalysisList
+	22,  // 108: metacensus.v1.AnalysisRoutes.GetAnalysis:output_type -> metacensus.v1.Analysis
+	22,  // 109: metacensus.v1.AnalysisRoutes.CreateAnalysis:output_type -> metacensus.v1.Analysis
+	22,  // 110: metacensus.v1.AnalysisRoutes.UpdateAnalysis:output_type -> metacensus.v1.Analysis
+	44,  // 111: metacensus.v1.AnalysisRoutes.SendAnalysisChatMessage:output_type -> metacensus.v1.AnalysisChatMessage
+	44,  // 112: metacensus.v1.AnalysisRoutes.ReplyAnalysisChatMessage:output_type -> metacensus.v1.AnalysisChatMessage
+	48,  // 113: metacensus.v1.AnalysisRoutes.ListAnalysisChatMessages:output_type -> metacensus.v1.AnalysisChatMessageList
+	49,  // 114: metacensus.v1.AnalysisRoutes.GetAnalysisSession:output_type -> metacensus.v1.AnalysisSession
+	53,  // 115: metacensus.v1.AnalysisRoutes.ListAnalysisCalls:output_type -> metacensus.v1.AnalysisCallList
+	102, // [102:116] is the sub-list for method output_type
+	88,  // [88:102] is the sub-list for method input_type
+	88,  // [88:88] is the sub-list for extension type_name
+	88,  // [88:88] is the sub-list for extension extendee
+	0,   // [0:88] is the sub-list for field type_name
 }
 
 func init() { file_metacensus_v1_analysis_proto_init() }
@@ -5733,8 +5482,8 @@ func file_metacensus_v1_analysis_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_metacensus_v1_analysis_proto_rawDesc), len(file_metacensus_v1_analysis_proto_rawDesc)),
-			NumEnums:      13,
-			NumMessages:   60,
+			NumEnums:      11,
+			NumMessages:   58,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -267,6 +267,11 @@ service AnalysisRoutes {
 message AnalysisSpec {
   option (form) = Unsigned;
 
+  // The contract carries source data; a client derives what a revision changed
+  // from it and the revision before it.
+  reserved 11;
+  reserved "changes";
+
   // Minted by the server; the same across the spec's revisions.
   string id = 1;
 
@@ -296,10 +301,6 @@ message AnalysisSpec {
   // What this revision selects, filled by the server from the run's rows.
   AnalysisPreview preview = 10;
 
-  // What this revision changed from the one before it, filled by the server;
-  // empty for revision 1.
-  repeated Change changes = 11;
-
   // This revision's confirmation, filled by the server; unset until a member
   // confirms it. A new revision starts unconfirmed.
   AnalysisConfirmation confirmation = 12;
@@ -309,12 +310,15 @@ message AnalysisSpec {
 
   // The `seq` of the agent's message whose proposal this revision applies,
   // whole or in part; 0 when a member wrote it. Each part and key it changes
-  // holds the proposal's value, so the latest revision whose `changes` name a
+  // from the revision before it holds the proposal's value. A client finds
+  // what a revision changed by comparing it with the one before, read by
+  // `GetAnalysisSpec` at `revision - 1`, so the latest revision that changes a
   // part says whether the agent proposed what the part holds. A member edits
   // what they applied in a revision of their own, saved without this field.
   // That message's `reasons` say why the agent set each part it applied.
   uint32 from_proposal = 14;
 
+  // One part of a spec's content.
   enum Part {
     Unspecified = 0;
     Question = 1;
@@ -335,28 +339,6 @@ message AnalysisSpec {
     Sandbox = 14;
     Counts = 15;
     Tally = 16;
-  }
-
-  // One part of the content a revision added, removed or changed.
-  message Change {
-    // What happened to it.
-    enum Kind {
-      Unspecified = 0;
-      Added = 1;
-      Removed = 2;
-      Changed = 3;
-    }
-
-    // Never Unspecified.
-    Part part = 1;
-
-    // The part's key: a filter's `field`, a variant's `name`, a study's or
-    // exclusion's `paper_id`, an overlap's `dropped_paper_id`, a step's
-    // `step`; empty for a part the spec holds once, a clause among them.
-    string key = 2;
-
-    // Never Unspecified.
-    Kind kind = 3;
   }
 }
 
@@ -745,12 +727,13 @@ message AnalysisFinding {
     NotPoolable = 6;
   }
 
+  // The contract carries source data; a client derives a finding's cautions
+  // from it and the analysis's other findings.
+  reserved 2;
+  reserved "cautions";
+
   // Never Unspecified.
   Kind kind = 1;
-
-  // Set by the server from its rules; cautions posted with a finding are
-  // ignored.
-  repeated AnalysisCaution.Kind cautions = 2;
 
   AnalysisPooledEstimate pooled_estimate = 3;
 
@@ -763,22 +746,6 @@ message AnalysisFinding {
   AnalysisInclusion inclusion = 7;
 
   AnalysisNotPoolable not_poolable = 8;
-}
-
-// A warning a fixed rule in code puts on a finding.
-message AnalysisCaution {
-  enum Kind {
-    Unspecified = 0;
-
-    // Fewer than five studies pooled.
-    FewerThanFiveStudies = 1;
-
-    // Too few studies to measure how much they disagree.
-    HeterogeneityUnreliable = 2;
-
-    // A study's group had no events, and the step repaired it.
-    ZeroCellsRepaired = 3;
-  }
 }
 
 // The studies combined into one estimate.
@@ -1085,7 +1052,9 @@ message AnalysisChatMessage {
       // Never Unspecified, Variant, Study, Overlap or Exclusion.
       AnalysisSpec.Part part = 1;
 
-      // As `AnalysisSpec.Change.key`.
+      // The part's key: a filter's `field`, a variant's `name`, a study's or
+      // exclusion's `paper_id`, an overlap's `dropped_paper_id`, a step's
+      // `step`; empty for a part the spec holds once, a clause among them.
       string key = 2;
 
       // A parameter of the step `key` names, as `AnalysisStep.Param.name`;

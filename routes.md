@@ -447,13 +447,6 @@ Session and health routes carry no record, and a route serving bytes answers wit
           "FewerThanTwoStudies"
         ]
       },
-      "changes": [
-        {
-          "part": "Question",
-          "key": "<key>",
-          "kind": "Added"
-        }
-      ],
       "confirmation": {
         "recorded": "2026-12-14T16:00:00Z",
         "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
@@ -768,13 +761,6 @@ Session and health routes carry no record, and a route serving bytes answers wit
           "MixedAdjustment"
         ]
       },
-      "changes": [
-        {
-          "part": "Run",
-          "key": "<key>",
-          "kind": "Removed"
-        }
-      ],
       "confirmation": {
         "recorded": "2026-12-14T16:00:00Z",
         "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
@@ -1111,13 +1097,6 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "FewerThanTwoStudies"
     ]
   },
-  "changes": [
-    {
-      "part": "Question",
-      "key": "<key>",
-      "kind": "Added"
-    }
-  ],
   "confirmation": {
     "recorded": "2026-12-14T16:00:00Z",
     "topicId": "topc:01a27548-4400-7928-a240-3752e3f393a9",
@@ -1428,13 +1407,6 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "MixedAdjustment"
     ]
   },
-  "changes": [
-    {
-      "part": "Run",
-      "key": "<key>",
-      "kind": "Removed"
-    }
-  ],
   "confirmation": {
     "recorded": "2026-12-14T16:00:00Z",
     "topicId": "topc:01a27548-4400-7e5a-b8c0-f0e94576f9ef",
@@ -2684,9 +2656,6 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "findings": [
         {
           "kind": "PooledEstimate",
-          "cautions": [
-            "FewerThanFiveStudies"
-          ],
           "pooledEstimate": {
             "step": "<step>",
             "measure": "OddsRatio",
@@ -2821,9 +2790,6 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "findings": [
         {
           "kind": "Heterogeneity",
-          "cautions": [
-            "HeterogeneityUnreliable"
-          ],
           "pooledEstimate": {
             "step": "<step>",
             "measure": "RiskRatio",
@@ -2978,9 +2944,6 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "findings": [
     {
       "kind": "PooledEstimate",
-      "cautions": [
-        "FewerThanFiveStudies"
-      ],
       "pooledEstimate": {
         "step": "<step>",
         "measure": "OddsRatio",
@@ -3111,9 +3074,6 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "findings": [
     {
       "kind": "Heterogeneity",
-      "cautions": [
-        "HeterogeneityUnreliable"
-      ],
       "pooledEstimate": {
         "step": "<step>",
         "measure": "RiskRatio",
@@ -3265,9 +3225,6 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "findings": [
     {
       "kind": "PooledEstimate",
-      "cautions": [
-        "FewerThanFiveStudies"
-      ],
       "pooledEstimate": {
         "step": "<step>",
         "measure": "OddsRatio",
@@ -3392,9 +3349,6 @@ Session and health routes carry no record, and a route serving bytes answers wit
   "findings": [
     {
       "kind": "Heterogeneity",
-      "cautions": [
-        "HeterogeneityUnreliable"
-      ],
       "pooledEstimate": {
         "step": "<step>",
         "measure": "RiskRatio",

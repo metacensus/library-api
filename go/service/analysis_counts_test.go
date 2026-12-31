@@ -82,14 +82,9 @@ func TestCountsSpecChanges(t *testing.T) {
 	edited.Sandbox = v1.AnalysisSandbox_StatsR
 	var second v1.AnalysisSpec
 	decode(t, c.edit(created, 1, edited), &second)
-	want := []*v1.AnalysisSpec_Change{
-		{Part: v1.AnalysisSpec_Study, Key: "papr:b", Kind: v1.AnalysisSpec_Change_Changed},
-		{Part: v1.AnalysisSpec_Sandbox, Kind: v1.AnalysisSpec_Change_Changed},
-		{Part: v1.AnalysisSpec_Counts, Kind: v1.AnalysisSpec_Change_Changed},
-		{Part: v1.AnalysisSpec_Tally, Kind: v1.AnalysisSpec_Change_Changed},
-	}
-	if !slices.EqualFunc(second.GetChanges(), want, func(a, b *v1.AnalysisSpec_Change) bool { return proto.Equal(a, b) }) {
-		t.Errorf("changes = %v, want %v", second.GetChanges(), want)
+	want := []specPart{{v1.AnalysisSpec_Study, "papr:b"}, {v1.AnalysisSpec_Sandbox, ""}, {v1.AnalysisSpec_Counts, ""}, {v1.AnalysisSpec_Tally, ""}}
+	if got := changes(created, &second); !slices.Equal(got, want) {
+		t.Errorf("changes = %v, want %v", got, want)
 	}
 }
 
