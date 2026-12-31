@@ -89,7 +89,7 @@ func (h *Handlers) Login(ctx context.Context, req *v1.LoginRequest) (*v1.Session
 		return nil, authStoreErr(err, internal(err))
 	}
 	if again, err := h.store.Authenticate(ctx, keyIDs, challenge, assertion); err != nil || again != id {
-		if rerr := h.sessions.Revoke(ctx, t.Refresh); rerr != nil {
+		if rerr := h.sessions.Revoke(context.WithoutCancel(ctx), t.Refresh); rerr != nil {
 			slog.ErrorContext(ctx, "a refused login's session not ended", "user", id, "err", rerr)
 		}
 		if store.KindOf(err) == store.Unavailable {

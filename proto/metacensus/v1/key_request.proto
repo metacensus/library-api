@@ -27,7 +27,8 @@ service KeyRequestRoutes {
   //   - 400 `signature_invalid`
   //   - 400 `signature_stale`
   //   - 404 `account_not_found`
-  //   - 409 `already_exists`: a live request under the id, spent or not.
+  //   - 409 `already_exists`: a live request under the id, spent or not, or
+  //     one holding the same key.
   //   - 429 `rate_limited`: an address past its rate.
   rpc CreateKeyRequest(KeyRequestCreateRequest) returns (KeyRequest) {
     option (google.api.http) = {

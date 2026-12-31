@@ -15,7 +15,6 @@ import (
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/server"
 	"github.com/metacensus/library-api/go/server/routes"
-	"github.com/metacensus/library-api/go/signing"
 	"github.com/metacensus/library-api/go/store"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -42,9 +41,10 @@ func (h *Handlers) keyRequestStore() (store.KeyRequests, *server.Error) {
 }
 
 // CreateKeyRequest stores a new device's request to add its key to the
-// account its link names. It needs no session, so it counts against the
-// caller's address. The store checks the possession, so a poster who holds
-// only the id cannot wedge it with garbage.
+// account its link names, unless a live request already holds the key. It
+// needs no session, so it counts against the caller's address. The store
+// checks the possession, so a poster who holds only the id cannot wedge it
+// with garbage.
 func (h *Handlers) CreateKeyRequest(ctx context.Context, req *v1.KeyRequestCreateRequest) (*v1.KeyRequest, error) {
 	ks, rerr := h.keyRequestStore()
 	if rerr != nil {
@@ -59,7 +59,8 @@ func (h *Handlers) CreateKeyRequest(ctx context.Context, req *v1.KeyRequestCreat
 	if !validKeyRequestID(req.GetSessionVerifier()) {
 		return nil, badRequest(routes.CodeFieldInvalid, "session_verifier must be 32 bytes, base64url without padding")
 	}
-	if _, err := signing.DecodePublicKey(req.GetPublicKey()); err != nil {
+	keyID, err := keyIDOf(req.GetPublicKey())
+	if err != nil {
 		return nil, badRequest(routes.CodeFieldInvalid, "public_key must be a base64url SPKI DER P-256 key")
 	}
 	if req.GetCredentialId() == "" {
@@ -67,6 +68,16 @@ func (h *Handlers) CreateKeyRequest(ctx context.Context, req *v1.KeyRequestCreat
 	}
 	if _, err := h.liveAccount(ctx, req.GetUserId()); err != nil {
 		return nil, err
+	}
+	// Approval is derived from the key, so a second request holding it would
+	// read Approved beside the first: whoever re-posts a possession they saw
+	// could trade it for a session.
+	held, err := ks.KeyRequestHoldsKey(ctx, []string{keyID})
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	if held {
+		return nil, &server.Error{Status: http.StatusConflict, Code: routes.CodeAlreadyExists, Message: "Another request already holds this key."}
 	}
 	now := h.now()
 	kr := &v1.KeyRequest{
@@ -190,9 +201,10 @@ func (h *Handlers) keyRequestTradeable(ctx context.Context, kr *v1.KeyRequest) e
 }
 
 // endRefusedSession ends a session a refused trade issued, logging where it
-// cannot.
+// cannot. It runs on even once the caller goes away, since the session's
+// tokens were never returned.
 func (h *Handlers) endRefusedSession(ctx context.Context, userID string, t auth.Tokens) {
-	if err := h.sessions.Revoke(ctx, t.Refresh); err != nil {
+	if err := h.sessions.Revoke(context.WithoutCancel(ctx), t.Refresh); err != nil {
 		kit.Logger(ctx).ErrorContext(ctx, "a refused key request's session not ended", "user", userID, "err", err)
 	}
 }
