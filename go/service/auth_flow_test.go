@@ -265,15 +265,20 @@ func (u unreadableUsers) GetUser(context.Context, string) (*v1.UserSigned, error
 }
 
 // TestRefresh_AccountGone: a renewal reads the session's account. One the
-// store no longer holds, as after a reseed, or holds removed, ends the session
-// and answers account_gone; one it holds renews; one it cannot read renews.
+// store no longer holds, as after a reseed, or holds removed, answers
+// account_gone and ends every session of the account, or only its own where
+// the sessions cannot end an account's; one it holds renews; one it cannot read
+// renews.
 func TestRefresh_AccountGone(t *testing.T) {
 	tests := []struct {
 		name string
 		// renewAgainst is the store the renewal reads, given the one Ada signed
 		// up in and her id.
 		renewAgainst func(t *testing.T, st *memstore.Store, adaID string) store.Store
-		want         string
+		// ownOnly hides RevokeCaller from the service, so it ends only the
+		// renewed session.
+		ownOnly bool
+		want    string
 	}{
 		{name: "success - the account exists", renewAgainst: func(_ *testing.T, st *memstore.Store, _ string) store.Store { return st }},
 		{name: "success - the store cannot read the account", renewAgainst: func(_ *testing.T, st *memstore.Store, _ string) store.Store {
@@ -292,6 +297,9 @@ func TestRefresh_AccountGone(t *testing.T) {
 			}
 			return st
 		}},
+		{name: "error - the sessions cannot end an account's", want: "account_gone", ownOnly: true, renewAgainst: func(*testing.T, *memstore.Store, string) store.Store {
+			return memstore.New(nil)
+		}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -309,8 +317,16 @@ func TestRefresh_AccountGone(t *testing.T) {
 			decode(t, signup, &session)
 			c.token = session.GetToken()
 			adaID := c.self()
+			other, err := sessions.Issue(t.Context(), adaID)
+			if err != nil {
+				t.Fatalf("open Ada's other session: %v", err)
+			}
 
-			mux := mount(newInMemory(Config{Store: tt.renewAgainst(t, st, adaID), Now: clock, Sessions: sessions}))
+			var renewing auth.Sessions = sessions
+			if tt.ownOnly {
+				renewing = struct{ auth.Sessions }{sessions}
+			}
+			mux := mount(newInMemory(Config{Store: tt.renewAgainst(t, st, adaID), Now: clock, Sessions: renewing}))
 			rec := send(t, mux, "POST", "/refresh", "", refreshCookie(signup), &v1.RefreshRequest{})
 			if tt.want == "" {
 				var renewed v1.Session
@@ -328,6 +344,10 @@ func TestRefresh_AccountGone(t *testing.T) {
 			}
 			if _, _, err := sessions.MemorySessions.Refresh(t.Context(), sessions.minted.Refresh); err == nil {
 				t.Error("the refused renewal's refresh token still renews")
+			}
+			_, err = sessions.Resolve(t.Context(), other.Access)
+			if ended := err != nil; ended == tt.ownOnly {
+				t.Errorf("Ada's other session ended: %v, want %v", ended, !tt.ownOnly)
 			}
 		})
 	}

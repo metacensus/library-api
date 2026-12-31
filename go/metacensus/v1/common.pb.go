@@ -33,11 +33,11 @@ const (
 	// Nobody attests it: the server fills and corrects it freely, and
 	// removing it is free and unrecorded.
 	Form_Unsigned Form_Kind = 1
-	// Its author signs it and the institution countersigns, with no ledger
-	// behind it; it is never removed.
+	// Its author signs it, with no ledger behind it; it is never removed.
 	Form_Signed Form_Kind = 2
-	// Signed, and its digest is what a ledger protects: the user signature's
-	// challenge, which a read checks the content against. Its content alone
+	// Signed, the institution countersigns it, and its digest is what a
+	// ledger protects: the user signature's challenge, which a read checks
+	// the content against. Its content alone
 	// can be removed; the digest and both signatures stay, and a read says
 	// so through `removal`.
 	Form_Anchored Form_Kind = 3
@@ -1593,7 +1593,7 @@ func (x *PaperFilterRevision) GetRevision() uint32 {
 //   - 400 `term_missing`: a search without a term.
 //   - 400 `term_too_long`: a search with a term over 2000 bytes.
 //   - 401 `account_gone`: a Refresh whose session's account no longer
-//     exists, or was removed; the session is ended.
+//     exists, or was removed; every session of the account is ended.
 //   - 401 `unknown_key`: a Login over a fresh challenge whose signature
 //     recovers no key any account holds, a removed user's key included; the
 //     passkey that made it may be dropped.
