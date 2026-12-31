@@ -17,14 +17,15 @@ const (
 )
 
 type storeCase struct {
-	name    string
-	promise string // the clause of store.go/errors.go/doc.go this enforces, verbatim
-	hard    bool   // runs only against a Hard store
-	remover bool   // runs only against a store.Remover
-	topics  bool   // runs against a store that holds the case's topics too, which is a store.Store: RunUnsigned's paper cases
-	tamper  bool   // runs only against a store whose Harness sets Tamper
-	alter   bool   // runs only against a store whose Harness sets Alter
-	author  bool   // runs only against a store whose Harness sets RefusesForeignTopicAuthor
+	name     string
+	promise  string // the clause of store.go/errors.go/doc.go this enforces, verbatim
+	hard     bool   // runs only against a Hard store
+	remover  bool   // runs only against a store.Remover
+	topics   bool   // runs against a store that holds the case's topics too, which is a store.Store: RunUnsigned's paper cases
+	tamper   bool   // runs only against a store whose Harness sets Tamper
+	verifier bool   // runs only against a key-requests store whose KeyRequestsHarness sets SessionVerifier
+	alter    bool   // runs only against a store whose Harness sets Alter
+	author   bool   // runs only against a store whose Harness sets RefusesForeignTopicAuthor
 
 	given []step             // state built through the interface; each must succeed
 	call  func(*scene) error // the one call under test
@@ -217,6 +218,9 @@ func (c *storeCase) runRunChats(t *testing.T, h RunChatsHarness) {
 func (c *storeCase) runKeyRequests(t *testing.T, h KeyRequestsHarness) {
 	if c.hard && h.Signatures != Hard {
 		t.Skipf("runs only against a Hard store; this one declares %v", h.Signatures)
+	}
+	if c.verifier && !h.SessionVerifier {
+		t.Skip("runs only against a store whose harness sets SessionVerifier")
 	}
 	c.play(&scene{t: t, ctx: t.Context(), kr: h.Open(t), c: c})
 }

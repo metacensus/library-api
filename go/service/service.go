@@ -217,6 +217,7 @@ type Handlers struct {
 	runChatUser                                     *limiter
 	loginIP, signUpIP, signUpEmail                  *limiter
 	keyRequestIP, keyRequestPoll, keyRequestSession *limiter
+	userPreviewIP                                   *limiter
 	trustedHops                                     int
 
 	// institutionKeys is what ListInstitutionKeys answers; nil if the service holds no key.
@@ -311,6 +312,7 @@ func New(cfg Config) *Handlers {
 		keyRequestIP:      cfg.RateLimits.limiterFor("key-request-ip", cfg.RateLimits.KeyRequestPerIP, defaultRates.KeyRequestPerIP, now, cfg.Counters),
 		keyRequestPoll:    failingOpen(cfg.RateLimits.limiterFor("key-request-poll", cfg.RateLimits.KeyRequestPerRequest, defaultRates.KeyRequestPerRequest, now, nil)),
 		keyRequestSession: failingOpen(cfg.RateLimits.limiterFor("key-request-session", cfg.RateLimits.KeyRequestSessionPerRequest, defaultRates.KeyRequestSessionPerRequest, now, nil)),
+		userPreviewIP:     cfg.RateLimits.limiterFor("user-preview-ip", cfg.RateLimits.UserPreviewPerIP, defaultRates.UserPreviewPerIP, now, cfg.Counters),
 
 		institutionKeys: institutionKeys(cfg.InstitutionKey, cfg.EarlierInstitutionKeys),
 	}

@@ -1603,8 +1603,8 @@ func (x *PaperFilterRevision) GetRevision() uint32 {
 //     conversation with an agent.
 //   - 403 `not_recorder`: the caller is not the run's recorder.
 //   - 403 `not_runner`: the caller is not the worker bound to the write.
-//   - 404 `account_not_found`: the account a key request names does not
-//     exist, or was removed.
+//   - 404 `account_not_found`: the account a key request or a user preview
+//     names does not exist, or was removed.
 //   - 404 `not_found`: no record has the id, or no provider knows the
 //     identifier; a key request that expired, or a Pending one read by any
 //     caller but its account.
@@ -1655,10 +1655,11 @@ func (x *PaperFilterRevision) GetRevision() uint32 {
 //   - 401 `unauthenticated`: no session, a token that does not resolve, any
 //     other login that does not stand, a write whose signer is not the
 //     session's caller, a worker's token that does not verify, or a worker on
-//     a route outside the analysis and run routes. Every route but
-//     `Healthcheck`, `CreateLoginChallenge`, `Login`, `SignUp`, `Refresh`,
-//     `Logout`, `CreateKeyRequest`, `GetKeyRequest`, `CreateKeyRequestSession`
-//     and `ListInstitutionKeys` requires a session.
+//     a route outside the analysis and run routes, or a key request's session
+//     secret that does not match. Every route but `Healthcheck`,
+//     `CreateLoginChallenge`, `Login`, `SignUp`, `Refresh`, `Logout`,
+//     `CreateKeyRequest`, `GetKeyRequest`, `CreateKeyRequestSession`,
+//     `GetUserPreview` and `ListInstitutionKeys` requires a session.
 //   - 413 `body_too_large`: a body over the route's cap.
 //   - 413 `file_too_large`: a file over the cap.
 //   - 500 `encode_failed`: a response that cannot be encoded.

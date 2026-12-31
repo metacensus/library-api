@@ -4,6 +4,8 @@ import (
 	"context"
 	"net/http"
 	"slices"
+	"strings"
+	"unicode/utf8"
 
 	"github.com/metacensus/library-api/go/auth"
 	"github.com/metacensus/library-api/go/kit"
@@ -38,6 +40,32 @@ func (h *Handlers) GetUser(ctx context.Context, req *v1.UserGetRequest) (*v1.Use
 		return nil, mapErr(err)
 	}
 	return withoutEmail(user), nil
+}
+
+// GetUserPreview names an account to a device with no session: its name and
+// its email, masked. It counts against the caller's address.
+func (h *Handlers) GetUserPreview(ctx context.Context, req *v1.UserPreviewGetRequest) (*v1.UserPreview, error) {
+	if err := takeIP(ctx, h.userPreviewIP); err != nil {
+		return nil, err
+	}
+	user, err := h.liveAccount(ctx, req.GetUserId())
+	if err != nil {
+		return nil, err
+	}
+	return &v1.UserPreview{UserId: user.GetId(), Name: user.GetContent().GetName(), Email: maskEmail(user.GetContent().GetEmail())}, nil
+}
+
+// maskEmail is email's first character, an ellipsis, and its domain, or the
+// ellipsis alone for an email with no local part or no domain. The ellipsis
+// stands for the rest of the local part whatever its length, so the mask
+// hides how long it is.
+func maskEmail(email string) string {
+	local, domain, ok := strings.Cut(email, "@")
+	first, _ := utf8.DecodeRuneInString(local)
+	if !ok || local == "" || domain == "" || first == utf8.RuneError {
+		return "…"
+	}
+	return string(first) + "…@" + domain
 }
 
 // GetSelf returns the session caller's own user record; it is GetUser bound to

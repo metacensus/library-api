@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"crypto/sha256"
 	"net/http"
 	"net/netip"
 	"slices"
@@ -14,7 +15,6 @@ import (
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/server"
 	"github.com/metacensus/library-api/go/server/routes"
-	"github.com/metacensus/library-api/go/signing"
 	"github.com/metacensus/library-api/go/store"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -23,7 +23,8 @@ const (
 	// keyRequestTTL is how long a request lives, from its recorded.
 	keyRequestTTL = 10 * time.Minute
 
-	// keyRequestIDBytes is how many random bytes a request's id holds.
+	// keyRequestIDBytes is how many random bytes a request's id, and its
+	// session secret, hold.
 	keyRequestIDBytes = 32
 
 	// userAgentMax is the most of a User-Agent header a request keeps, in
@@ -40,7 +41,8 @@ func (h *Handlers) keyRequestStore() (store.KeyRequests, *server.Error) {
 }
 
 // CreateKeyRequest stores a new device's request to add its key to the
-// account its link names. It needs no session, so it counts against the
+// account its link names, unless a live request already holds the key or the
+// account already holds it. It needs no session, so it counts against the
 // caller's address. The store checks the possession, so a poster who holds
 // only the id cannot wedge it with garbage.
 func (h *Handlers) CreateKeyRequest(ctx context.Context, req *v1.KeyRequestCreateRequest) (*v1.KeyRequest, error) {
@@ -54,14 +56,35 @@ func (h *Handlers) CreateKeyRequest(ctx context.Context, req *v1.KeyRequestCreat
 	if !validKeyRequestID(req.GetKeyRequestId()) {
 		return nil, badRequest(routes.CodeFieldInvalid, "This add-a-key link is not valid.")
 	}
-	if _, err := signing.DecodePublicKey(req.GetPublicKey()); err != nil {
+	if !validKeyRequestID(req.GetSessionVerifier()) {
+		return nil, badRequest(routes.CodeFieldInvalid, "session_verifier must be 32 bytes, base64url without padding")
+	}
+	keyID, err := keyIDOf(req.GetPublicKey())
+	if err != nil {
 		return nil, badRequest(routes.CodeFieldInvalid, "public_key must be a base64url SPKI DER P-256 key")
 	}
 	if req.GetCredentialId() == "" {
 		return nil, badRequest(routes.CodeFieldInvalid, "credential_id is required")
 	}
-	if err := h.liveAccount(ctx, req.GetUserId()); err != nil {
+	if _, err := h.liveAccount(ctx, req.GetUserId()); err != nil {
 		return nil, err
+	}
+	// Approval is derived from the key, so one live request at a time holds a
+	// key, and a key already on the account, which never needs a request, is
+	// held by none.
+	held, err := ks.KeyRequestHoldsKey(ctx, []string{keyID})
+	if err != nil {
+		return nil, mapErr(err)
+	}
+	if held {
+		return nil, &server.Error{Status: http.StatusConflict, Code: routes.CodeAlreadyExists, Message: "Another request already holds this key."}
+	}
+	enrolled, err := h.keyApproved(ctx, req.GetUserId(), req.GetPublicKey())
+	if err != nil {
+		return nil, err
+	}
+	if enrolled {
+		return nil, &server.Error{Status: http.StatusConflict, Code: routes.CodeAlreadyExists, Message: "This key is already on the account."}
 	}
 	now := h.now()
 	kr := &v1.KeyRequest{
@@ -76,7 +99,7 @@ func (h *Handlers) CreateKeyRequest(ctx context.Context, req *v1.KeyRequestCreat
 		Network:      coarseNetwork(clientIP(ctx)),
 		State:        v1.KeyRequest_Pending,
 	}
-	if err := ks.CreateKeyRequest(ctx, store.KeyRequestCreate{Request: kr}); err != nil {
+	if err := ks.CreateKeyRequest(ctx, store.KeyRequestCreate{Request: kr, SessionVerifier: req.GetSessionVerifier()}); err != nil {
 		return nil, keyRequestErr(err, "Another device already answered this link.")
 	}
 	return kr, nil
@@ -120,8 +143,10 @@ func (h *Handlers) GetKeyRequest(ctx context.Context, req *v1.KeyRequestGetReque
 }
 
 // CreateKeyRequestSession trades an Approved request for a session on its
-// account, once. It needs no session and prompts for no passkey. The session
-// is issued before the request is spent, so a failed issue leaves the request
+// account, once, for the device holding the secret whose hash it posted. It
+// needs no session and prompts for no passkey. The store compares the
+// secret's hash with the request's verifier as it spends. The session is
+// issued before the request is spent, so a failed issue leaves the request
 // to trade again; of concurrent trades, the one whose spend wins keeps its
 // session, and every other ends its own. Once spent, the account and the
 // approval are checked again; unless both still hold, the session is ended and
@@ -139,6 +164,10 @@ func (h *Handlers) CreateKeyRequestSession(ctx context.Context, req *v1.KeyReque
 	if err := h.keyRequestSession.take(ctx, id); err != nil {
 		return nil, err
 	}
+	verifier, ok := sessionVerifier(req.GetSessionSecret())
+	if !ok {
+		return nil, notTheRequester()
+	}
 	kr, err := ks.GetKeyRequest(ctx, id)
 	if err != nil {
 		return nil, keyRequestErr(err, "")
@@ -151,7 +180,7 @@ func (h *Handlers) CreateKeyRequestSession(ctx context.Context, req *v1.KeyReque
 	if err != nil {
 		return nil, authStoreErr(err, internal(err))
 	}
-	if err := ks.SpendKeyRequest(ctx, store.KeyRequestSpend{ID: id}); err != nil {
+	if err := ks.SpendKeyRequest(ctx, store.KeyRequestSpend{ID: id, SessionVerifier: verifier}); err != nil {
 		h.endRefusedSession(ctx, userID, t)
 		return nil, keyRequestErr(err, "This request was already used to log in.")
 	}
@@ -165,7 +194,7 @@ func (h *Handlers) CreateKeyRequestSession(ctx context.Context, req *v1.KeyReque
 // keyRequestTradeable refuses a request whose account is gone, as 404
 // account_not_found, or whose key is not approved, as 422 invalid_content.
 func (h *Handlers) keyRequestTradeable(ctx context.Context, kr *v1.KeyRequest) error {
-	if err := h.liveAccount(ctx, kr.GetUserId()); err != nil {
+	if _, err := h.liveAccount(ctx, kr.GetUserId()); err != nil {
 		return err
 	}
 	approved, err := h.keyApproved(ctx, kr.GetUserId(), kr.GetPublicKey())
@@ -179,9 +208,10 @@ func (h *Handlers) keyRequestTradeable(ctx context.Context, kr *v1.KeyRequest) e
 }
 
 // endRefusedSession ends a session a refused trade issued, logging where it
-// cannot.
+// cannot. It runs on even once the caller goes away, since the session's
+// tokens were never returned.
 func (h *Handlers) endRefusedSession(ctx context.Context, userID string, t auth.Tokens) {
-	if err := h.sessions.Revoke(ctx, t.Refresh); err != nil {
+	if err := h.sessions.Revoke(context.WithoutCancel(ctx), t.Refresh); err != nil {
 		kit.Logger(ctx).ErrorContext(ctx, "a refused key request's session not ended", "user", userID, "err", err)
 	}
 }
@@ -208,22 +238,22 @@ func (h *Handlers) keyApproved(ctx context.Context, userID, publicKey string) (b
 	return !revoked[keyID], nil
 }
 
-// liveAccount refuses, as 404 account_not_found, a user id that names no
-// account, or names one whose content was removed.
-func (h *Handlers) liveAccount(ctx context.Context, userID string) error {
+// liveAccount is the user userID names, refusing as 404 account_not_found a
+// user id that names no account, or names one whose content was removed.
+func (h *Handlers) liveAccount(ctx context.Context, userID string) (*v1.UserSigned, error) {
 	if _, err := store.ParseID(store.UserID, userID); err != nil {
-		return accountNotFound()
+		return nil, accountNotFound()
 	}
 	user, err := h.store.GetUser(ctx, userID)
 	switch {
 	case store.KindOf(err) == store.NotFound:
-		return accountNotFound()
+		return nil, accountNotFound()
 	case err != nil:
-		return mapErr(err)
+		return nil, mapErr(err)
 	case user.GetRemoval() != nil:
-		return accountNotFound()
+		return nil, accountNotFound()
 	}
-	return nil
+	return user, nil
 }
 
 // keyRequestHolds reports whether a live key request holds a key among
@@ -244,6 +274,8 @@ func keyRequestErr(err error, exists string) *server.Error {
 		e.Message = keyRequestAbsent().Message
 	case store.AlreadyExists:
 		e.Message = exists
+	case store.Unauthenticated:
+		e.Message = notTheRequester().Message
 	case store.SignatureInvalid:
 		e.Message = "The new key's proof did not verify, so make the key again."
 	case store.SignatureStale:
@@ -256,15 +288,32 @@ func keyRequestAbsent() *server.Error {
 	return &server.Error{Status: http.StatusNotFound, Code: routes.CodeNotFound, Message: "No device has answered this link, or the request expired."}
 }
 
+func notTheRequester() *server.Error {
+	return unauthenticated("This device did not make the request.")
+}
+
 func accountNotFound() *server.Error {
 	return &server.Error{Status: http.StatusNotFound, Code: routes.CodeAccountNotFound, Message: "This account no longer exists."}
 }
 
 // validKeyRequestID reports whether id is 32 bytes, base64url without
-// padding, in its one canonical spelling.
+// padding, in its one canonical spelling, as a request's id and its session
+// verifier are.
 func validKeyRequestID(id string) bool {
 	b, err := b64.Strict().DecodeString(id)
 	return err == nil && len(b) == keyRequestIDBytes
+}
+
+// sessionVerifier is the verifier a session secret hashes to: the SHA-256 of
+// its 32 bytes, base64url without padding. It is false for a secret that is
+// not 32 bytes, which no verifier matches.
+func sessionVerifier(secret string) (string, bool) {
+	b, err := b64.Strict().DecodeString(secret)
+	if err != nil || len(b) != keyRequestIDBytes {
+		return "", false
+	}
+	sum := sha256.Sum256(b)
+	return b64.EncodeToString(sum[:]), true
 }
 
 // coarseNetwork is the network an address sits in: its /24 for IPv4, an

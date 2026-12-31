@@ -22,7 +22,8 @@ import (
 )
 
 // requestRig is a server holding key requests on a clock the test moves, two
-// accounts, Ada and Bob, and a device with no account answering Ada's link.
+// accounts, Ada and Bob, and a device with no account asking to add its key to
+// Ada's, holding its session secret.
 type requestRig struct {
 	t             *testing.T
 	now           time.Time
@@ -30,11 +31,12 @@ type requestRig struct {
 	mux           http.Handler
 	ada, bob, dev *client
 	adaID         string
+	secret        string
 }
 
 func newRequestRig(t *testing.T, limits RateLimits) *requestRig {
 	t.Helper()
-	rig := &requestRig{t: t, now: testNow}
+	rig := &requestRig{t: t, now: testNow, secret: aKeyRequestID()}
 	clock := func() time.Time { return rig.now }
 	rig.mem = memstore.New(nil).WithClock(clock)
 	rig.mux = mount(newInMemory(Config{Store: rig.mem, KeyRequests: rig.mem, Now: clock, RateLimits: limits}))
@@ -50,21 +52,27 @@ const requestCredential = "credential"
 
 const chromeOnWindows = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
 
-// aKeyRequestID is a fresh link id, as a signed-in browser mints one.
+// aKeyRequestID is a fresh key request id, as a signed-in browser mints one.
 func aKeyRequestID() string {
 	b := make([]byte, keyRequestIDBytes)
 	_, _ = rand.Read(b)
 	return b64.EncodeToString(b)
 }
 
-// draft is the device's request to add its key to userID, under id.
+// draft is the device's request to add its key to userID, under id, with
+// its session secret's verifier.
 func (r *requestRig) draft(id, userID string) *v1.KeyRequestCreateRequest {
 	r.t.Helper()
 	content := &v1.Key{PublicKey: r.dev.publicKey(), CredentialId: requestCredential, UserId: userID}
 	_, sig := r.dev.sign(content)
+	verifier, ok := sessionVerifier(r.secret)
+	if !ok {
+		r.t.Fatal("the rig's session secret is not 32 bytes")
+	}
 	return &v1.KeyRequestCreateRequest{
 		KeyRequestId: id, UserId: userID, PublicKey: content.GetPublicKey(), CredentialId: content.GetCredentialId(),
-		Possession: &v1.KeyRequest_Possession{Assertion: sig.GetAssertion(), Time: sig.GetTime()},
+		Possession:      &v1.KeyRequest_Possession{Assertion: sig.GetAssertion(), Time: sig.GetTime()},
+		SessionVerifier: verifier,
 	}
 }
 
@@ -96,9 +104,16 @@ func (r *requestRig) get(c *client, id string) *httptest.ResponseRecorder {
 	return c.do("GET", "/key-request/"+id, nil)
 }
 
+// trade is the device trading the request under id for a session with its
+// secret.
 func (r *requestRig) trade(id string) *httptest.ResponseRecorder {
 	r.t.Helper()
-	return r.dev.do("POST", "/key-request/"+id+"/session", &v1.KeyRequestSessionCreateRequest{})
+	return r.tradeWith(id, r.secret)
+}
+
+func (r *requestRig) tradeWith(id, secret string) *httptest.ResponseRecorder {
+	r.t.Helper()
+	return r.dev.do("POST", "/key-request/"+id+"/session", &v1.KeyRequestSessionCreateRequest{SessionSecret: secret})
 }
 
 // approve is Ada enrolling the request's key through CreateKey, its
@@ -158,12 +173,16 @@ func TestKeyRequestRoutes_CreateKeyRequest(t *testing.T) {
 		}, status: http.StatusBadRequest, code: "field_invalid"},
 		{name: "error - the id is absent", mutate: func(_ *requestRig, req *v1.KeyRequestCreateRequest) { req.KeyRequestId = "" }, status: http.StatusBadRequest, code: "field_invalid"},
 		{name: "error - public_key is not P-256", mutate: func(_ *requestRig, req *v1.KeyRequestCreateRequest) { req.PublicKey = p384Public }, status: http.StatusBadRequest, code: "field_invalid"},
+		{name: "error - the session verifier is 31 bytes", mutate: func(_ *requestRig, req *v1.KeyRequestCreateRequest) {
+			req.SessionVerifier = b64.EncodeToString(make([]byte, 31))
+		}, status: http.StatusBadRequest, code: "field_invalid"},
+		{name: "error - the session verifier is absent", mutate: func(_ *requestRig, req *v1.KeyRequestCreateRequest) { req.SessionVerifier = "" }, status: http.StatusBadRequest, code: "field_invalid"},
 		{name: "error - credential_id absent", mutate: func(_ *requestRig, req *v1.KeyRequestCreateRequest) { req.CredentialId = "" }, status: http.StatusBadRequest, code: "field_invalid"},
-		{name: "error - the link names no account", mutate: func(r *requestRig, req *v1.KeyRequestCreateRequest) {
+		{name: "error - the request names no account", mutate: func(r *requestRig, req *v1.KeyRequestCreateRequest) {
 			*req = *r.draft(req.GetKeyRequestId(), store.NewID(store.UserID))
 		}, status: http.StatusNotFound, code: "account_not_found"},
-		{name: "error - the link's user id is not an id", mutate: func(_ *requestRig, req *v1.KeyRequestCreateRequest) { req.UserId = "ada" }, status: http.StatusNotFound, code: "account_not_found"},
-		{name: "error - the link names a removed account", mutate: func(r *requestRig, _ *v1.KeyRequestCreateRequest) { r.removeAda() }, status: http.StatusNotFound, code: "account_not_found"},
+		{name: "error - the request's user id is not an id", mutate: func(_ *requestRig, req *v1.KeyRequestCreateRequest) { req.UserId = "ada" }, status: http.StatusNotFound, code: "account_not_found"},
+		{name: "error - the request names a removed account", mutate: func(r *requestRig, _ *v1.KeyRequestCreateRequest) { r.removeAda() }, status: http.StatusNotFound, code: "account_not_found"},
 		{name: "error - the possession is over another account", mutate: func(r *requestRig, req *v1.KeyRequestCreateRequest) {
 			req.Possession = r.draft(req.GetKeyRequestId(), userIDOf(r.t, r.bob)).GetPossession()
 		}, status: http.StatusBadRequest, code: "signature_invalid"},
@@ -171,8 +190,14 @@ func TestKeyRequestRoutes_CreateKeyRequest(t *testing.T) {
 		{name: "error - the possession is past the window", mutate: func(r *requestRig, _ *v1.KeyRequestCreateRequest) {
 			r.now = r.now.Add(store.SignatureWindow + time.Second)
 		}, status: http.StatusBadRequest, code: "signature_stale"},
+		{name: "error - a live request holds the key", mutate: func(r *requestRig, _ *v1.KeyRequestCreateRequest) {
+			wantStatus(r.t, r.post(r.draft(aKeyRequestID(), r.adaID), chromeOnWindows), http.StatusOK, "")
+		}, status: http.StatusConflict, code: "already_exists"},
 		{name: "error - a live request holds the id", mutate: func(r *requestRig, req *v1.KeyRequestCreateRequest) {
+			device := r.dev
+			r.dev = newClient(r.t, r.mux)
 			wantStatus(r.t, r.post(r.draft(req.GetKeyRequestId(), r.adaID), chromeOnWindows), http.StatusOK, "")
+			r.dev = device
 		}, status: http.StatusConflict, code: "already_exists"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
@@ -375,6 +400,22 @@ func TestKeyRequestRoutes_CreateKeyRequestSession(t *testing.T) {
 			status: http.StatusNotFound, code: "account_not_found",
 		},
 		{
+			name: "error - another device's secret",
+			trade: func(r *requestRig, kr *v1.KeyRequest) *httptest.ResponseRecorder {
+				r.approve(kr)
+				return r.tradeWith(kr.GetId(), aKeyRequestID())
+			},
+			status: http.StatusUnauthorized, code: "unauthenticated",
+		},
+		{
+			name: "error - a secret that is not 32 bytes",
+			trade: func(r *requestRig, kr *v1.KeyRequest) *httptest.ResponseRecorder {
+				r.approve(kr)
+				return r.tradeWith(kr.GetId(), "short")
+			},
+			status: http.StatusUnauthorized, code: "unauthenticated",
+		},
+		{
 			name:   "error - no request has the id",
 			trade:  func(r *requestRig, _ *v1.KeyRequest) *httptest.ResponseRecorder { return r.trade(aKeyRequestID()) },
 			status: http.StatusNotFound, code: "not_found",
@@ -419,6 +460,7 @@ func TestKeyRequestRoutes_CreateKeyRequestSession(t *testing.T) {
 // issueThen is Sessions that runs then once it issues a session, as a
 // revocation or a removal racing the trade would, and keeps the tokens it
 // issued. With fail set, its first Issue fails as a backend that cannot answer.
+// Its Revoke, as a store's would, ends nothing under a cancelled context.
 type issueThen struct {
 	auth.Sessions
 	then   func()
@@ -439,15 +481,28 @@ func (s *issueThen) Issue(ctx context.Context, userID string) (auth.Tokens, erro
 	return t, err
 }
 
-// tradeOn is the device trading kr through a server of its own over the
-// rig's stores, its Sessions wrapped in s.
-func (r *requestRig) tradeOn(s *issueThen, kr *v1.KeyRequest) (*Handlers, *httptest.ResponseRecorder) {
-	r.t.Helper()
+func (s *issueThen) Revoke(ctx context.Context, refresh string) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	return s.Sessions.Revoke(ctx, refresh)
+}
+
+// handlersOn is a server of the device's own over the rig's stores, its
+// Sessions wrapped in s.
+func (r *requestRig) handlersOn(s *issueThen) *Handlers {
 	h := newInMemory(Config{Store: r.mem, KeyRequests: r.mem, Now: func() time.Time { return r.now }})
 	s.Sessions = h.sessions
 	h.sessions = s
+	return h
+}
+
+// tradeOn is the device trading kr through handlersOn(s).
+func (r *requestRig) tradeOn(s *issueThen, kr *v1.KeyRequest) (*Handlers, *httptest.ResponseRecorder) {
+	r.t.Helper()
+	h := r.handlersOn(s)
 	dev := newClient(r.t, mount(h))
-	return h, dev.do("POST", "/key-request/"+kr.GetId()+"/session", &v1.KeyRequestSessionCreateRequest{})
+	return h, dev.do("POST", "/key-request/"+kr.GetId()+"/session", &v1.KeyRequestSessionCreateRequest{SessionSecret: r.secret})
 }
 
 // A trade whose key is revoked, or whose account is removed, as its session is
@@ -483,6 +538,77 @@ func TestKeyRequestRoutes_CreateKeyRequestSessionIssueFails(t *testing.T) {
 	rig.approve(kr)
 	_, rec := rig.tradeOn(&issueThen{fail: true}, kr)
 	wantStatus(t, rec, http.StatusServiceUnavailable, "unavailable")
+	wantStatus(t, rig.trade(kr.GetId()), http.StatusOK, "")
+}
+
+// A trade refused once its session is issued ends that session even after
+// the caller has gone away.
+func TestKeyRequestRoutes_CreateKeyRequestSessionEndsAfterTheCallerGoes(t *testing.T) {
+	rig := newRequestRig(t, RateLimits{})
+	kr := rig.posted()
+	rig.approve(kr)
+	ctx, cancel := context.WithCancel(t.Context())
+	s := &issueThen{then: func() { cancel(); rig.revokeDevice() }}
+	h := rig.handlersOn(s)
+	if _, err := h.CreateKeyRequestSession(ctx, &v1.KeyRequestSessionCreateRequest{KeyRequestId: kr.GetId(), SessionSecret: rig.secret}); err == nil {
+		t.Fatal("the trade answered a session, want it refused")
+	}
+	if _, err := h.sessions.Resolve(t.Context(), s.issued.Access); err == nil {
+		t.Error("the refused trade's session still resolves")
+	}
+}
+
+// A request for a key already on the account is refused: an enrolled key
+// needs no request. The first request is posted the signature window before
+// the test client signs, and approved; the second is posted as the first
+// expires, the window after, so both possessions are timely.
+func TestKeyRequestRoutes_CreateKeyRequestForAKeyOnTheAccount(t *testing.T) {
+	rig := newRequestRig(t, RateLimits{})
+	rig.now = testNow.Add(-store.SignatureWindow)
+	kr := rig.posted()
+	rig.approve(kr)
+	rig.now = kr.GetExpires().AsTime()
+	rec := rig.post(rig.draft(aKeyRequestID(), rig.adaID), chromeOnWindows)
+	wantStatus(t, rec, http.StatusConflict, "already_exists")
+	if !strings.Contains(rec.Body.String(), "already on the account") {
+		t.Errorf("refused with %s, want the key named as already on the account", rec.Body.String())
+	}
+}
+
+// A request for a key another live request holds is refused, under any id
+// and session verifier, and only the request that holds it trades.
+func TestKeyRequestRoutes_CreateKeyRequestRefusesAHeldKey(t *testing.T) {
+	rig := newRequestRig(t, RateLimits{})
+	kr := rig.posted()
+	second := rig.draft(aKeyRequestID(), rig.adaID)
+	second.Possession = kr.GetPossession()
+	rig.secret = aKeyRequestID()
+	verifier, ok := sessionVerifier(rig.secret)
+	if !ok {
+		t.Fatal("the second secret is not 32 bytes")
+	}
+	second.SessionVerifier = verifier
+	wantStatus(t, rig.post(second, chromeOnWindows), http.StatusConflict, "already_exists")
+
+	rig.approve(kr)
+	wantStatus(t, rig.trade(second.GetKeyRequestId()), http.StatusNotFound, "not_found")
+}
+
+// A trade with another device's secret ends the session it was issued, and
+// leaves the request to the device that made it.
+func TestKeyRequestRoutes_CreateKeyRequestSessionNeedsTheSecret(t *testing.T) {
+	rig := newRequestRig(t, RateLimits{})
+	kr := rig.posted()
+	rig.approve(kr)
+	own := rig.secret
+	rig.secret = aKeyRequestID()
+	s := &issueThen{}
+	h, rec := rig.tradeOn(s, kr)
+	wantStatus(t, rec, http.StatusUnauthorized, "unauthenticated")
+	if _, err := h.sessions.Resolve(t.Context(), s.issued.Access); err == nil {
+		t.Error("the refused trade's session still resolves")
+	}
+	rig.secret = own
 	wantStatus(t, rig.trade(kr.GetId()), http.StatusOK, "")
 }
 
@@ -604,7 +730,7 @@ func TestKeyRequestRoutes_LoginWhenRequestsFail(t *testing.T) {
 }
 
 // TestKeyRequest_AddsAKey walks the add through the routes: the device posts
-// its key under Ada's link, Ada reads the request and enrols the key through
+// its key for Ada's account, Ada reads the request and enrols the key through
 // CreateKey with the possession copied, the device sees it Approved and trades
 // it for a session, and it may log in with the key.
 func TestKeyRequest_AddsAKey(t *testing.T) {

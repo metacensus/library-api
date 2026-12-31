@@ -24,7 +24,7 @@ type Rate struct {
 }
 
 // RateLimits sets the rates CreateLoginChallenge, Login, SignUp, the
-// key-request routes and SendRunChatMessage are held to. A Rate left zero takes its default; Disabled
+// key-request routes, GetUserPreview and SendRunChatMessage are held to. A Rate left zero takes its default; Disabled
 // turns the limits off, for a deployment that limits at its edge or a test that signs in repeatedly.
 type RateLimits struct {
 	Disabled bool
@@ -47,6 +47,10 @@ type RateLimits struct {
 	// request id. Default 10 a minute.
 	KeyRequestSessionPerRequest Rate
 
+	// UserPreviewPerIP counts every GetUserPreview per address. Default 30 an
+	// hour.
+	UserPreviewPerIP Rate
+
 	// RunChatPerUser counts every SendRunChatMessage that passes the route's
 	// other checks per member. Default 60 an hour.
 	RunChatPerUser Rate
@@ -67,6 +71,8 @@ var defaultRates = RateLimits{
 	KeyRequestPerIP:             Rate{10, time.Hour},
 	KeyRequestPerRequest:        Rate{120, time.Minute},
 	KeyRequestSessionPerRequest: Rate{10, time.Minute},
+
+	UserPreviewPerIP: Rate{30, time.Hour},
 
 	RunChatPerUser: Rate{60, time.Hour},
 }

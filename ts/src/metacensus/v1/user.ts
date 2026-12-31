@@ -56,6 +56,28 @@ export interface UserGetRequest {
   userId: string;
 }
 
+/**
+ * What a device with no session reads of an account before it adds its key:
+ * enough to tell the person whose account a link names. Every member reads
+ * user ids in records, so the email is masked, lest each id become an
+ * address.
+ */
+export interface UserPreview {
+  /** As `UserSigned.id`. */
+  userId: string;
+  /** As `User.name`. */
+  name: string;
+  /**
+   * `User.email` masked: its first character, an ellipsis, and its domain,
+   * such as "j…@example.org"; only the ellipsis for an email it cannot read.
+   */
+  email: string;
+}
+
+export interface UserPreviewGetRequest {
+  userId: string;
+}
+
 /** Empty: the user is the authenticated one. */
 export interface SelfGetRequest {
 }

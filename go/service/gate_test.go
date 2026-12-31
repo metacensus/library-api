@@ -39,6 +39,8 @@ var todayAccess = map[string]access{
 	"GetKeyRequest":           Optional,
 	"CreateKeyRequestSession": Cookie,
 
+	"GetUserPreview": Optional,
+
 	"ListAnalysisSpecs":          Member,
 	"GetAnalysisSpec":            Member,
 	"CreateAnalysisSpec":         Member,
