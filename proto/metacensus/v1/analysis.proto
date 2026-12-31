@@ -70,7 +70,7 @@ service AnalysisRoutes {
   //     a `tally` the candidate rows' entity lacks or that is neither an
   //     integer nor a quantity, an exposed row the exposure does not keep, a
   //     comparator row the comparator does not keep, or two arm rows from
-  //     different papers or different parents.
+  //     different papers.
   rpc CreateAnalysisSpec(AnalysisSpecCreateRequest) returns (AnalysisSpec) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/analysis-spec"
