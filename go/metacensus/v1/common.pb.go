@@ -37,9 +37,8 @@ const (
 	Form_Signed Form_Kind = 2
 	// Signed, the institution countersigns it, and its digest is what a
 	// ledger protects: the user signature's challenge, which a read checks
-	// the content against. Its content alone
-	// can be removed; the digest and both signatures stay, and a read says
-	// so through `removal`.
+	// the content against. Its content alone can be removed; the digest and
+	// both signatures stay, and a read says so through `removal`.
 	Form_Anchored Form_Kind = 3
 	// The institution seals it: one signature (`Seal`) over the digests of
 	// the records it covers, a finished run's or one uploaded file's. Nobody
@@ -1612,6 +1611,8 @@ func (x *PaperFilterRevision) GetRevision() uint32 {
 //     whose session was already taken.
 //   - 409 `finished`: the analysis is no longer running, or the run is
 //     complete.
+//   - 409 `key_on_account`: a key request for a key the account already
+//     holds.
 //   - 409 `sandbox_changed`: a write whose sandbox is `Unspecified` or a named
 //     kind other than its spec's session's.
 //   - 409 `sandbox_required`: no sandbox is named where one is needed.
