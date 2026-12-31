@@ -104,7 +104,7 @@ service UserRoutes {
   //   - 409 `too_few_keys`
   //   - 422 `invalid_content`: an empty or repeated `key_ids`, a named key not
   //     bound to the caller's account, a `user_id` that is not the caller, or
-  //     fewer than two live keys left once a concurrent revocation is stored.
+  //     no live key left once a concurrent revocation is stored.
   //   - 422 `suspect_since_set`
   //   - 501 `unimplemented`: a service that cannot end every session of an
   //     account.

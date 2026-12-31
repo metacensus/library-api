@@ -15,7 +15,7 @@ const (
 	revokedFirst = "Unauthenticated if the signing key is not a live key of callerID's account; that is checked first."
 	revokedSigns = "it matches no callerID, so every write refuses it as signer"
 	namedSigns   = "A live key of the account signs it, a named key included."
-	floor        = "or if the revocation would leave the account fewer than two live keys"
+	floor        = "or if the revocation would leave the account no live key"
 )
 
 // refusedRevocation observes a refused revocation: it is not listed, and the
@@ -146,28 +146,13 @@ var createKeyRevocationCases = []storeCase{
 		then:    []step{adaHasNoRevocations, adaKeyBound, adaLogsIn},
 	},
 	{
-		name:    "one of two keys",
-		promise: floor,
-		given:   []step{adaEnrolled, deviceKeyEnrolled, revocationOfDevice},
-		call:    adaRevokes,
-		want:    store.InvalidContent,
-		then:    refusedRevocation,
-	},
-	{
-		name:    "two of three keys",
-		promise: floor,
-		given:   []step{adaEnrolled, adaHoldsTwoDevices, revocationOfBothKeys},
-		call:    adaRevokes,
-		want:    store.InvalidContent,
-		then:    []step{adaHasNoRevocations, deviceStillSigns, adaKeyBound},
-	},
-	{
-		name:    "a second revocation of another key leaving one live key",
+		name:    "a second revocation of the other key leaving no live key",
 		promise: "so of two concurrent revocations the one stored second is refused if together they cross it",
-		given:   []step{adaEnrolled, adaHoldsTwoDevices, deviceRevoked, revocationOfSecondDevice},
+		oneKey:  true,
+		given:   []step{adaEnrolled, deviceKeyEnrolled, deviceRevoked, revocationOfSignUpKey},
 		call:    adaRevokes,
 		want:    store.InvalidContent,
-		then:    []step{adaListsOnlyTheStoredRevocation, secondDeviceStillSigns, adaKeyBound},
+		then:    []step{adaListsOnlyTheStoredRevocation, adaKeyBound},
 	},
 	{
 		name:    "every key the account holds live",
@@ -192,6 +177,22 @@ var createKeyRevocationCases = []storeCase{
 		given:   []step{adaEnrolled, adaHoldsTwoDevices, revocationOfDevice},
 		call:    adaRevokes,
 		then:    []step{adaListsTheRevocation, deviceSignsNothing, adaKeyBound},
+	},
+	{
+		name:    "one of two keys",
+		promise: floor,
+		oneKey:  true,
+		given:   []step{adaEnrolled, deviceKeyEnrolled, revocationOfDevice},
+		call:    adaRevokes,
+		then:    []step{adaListsTheRevocation, deviceSignsNothing, adaKeyBound},
+	},
+	{
+		name:    "two of three keys",
+		promise: floor,
+		oneKey:  true,
+		given:   []step{adaEnrolled, adaHoldsTwoDevices, revocationOfBothKeys},
+		call:    adaRevokes,
+		then:    []step{adaListsTheRevocation, secondDeviceStillSigns},
 	},
 	{
 		name:    "a key revokes itself",

@@ -26,6 +26,7 @@ type storeCase struct {
 	verifier bool   // runs only against a key-requests store whose KeyRequestsHarness sets SessionVerifier
 	alter    bool   // runs only against a store whose Harness sets Alter
 	author   bool   // runs only against a store whose Harness sets RefusesForeignTopicAuthor
+	oneKey   bool   // runs only against a store whose Harness sets OneKeyFloor
 
 	given []step             // state built through the interface; each must succeed
 	call  func(*scene) error // the one call under test
@@ -156,6 +157,9 @@ func (c *storeCase) run(t *testing.T, h Harness, emails *emails) {
 	}
 	if c.author && !h.RefusesForeignTopicAuthor {
 		t.Skip("runs only against a store whose Harness sets RefusesForeignTopicAuthor; this one does not")
+	}
+	if c.oneKey && !h.OneKeyFloor {
+		t.Skip("runs only against a store whose Harness sets OneKeyFloor; this one does not")
 	}
 	sc.tamper = h.Tamper
 	if c.alter {
