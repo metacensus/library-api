@@ -142,12 +142,6 @@ type Harness struct {
 	// the flag, and skips the case by name otherwise.
 	RefusesForeignTopicAuthor bool
 
-	// OneKeyFloor holds the store to CreateKeyRevocation's floor of one live
-	// key: it stores a revocation that leaves the account one live key, and
-	// refuses one that would leave none. It is optional while the backends come
-	// to keep that floor, and becomes required once both do.
-	OneKeyFloor bool
-
 	// UnknownKey declares that Authenticate answers UnknownKey where
 	// store.Store allows it; from a store that does not set it, storetest
 	// wants Unauthenticated in its place.
@@ -322,11 +316,6 @@ type KeyRequestsHarness struct {
 	// calls: of several SpendKeyRequest calls on one request, exactly one wins.
 	// Optional: a store that is not safe for concurrent use leaves it false.
 	Concurrent bool
-
-	// SessionVerifier holds the store to keeping each request's session
-	// verifier and refusing a spend under another. It is optional while the
-	// backends come to keep it, and becomes required once both do.
-	SessionVerifier bool
 }
 
 // RunKeyRequests runs every conformance case of store.KeyRequests against the

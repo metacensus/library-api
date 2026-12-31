@@ -148,7 +148,6 @@ var createKeyRevocationCases = []storeCase{
 	{
 		name:    "a second revocation of the other key leaving no live key",
 		promise: "so of two concurrent revocations the one stored second is refused if together they cross it",
-		oneKey:  true,
 		given:   []step{adaEnrolled, deviceKeyEnrolled, deviceRevoked, revocationOfSignUpKey},
 		call:    adaRevokes,
 		want:    store.InvalidContent,
@@ -181,7 +180,6 @@ var createKeyRevocationCases = []storeCase{
 	{
 		name:    "one of two keys",
 		promise: floor,
-		oneKey:  true,
 		given:   []step{adaEnrolled, deviceKeyEnrolled, revocationOfDevice},
 		call:    adaRevokes,
 		then:    []step{adaListsTheRevocation, deviceSignsNothing, adaKeyBound},
@@ -189,7 +187,6 @@ var createKeyRevocationCases = []storeCase{
 	{
 		name:    "two of three keys",
 		promise: floor,
-		oneKey:  true,
 		given:   []step{adaEnrolled, adaHoldsTwoDevices, revocationOfBothKeys},
 		call:    adaRevokes,
 		then:    []step{adaListsTheRevocation, secondDeviceStillSigns},

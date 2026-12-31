@@ -69,7 +69,6 @@ func TestRun_Memstore(t *testing.T) {
 				},
 				Signatures:                tt.verify,
 				RefusesForeignTopicAuthor: true,
-				OneKeyFloor:               true,
 				UnknownKey:                !tt.lags,
 			}
 			// Tamper reaches into memstore's own maps, so only the plain memstore
@@ -284,7 +283,7 @@ func TestRunKeyRequests_Memstore(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 			shared := memstore.New(tt.policy)
-			RunKeyRequests(t, KeyRequestsHarness{Parallel: !tt.shared, Signatures: tt.verify, SessionVerifier: true, Open: func(*testing.T) store.KeyRequests {
+			RunKeyRequests(t, KeyRequestsHarness{Parallel: !tt.shared, Signatures: tt.verify, Open: func(*testing.T) store.KeyRequests {
 				if tt.shared {
 					return shared
 				}
@@ -309,7 +308,7 @@ func (l *lockedRequests) SpendKeyRequest(ctx context.Context, spend store.KeyReq
 }
 
 func TestRunKeyRequests_Concurrent(t *testing.T) {
-	RunKeyRequests(t, KeyRequestsHarness{Parallel: true, Signatures: Soft, Concurrent: true, SessionVerifier: true, Open: func(*testing.T) store.KeyRequests {
+	RunKeyRequests(t, KeyRequestsHarness{Parallel: true, Signatures: Soft, Concurrent: true, Open: func(*testing.T) store.KeyRequests {
 		return &lockedRequests{KeyRequests: memstore.New(nil)}
 	}})
 }
