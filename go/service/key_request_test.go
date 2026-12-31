@@ -557,17 +557,31 @@ func TestKeyRequestRoutes_CreateKeyRequestSessionEndsAfterTheCallerGoes(t *testi
 }
 
 // A request for a key already on the account is refused with key_on_account:
-// an enrolled key needs no request. The first request is posted the signature window before
-// the test client signs, and approved; the second is posted as the first
-// expires, the window after, so both possessions are timely.
+// an enrolled key needs no request, whether or not the request that approved
+// it still lives. The first request is posted the signature window before the
+// test client signs, and approved; the second is posted at once, or as the
+// first expires, the window after, so both possessions are timely.
 func TestKeyRequestRoutes_CreateKeyRequestForAKeyOnTheAccount(t *testing.T) {
-	rig := newRequestRig(t, RateLimits{})
-	rig.now = testNow.Add(-store.SignatureWindow)
-	kr := rig.posted()
-	rig.approve(kr)
-	rig.now = kr.GetExpires().AsTime()
-	rec := rig.post(rig.draft(aKeyRequestID(), rig.adaID), chromeOnWindows)
-	wantStatus(t, rec, http.StatusConflict, "key_on_account")
+	for _, tt := range []struct {
+		name string
+		// expire moves the clock to the approving request's expiry.
+		expire bool
+	}{
+		{name: "error - the approving request still lives"},
+		{name: "error - the approving request has expired", expire: true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			rig := newRequestRig(t, RateLimits{})
+			rig.now = testNow.Add(-store.SignatureWindow)
+			kr := rig.posted()
+			rig.approve(kr)
+			if tt.expire {
+				rig.now = kr.GetExpires().AsTime()
+			}
+			rec := rig.post(rig.draft(aKeyRequestID(), rig.adaID), chromeOnWindows)
+			wantStatus(t, rec, http.StatusConflict, "key_on_account")
+		})
+	}
 }
 
 // A request for a key another live request holds is refused, under any id
