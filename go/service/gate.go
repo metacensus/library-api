@@ -96,6 +96,14 @@ var gates = map[string]gate{
 	"CreateDeviceLinkClaim":      optional,
 	"CreateDeviceLinkPossession": optional,
 
+	// The key-request routes serve a device with no key, and the signed-in
+	// browser polling its request: GetKeyRequest answers whoever a session
+	// resolves to, and CreateKeyRequestSession sets the refresh cookie, as
+	// Login does.
+	"CreateKeyRequest":        optional,
+	"GetKeyRequest":           optional,
+	"CreateKeyRequestSession": cookie,
+
 	"ListAnalysisSpecs":        member,
 	"GetAnalysisSpec":          member,
 	"CreateAnalysisSpec":       member,
@@ -259,8 +267,10 @@ func (h *Handlers) gated(r routes.Route, g gate, rt *server.Runtime, next http.H
 		// The auth routes carry the caller's address, which their rate limits key on.
 		return withClientIP(h.trustedHops, auth.CookieAdapter(h.cookieConfig(rt))(next))
 	case Optional:
-		// The device-link routes carry the caller's address, which their rate limits key on.
-		return withClientIP(h.trustedHops, auth.OptionalMiddleware(h.sessions)(next))
+		// The device-link and key-request routes carry the caller's address,
+		// which their rate limits key on and a key request records, and the
+		// User-Agent header a key request records.
+		return withClientIP(h.trustedHops, withUserAgent(auth.OptionalMiddleware(h.sessions)(next)))
 	case Session:
 		return auth.Middleware(h.sessions)(next)
 	case Member:

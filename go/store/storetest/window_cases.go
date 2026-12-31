@@ -7,9 +7,10 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-// Each user-signed write, and ProveDeviceLink's possession, is held to
-// store.SignatureWindow: a case moves the draft's recorded so its signature
-// lies at the window, or a millisecond past it, on either side.
+// Each user-signed write, and ProveDeviceLink's and CreateKeyRequest's
+// possession, is held to store.SignatureWindow: a case moves the draft's
+// recorded so its signature lies at the window, or a millisecond past it, on
+// either side.
 var (
 	createAccountWindowCases = windowCases(windowed{
 		given: []step{adaDrafted},

@@ -97,6 +97,11 @@ var strs = map[string]string{
 	"literal":   "",
 	"orcid":     "0000-0002-1825-0097",
 	"spec":      signing.Spec,
+	// A key request's observations of its requester and its reader.
+	"user_agent":     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+	"device_name":    "Chrome on Windows",
+	"network":        "203.0.113.0/24",
+	"caller_network": "198.51.100.0/24",
 }
 
 // opaques is the length in bytes of a token, key, thumbprint or assertion
@@ -107,6 +112,7 @@ var opaques = map[string]int{
 	"refresh_token":      32,
 	"key_id":             32,
 	"credential_id":      32,
+	"key_request_id":     32,
 	"user_handle":        32,
 	"public_key":         91,
 	"authenticator_data": 37,
@@ -317,6 +323,9 @@ func (f filler) str(owner protoreflect.MessageDescriptor, field string) string {
 	}
 	if owner.Name() == "PropTarget" {
 		instance += "/target" // a user other than the prop's author
+	}
+	if owner.Name() == "KeyRequest" && field == "id" {
+		field = "key_request_id" // a secret the client mints, not a `<kind>:` id
 	}
 	if n, ok := opaques[field]; ok {
 		return opaque(f.seed+"."+field+instance, n)

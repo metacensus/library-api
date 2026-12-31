@@ -127,6 +127,11 @@ type scene struct {
 	dl  store.DeviceLinks
 	dls deviceLinkScene
 
+	// The key-requests store a RunKeyRequests case runs against, and what it
+	// drafts and holds there.
+	kr  store.KeyRequests
+	krs keyRequestScene
+
 	// The record the call under test removes the content of, and the removal.
 	target  proto.Message
 	removal *v1.Removal
@@ -219,6 +224,13 @@ func (c *storeCase) runDeviceLinks(t *testing.T, h DeviceLinksHarness) {
 		t.Skipf("runs only against a Hard store; this one declares %v", h.Signatures)
 	}
 	c.play(&scene{t: t, ctx: t.Context(), dl: h.Open(t), c: c})
+}
+
+func (c *storeCase) runKeyRequests(t *testing.T, h KeyRequestsHarness) {
+	if c.hard && h.Signatures != Hard {
+		t.Skipf("runs only against a Hard store; this one declares %v", h.Signatures)
+	}
+	c.play(&scene{t: t, ctx: t.Context(), kr: h.Open(t), c: c})
 }
 
 func (c *storeCase) play(sc *scene) {
