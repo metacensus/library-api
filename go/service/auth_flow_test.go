@@ -14,6 +14,7 @@ import (
 	contract "github.com/metacensus/library-api/go/contract"
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/server/routes"
+	"github.com/metacensus/library-api/go/store"
 	"github.com/metacensus/library-api/internal/memstore"
 	"google.golang.org/protobuf/proto"
 )
@@ -236,6 +237,97 @@ func TestAuthRoutes_StoreUnavailable(t *testing.T) {
 			rec := send(t, mux, tt.method, tt.path, tt.token, nil, tt.body)
 			if rec.Code != http.StatusServiceUnavailable || !strings.Contains(rec.Body.String(), `"unavailable"`) {
 				t.Errorf("status %d body %s, want 503 unavailable", rec.Code, rec.Body.String())
+			}
+		})
+	}
+}
+
+// rotatingSessions keeps the last pair a Refresh mints.
+type rotatingSessions struct {
+	*auth.MemorySessions
+	minted auth.Tokens
+}
+
+func (r *rotatingSessions) Refresh(ctx context.Context, refresh string) (string, auth.Tokens, error) {
+	caller, t, err := r.MemorySessions.Refresh(ctx, refresh)
+	r.minted = t
+	return caller, t, err
+}
+
+// unreadableUsers is a store whose GetUser fails with err.
+type unreadableUsers struct {
+	store.Store
+	err error
+}
+
+func (u unreadableUsers) GetUser(context.Context, string) (*v1.UserSigned, error) {
+	return nil, u.err
+}
+
+// TestRefresh_AccountGone: a renewal reads the session's account. One the
+// store no longer holds, as after a reseed, or holds removed, ends the session
+// and answers account_gone; one it holds renews; one it cannot read renews.
+func TestRefresh_AccountGone(t *testing.T) {
+	tests := []struct {
+		name string
+		// renewAgainst is the store the renewal reads, given the one Ada signed
+		// up in and her id.
+		renewAgainst func(t *testing.T, st *memstore.Store, adaID string) store.Store
+		want         string
+	}{
+		{name: "success - the account exists", renewAgainst: func(_ *testing.T, st *memstore.Store, _ string) store.Store { return st }},
+		{name: "success - the store cannot read the account", renewAgainst: func(_ *testing.T, st *memstore.Store, _ string) store.Store {
+			return unreadableUsers{Store: st, err: store.Unavailable}
+		}},
+		{name: "error - the store no longer holds the account", want: "account_gone", renewAgainst: func(*testing.T, *memstore.Store, string) store.Store {
+			return memstore.New(nil)
+		}},
+		{name: "error - the account was removed", want: "account_gone", renewAgainst: func(t *testing.T, st *memstore.Store, adaID string) store.Store {
+			user, err := st.GetUser(t.Context(), adaID)
+			if err != nil {
+				t.Fatalf("read Ada: %v", err)
+			}
+			if err := st.RemoveContent(t.Context(), user, &v1.Removal{UserId: adaID, Recorded: user.GetRecorded()}); err != nil {
+				t.Fatalf("remove Ada: %v", err)
+			}
+			return st
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			now := time.Unix(1_700_000_000, 0).UTC()
+			clock := func() time.Time { return now }
+			sessions := &rotatingSessions{MemorySessions: auth.NewMemorySessionsWith(auth.MemoryConfig{Now: clock})}
+			st := memstore.New(nil)
+			c := newClient(t, mount(newInMemory(Config{Store: st, Now: clock, Sessions: sessions})))
+			user := &v1.User{Name: "Ada", Email: "ada@example.invalid", Country: "GB"}
+			interp, sig := c.sign(user)
+			signup := c.do("POST", "/signup", &v1.SignUpRequest{
+				Content: user, Interpretation: interp, PublicKey: c.publicKey(), CredentialId: c.credentialID, UserHandle: c.userHandle, UserSignature: sig,
+			})
+			var session v1.Session
+			decode(t, signup, &session)
+			c.token = session.GetToken()
+			adaID := c.self()
+
+			mux := mount(newInMemory(Config{Store: tt.renewAgainst(t, st, adaID), Now: clock, Sessions: sessions}))
+			rec := send(t, mux, "POST", "/refresh", "", refreshCookie(signup), &v1.RefreshRequest{})
+			if tt.want == "" {
+				var renewed v1.Session
+				decode(t, rec, &renewed)
+				if _, err := sessions.Resolve(t.Context(), renewed.GetToken()); err != nil {
+					t.Errorf("the renewed access token does not resolve: %v", err)
+				}
+				return
+			}
+			if rec.Code != http.StatusUnauthorized || !strings.Contains(rec.Body.String(), `"`+tt.want+`"`) {
+				t.Fatalf("status %d body %s, want 401 %s", rec.Code, rec.Body.String(), tt.want)
+			}
+			if _, err := sessions.Resolve(t.Context(), sessions.minted.Access); err == nil {
+				t.Error("the refused renewal's access token still resolves")
+			}
+			if _, _, err := sessions.MemorySessions.Refresh(t.Context(), sessions.minted.Refresh); err == nil {
+				t.Error("the refused renewal's refresh token still renews")
 			}
 		})
 	}

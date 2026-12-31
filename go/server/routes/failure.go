@@ -8,6 +8,7 @@ package routes
 type Code string
 
 const (
+	CodeAccountGone         Code = "account_gone"
 	CodeAlreadyExists       Code = "already_exists"
 	CodeAnalysisInvalid     Code = "analysis_invalid"
 	CodeBodyInvalid         Code = "body_invalid"
@@ -69,6 +70,7 @@ const (
 
 // Codes is each code and the statuses it answers.
 var Codes = map[Code][]int{
+	CodeAccountGone:         {401},
 	CodeAlreadyExists:       {409},
 	CodeAnalysisInvalid:     {400},
 	CodeBodyInvalid:         {400},

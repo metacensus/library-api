@@ -4,6 +4,7 @@
 // two lists in proto/metacensus/v1/common.proto hold, which give each its
 // meaning.
 export type FailureCode =
+  | "account_gone"
   | "already_exists"
   | "analysis_invalid"
   | "body_invalid"
@@ -64,6 +65,7 @@ export type FailureCode =
 
 // Each code and the statuses it answers.
 export const failureCodes: Readonly<Record<FailureCode, readonly number[]>> = {
+  account_gone: [401],
   already_exists: [409],
   analysis_invalid: [400],
   body_invalid: [400],

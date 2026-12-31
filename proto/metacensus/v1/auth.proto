@@ -57,6 +57,7 @@ service AuthRoutes {
   // outside the bearer middleware; the refresh token is the credential.
   //
   // Refuses:
+  //   - 401 `account_gone`
   //   - 401 `unauthenticated`: a request that carries no refresh token, or one
   //     that does not resolve.
   rpc Refresh(RefreshRequest) returns (Session) {
