@@ -142,6 +142,12 @@ type Harness struct {
 	// the flag, and skips the case by name otherwise.
 	RefusesForeignTopicAuthor bool
 
+	// OneKeyFloor holds the store to CreateKeyRevocation's floor of one live
+	// key: it stores a revocation that leaves the account one live key, and
+	// refuses one that would leave none. It is optional while the backends come
+	// to keep that floor, and becomes required once both do.
+	OneKeyFloor bool
+
 	// UnknownKey declares that Authenticate answers UnknownKey where
 	// store.Store allows it; from a store that does not set it, storetest
 	// wants Unauthenticated in its place.

@@ -360,7 +360,7 @@ func (s *Store) CreateKeyRevocation(_ context.Context, callerID string, record *
 			return store.InvalidContent
 		}
 	}
-	if s.liveKeysLeft(callerID, named) < 2 {
+	if s.liveKeysLeft(callerID, named) == 0 {
 		return store.InvalidContent
 	}
 	for _, keyID := range named {

@@ -130,11 +130,9 @@ func (r *requestRig) approve(kr *v1.KeyRequest) {
 	decode(r.t, r.ada.do("POST", "/self/key", &v1.KeyCreateRequest{Content: content, Interpretation: interp, UserSignature: userSig, Possession: possession}), &v1.KeySigned{})
 }
 
-// revokeDevice is Ada revoking the device's key, after enrolling a third so
-// the account keeps two live keys.
+// revokeDevice is Ada revoking the device's key.
 func (r *requestRig) revokeDevice() {
 	r.t.Helper()
-	decode(r.t, r.ada.do("POST", "/self/key", enrolKey(r.ada, newClient(r.t, r.mux), r.adaID)), &v1.KeySigned{})
 	decode(r.t, r.ada.do("POST", "/self/key-revocation", revoke(r.ada, r.adaID, r.dev.keyID())), &v1.KeyRevocationSigned{})
 	logIn(r.t, r.ada)
 }

@@ -107,23 +107,23 @@ func TestKeyRoutes_CreateKeyRevocation(t *testing.T) {
 			code:   "suspect_since_set",
 		},
 		{
-			name:    "error - one live key left",
-			devices: 1,
+			name:    "error - the last live key",
+			devices: 0,
 			draft: func(sc *revocationScene) *v1.KeyRevocationCreateRequest {
-				return revoke(sc.ada, sc.adaID, sc.devices[0].keyID())
+				return revoke(sc.ada, sc.adaID, sc.ada.keyID())
 			},
 			signed: true,
 			status: http.StatusConflict,
 			code:   "too_few_keys",
 		},
 		{
-			name:    "error - one live key left beside a revoked one",
-			devices: 2,
+			name:    "error - the last live key beside a revoked one",
+			devices: 1,
 			given: func(t *testing.T, sc *revocationScene) {
 				decode(t, sc.ada.do("POST", "/self/key-revocation", revoke(sc.ada, sc.adaID, sc.devices[0].keyID())), &v1.KeyRevocationSigned{})
 			},
 			draft: func(sc *revocationScene) *v1.KeyRevocationCreateRequest {
-				return revoke(sc.ada, sc.adaID, sc.devices[1].keyID())
+				return revoke(sc.ada, sc.adaID, sc.ada.keyID())
 			},
 			signed: true,
 			status: http.StatusConflict,
@@ -205,8 +205,8 @@ func TestKeyRoutes_CreateKeyRevocation(t *testing.T) {
 			code:   "invalid_content",
 		},
 		{
-			name:    "success - a sibling, leaving two live keys",
-			devices: 2,
+			name:    "success - a sibling, leaving one live key",
+			devices: 1,
 			draft: func(sc *revocationScene) *v1.KeyRevocationCreateRequest {
 				return revoke(sc.ada, sc.adaID, sc.devices[0].keyID())
 			},
@@ -431,7 +431,7 @@ func TestKeyRoutes_CreateKeyRevocationEndsSessionsAroundTheWrite(t *testing.T) {
 		ended int
 	}{
 		{name: "error - too few keys, ended before nothing", draft: func(ada *client, adaID string, d []*client) *v1.KeyRevocationCreateRequest {
-			return revoke(ada, adaID, d[0].keyID(), d[1].keyID())
+			return revoke(ada, adaID, ada.keyID(), d[0].keyID(), d[1].keyID())
 		}},
 		{name: "error - the store refuses the signature, ended once", ended: 1, draft: func(ada *client, adaID string, d []*client) *v1.KeyRevocationCreateRequest {
 			req := revoke(ada, adaID, d[0].keyID())

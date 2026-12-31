@@ -513,8 +513,8 @@ message PaperFilterRevision {
 //   - 409 `stale_revision`: a write's revision is not the record's latest.
 //   - 409 `submitted`: the caller, or for a move to another paper filter
 //     revision any holder, has submitted their review of the question.
-//   - 409 `too_few_keys`: a key revocation that would leave the account fewer
-//     than two live keys.
+//   - 409 `too_few_keys`: a key revocation that would leave the account no live
+//     key.
 //   - 409 `unconfirmed`: no member has confirmed the spec revision.
 //   - 422 `incomplete`: stored state the request acts on that lacks something
 //     the route requires.

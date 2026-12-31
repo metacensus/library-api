@@ -150,7 +150,7 @@ func (h *Handlers) ListUserKeys(ctx context.Context, req *v1.UserKeyListRequest)
 // CreateKeyRevocation ends keys of the caller's account. Before it ends any
 // session, it refuses what it can tell from the store's reads: a revocation
 // that sets `suspect_since`, one whose content the store would refuse, and one
-// that would leave the account fewer than two live keys. It then ends every
+// that would leave the account no live key. It then ends every
 // session of the account, this request's included, so a session a revoked key
 // opened ends with it, and the store writes the revocation, checking it again.
 // Once the write is stored, it ends every session of the account a second
@@ -192,8 +192,8 @@ func (h *Handlers) CreateKeyRevocation(ctx context.Context, req *v1.KeyRevocatio
 		}
 		delete(live, keyID)
 	}
-	if len(live) < 2 {
-		return nil, &server.Error{Status: http.StatusConflict, Code: routes.CodeTooFewKeys, Message: "an account keeps at least two live keys"}
+	if len(live) == 0 {
+		return nil, &server.Error{Status: http.StatusConflict, Code: routes.CodeTooFewKeys, Message: "an account keeps a live key"}
 	}
 	record := &v1.KeyRevocationSigned{
 		Id:             store.NewID(store.KeyRevocationID),

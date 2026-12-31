@@ -69,6 +69,7 @@ func TestRun_Memstore(t *testing.T) {
 				},
 				Signatures:                tt.verify,
 				RefusesForeignTopicAuthor: true,
+				OneKeyFloor:               true,
 				UnknownKey:                !tt.lags,
 			}
 			// Tamper reaches into memstore's own maps, so only the plain memstore
