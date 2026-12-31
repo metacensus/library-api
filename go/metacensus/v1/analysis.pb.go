@@ -1736,7 +1736,8 @@ type Analysis struct {
 	SpecRevision   uint32                 `protobuf:"varint,5,opt,name=spec_revision,json=specRevision,proto3" json:"spec_revision,omitempty"`
 	// The member who started it, set by the server.
 	UserId string `protobuf:"bytes,6,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
-	// The spec revision's, or else the request's; never Unspecified.
+	// The sandbox the analysis runs in; never Unspecified. The spec's session's
+	// once it has one, else the spec revision's, or else the request's.
 	Sandbox AnalysisSandbox_Kind `protobuf:"varint,7,opt,name=sandbox,proto3,enum=metacensus.v1.AnalysisSandbox_Kind" json:"sandbox,omitempty"`
 	// Never Unspecified.
 	Status Analysis_Status `protobuf:"varint,8,opt,name=status,proto3,enum=metacensus.v1.Analysis_Status" json:"status,omitempty"`
@@ -3172,7 +3173,9 @@ type AnalysisCreateRequest struct {
 	TopicId        string                 `protobuf:"bytes,1,opt,name=topic_id,json=topicId,proto3" json:"topic_id,omitempty"`
 	AnalysisSpecId string                 `protobuf:"bytes,2,opt,name=analysis_spec_id,json=analysisSpecId,proto3" json:"analysis_spec_id,omitempty"`
 	SpecRevision   uint32                 `protobuf:"varint,3,opt,name=spec_revision,json=specRevision,proto3" json:"spec_revision,omitempty"`
-	// `Unspecified` reads the revision's.
+	// `Unspecified` reads the revision's, and where it names none, the spec's
+	// session's. Once the spec has a session, a kind other than the session's is
+	// refused.
 	Sandbox       AnalysisSandbox_Kind `protobuf:"varint,4,opt,name=sandbox,proto3,enum=metacensus.v1.AnalysisSandbox_Kind" json:"sandbox,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

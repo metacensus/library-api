@@ -131,7 +131,10 @@ service AnalysisRoutes {
   }
 
   // Starts an analysis from a confirmed revision, `Running`. The request's
-  // `sandbox` is used when the revision names none.
+  // `sandbox` is used when the revision names none. Once the spec has a
+  // session, the analysis runs in the session's sandbox: a revision and a
+  // request that name none take it, and any other resolved kind is refused.
+  // Before a session opens, the revision's or the request's stands.
   //
   // Refuses:
   //   - 400 `analysis_invalid`: a revision of 0, a revision whose plan has no
@@ -140,11 +143,13 @@ service AnalysisRoutes {
   //     out every one it names, or a sandbox the contract does not name.
   //   - 403 `not_member`
   //   - 404 `not_found`
-  //   - 409 `sandbox_required`: a revision and a request that name none.
+  //   - 409 `sandbox_required`: a revision and a request that name none, with
+  //     no session to fall back to.
   //   - 409 `unconfirmed`
   //   - 422 `incomplete`: as `SetAnalysisConfirmation`.
   //   - 422 `invalid_content`: a revision and a request that both name a
-  //     sandbox, the request's a named kind other than the revision's.
+  //     sandbox, the request's a named kind other than the revision's, and a
+  //     resolved sandbox other than the session's.
   rpc CreateAnalysis(AnalysisCreateRequest) returns (Analysis) {
     option (google.api.http) = {
       post: "/topic/{topic_id}/analysis"
@@ -242,7 +247,15 @@ service AnalysisRoutes {
     option (google.api.http) = {get: "/topic/{topic_id}/analysis-spec/{analysis_spec_id}/session"};
   }
 
-  // The stats library's calls, as the stats worker lists them.
+  // The stats library's calls, as the stats worker lists them. Any caller with
+  // a live session lists them, a worker the service bound to an analysis
+  // included: the handler checks only that the caller is signed in, and answers
+  // 401 `unauthenticated` to any other, as every route does.
+  //
+  // Refuses:
+  //   - 501 `unimplemented`: no list of the stats library's calls is
+  //     configured.
+  //   - 503 `unavailable`: the stats worker cannot be reached.
   rpc ListAnalysisCalls(AnalysisCallListRequest) returns (AnalysisCallList) {
     option (google.api.http) = {get: "/analysis-call"};
   }
@@ -640,7 +653,8 @@ message Analysis {
   // The member who started it, set by the server.
   string user_id = 6;
 
-  // The spec revision's, or else the request's; never Unspecified.
+  // The sandbox the analysis runs in; never Unspecified. The spec's session's
+  // once it has one, else the spec revision's, or else the request's.
   AnalysisSandbox.Kind sandbox = 7;
 
   // Never Unspecified.
@@ -979,7 +993,9 @@ message AnalysisCreateRequest {
   string analysis_spec_id = 2;
   uint32 spec_revision = 3;
 
-  // `Unspecified` reads the revision's.
+  // `Unspecified` reads the revision's, and where it names none, the spec's
+  // session's. Once the spec has a session, a kind other than the session's is
+  // refused.
   AnalysisSandbox.Kind sandbox = 4;
 }
 

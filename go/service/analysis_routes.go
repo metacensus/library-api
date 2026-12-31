@@ -320,8 +320,10 @@ func anyRemaining(c *v1.AnalysisComparability) bool {
 }
 
 // CheckAnalysisCreate refuses a request CreateAnalysis answers with a 400, 404,
-// 409 or 422, and answers the sandbox the analysis runs in: the revision's,
-// or the request's when the revision names none. A service that starts the
+// 409 or 422, and answers the sandbox the analysis runs in: the session's once
+// the spec has one, else the revision's, or the request's when the revision
+// names none. A revision and a request that name none take the session's; any
+// other kind is refused once there is a session. A service that starts the
 // analysis's worker calls it before storing anything.
 func CheckAnalysisCreate(ctx context.Context, as store.Analyses, req *v1.AnalysisCreateRequest) (v1.AnalysisSandbox_Kind, error) {
 	if req.GetSpecRevision() == 0 {
@@ -349,14 +351,25 @@ func CheckAnalysisCreate(ctx context.Context, as store.Analyses, req *v1.Analysi
 	case !anyRemaining(c):
 		return 0, badRequest(routes.CodeAnalysisInvalid, "every study the revision names is excluded or dropped for an overlap")
 	}
+	session, err := as.AnalysisSessionSandbox(ctx, req.GetTopicId(), req.GetAnalysisSpecId())
+	if err != nil {
+		return 0, mapErr(err)
+	}
 	sandbox, want := spec.GetSandbox(), req.GetSandbox()
 	switch {
-	case want == v1.AnalysisSandbox_Unspecified && sandbox == v1.AnalysisSandbox_Unspecified:
-		return 0, &server.Error{Status: http.StatusConflict, Code: routes.CodeSandboxRequired, Message: "neither the request nor the revision names a sandbox"}
 	case want != v1.AnalysisSandbox_Unspecified && sandbox != v1.AnalysisSandbox_Unspecified && want != sandbox:
 		return 0, invalidContent("the sandbox differs from the revision's")
 	case sandbox == v1.AnalysisSandbox_Unspecified:
 		sandbox = want
+	}
+	switch {
+	case session == v1.AnalysisSandbox_Unspecified && sandbox == v1.AnalysisSandbox_Unspecified:
+		return 0, &server.Error{Status: http.StatusConflict, Code: routes.CodeSandboxRequired, Message: "neither the request nor the revision names a sandbox"}
+	case session == v1.AnalysisSandbox_Unspecified:
+	case sandbox == v1.AnalysisSandbox_Unspecified:
+		sandbox = session
+	case sandbox != session:
+		return 0, invalidContent("the sandbox differs from the spec's session's")
 	}
 	return sandbox, nil
 }

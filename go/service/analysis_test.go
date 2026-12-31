@@ -292,6 +292,60 @@ func TestCreateAnalysis(t *testing.T) {
 	}
 }
 
+// Once a spec has a session, an analysis runs in the session's sandbox,
+// whatever an older revision names.
+func TestCreateAnalysisInTheSessionsSandbox(t *testing.T) {
+	c, topicID, _ := analysesUp(t)
+	// held posts revision 1 in first, revision 2 in StatsR, confirms both and
+	// sends a message, so the session opens in StatsR.
+	held := func(first v1.AnalysisSandbox_Kind) *v1.AnalysisSpec {
+		t.Helper()
+		content := specContent(topicID)
+		content.Sandbox = first
+		spec := c.spec(content)
+		c.confirm(spec, 1)
+		content.Sandbox = v1.AnalysisSandbox_StatsR
+		if rec := c.edit(spec, 1, content); rec.Code != http.StatusOK {
+			t.Fatalf("edit = %d %s", rec.Code, rec.Body.String())
+		}
+		c.confirm(spec, 2)
+		rec := c.do("POST", "/topic/"+topicID+"/analysis-spec/"+spec.GetId()+"/message", &v1.AnalysisChatMessageSendRequest{
+			TopicId: topicID, AnalysisSpecId: spec.GetId(), Text: "Why?",
+		})
+		if rec.Code != http.StatusOK {
+			t.Fatalf("send = %d %s", rec.Code, rec.Body.String())
+		}
+		return spec
+	}
+	unnamed, other := held(v1.AnalysisSandbox_Unspecified), held(v1.AnalysisSandbox_StatsPython)
+	for _, tt := range []struct {
+		name     string
+		spec     *v1.AnalysisSpec
+		revision uint32
+		sandbox  v1.AnalysisSandbox_Kind
+		status   int
+		code     string
+	}{
+		{"a revision older than the session naming none, the request naming none", unnamed, 1, v1.AnalysisSandbox_Unspecified, http.StatusServiceUnavailable, "unavailable"},
+		{"a revision older than the session naming none, the request naming the session's", unnamed, 1, v1.AnalysisSandbox_StatsR, http.StatusServiceUnavailable, "unavailable"},
+		{"error - a revision older than the session naming none, the request naming another kind", unnamed, 1, v1.AnalysisSandbox_StatsPython, http.StatusUnprocessableEntity, "invalid_content"},
+		{"error - a revision older than the session naming another kind", other, 1, v1.AnalysisSandbox_Unspecified, http.StatusUnprocessableEntity, "invalid_content"},
+		{"error - a revision older than the session naming another kind, the request naming the session's", other, 1, v1.AnalysisSandbox_StatsR, http.StatusUnprocessableEntity, "invalid_content"},
+		{"the latest revision, the request naming none", other, 2, v1.AnalysisSandbox_Unspecified, http.StatusServiceUnavailable, "unavailable"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			rec := c.do("POST", "/topic/"+topicID+"/analysis", &v1.AnalysisCreateRequest{
+				TopicId: topicID, AnalysisSpecId: tt.spec.GetId(), SpecRevision: tt.revision, Sandbox: tt.sandbox,
+			})
+			var body struct{ Code string }
+			_ = json.Unmarshal(rec.Body.Bytes(), &body)
+			if rec.Code != tt.status || body.Code != tt.code {
+				t.Errorf("%d %q, want %d %q", rec.Code, body.Code, tt.status, tt.code)
+			}
+		})
+	}
+}
+
 // running is a Running analysis of spec's revision 1, confirmed and stored
 // directly, bound to runner.
 func running(t *testing.T, c *client, m *memstore.Store, spec *v1.AnalysisSpec, runner string) *v1.Analysis {
