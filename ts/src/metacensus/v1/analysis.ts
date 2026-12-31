@@ -410,7 +410,10 @@ export interface Analysis {
   specRevision: number;
   /** The member who started it, set by the server. */
   userId: string;
-  /** The spec revision's, or else the request's; never Unspecified. */
+  /**
+   * The sandbox the analysis runs in; never Unspecified. The spec's session's
+   * once it has one, else the spec revision's, or else the request's.
+   */
   sandbox: AnalysisSandbox_Kind;
   /** Never Unspecified. */
   status: Analysis_Status;
@@ -706,7 +709,11 @@ export interface AnalysisCreateRequest {
   topicId: string;
   analysisSpecId: string;
   specRevision: number;
-  /** `Unspecified` reads the revision's. */
+  /**
+   * `Unspecified` reads the revision's, and where it names none, the spec's
+   * session's. Once the spec has a session, a kind other than the session's is
+   * refused.
+   */
   sandbox: AnalysisSandbox_Kind;
 }
 

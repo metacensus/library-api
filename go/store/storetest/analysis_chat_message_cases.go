@@ -339,6 +339,20 @@ var analysisSessionSandboxCases = []storeCase{
 		then:    []step{gotSandbox(v1.AnalysisSandbox_StatsR)},
 	},
 	{
+		name:    "a session opened from a later revision that names a sandbox",
+		promise: "AnalysisSessionSandbox returns the sandbox the spec's session opened in",
+		given:   []step{specHeldIn(v1.AnalysisSandbox_Unspecified), specUpdatedIn(v1.AnalysisSandbox_StatsR), messageSent},
+		call:    readSession,
+		then:    []step{gotSandbox(v1.AnalysisSandbox_StatsR)},
+	},
+	{
+		name:    "a session opened from a later revision that names another kind",
+		promise: "AnalysisSessionSandbox returns the sandbox the spec's session opened in",
+		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsPython), specUpdatedIn(v1.AnalysisSandbox_StatsR), messageSent},
+		call:    readSession,
+		then:    []step{gotSandbox(v1.AnalysisSandbox_StatsR)},
+	},
+	{
 		name:    "no session",
 		promise: "or Unspecified when it has none.",
 		given:   []step{specHeldIn(v1.AnalysisSandbox_StatsR)},
