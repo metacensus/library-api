@@ -45,6 +45,9 @@ func newRequestRig(t *testing.T, limits RateLimits) *requestRig {
 	return rig
 }
 
+// requestCredential is the credential id of the device's key.
+const requestCredential = "credential"
+
 const chromeOnWindows = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"
 
 // aKeyRequestID is a fresh link id, as a signed-in browser mints one.
@@ -57,7 +60,7 @@ func aKeyRequestID() string {
 // draft is the device's request to add its key to userID, under id.
 func (r *requestRig) draft(id, userID string) *v1.KeyRequestCreateRequest {
 	r.t.Helper()
-	content := &v1.Key{PublicKey: r.dev.publicKey(), CredentialId: linkCredential, UserId: userID}
+	content := &v1.Key{PublicKey: r.dev.publicKey(), CredentialId: requestCredential, UserId: userID}
 	_, sig := r.dev.sign(content)
 	return &v1.KeyRequestCreateRequest{
 		KeyRequestId: id, UserId: userID, PublicKey: content.GetPublicKey(), CredentialId: content.GetCredentialId(),
@@ -191,8 +194,8 @@ func TestKeyRequestRoutes_CreateKeyRequest(t *testing.T) {
 			if kr.GetState() != v1.KeyRequest_Pending || kr.GetCallerNetwork() != "" {
 				t.Errorf("state %v, caller network %q, want Pending and none", kr.GetState(), kr.GetCallerNetwork())
 			}
-			if kr.GetUserAgent() != chromeOnWindows || kr.GetDeviceName() != "Chrome on Windows" || kr.GetNetwork() != "192.0.2.0/24" {
-				t.Errorf("user agent %q, device %q, network %q, want the requester observed", kr.GetUserAgent(), kr.GetDeviceName(), kr.GetNetwork())
+			if kr.GetUserAgent() != chromeOnWindows || kr.GetNetwork() != "192.0.2.0/24" {
+				t.Errorf("user agent %q, network %q, want the requester observed", kr.GetUserAgent(), kr.GetNetwork())
 			}
 			if !kr.GetRecorded().AsTime().Equal(rig.now) || !kr.GetExpires().AsTime().Equal(rig.now.Add(10*time.Minute)) {
 				t.Errorf("recorded %v, expires %v, want now and ten minutes on", kr.GetRecorded().AsTime(), kr.GetExpires().AsTime())
@@ -414,33 +417,85 @@ func TestKeyRequestRoutes_CreateKeyRequestSession(t *testing.T) {
 }
 
 // issueThen is Sessions that runs then once it issues a session, as a
-// revocation racing the trade would, and keeps the tokens it issued.
+// revocation or a removal racing the trade would, and keeps the tokens it
+// issued. With fail set, its first Issue fails as a backend that cannot answer.
 type issueThen struct {
 	auth.Sessions
 	then   func()
+	fail   bool
 	issued auth.Tokens
 }
 
 func (s *issueThen) Issue(ctx context.Context, userID string) (auth.Tokens, error) {
+	if s.fail {
+		s.fail = false
+		return auth.Tokens{}, auth.ErrUnavailable
+	}
 	t, err := s.Sessions.Issue(ctx, userID)
 	s.issued = t
-	s.then()
+	if s.then != nil {
+		s.then()
+	}
 	return t, err
 }
 
-// A trade whose key is revoked as its session is issued keeps no session.
-func TestKeyRequestRoutes_CreateKeyRequestSessionRacesARevocation(t *testing.T) {
+// tradeOn is the device trading kr through a server of its own over the
+// rig's stores, its Sessions wrapped in s.
+func (r *requestRig) tradeOn(s *issueThen, kr *v1.KeyRequest) (*Handlers, *httptest.ResponseRecorder) {
+	r.t.Helper()
+	h := newInMemory(Config{Store: r.mem, KeyRequests: r.mem, Now: func() time.Time { return r.now }})
+	s.Sessions = h.sessions
+	h.sessions = s
+	dev := newClient(r.t, mount(h))
+	return h, dev.do("POST", "/key-request/"+kr.GetId()+"/session", &v1.KeyRequestSessionCreateRequest{})
+}
+
+// A trade whose key is revoked, or whose account is removed, as its session is
+// issued keeps no session.
+func TestKeyRequestRoutes_CreateKeyRequestSessionRaces(t *testing.T) {
+	for _, tt := range []struct {
+		name   string
+		race   func(r *requestRig)
+		status int
+		code   string
+	}{
+		{"error - the key is revoked", (*requestRig).revokeDevice, http.StatusUnprocessableEntity, "invalid_content"},
+		{"error - the account is removed", (*requestRig).removeAda, http.StatusNotFound, "account_not_found"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			rig := newRequestRig(t, RateLimits{})
+			kr := rig.posted()
+			rig.approve(kr)
+			s := &issueThen{then: func() { tt.race(rig) }}
+			h, rec := rig.tradeOn(s, kr)
+			wantStatus(t, rec, tt.status, tt.code)
+			if _, err := h.sessions.Resolve(t.Context(), s.issued.Access); err == nil {
+				t.Error("the refused trade's session still resolves")
+			}
+		})
+	}
+}
+
+// A trade whose session cannot be issued leaves the request to trade again.
+func TestKeyRequestRoutes_CreateKeyRequestSessionIssueFails(t *testing.T) {
 	rig := newRequestRig(t, RateLimits{})
 	kr := rig.posted()
 	rig.approve(kr)
-	h := newInMemory(Config{Store: rig.mem, KeyRequests: rig.mem, Now: func() time.Time { return rig.now }})
-	h.sessions = &issueThen{Sessions: h.sessions, then: rig.revokeDevice}
-	dev := newClient(t, mount(h))
-	rec := dev.do("POST", "/key-request/"+kr.GetId()+"/session", &v1.KeyRequestSessionCreateRequest{})
-	wantStatus(t, rec, http.StatusUnprocessableEntity, "invalid_content")
-	issued := h.sessions.(*issueThen).issued
-	if _, err := h.sessions.Resolve(t.Context(), issued.Access); err == nil {
-		t.Error("the refused trade's session still resolves")
+	_, rec := rig.tradeOn(&issueThen{fail: true}, kr)
+	wantStatus(t, rec, http.StatusServiceUnavailable, "unavailable")
+	wantStatus(t, rig.trade(kr.GetId()), http.StatusOK, "")
+}
+
+// A trade that loses the spend to another ends the session it was issued.
+func TestKeyRequestRoutes_CreateKeyRequestSessionLosesTheSpend(t *testing.T) {
+	rig := newRequestRig(t, RateLimits{})
+	kr := rig.posted()
+	rig.approve(kr)
+	s := &issueThen{then: func() { wantStatus(rig.t, rig.trade(kr.GetId()), http.StatusOK, "") }}
+	h, rec := rig.tradeOn(s, kr)
+	wantStatus(t, rec, http.StatusConflict, "already_exists")
+	if _, err := h.sessions.Resolve(t.Context(), s.issued.Access); err == nil {
+		t.Error("the losing trade's session still resolves")
 	}
 }
 
@@ -561,7 +616,7 @@ func TestKeyRequest_AddsAKey(t *testing.T) {
 
 	var read v1.KeyRequest
 	decode(t, rig.get(rig.ada, id), &read)
-	if read.GetState() != v1.KeyRequest_Pending || read.GetDeviceName() != "Chrome on Windows" {
+	if read.GetState() != v1.KeyRequest_Pending || read.GetUserAgent() != chromeOnWindows {
 		t.Fatalf("Ada reads %v, want the device's Pending request", &read)
 	}
 	wantStatus(t, rig.get(rig.dev, id), http.StatusNotFound, "not_found")
@@ -595,25 +650,6 @@ func TestCoarseNetwork(t *testing.T) {
 		t.Run(tt.ip, func(t *testing.T) {
 			if got := coarseNetwork(tt.ip); got != tt.want {
 				t.Errorf("coarseNetwork(%q) = %q, want %q", tt.ip, got, tt.want)
-			}
-		})
-	}
-}
-
-func TestDeviceName(t *testing.T) {
-	for _, tt := range []struct{ name, ua, want string }{
-		{"Chrome on Windows", chromeOnWindows, "Chrome on Windows"},
-		{"Edge on Windows", chromeOnWindows + " Edg/143.0.0.0", "Edge on Windows"},
-		{"Safari on iOS", "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1", "Safari on iOS"},
-		{"Chrome on Android", "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36", "Chrome on Android"},
-		{"Firefox on macOS", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:135.0) Gecko/20100101 Firefox/135.0", "Firefox on macOS"},
-		{"Firefox on Linux", "Mozilla/5.0 (X11; Linux x86_64; rv:135.0) Gecko/20100101 Firefox/135.0", "Firefox on Linux"},
-		{"no browser", "curl/8.7.1", ""},
-		{"empty", "", ""},
-	} {
-		t.Run(tt.name, func(t *testing.T) {
-			if got := deviceName(tt.ua); got != tt.want {
-				t.Errorf("deviceName = %q, want %q", got, tt.want)
 			}
 		})
 	}

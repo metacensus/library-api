@@ -3,11 +3,19 @@ package memstore
 import (
 	"context"
 	"slices"
+	"time"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/signing"
 	"github.com/metacensus/library-api/go/store"
 )
+
+// WithClock sets the clock a key request's expiry is read against, which
+// defaults to time.Now. It returns s.
+func (s *Store) WithClock(now func() time.Time) *Store {
+	s.now = now
+	return s
+}
 
 // keyRequest is a stored key request and whether its session was taken.
 type keyRequest struct {

@@ -26,7 +26,7 @@ Every route in `metacensus.v1` is measured against this table. It stands with th
 
 | Rule | Enforced by |
 |---|---|
-| `List*`/`Get*`/`Lookup*` and `HealthRoutes.Healthcheck` use `GET`; every other RPC uses `POST`, so a read must carry one of those names. `Lookup*` finds one record by a scalar query field that is not its id (`GET /device-link?code=`), where `Get*` takes the id. | `TestNonConformingRoutes` |
+| `List*`/`Get*`/`Lookup*` and `HealthRoutes.Healthcheck` use `GET`; every other RPC uses `POST`, so a read must carry one of those names. `Lookup*` finds one record by a scalar query field that is not its id, where `Get*` takes the id. | `TestNonConformingRoutes` |
 | Paths are resource nouns nested by ownership (`/topic/{topicId}/prop/{propId}/vote`), params `{lowerCamelCase}`, no verbs (`POST /topic`, not `POST /topic/create`); a resource scoped to the caller takes no id (`GET /self`). The session verbs on `AuthRoutes` (`/login`, `/signup`, `/refresh`, `/logout`) are the one exception. | `TestNonConformingRoutes` (verbs); review |
 | Lists are `{ items: [...] }`; a list whose records are large answers a summary of each (`ResultSummary`), read whole by its `Get*`. A list of id-less, unsigned items may add a singular field about the whole answer (`HitList.searched`); routegen's client unwraps any other list to its items. A list that pages takes `page_size` (uint32, 0 the server's default page) and `page_token` (string) on its request and answers `next_page_token` (string, empty on the last page) beside `items`. No route pages yet. | `TestListResponsesWrapItems`, `TestPaginationShape` |
 | Server-minted ids are `<kind>:<UUIDv7>` (`go/store`). | `TestJourney` |

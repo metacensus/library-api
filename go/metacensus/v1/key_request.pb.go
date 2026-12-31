@@ -99,17 +99,17 @@ type KeyRequest struct {
 	// under `{spec: "metacensus.sig/2", content_type: "metacensus.v1.Key"}`:
 	// exactly the content and interpretation of the CreateKey that approves it.
 	Possession *KeyRequest_Possession `protobuf:"bytes,7,opt,name=possession,proto3" json:"possession,omitempty"`
-	// The requester's User-Agent header, cut to its first 512 bytes. It is
-	// shown, never trusted.
+	// The requester's User-Agent header, cut to its first 512 bytes, as the
+	// service received it. It is shown, never trusted; a client names the
+	// browser and platform from it.
 	UserAgent string `protobuf:"bytes,8,opt,name=user_agent,json=userAgent,proto3" json:"user_agent,omitempty"`
-	// Browser and platform parsed from `user_agent`, such as "Chrome on
-	// Windows". Empty when it cannot be parsed.
-	DeviceName string `protobuf:"bytes,9,opt,name=device_name,json=deviceName,proto3" json:"device_name,omitempty"`
 	// The requester's coarse network: its address's /24 for IPv4 or /48 for
 	// IPv6, in CIDR form. Empty when the service sees no address.
 	Network string `protobuf:"bytes,10,opt,name=network,proto3" json:"network,omitempty"`
-	// The reading caller's coarse network, as `network`. Derived on each
-	// GetKeyRequest by the account the request names, and never stored.
+	// The reading caller's coarse network, as `network`: what the service sees
+	// of the reader, which the reader cannot see of itself. Set on each
+	// GetKeyRequest by the account the request names, and never stored; a
+	// client compares it with `network`.
 	CallerNetwork string           `protobuf:"bytes,11,opt,name=caller_network,json=callerNetwork,proto3" json:"caller_network,omitempty"`
 	State         KeyRequest_State `protobuf:"varint,12,opt,name=state,proto3,enum=metacensus.v1.KeyRequest_State" json:"state,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -198,13 +198,6 @@ func (x *KeyRequest) GetPossession() *KeyRequest_Possession {
 func (x *KeyRequest) GetUserAgent() string {
 	if x != nil {
 		return x.UserAgent
-	}
-	return ""
-}
-
-func (x *KeyRequest) GetDeviceName() string {
-	if x != nil {
-		return x.DeviceName
 	}
 	return ""
 }
@@ -458,7 +451,7 @@ var File_metacensus_v1_key_request_proto protoreflect.FileDescriptor
 
 const file_metacensus_v1_key_request_proto_rawDesc = "" +
 	"\n" +
-	"\x1fmetacensus/v1/key_request.proto\x12\rmetacensus.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x18metacensus/v1/auth.proto\x1a\x1ametacensus/v1/common.proto\"\xa0\x05\n" +
+	"\x1fmetacensus/v1/key_request.proto\x12\rmetacensus.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x18metacensus/v1/auth.proto\x1a\x1ametacensus/v1/common.proto\"\x92\x05\n" +
 	"\n" +
 	"KeyRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x126\n" +
@@ -472,9 +465,7 @@ const file_metacensus_v1_key_request_proto_rawDesc = "" +
 	"possession\x18\a \x01(\v2$.metacensus.v1.KeyRequest.PossessionR\n" +
 	"possession\x12\x1d\n" +
 	"\n" +
-	"user_agent\x18\b \x01(\tR\tuserAgent\x12\x1f\n" +
-	"\vdevice_name\x18\t \x01(\tR\n" +
-	"deviceName\x12\x18\n" +
+	"user_agent\x18\b \x01(\tR\tuserAgent\x12\x18\n" +
 	"\anetwork\x18\n" +
 	" \x01(\tR\anetwork\x12%\n" +
 	"\x0ecaller_network\x18\v \x01(\tR\rcallerNetwork\x125\n" +
@@ -486,7 +477,8 @@ const file_metacensus_v1_key_request_proto_rawDesc = "" +
 	"\x05State\x12\x0f\n" +
 	"\vUnspecified\x10\x00\x12\v\n" +
 	"\aPending\x10\x01\x12\f\n" +
-	"\bApproved\x10\x02:\x04\x80\xb5\x18\x01\"\xe2\x01\n" +
+	"\bApproved\x10\x02:\x04\x80\xb5\x18\x01J\x04\b\t\x10\n" +
+	"R\vdevice_name\"\xe2\x01\n" +
 	"\x17KeyRequestCreateRequest\x12$\n" +
 	"\x0ekey_request_id\x18\x01 \x01(\tR\fkeyRequestId\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\x12\x1d\n" +

@@ -51,9 +51,6 @@ const (
 	VocabularyID IDKind = "vocabulary"
 	ReviewSetID  IDKind = "review-set"
 	JudgmentID   IDKind = "judgment"
-
-	// A device's request to join an account.
-	DeviceLinkID IDKind = "link"
 )
 
 // Kinds is every kind an id is minted under.
@@ -84,7 +81,6 @@ var Kinds = []IDKind{
 	VocabularyID,
 	ReviewSetID,
 	JudgmentID,
-	DeviceLinkID,
 }
 
 // NewID mints a fresh id of kind k.

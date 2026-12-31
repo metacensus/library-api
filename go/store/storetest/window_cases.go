@@ -7,10 +7,9 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-// Each user-signed write, and ProveDeviceLink's and CreateKeyRequest's
-// possession, is held to store.SignatureWindow: a case moves the draft's
-// recorded so its signature lies at the window, or a millisecond past it, on
-// either side.
+// Each user-signed write, and CreateKeyRequest's possession, is held to
+// store.SignatureWindow: a case moves the draft's recorded so its signature
+// lies at the window, or a millisecond past it, on either side.
 var (
 	createAccountWindowCases = windowCases(windowed{
 		given: []step{adaDrafted},
@@ -101,18 +100,6 @@ var (
 		call:    adaSubmitsRegistration,
 		landed:  []step{registrationsAreTheDraftOnly},
 		refused: []step{noRegistrations},
-	})
-	proveDeviceLinkWindowCases = windowCases(windowed{
-		given: []step{linkHeld, claimDrafted, linkClaimed, linkPossessionDrafted},
-		draft: func(sc *scene) (*timestamppb.Timestamp, *timestamppb.Timestamp) {
-			return sc.dls.possession.GetRecorded(), sc.dls.possession.GetTime()
-		},
-		forge:   linkPossessionByAnotherKey,
-		invalid: "SignatureInvalid if it does not verify",
-		stale:   "SignatureStale if it verifies but its time is more than SignatureWindow from its recorded",
-		call:    proveHeldLink,
-		landed:  []step{heldLinkIsProven},
-		refused: []step{heldLinkReadsBack},
 	})
 )
 

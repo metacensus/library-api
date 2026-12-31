@@ -1,6 +1,6 @@
 // Package storetest is the conformance suite for store.Store, store.Unsigned,
-// store.Files, store.Bytes, store.Protocols, store.Reviews, store.Analyses, store.Runs, store.RunChats,
-// store.DeviceLinks and store.KeyRequests: every
+// store.Files, store.Bytes, store.Protocols, store.Reviews, store.Analyses, store.Runs, store.RunChats
+// and store.KeyRequests: every
 // implementation runs it to prove it honours go/store's doc comments.
 //
 //	func TestConformance(t *testing.T) {
@@ -32,10 +32,6 @@
 //		})
 //		storetest.RunRunChats(t, storetest.RunChatsHarness{
 //			Open: func(t *testing.T) storetest.RunChatsStore { return myRunChats(t) },
-//		})
-//		storetest.RunDeviceLinks(t, storetest.DeviceLinksHarness{
-//			Open:       func(t *testing.T) store.DeviceLinks { return myDeviceLinks(t) },
-//			Signatures: storetest.Hard,
 //		})
 //		storetest.RunKeyRequests(t, storetest.KeyRequestsHarness{
 //			Open:       func(t *testing.T) store.KeyRequests { return myKeyRequests(t) },
@@ -303,47 +299,6 @@ func RunProtocols(t *testing.T, h ProtocolsHarness) {
 	}
 }
 
-type DeviceLinksHarness struct {
-	// Parallel runs the cases side by side, as Harness.Parallel does.
-	Parallel bool
-	// Open returns the device-links store one case runs against, as
-	// Harness.Open does.
-	Open func(t *testing.T) store.DeviceLinks
-
-	// Signatures is how hard the store checks the possession ProveDeviceLink
-	// verifies, as Harness.Signatures is for a signature: a possession must
-	// carry the challenge of its content either way, and under Hard must
-	// stand against the link's key.
-	Signatures Verification
-
-	// Concurrent holds the store to claiming atomically under concurrent
-	// calls: of several ClaimDeviceLink calls on one link, exactly one wins.
-	// Optional: a store that is not safe for concurrent use leaves it false.
-	Concurrent bool
-}
-
-// RunDeviceLinks runs every conformance case of store.DeviceLinks against the
-// device-links store h opens.
-func RunDeviceLinks(t *testing.T, h DeviceLinksHarness) {
-	t.Helper()
-	if h.Open == nil {
-		t.Fatal("storetest: DeviceLinksHarness.Open is nil")
-	}
-	if h.Signatures != Soft && h.Signatures != Hard {
-		t.Fatalf("storetest: DeviceLinksHarness.Signatures is %v; declare Soft or Hard", h.Signatures)
-	}
-	for _, method := range deviceLinksMethods() {
-		t.Run(method, func(t *testing.T) {
-			for _, c := range deviceLinksSuite[method] {
-				t.Run(c.title(), func(t *testing.T) { c.parallel(t, h.Parallel); c.runDeviceLinks(t, h) })
-			}
-			if method == "ClaimDeviceLink" && h.Concurrent {
-				t.Run("success - exactly one of concurrent claims wins", func(t *testing.T) { concurrentClaims(t, h) })
-			}
-		})
-	}
-}
-
 type KeyRequestsHarness struct {
 	// Parallel runs the cases side by side, as Harness.Parallel does.
 	Parallel bool
@@ -420,7 +375,7 @@ type AnalysesHarness struct {
 	// write and session update are one step against concurrent sends and
 	// replies, so of concurrent ReplyAnalysisChatMessage calls to one member
 	// message exactly one is stored, and a reply racing a send leaves the
-	// session Reading. Optional, as DeviceLinksHarness.Concurrent is.
+	// session Reading. Optional, as KeyRequestsHarness.Concurrent is.
 	Concurrent bool
 }
 
@@ -452,7 +407,7 @@ type RunsHarness struct {
 
 	// Concurrent holds the store to versioning atomically under concurrent
 	// calls: of several UpdateApprovedRun calls at one expected revision,
-	// exactly one wins. Optional, as DeviceLinksHarness.Concurrent is.
+	// exactly one wins. Optional, as KeyRequestsHarness.Concurrent is.
 	Concurrent bool
 }
 
@@ -493,7 +448,7 @@ type RunChatsHarness struct {
 	// calls: concurrent SendRunChatMessage calls on one conversation take
 	// distinct seqs with no gap, and of concurrent ReplyRunChatMessage calls
 	// to one member message exactly one is stored. Optional, as
-	// DeviceLinksHarness.Concurrent is.
+	// KeyRequestsHarness.Concurrent is.
 	Concurrent bool
 }
 
@@ -666,17 +621,6 @@ var runChatsSuite = map[string][]storeCase{
 	"ListRunChatMessages": listRunChatMessagesCases,
 }
 
-// deviceLinksSuite is every case of RunDeviceLinks, keyed by the
-// store.DeviceLinks method it covers.
-var deviceLinksSuite = map[string][]storeCase{
-	"CreateDeviceLink":   createDeviceLinkCases,
-	"GetDeviceLink":      getDeviceLinkCases,
-	"LookupDeviceLink":   lookupDeviceLinkCases,
-	"ClaimDeviceLink":    claimDeviceLinkCases,
-	"ProveDeviceLink":    append(proveDeviceLinkCases, proveDeviceLinkWindowCases...),
-	"DeviceLinkHoldsKey": deviceLinkHoldsKeyCases,
-}
-
 // keyRequestsSuite is every case of RunKeyRequests, keyed by the
 // store.KeyRequests method it covers.
 var keyRequestsSuite = map[string][]storeCase{
@@ -714,9 +658,6 @@ func runsMethods() []string { return methodsOf(reflect.TypeFor[store.Runs]()) }
 
 // runChatsMethods is every method of store.RunChats.
 func runChatsMethods() []string { return methodsOf(reflect.TypeFor[store.RunChats]()) }
-
-// deviceLinksMethods is every method of store.DeviceLinks.
-func deviceLinksMethods() []string { return methodsOf(reflect.TypeFor[store.DeviceLinks]()) }
 
 // keyRequestsMethods is every method of store.KeyRequests.
 func keyRequestsMethods() []string { return methodsOf(reflect.TypeFor[store.KeyRequests]()) }

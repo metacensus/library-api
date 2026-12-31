@@ -38,13 +38,13 @@ func (h *Handlers) CreateLoginChallenge(ctx context.Context, _ *v1.LoginChalleng
 // assertion over anything Challenges did not mint, a record's digest among
 // them, is refused. The assertion names no key: the store is asked in one call
 // for the owner of whichever key recovered from its signature it holds. A key
-// no account holds answers unknown_key, unless a live device link or key
-// request holds it, or either store cannot say: that key joins an account once
-// its link or request is approved, so it answers unauthenticated. Once the
-// session is issued, the store is asked again; unless it names the same owner,
-// the session is ended and the login answers unavailable where the store
-// cannot say, and unauthenticated otherwise, so a login racing a revocation of
-// its key keeps no session. Every attempt counts against the caller's address.
+// no account holds answers unknown_key, unless a live key request holds it,
+// or the store cannot say: that key joins an account once its request is
+// approved, so it answers unauthenticated. Once the session is issued, the
+// store is asked again; unless it names the same owner, the session is ended
+// and the login answers unavailable where the store cannot say, and
+// unauthenticated otherwise, so a login racing a revocation of its key keeps
+// no session. Every attempt counts against the caller's address.
 func (h *Handlers) Login(ctx context.Context, req *v1.LoginRequest) (*v1.Session, error) {
 	if err := takeIP(ctx, h.loginIP); err != nil {
 		return nil, err

@@ -35,12 +35,6 @@ var todayAccess = map[string]access{
 	"Refresh":              Cookie,
 	"Logout":               Cookie,
 
-	"CreateDeviceLink":           Optional,
-	"GetDeviceLink":              Optional,
-	"LookupDeviceLink":           Optional,
-	"CreateDeviceLinkClaim":      Optional,
-	"CreateDeviceLinkPossession": Optional,
-
 	"CreateKeyRequest":        Optional,
 	"GetKeyRequest":           Optional,
 	"CreateKeyRequestSession": Cookie,
@@ -112,7 +106,7 @@ func TestGatesAnswerAsPinned(t *testing.T) {
 	m := memstore.New(nil)
 	cfg := Config{
 		Store: m, Reviews: m, Protocols: m, Analyses: m, Runs: m, RunChats: m,
-		Files: m, Bytes: m, DeviceLinks: m, KeyRequests: m, RateLimits: RateLimits{Disabled: true},
+		Files: m, Bytes: m, KeyRequests: m, RateLimits: RateLimits{Disabled: true},
 	}
 	member := signedUpWith(t, cfg)
 	mux := member.mux
@@ -195,10 +189,8 @@ func TestGatesAnswerAsPinned(t *testing.T) {
 // answers401Alone are the routes without a session gate whose handler itself
 // answers 401 to a request with no session or no refresh cookie.
 var answers401Alone = map[string]bool{
-	"Login":                 true,
-	"Refresh":               true,
-	"LookupDeviceLink":      true,
-	"CreateDeviceLinkClaim": true,
+	"Login":   true,
+	"Refresh": true,
 }
 
 func hasParam(r routes.Route, name string) bool {

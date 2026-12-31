@@ -62,7 +62,6 @@ var idKinds = map[string]store.IDKind{
 	"vocabulary":           store.VocabularyID,
 	"reviewset":            store.ReviewSetID,
 	"judgment":             store.JudgmentID,
-	"devicelink":           store.DeviceLinkID,
 }
 
 // sealed is the record a seal's example entry names.
@@ -99,7 +98,6 @@ var strs = map[string]string{
 	"spec":      signing.Spec,
 	// A key request's observations of its requester and its reader.
 	"user_agent":     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
-	"device_name":    "Chrome on Windows",
 	"network":        "203.0.113.0/24",
 	"caller_network": "198.51.100.0/24",
 }

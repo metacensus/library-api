@@ -1584,11 +1584,10 @@ func (x *PaperFilterRevision) GetRevision() uint32 {
 //   - 400 `run_invalid`: content a run, result, vocabulary, review set,
 //     judgment or approved version cannot hold.
 //   - 400 `signature_invalid`: the user's signature on a signed write does not
-//     stand, or the possession a device link or a key request carries does
-//     not.
+//     stand, or the possession a key request carries does not.
 //   - 400 `signature_stale`: the user's signature on a signed write, or the
-//     possession a device link or a key request carries, verifies but its
-//     `time` is more than 5 minutes from the record's `recorded`.
+//     possession a key request carries, verifies but its `time` is more than
+//     5 minutes from the record's `recorded`.
 //   - 400 `spec_invalid`: content an analysis spec cannot hold.
 //   - 400 `stage_missing`: a publication version without its stage.
 //   - 400 `term_missing`: a search without a term.
@@ -1607,8 +1606,7 @@ func (x *PaperFilterRevision) GetRevision() uint32 {
 //   - 404 `account_not_found`: the account a key request names does not
 //     exist, or was removed.
 //   - 404 `not_found`: no record has the id, or no provider knows the
-//     identifier; a device link that expired, or that a code does not name for
-//     the caller; a key request that expired, or a Pending one read by any
+//     identifier; a key request that expired, or a Pending one read by any
 //     caller but its account.
 //   - 409 `already_exists`: a create over an existing record, or a key request
 //     whose session was already taken.
@@ -1659,9 +1657,8 @@ func (x *PaperFilterRevision) GetRevision() uint32 {
 //     session's caller, a worker's token that does not verify, or a worker on
 //     a route outside the analysis and run routes. Every route but
 //     `Healthcheck`, `CreateLoginChallenge`, `Login`, `SignUp`, `Refresh`,
-//     `Logout`, `CreateDeviceLink`, `GetDeviceLink`,
-//     `CreateDeviceLinkPossession`, `CreateKeyRequest`, `GetKeyRequest`,
-//     `CreateKeyRequestSession` and `ListInstitutionKeys` requires a session.
+//     `Logout`, `CreateKeyRequest`, `GetKeyRequest`, `CreateKeyRequestSession`
+//     and `ListInstitutionKeys` requires a session.
 //   - 413 `body_too_large`: a body over the route's cap.
 //   - 413 `file_too_large`: a file over the cap.
 //   - 500 `encode_failed`: a response that cannot be encoded.

@@ -208,6 +208,12 @@ func aRequestID() string {
 	return base64.RawURLEncoding.EncodeToString(b)
 }
 
+// fromNow is the store's clock d from now, at the microsecond a timestamp
+// holds, for a request's expiry.
+func fromNow(d time.Duration) *timestamppb.Timestamp {
+	return timestamppb.New(time.Now().Add(d).Truncate(time.Microsecond))
+}
+
 // requestDrafted is a live Pending request naming a new device's key, with
 // its possession over a fresh account.
 func requestDrafted(sc *scene) {
@@ -219,12 +225,11 @@ func requestDrafted(sc *scene) {
 	sc.krs.request = &v1.KeyRequest{
 		Id:           aRequestID(),
 		Recorded:     timestamppb.New(recordedAt),
-		Expires:      linkTime(10 * time.Minute),
+		Expires:      fromNow(10 * time.Minute),
 		UserId:       store.NewID(store.UserID),
 		PublicKey:    public,
 		CredentialId: "Y3JlZGVudGlhbA",
 		UserAgent:    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
-		DeviceName:   "Chrome on Windows",
 		Network:      "203.0.113.0/24",
 		State:        v1.KeyRequest_Pending,
 	}
@@ -240,7 +245,7 @@ func requestHeld(sc *scene) {
 // requestHeldExpired holds a request that has already expired.
 func requestHeldExpired(sc *scene) {
 	requestDrafted(sc)
-	sc.krs.request.Expires = linkTime(-time.Minute)
+	sc.krs.request.Expires = fromNow(-time.Minute)
 	sc.must(createRequest(sc), "create the expired request")
 	sc.krs.held = proto.Clone(sc.krs.request).(*v1.KeyRequest)
 }

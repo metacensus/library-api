@@ -1,10 +1,9 @@
 // Package memstore is an in-memory store.Store, store.Remover,
 // store.Unsigned, store.Files, store.Bytes, store.Protocols, store.Reviews,
-// store.Analyses, store.Runs, store.RunChats, store.DeviceLinks and
-// store.KeyRequests; it passes storetest's Run under both Soft and Hard, its
-// RunUnsigned, its RunFiles, its RunBytes, its RunProtocols, its RunReviews,
-// its RunAnalyses, its RunRuns, its RunRunChats, and its RunDeviceLinks and
-// RunKeyRequests under both.
+// store.Analyses, store.Runs, store.RunChats and store.KeyRequests; it passes
+// storetest's Run under both Soft and Hard, its RunUnsigned, its RunFiles, its
+// RunBytes, its RunProtocols, its RunReviews, its RunAnalyses, its RunRuns,
+// its RunRunChats, and its RunKeyRequests under both.
 //
 // It is internal so that exporting a store from the published module is
 // decided when a consumer asks, not by an import.
@@ -29,8 +28,8 @@ import (
 )
 
 // Store is the in-memory store.Store, and its store.Unsigned, store.Files, store.Bytes,
-// store.Protocols, store.Reviews, store.Analyses, store.Runs, store.RunChats,
-// store.DeviceLinks and store.KeyRequests. It is not safe for concurrent use.
+// store.Protocols, store.Reviews, store.Analyses, store.Runs, store.RunChats
+// and store.KeyRequests. It is not safe for concurrent use.
 type Store struct {
 	verify    *signing.Policy
 	usersByID map[string]*v1.UserSigned
@@ -68,9 +67,8 @@ type Store struct {
 	revoked map[string]bool                      // key_id -> revoked, apart from the record a removal clears
 	revokes map[string][]*v1.KeyRevocationSigned // userID -> revocations, oldest first
 
-	links       map[string]*v1.DeviceLink // linkID -> the link, expired or not until a create sweeps it
-	keyRequests map[string]*keyRequest    // request id -> the request, expired or not until a create sweeps it
-	now         func() time.Time          // the clock a link's or a request's expiry reads
+	keyRequests map[string]*keyRequest // request id -> the request, expired or not until a create sweeps it
+	now         func() time.Time       // the clock a request's expiry reads
 }
 
 // registration is a stored protocol registration with the keys its content
@@ -116,7 +114,6 @@ func New(verify *signing.Policy) *Store {
 
 		runs: map[string]*run{},
 
-		links:       map[string]*v1.DeviceLink{},
 		keyRequests: map[string]*keyRequest{},
 		now:         time.Now,
 	}
@@ -135,7 +132,6 @@ var (
 	_ store.Runs      = (*Store)(nil)
 	_ store.RunChats  = (*Store)(nil)
 
-	_ store.DeviceLinks = (*Store)(nil)
 	_ store.KeyRequests = (*Store)(nil)
 )
 

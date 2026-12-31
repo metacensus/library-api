@@ -56,9 +56,8 @@ const (
 
 	// UnknownKey: a login's signature recovers no key any account holds, a
 	// removed user's key included, so the passkey that made it may be dropped.
-	// Login answers Unauthenticated instead for a key a live device link or key
-	// request holds (DeviceLinks.DeviceLinkHoldsKey,
-	// KeyRequests.KeyRequestHoldsKey).
+	// Login answers Unauthenticated instead for a key a live key request holds
+	// (KeyRequests.KeyRequestHoldsKey).
 	UnknownKey Kind = "unknown_key"
 
 	// Unavailable: the backend could not answer and the same request might

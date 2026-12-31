@@ -267,32 +267,6 @@ func TestRunRunChats_Memstore(t *testing.T) {
 	}
 }
 
-func TestRunDeviceLinks_Memstore(t *testing.T) {
-	hard := signing.ParticipantPolicy(Origin)
-	for _, tt := range []struct {
-		name   string
-		policy *signing.Policy
-		verify Verification
-		shared bool
-	}{
-		{name: "soft, fresh per case", verify: Soft},
-		{name: "soft, one shared store", verify: Soft, shared: true},
-		{name: "hard, fresh per case", policy: &hard, verify: Hard},
-		{name: "hard, one shared store", policy: &hard, verify: Hard, shared: true},
-	} {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Parallel()
-			shared := memstore.New(tt.policy)
-			RunDeviceLinks(t, DeviceLinksHarness{Parallel: !tt.shared, Signatures: tt.verify, Open: func(*testing.T) store.DeviceLinks {
-				if tt.shared {
-					return shared
-				}
-				return memstore.New(tt.policy)
-			}})
-		})
-	}
-}
-
 func TestRunKeyRequests_Memstore(t *testing.T) {
 	hard := signing.ParticipantPolicy(Origin)
 	for _, tt := range []struct {
@@ -319,8 +293,9 @@ func TestRunKeyRequests_Memstore(t *testing.T) {
 	}
 }
 
-// lockedRequests serializes a memstore's spends, as lockedLinks does its
-// claims.
+// lockedRequests serializes a memstore's spends, since a memstore is not safe
+// for concurrent use, so that the concurrent case runs against something
+// sound.
 type lockedRequests struct {
 	mu sync.Mutex
 	store.KeyRequests
@@ -338,26 +313,7 @@ func TestRunKeyRequests_Concurrent(t *testing.T) {
 	}})
 }
 
-// lockedLinks serializes a memstore, which is not safe for concurrent use, so
-// that the concurrent case runs against something sound.
-type lockedLinks struct {
-	mu sync.Mutex
-	store.DeviceLinks
-}
-
-func (l *lockedLinks) ClaimDeviceLink(ctx context.Context, id string, claim *v1.DeviceLinkClaim) error {
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	return l.DeviceLinks.ClaimDeviceLink(ctx, id, claim)
-}
-
-func TestRunDeviceLinks_Concurrent(t *testing.T) {
-	RunDeviceLinks(t, DeviceLinksHarness{Parallel: true, Signatures: Soft, Concurrent: true, Open: func(*testing.T) store.DeviceLinks {
-		return &lockedLinks{DeviceLinks: memstore.New(nil)}
-	}})
-}
-
-// lockedRunChats serializes a memstore's run writes, as lockedLinks does.
+// lockedRunChats serializes a memstore's run writes, as lockedRequests does.
 type lockedRunChats struct {
 	mu sync.Mutex
 	RunChatsStore
@@ -393,7 +349,7 @@ func TestRunRunChats_Concurrent(t *testing.T) {
 	}})
 }
 
-// lockedAnalyses serializes a memstore's chat writes, as lockedLinks does.
+// lockedAnalyses serializes a memstore's chat writes, as lockedRequests does.
 type lockedAnalyses struct {
 	mu sync.Mutex
 	store.Analyses
@@ -439,7 +395,7 @@ func TestHarness_Validate(t *testing.T) {
 }
 
 // A store.Store, store.Remover, store.Unsigned, store.Bytes, store.Protocols,
-// store.Reviews, store.Analyses, store.Runs, store.RunChats, store.DeviceLinks or store.KeyRequests method with no cases would land unchecked; a table keyed by a
+// store.Reviews, store.Analyses, store.Runs, store.RunChats or store.KeyRequests method with no cases would land unchecked; a table keyed by a
 // method that no longer exists would never run.
 func TestSuiteCoversEveryStoreMethod(t *testing.T) {
 	for _, tt := range []struct {
@@ -456,7 +412,6 @@ func TestSuiteCoversEveryStoreMethod(t *testing.T) {
 		{name: "RunAnalyses", methods: analysesMethods(), suite: analysesSuite},
 		{name: "RunRuns", methods: runsMethods(), suite: runsSuite},
 		{name: "RunRunChats", methods: runChatsMethods(), suite: runChatsSuite},
-		{name: "RunDeviceLinks", methods: deviceLinksMethods(), suite: deviceLinksSuite},
 		{name: "RunKeyRequests", methods: keyRequestsMethods(), suite: keyRequestsSuite},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
@@ -476,7 +431,7 @@ func TestSuiteCoversEveryStoreMethod(t *testing.T) {
 
 func TestEveryPromiseIsQuoted(t *testing.T) {
 	var doc strings.Builder
-	for _, f := range []string{"doc.go", "store.go", "unsigned.go", "files.go", "bytes.go", "protocols.go", "reviews.go", "analyses.go", "runs.go", "run_chats.go", "device_links.go", "key_requests.go", "errors.go", "form.go", "window.go"} {
+	for _, f := range []string{"doc.go", "store.go", "unsigned.go", "files.go", "bytes.go", "protocols.go", "reviews.go", "analyses.go", "runs.go", "run_chats.go", "key_requests.go", "errors.go", "form.go", "window.go"} {
 		b, err := os.ReadFile(filepath.Join("..", f))
 		if err != nil {
 			t.Fatal(err)
@@ -490,7 +445,7 @@ func TestEveryPromiseIsQuoted(t *testing.T) {
 	quoted := normalize(doc.String())
 
 	var promises []string
-	for _, s := range []map[string][]storeCase{suite, unsignedSuite, filesSuite, bytesSuite, protocolsSuite, reviewsSuite, analysesSuite, runsSuite, runChatsSuite, deviceLinksSuite, keyRequestsSuite} {
+	for _, s := range []map[string][]storeCase{suite, unsignedSuite, filesSuite, bytesSuite, protocolsSuite, reviewsSuite, analysesSuite, runsSuite, runChatsSuite, keyRequestsSuite} {
 		for _, cases := range s {
 			for _, c := range cases {
 				promises = append(promises, c.promise)
