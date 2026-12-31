@@ -122,11 +122,6 @@ type scene struct {
 	chats store.RunChats
 	rc    chatScene
 
-	// The device-links store a RunDeviceLinks case runs against, and what it
-	// drafts and holds there.
-	dl  store.DeviceLinks
-	dls deviceLinkScene
-
 	// The key-requests store a RunKeyRequests case runs against, and what it
 	// drafts and holds there.
 	kr  store.KeyRequests
@@ -217,13 +212,6 @@ func (c *storeCase) runRuns(t *testing.T, h RunsHarness) {
 func (c *storeCase) runRunChats(t *testing.T, h RunChatsHarness) {
 	st := h.Open(t)
 	c.play(&scene{t: t, ctx: t.Context(), runs: st, chats: st, c: c})
-}
-
-func (c *storeCase) runDeviceLinks(t *testing.T, h DeviceLinksHarness) {
-	if c.hard && h.Signatures != Hard {
-		t.Skipf("runs only against a Hard store; this one declares %v", h.Signatures)
-	}
-	c.play(&scene{t: t, ctx: t.Context(), dl: h.Open(t), c: c})
 }
 
 func (c *storeCase) runKeyRequests(t *testing.T, h KeyRequestsHarness) {

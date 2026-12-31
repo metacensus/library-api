@@ -94,20 +94,22 @@ message KeyRequest {
   // exactly the content and interpretation of the CreateKey that approves it.
   Possession possession = 7;
 
-  // The requester's User-Agent header, cut to its first 512 bytes. It is
-  // shown, never trusted.
+  // The requester's User-Agent header, cut to its first 512 bytes, as the
+  // service received it. It is shown, never trusted; a client names the
+  // browser and platform from it.
   string user_agent = 8;
 
-  // Browser and platform parsed from `user_agent`, such as "Chrome on
-  // Windows". Empty when it cannot be parsed.
-  string device_name = 9;
+  reserved 9;
+  reserved "device_name";
 
   // The requester's coarse network: its address's /24 for IPv4 or /48 for
   // IPv6, in CIDR form. Empty when the service sees no address.
   string network = 10;
 
-  // The reading caller's coarse network, as `network`. Derived on each
-  // GetKeyRequest by the account the request names, and never stored.
+  // The reading caller's coarse network, as `network`: what the service sees
+  // of the reader, which the reader cannot see of itself. Set on each
+  // GetKeyRequest by the account the request names, and never stored; a
+  // client compares it with `network`.
   string caller_network = 11;
 
   State state = 12;

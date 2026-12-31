@@ -1,7 +1,7 @@
 // Package service is the middle of the MetaCensus API: it implements the
 // generated handler interfaces (go/server) in terms of the persistence ports
 // (go/store's Store, Unsigned, Files, Protocols, Reviews, Analyses, Runs,
-// RunChats, DeviceLinks, KeyRequests and Bytes) and the session port
+// RunChats, KeyRequests and Bytes) and the session port
 // (go/auth). A backend supplies only its own stores and sessions, and either
 // serves the handlers (Serve) or mounts them on its own mux (Register).
 //
@@ -133,10 +133,6 @@ type Config struct {
 	// InstitutionKey.
 	InstitutionRPID string
 
-	// DeviceLinks holds device links. Optional: without it, the device-link
-	// routes answer 503.
-	DeviceLinks store.DeviceLinks
-
 	// KeyRequests holds key requests. Optional: without it, the key-request
 	// routes answer 503.
 	KeyRequests store.KeyRequests
@@ -184,8 +180,7 @@ type Config struct {
 	// Counters counts the rate limits every replica shares, on Now's clock.
 	// Optional: without it, each limit counts in this process's memory, as it
 	// does call by call while Counters errors. The limits keyed by what a
-	// caller chooses freely (an email, a device link, a key request) count in
-	// memory always.
+	// caller chooses freely (an email, a key request) count in memory always.
 	Counters Counters
 }
 
@@ -200,7 +195,6 @@ type Handlers struct {
 	reviews      store.Reviews     // nil if no backend holds reviews
 	analyses     store.Analyses    // nil if no backend holds analyses
 	runs         store.Runs        // nil if no backend holds runs
-	deviceLinks  store.DeviceLinks // nil if no backend holds device links
 	keyRequests  store.KeyRequests // nil if no backend holds key requests
 	worker       string            // the caller ReplyAnalysisChatMessage admits; empty admits none
 	calls        Calls             // nil if no backend lists the stats library's calls
@@ -220,11 +214,10 @@ type Handlers struct {
 	cookieSecure bool
 
 	// Each limiter holds one of Config.RateLimits' rates; nil when disabled.
-	runChatUser                                                     *limiter
-	loginIP, signUpIP, signUpEmail                                  *limiter
-	linkIP, linkPoll, linkPossession, lookupMiss, lookupIP, claimIP *limiter
-	keyRequestIP, keyRequestPoll, keyRequestSession                 *limiter
-	trustedHops                                                     int
+	runChatUser                                     *limiter
+	loginIP, signUpIP, signUpEmail                  *limiter
+	keyRequestIP, keyRequestPoll, keyRequestSession *limiter
+	trustedHops                                     int
 
 	// institutionKeys is what ListInstitutionKeys answers; nil if the service holds no key.
 	institutionKeys *v1.InstitutionKeyList
@@ -234,7 +227,6 @@ var (
 	_ server.AnalysisRoutes    = (*Handlers)(nil)
 	_ server.AuthRoutes        = (*Handlers)(nil)
 	_ server.HealthRoutes      = (*Handlers)(nil)
-	_ server.DeviceLinkRoutes  = (*Handlers)(nil)
 	_ server.InstitutionRoutes = (*Handlers)(nil)
 	_ server.KeyRequestRoutes  = (*Handlers)(nil)
 	_ server.MethodologyRoutes = (*Handlers)(nil)
@@ -286,42 +278,35 @@ func New(cfg Config) *Handlers {
 		unsigned, _ = cfg.Store.(store.Unsigned)
 	}
 	return &Handlers{
-		store:          cfg.Store,
-		unsigned:       unsigned,
-		files:          cfg.Files,
-		bytes:          cfg.Bytes,
-		protocols:      cfg.Protocols,
-		reviews:        cfg.Reviews,
-		analyses:       cfg.Analyses,
-		runs:           cfg.Runs,
-		deviceLinks:    cfg.DeviceLinks,
-		keyRequests:    cfg.KeyRequests,
-		worker:         cfg.Worker,
-		calls:          cfg.Calls,
-		runChats:       cfg.RunChats,
-		runWorker:      cfg.RunWorker,
-		ledger:         cfg.Ledger,
-		institution:    cfg.InstitutionKey,
-		rpID:           cfg.InstitutionRPID,
-		resolver:       cfg.Resolver,
-		searcher:       cfg.Searcher,
-		answers:        cfg.Answers,
-		sessions:       cfg.Sessions,
-		challenges:     cfg.Challenges,
-		now:            now,
-		cookieName:     cookieName,
-		cookieSecure:   !cfg.InsecureCookies,
-		trustedHops:    cfg.RateLimits.TrustedProxyHops,
-		runChatUser:    cfg.RateLimits.limiterFor("run-chat-user", cfg.RateLimits.RunChatPerUser, defaultRates.RunChatPerUser, now, cfg.Counters),
-		loginIP:        cfg.RateLimits.limiterFor("login-ip", cfg.RateLimits.LoginPerIP, defaultRates.LoginPerIP, now, cfg.Counters),
-		signUpIP:       cfg.RateLimits.limiterFor("signup-ip", cfg.RateLimits.SignUpPerIP, defaultRates.SignUpPerIP, now, cfg.Counters),
-		signUpEmail:    failingOpen(cfg.RateLimits.limiterFor("signup-email", cfg.RateLimits.SignUpPerEmail, defaultRates.SignUpPerEmail, now, nil)),
-		linkIP:         cfg.RateLimits.limiterFor("link-ip", cfg.RateLimits.DeviceLinkPerIP, defaultRates.DeviceLinkPerIP, now, cfg.Counters),
-		linkPoll:       failingOpen(cfg.RateLimits.limiterFor("link-poll", cfg.RateLimits.DeviceLinkPerLink, defaultRates.DeviceLinkPerLink, now, nil)),
-		linkPossession: failingOpen(cfg.RateLimits.limiterFor("link-possession", cfg.RateLimits.DeviceLinkPossessionPerLink, defaultRates.DeviceLinkPossessionPerLink, now, nil)),
-		claimIP:        cfg.RateLimits.limiterFor("claim-ip", cfg.RateLimits.DeviceLinkClaimPerIP, defaultRates.DeviceLinkClaimPerIP, now, cfg.Counters),
-		lookupMiss:     cfg.RateLimits.limiterFor("lookup-miss", cfg.RateLimits.LookupMissPerUser, defaultRates.LookupMissPerUser, now, cfg.Counters),
-		lookupIP:       cfg.RateLimits.limiterFor("lookup-ip", cfg.RateLimits.LookupPerIP, defaultRates.LookupPerIP, now, cfg.Counters),
+		store:        cfg.Store,
+		unsigned:     unsigned,
+		files:        cfg.Files,
+		bytes:        cfg.Bytes,
+		protocols:    cfg.Protocols,
+		reviews:      cfg.Reviews,
+		analyses:     cfg.Analyses,
+		runs:         cfg.Runs,
+		keyRequests:  cfg.KeyRequests,
+		worker:       cfg.Worker,
+		calls:        cfg.Calls,
+		runChats:     cfg.RunChats,
+		runWorker:    cfg.RunWorker,
+		ledger:       cfg.Ledger,
+		institution:  cfg.InstitutionKey,
+		rpID:         cfg.InstitutionRPID,
+		resolver:     cfg.Resolver,
+		searcher:     cfg.Searcher,
+		answers:      cfg.Answers,
+		sessions:     cfg.Sessions,
+		challenges:   cfg.Challenges,
+		now:          now,
+		cookieName:   cookieName,
+		cookieSecure: !cfg.InsecureCookies,
+		trustedHops:  cfg.RateLimits.TrustedProxyHops,
+		runChatUser:  cfg.RateLimits.limiterFor("run-chat-user", cfg.RateLimits.RunChatPerUser, defaultRates.RunChatPerUser, now, cfg.Counters),
+		loginIP:      cfg.RateLimits.limiterFor("login-ip", cfg.RateLimits.LoginPerIP, defaultRates.LoginPerIP, now, cfg.Counters),
+		signUpIP:     cfg.RateLimits.limiterFor("signup-ip", cfg.RateLimits.SignUpPerIP, defaultRates.SignUpPerIP, now, cfg.Counters),
+		signUpEmail:  failingOpen(cfg.RateLimits.limiterFor("signup-email", cfg.RateLimits.SignUpPerEmail, defaultRates.SignUpPerEmail, now, nil)),
 
 		keyRequestIP:      cfg.RateLimits.limiterFor("key-request-ip", cfg.RateLimits.KeyRequestPerIP, defaultRates.KeyRequestPerIP, now, cfg.Counters),
 		keyRequestPoll:    failingOpen(cfg.RateLimits.limiterFor("key-request-poll", cfg.RateLimits.KeyRequestPerRequest, defaultRates.KeyRequestPerRequest, now, nil)),
@@ -362,7 +347,6 @@ func (h *Handlers) Register(mux server.Mux, rt *server.Runtime) {
 	server.RegisterRunRoutes(gated, rt, h)
 	server.RegisterPaperFilterRoutes(gated, rt, h)
 	server.RegisterRunChatRoutes(gated, rt, h)
-	server.RegisterDeviceLinkRoutes(gated, rt, h)
 	server.RegisterKeyRequestRoutes(gated, rt, h)
 	server.RegisterAuthRoutes(gated, rt, h)
 }
@@ -434,8 +418,7 @@ func (h *Handlers) reviewer(ctx context.Context) (store.Reviews, string, *server
 }
 
 // caller returns the session caller, or a 401 if the request carried none.
-// That is a bug on a route behind a Session or Member gate, and the answer on
-// an Optional one (the device-link routes) whose request has no session.
+// That is a bug on a route behind a Session or Member gate.
 func (h *Handlers) caller(ctx context.Context) (string, *server.Error) {
 	id, ok := auth.CallerFrom(ctx)
 	if !ok || id == "" {

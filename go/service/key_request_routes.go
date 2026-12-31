@@ -64,7 +64,6 @@ func (h *Handlers) CreateKeyRequest(ctx context.Context, req *v1.KeyRequestCreat
 		return nil, err
 	}
 	now := h.now()
-	ua := userAgentFrom(ctx)
 	kr := &v1.KeyRequest{
 		Id:           req.GetKeyRequestId(),
 		Recorded:     timestamppb.New(now),
@@ -73,8 +72,7 @@ func (h *Handlers) CreateKeyRequest(ctx context.Context, req *v1.KeyRequestCreat
 		PublicKey:    req.GetPublicKey(),
 		CredentialId: req.GetCredentialId(),
 		Possession:   req.GetPossession(),
-		UserAgent:    ua,
-		DeviceName:   deviceName(ua),
+		UserAgent:    userAgentFrom(ctx),
 		Network:      coarseNetwork(clientIP(ctx)),
 		State:        v1.KeyRequest_Pending,
 	}
@@ -122,10 +120,13 @@ func (h *Handlers) GetKeyRequest(ctx context.Context, req *v1.KeyRequestGetReque
 }
 
 // CreateKeyRequestSession trades an Approved request for a session on its
-// account, once. It needs no session and prompts for no passkey. Once the
-// session is issued, approval is derived again; unless it still holds, the
-// session is ended and the trade refused, as Login keeps a login racing a
-// revocation of its key from keeping a session.
+// account, once. It needs no session and prompts for no passkey. The session
+// is issued before the request is spent, so a failed issue leaves the request
+// to trade again; of concurrent trades, the one whose spend wins keeps its
+// session, and every other ends its own. Once spent, the account and the
+// approval are checked again; unless both still hold, the session is ended and
+// the trade refused, as Login keeps a login racing a revocation of its key
+// from keeping a session.
 func (h *Handlers) CreateKeyRequestSession(ctx context.Context, req *v1.KeyRequestSessionCreateRequest) (*v1.Session, error) {
 	ks, rerr := h.keyRequestStore()
 	if rerr != nil {
@@ -142,39 +143,52 @@ func (h *Handlers) CreateKeyRequestSession(ctx context.Context, req *v1.KeyReque
 	if err != nil {
 		return nil, keyRequestErr(err, "")
 	}
+	if err := h.keyRequestTradeable(ctx, kr); err != nil {
+		return nil, err
+	}
 	userID := kr.GetUserId()
-	if err := h.liveAccount(ctx, userID); err != nil {
-		return nil, err
-	}
-	approved, err := h.keyApproved(ctx, userID, kr.GetPublicKey())
-	if err != nil {
-		return nil, err
-	}
-	if !approved {
-		return nil, invalidContent("This key is not approved yet.")
-	}
-	if err := ks.SpendKeyRequest(ctx, store.KeyRequestSpend{ID: id}); err != nil {
-		return nil, keyRequestErr(err, "This request was already used to log in.")
-	}
 	t, err := h.sessions.Issue(ctx, userID)
 	if err != nil {
 		return nil, authStoreErr(err, internal(err))
 	}
-	if again, err := h.keyApproved(ctx, userID, kr.GetPublicKey()); err != nil || !again {
-		if rerr := h.sessions.Revoke(ctx, t.Refresh); rerr != nil {
-			kit.Logger(ctx).ErrorContext(ctx, "a refused key request's session not ended", "user", userID, "err", rerr)
-		}
-		if err != nil {
-			return nil, err
-		}
-		return nil, invalidContent("This key is not approved yet.")
+	if err := ks.SpendKeyRequest(ctx, store.KeyRequestSpend{ID: id}); err != nil {
+		h.endRefusedSession(ctx, userID, t)
+		return nil, keyRequestErr(err, "This request was already used to log in.")
+	}
+	if err := h.keyRequestTradeable(ctx, kr); err != nil {
+		h.endRefusedSession(ctx, userID, t)
+		return nil, err
 	}
 	return h.session(ctx, t), nil
 }
 
+// keyRequestTradeable refuses a request whose account is gone, as 404
+// account_not_found, or whose key is not approved, as 422 invalid_content.
+func (h *Handlers) keyRequestTradeable(ctx context.Context, kr *v1.KeyRequest) error {
+	if err := h.liveAccount(ctx, kr.GetUserId()); err != nil {
+		return err
+	}
+	approved, err := h.keyApproved(ctx, kr.GetUserId(), kr.GetPublicKey())
+	if err != nil {
+		return err
+	}
+	if !approved {
+		return invalidContent("This key is not approved yet.")
+	}
+	return nil
+}
+
+// endRefusedSession ends a session a refused trade issued, logging where it
+// cannot.
+func (h *Handlers) endRefusedSession(ctx context.Context, userID string, t auth.Tokens) {
+	if err := h.sessions.Revoke(ctx, t.Refresh); err != nil {
+		kit.Logger(ctx).ErrorContext(ctx, "a refused key request's session not ended", "user", userID, "err", err)
+	}
+}
+
 // keyApproved reports whether publicKey is among userID's keys and none of
-// their revocations names it: the approval a key request or a device link
-// derives on every read and never stores.
+// their revocations names it: the approval a key request derives on every
+// read and never stores.
 func (h *Handlers) keyApproved(ctx context.Context, userID, publicKey string) (bool, error) {
 	keys, err := h.store.ListKeys(ctx, userID)
 	if err != nil {
@@ -212,18 +226,13 @@ func (h *Handlers) liveAccount(ctx context.Context, userID string) error {
 	return nil
 }
 
-// keyRequestHolds reports whether a live device link or key request holds a
-// key among keyIDs, and errs when either store cannot say.
+// keyRequestHolds reports whether a live key request holds a key among
+// keyIDs, and errs when the store cannot say.
 func (h *Handlers) keyRequestHolds(ctx context.Context, keyIDs []string) (bool, error) {
-	if h.deviceLinks != nil {
-		if held, err := h.deviceLinks.DeviceLinkHoldsKey(ctx, keyIDs); held || err != nil {
-			return held, err
-		}
+	if h.keyRequests == nil {
+		return false, nil
 	}
-	if h.keyRequests != nil {
-		return h.keyRequests.KeyRequestHoldsKey(ctx, keyIDs)
-	}
-	return false, nil
+	return h.keyRequests.KeyRequestHoldsKey(ctx, keyIDs)
 }
 
 // keyRequestErr is mapErr, with the sentence each key-request refusal shows a
@@ -314,50 +323,4 @@ func clipUserAgent(ua string) string {
 		ua = ua[:len(ua)-1]
 	}
 	return ua
-}
-
-// browsers and platforms are what deviceName looks for in a User-Agent, in
-// order: a browser's token appears in the user agents of the browsers built on
-// it (every Chromium browser names Chrome and Safari), and Android's names
-// Linux, so the narrower comes first.
-var (
-	browsers = []struct{ token, name string }{
-		{"Edg/", "Edge"},
-		{"EdgiOS/", "Edge"},
-		{"EdgA/", "Edge"},
-		{"OPR/", "Opera"},
-		{"SamsungBrowser/", "Samsung Internet"},
-		{"Firefox/", "Firefox"},
-		{"FxiOS/", "Firefox"},
-		{"CriOS/", "Chrome"},
-		{"Chrome/", "Chrome"},
-		{"Safari/", "Safari"},
-	}
-	platforms = []struct{ token, name string }{
-		{"iPhone", "iOS"},
-		{"iPad", "iPadOS"},
-		{"Android", "Android"},
-		{"Windows", "Windows"},
-		{"CrOS", "ChromeOS"},
-		{"Macintosh", "macOS"},
-		{"Linux", "Linux"},
-	}
-)
-
-// deviceName is the browser and platform a User-Agent names, such as "Chrome
-// on Windows", or empty when it names either one this does not know.
-func deviceName(ua string) string {
-	find := func(list []struct{ token, name string }) string {
-		for _, e := range list {
-			if strings.Contains(ua, e.token) {
-				return e.name
-			}
-		}
-		return ""
-	}
-	browser, platform := find(browsers), find(platforms)
-	if browser == "" || platform == "" {
-		return ""
-	}
-	return browser + " on " + platform
 }

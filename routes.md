@@ -22,11 +22,6 @@ Each message links to two examples of it on the wire: a case, and another with o
 | POST | `/topic/{topicId}/analysis-spec/{analysisSpecId}/reply` | ReplyAnalysisChatMessage | · | [AnalysisChatMessageReplyRequest](#analysischatmessagereplyrequest) | [AnalysisChatMessage](#analysischatmessage) |
 | GET | `/topic/{topicId}/analysis-spec/{analysisSpecId}/message` | ListAnalysisChatMessages | · | [AnalysisChatMessageListRequest](#analysischatmessagelistrequest) | [AnalysisChatMessageList](#analysischatmessagelist) |
 | GET | `/topic/{topicId}/analysis-spec/{analysisSpecId}/session` | GetAnalysisSession | · | [AnalysisSessionGetRequest](#analysissessiongetrequest) | [AnalysisSession](#analysissession) |
-| POST | `/device-link` | CreateDeviceLink | · | [DeviceLinkCreateRequest](#devicelinkcreaterequest) | [DeviceLink](#devicelink) |
-| GET | `/device-link/{deviceLinkId}` | GetDeviceLink | · | [DeviceLinkGetRequest](#devicelinkgetrequest) | [DeviceLink](#devicelink) |
-| GET | `/device-link` | LookupDeviceLink | · | [DeviceLinkLookupRequest](#devicelinklookuprequest) | [DeviceLink](#devicelink) |
-| POST | `/device-link/{deviceLinkId}/claim` | CreateDeviceLinkClaim | · | [DeviceLinkClaimCreateRequest](#devicelinkclaimcreaterequest) | [DeviceLinkClaim](#devicelinkclaim) |
-| POST | `/device-link/{deviceLinkId}/possession` | CreateDeviceLinkPossession | · | [DeviceLinkPossessionCreateRequest](#devicelinkpossessioncreaterequest) | [DeviceLinkPossession](#devicelinkpossession) |
 | GET | `/institution/key` | ListInstitutionKeys | · | [InstitutionKeyListRequest](#institutionkeylistrequest) | [InstitutionKeyList](#institutionkeylist) |
 | POST | `/key-request` | CreateKeyRequest | · | [KeyRequestCreateRequest](#keyrequestcreaterequest) | [KeyRequest](#keyrequest) |
 | GET | `/key-request/{keyRequestId}` | GetKeyRequest | · | [KeyRequestGetRequest](#keyrequestgetrequest) | [KeyRequest](#keyrequest) |
@@ -5463,218 +5458,6 @@ Session and health routes carry no record, and a route serving bytes answers wit
 }
 ```
 
-### DeviceLinkCreateRequest
-
-**1 · a case**
-
-```json
-{
-  "publicKey": "bRscJsa3e9qoQF2qgWNKJWtGUsNWgrNMmzg4wGp7wcux0A3CsOK9DAUk3aVAqTHfJyLKKL3PS1iicFQAMfhTCseVZz2LCy8M_xuUnbV1OQqtUOFLlG67stBwwQ",
-  "credentialId": "06vo7jkogyucAoXTi18LHcpvzCPhWCwwO4TINYPzA5U",
-  "deviceLabel": "<device_label>"
-}
-```
-
-**2 · another case**
-
-```json
-{
-  "publicKey": "QeWvSg9o25Uf0VpzqlJMD-aYtcCBNsTUJGmng9xgYneCD2oSIA3SIHdrgFHQ6IX19TW-RTN-yUoI2BX4N8wCi71CwqlKNHfts-oTSofgTzmLpiymeraub4yprQ",
-  "credentialId": "WsF5GIS9lYgeniRy-oDqAvDS8jlaLJ0PXOCPj4PzD_s",
-  "deviceLabel": "<device_label>"
-}
-```
-
-### DeviceLink
-
-**1 · a case**
-
-```json
-{
-  "id": "link:01a27548-4400-72f8-8bab-981c8b754121",
-  "recorded": "2026-12-14T16:00:00Z",
-  "publicKey": "bRscJsa3e9qoQF2qgWNKJWtGUsNWgrNMmzg4wGp7wcux0A3CsOK9DAUk3aVAqTHfJyLKKL3PS1iicFQAMfhTCseVZz2LCy8M_xuUnbV1OQqtUOFLlG67stBwwQ",
-  "credentialId": "06vo7jkogyucAoXTi18LHcpvzCPhWCwwO4TINYPzA5U",
-  "deviceLabel": "<device_label>",
-  "code": "<code>",
-  "expires": "2026-12-14T16:00:00Z",
-  "state": "Pending",
-  "claim": {
-    "recorded": "2026-12-14T16:00:00Z",
-    "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
-    "userName": "<user_name>"
-  },
-  "possession": {
-    "recorded": "2026-12-14T16:00:00Z",
-    "assertion": {
-      "authenticatorData": "PhNOz57nDb97y4gb7tn9KZtt9gMKgfbt8Ks-tB_giy6FQpatlw",
-      "clientDataJson": "Q9Z_K27Odmx2yUI2UH9FjpUSERALY-kDacR0rv5IS7bsTox-LAsZGxEZee-12kdL0MH0dnDAkh98Qftivg9RTw96eUXIb595GDvVQeHYKW584Di1hlbeVEGvitXOk_tbPMWM6gHJup-oo7mrAZTvitcyF4lYTAyV",
-      "signature": "XMETOAVhN2b5-LwUd4OhlVggsUv5Z_N8jGLoikKpld9Br7jDE5IKzqMaBOFsWZF7bFzqvwKREoQwtdxh4fSkGGIcLq5mVDw"
-    },
-    "time": "2026-12-14T16:00:00Z"
-  }
-}
-```
-
-**2 · another case**
-
-```json
-{
-  "id": "link:01a27548-4400-7325-b0ad-94ca4839a3eb",
-  "recorded": "2026-12-14T16:00:00Z",
-  "publicKey": "QeWvSg9o25Uf0VpzqlJMD-aYtcCBNsTUJGmng9xgYneCD2oSIA3SIHdrgFHQ6IX19TW-RTN-yUoI2BX4N8wCi71CwqlKNHfts-oTSofgTzmLpiymeraub4yprQ",
-  "credentialId": "WsF5GIS9lYgeniRy-oDqAvDS8jlaLJ0PXOCPj4PzD_s",
-  "deviceLabel": "<device_label>",
-  "code": "<code>",
-  "expires": "2026-12-14T16:00:00Z",
-  "state": "Claimed",
-  "claim": {
-    "recorded": "2026-12-14T16:00:00Z",
-    "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
-    "userName": "<user_name>"
-  },
-  "possession": {
-    "recorded": "2026-12-14T16:00:00Z",
-    "assertion": {
-      "authenticatorData": "Vx_XbhzbLUmUwnCXbo2GsE2Z3nrUShzJYrE52C6-4BqWLBsgbw",
-      "clientDataJson": "XmiA6yg1J-jRL_80xdYzSxk3MSKR2O6GhxqMF1PTQqanuwrrmP-pKhnxP2GJDCWzas3iSNCBd3XKLq-KkCOcybbu1hzXeGLFbHURkHrx-NVFvJFkbcmBIB5Z74JZw22MjaTc72SFilEC-hH1mwhTxc_CLMUAz5U0",
-      "signature": "azcTxQOmYrJ9YMKpZt2CaVdOV8O7x8H5fk9ObL7tSwHFbKWlf5vs2RYLZwUKtFv_pFE81YVjfMQgUK8RPtkg6um4FbdAo-g"
-    },
-    "time": "2026-12-14T16:00:00Z"
-  }
-}
-```
-
-### DeviceLinkGetRequest
-
-**1 · a case**
-
-```json
-{
-  "deviceLinkId": "link:01a27548-4400-7a30-a351-399b6b757e93"
-}
-```
-
-**2 · another case**
-
-```json
-{
-  "deviceLinkId": "link:01a27548-4400-71e1-a9eb-aa865b4e34e6"
-}
-```
-
-### DeviceLinkLookupRequest
-
-**1 · a case**
-
-```json
-{
-  "code": "<code>"
-}
-```
-
-**2 ·** as 1: nothing in it varies.
-
-### DeviceLinkClaimCreateRequest
-
-**1 · a case**
-
-```json
-{
-  "deviceLinkId": "link:01a27548-4400-7a30-a351-399b6b757e93"
-}
-```
-
-**2 · another case**
-
-```json
-{
-  "deviceLinkId": "link:01a27548-4400-71e1-a9eb-aa865b4e34e6"
-}
-```
-
-### DeviceLinkClaim
-
-**1 · a case**
-
-```json
-{
-  "recorded": "2026-12-14T16:00:00Z",
-  "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
-  "userName": "<user_name>"
-}
-```
-
-**2 · another case**
-
-```json
-{
-  "recorded": "2026-12-14T16:00:00Z",
-  "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
-  "userName": "<user_name>"
-}
-```
-
-### DeviceLinkPossessionCreateRequest
-
-**1 · a case**
-
-```json
-{
-  "deviceLinkId": "link:01a27548-4400-7a30-a351-399b6b757e93",
-  "assertion": {
-    "authenticatorData": "PhNOz57nDb97y4gb7tn9KZtt9gMKgfbt8Ks-tB_giy6FQpatlw",
-    "clientDataJson": "Q9Z_K27Odmx2yUI2UH9FjpUSERALY-kDacR0rv5IS7bsTox-LAsZGxEZee-12kdL0MH0dnDAkh98Qftivg9RTw96eUXIb595GDvVQeHYKW584Di1hlbeVEGvitXOk_tbPMWM6gHJup-oo7mrAZTvitcyF4lYTAyV",
-    "signature": "XMETOAVhN2b5-LwUd4OhlVggsUv5Z_N8jGLoikKpld9Br7jDE5IKzqMaBOFsWZF7bFzqvwKREoQwtdxh4fSkGGIcLq5mVDw"
-  },
-  "time": "2026-12-14T16:00:00Z"
-}
-```
-
-**2 · another case**
-
-```json
-{
-  "deviceLinkId": "link:01a27548-4400-71e1-a9eb-aa865b4e34e6",
-  "assertion": {
-    "authenticatorData": "Vx_XbhzbLUmUwnCXbo2GsE2Z3nrUShzJYrE52C6-4BqWLBsgbw",
-    "clientDataJson": "XmiA6yg1J-jRL_80xdYzSxk3MSKR2O6GhxqMF1PTQqanuwrrmP-pKhnxP2GJDCWzas3iSNCBd3XKLq-KkCOcybbu1hzXeGLFbHURkHrx-NVFvJFkbcmBIB5Z74JZw22MjaTc72SFilEC-hH1mwhTxc_CLMUAz5U0",
-    "signature": "azcTxQOmYrJ9YMKpZt2CaVdOV8O7x8H5fk9ObL7tSwHFbKWlf5vs2RYLZwUKtFv_pFE81YVjfMQgUK8RPtkg6um4FbdAo-g"
-  },
-  "time": "2026-12-14T16:00:00Z"
-}
-```
-
-### DeviceLinkPossession
-
-**1 · a case**
-
-```json
-{
-  "recorded": "2026-12-14T16:00:00Z",
-  "assertion": {
-    "authenticatorData": "PhNOz57nDb97y4gb7tn9KZtt9gMKgfbt8Ks-tB_giy6FQpatlw",
-    "clientDataJson": "Q9Z_K27Odmx2yUI2UH9FjpUSERALY-kDacR0rv5IS7bsTox-LAsZGxEZee-12kdL0MH0dnDAkh98Qftivg9RTw96eUXIb595GDvVQeHYKW584Di1hlbeVEGvitXOk_tbPMWM6gHJup-oo7mrAZTvitcyF4lYTAyV",
-    "signature": "XMETOAVhN2b5-LwUd4OhlVggsUv5Z_N8jGLoikKpld9Br7jDE5IKzqMaBOFsWZF7bFzqvwKREoQwtdxh4fSkGGIcLq5mVDw"
-  },
-  "time": "2026-12-14T16:00:00Z"
-}
-```
-
-**2 · another case**
-
-```json
-{
-  "recorded": "2026-12-14T16:00:00Z",
-  "assertion": {
-    "authenticatorData": "Vx_XbhzbLUmUwnCXbo2GsE2Z3nrUShzJYrE52C6-4BqWLBsgbw",
-    "clientDataJson": "XmiA6yg1J-jRL_80xdYzSxk3MSKR2O6GhxqMF1PTQqanuwrrmP-pKhnxP2GJDCWzas3iSNCBd3XKLq-KkCOcybbu1hzXeGLFbHURkHrx-NVFvJFkbcmBIB5Z74JZw22MjaTc72SFilEC-hH1mwhTxc_CLMUAz5U0",
-    "signature": "azcTxQOmYrJ9YMKpZt2CaVdOV8O7x8H5fk9ObL7tSwHFbKWlf5vs2RYLZwUKtFv_pFE81YVjfMQgUK8RPtkg6um4FbdAo-g"
-  },
-  "time": "2026-12-14T16:00:00Z"
-}
-```
-
 ### InstitutionKeyListRequest
 
 **1 · a case**
@@ -5774,7 +5557,6 @@ Session and health routes carry no record, and a route serving bytes answers wit
     "time": "2026-12-14T16:00:00Z"
   },
   "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
-  "deviceName": "Chrome on Windows",
   "network": "203.0.113.0/24",
   "callerNetwork": "198.51.100.0/24",
   "state": "Pending"
@@ -5800,7 +5582,6 @@ Session and health routes carry no record, and a route serving bytes answers wit
     "time": "2026-12-14T16:00:00Z"
   },
   "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
-  "deviceName": "Chrome on Windows",
   "network": "203.0.113.0/24",
   "callerNetwork": "198.51.100.0/24",
   "state": "Approved"

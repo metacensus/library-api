@@ -108,8 +108,8 @@ type Store interface {
 	// publicKey, it is kept out of the stored record. Once bound, the key
 	// resolves to callerID on every later write and login. possession is verified
 	// after user_signature, alongside the content checks, and is checked for
-	// possession, not time: one a device link carried is as old as the link, and
-	// a replayed one names a key already bound.
+	// possession, not time: one a key request carried is as old as the request,
+	// and a replayed one names a key already bound.
 	//
 	// AlreadyExists on id collision, or if the key is already bound to any
 	// account. A revoked key is still bound. InvalidContent if public_key is

@@ -503,6 +503,20 @@ func errorCode(t *testing.T, rec *httptest.ResponseRecorder) string {
 	return body.Code
 }
 
+// wantStatus fails t unless rec answered status and, where code is not empty,
+// a Failure with that code.
+func wantStatus(t *testing.T, rec *httptest.ResponseRecorder, status int, code string) {
+	t.Helper()
+	if rec.Code != status {
+		t.Fatalf("status %d, want %d; body %s", rec.Code, status, rec.Body.String())
+	}
+	if code != "" {
+		if got := errorCode(t, rec); got != code {
+			t.Errorf("code %q, want %q", got, code)
+		}
+	}
+}
+
 // When Store is a store.Unsigned too and Config.Unsigned is another store, a
 // created publication lands in Config.Unsigned and never in Store.
 func TestUnsignedConfigOverridesAStoreThatIsOne(t *testing.T) {
