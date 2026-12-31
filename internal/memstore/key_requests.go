@@ -2,6 +2,7 @@ package memstore
 
 import (
 	"context"
+	"crypto/subtle"
 	"slices"
 	"time"
 
@@ -17,10 +18,12 @@ func (s *Store) WithClock(now func() time.Time) *Store {
 	return s
 }
 
-// keyRequest is a stored key request and whether its session was taken.
+// keyRequest is a stored key request, its session verifier, and whether its
+// session was taken.
 type keyRequest struct {
-	request *v1.KeyRequest
-	spent   bool
+	request  *v1.KeyRequest
+	verifier string
+	spent    bool
 }
 
 // liveRequest is the request with the id, unless it has expired.
@@ -48,7 +51,7 @@ func (s *Store) CreateKeyRequest(_ context.Context, create store.KeyRequestCreat
 	if err := store.Timely(&v1.Signature{Time: req.GetPossession().GetTime()}, req.GetRecorded()); err != nil {
 		return err
 	}
-	s.keyRequests[req.GetId()] = &keyRequest{request: clone(req)}
+	s.keyRequests[req.GetId()] = &keyRequest{request: clone(req), verifier: create.SessionVerifier}
 	return nil
 }
 
@@ -64,6 +67,9 @@ func (s *Store) SpendKeyRequest(_ context.Context, spend store.KeyRequestSpend) 
 	r, ok := s.liveRequest(spend.ID)
 	if !ok {
 		return store.NotFound
+	}
+	if subtle.ConstantTimeCompare([]byte(r.verifier), []byte(spend.SessionVerifier)) != 1 {
+		return store.Unauthenticated
 	}
 	if r.spent {
 		return store.AlreadyExists

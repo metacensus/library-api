@@ -10,8 +10,9 @@ import (
 // ledger. Optional: without it the key-request routes answer 503. A request
 // whose `expires` has passed, read against the store's clock, reads as absent
 // (NotFound) everywhere, and its id may be posted again. The request is minted
-// above this seam, its id by the client; beside it the store keeps whether its
-// session was taken, which no read serves. CreateKeyRequest and
+// above this seam, its id by the client; beside it the store keeps its session
+// verifier and whether its session was taken, which no read serves.
+// CreateKeyRequest and
 // SpendKeyRequest each take what they are asked in one struct, so it can grow
 // by a field.
 type KeyRequests interface {
@@ -31,7 +32,9 @@ type KeyRequests interface {
 
 	// SpendKeyRequest marks the live request's session taken, atomically, so
 	// it is taken once. NotFound if there is no live request with the id;
-	// AlreadyExists if it is already spent.
+	// Unauthenticated if the session verifier is not the one the request was
+	// created with, which leaves it unspent; AlreadyExists if it is already
+	// spent.
 	SpendKeyRequest(ctx context.Context, spend KeyRequestSpend) error
 
 	// KeyRequestHoldsKey reports whether a live request, spent or not, holds a
@@ -46,10 +49,18 @@ type KeyRequests interface {
 type KeyRequestCreate struct {
 	// The request as every read answers it.
 	Request *v1.KeyRequest
+
+	// As `KeyRequestCreateRequest.session_verifier`. Kept beside the request,
+	// and never read back.
+	SessionVerifier string
 }
 
 // KeyRequestSpend is what SpendKeyRequest spends.
 type KeyRequestSpend struct {
 	// As `KeyRequest.id`.
 	ID string
+
+	// The verifier the session secret hashes to, compared with the one the
+	// request was created with.
+	SessionVerifier string
 }

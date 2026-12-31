@@ -58,6 +58,7 @@ Each message links to two examples of it on the wire: a case, and another with o
 | POST | `/topic/{topicId}/run/{runId}/message` | SendRunChatMessage | · | [RunChatMessageSendRequest](#runchatmessagesendrequest) | [RunChatMessage](#runchatmessage) |
 | POST | `/topic/{topicId}/run/{runId}/reply` | ReplyRunChatMessage | · | [RunChatMessageReplyRequest](#runchatmessagereplyrequest) | [RunChatMessage](#runchatmessage) |
 | GET | `/topic/{topicId}/run/{runId}/message` | ListRunChatMessages | · | [RunChatMessageListRequest](#runchatmessagelistrequest) | [RunChatMessageList](#runchatmessagelist) |
+| GET | `/user/{userId}/preview` | GetUserPreview | · | [UserPreviewGetRequest](#userpreviewgetrequest) | [UserPreview](#userpreview) |
 | GET | `/self/credential` | ListCredentials | · | [CredentialListRequest](#credentiallistrequest) | [CredentialList](#credentiallist) |
 
 ## Signed
@@ -5513,7 +5514,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "signature": "XMETOAVhN2b5-LwUd4OhlVggsUv5Z_N8jGLoikKpld9Br7jDE5IKzqMaBOFsWZF7bFzqvwKREoQwtdxh4fSkGGIcLq5mVDw"
     },
     "time": "2026-12-14T16:00:00Z"
-  }
+  },
+  "sessionVerifier": "dFsnhIlY_ZkMB9oY_37B0X83iFBxJ_YubWDTLFjDVtg"
 }
 ```
 
@@ -5532,7 +5534,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "signature": "azcTxQOmYrJ9YMKpZt2CaVdOV8O7x8H5fk9ObL7tSwHFbKWlf5vs2RYLZwUKtFv_pFE81YVjfMQgUK8RPtkg6um4FbdAo-g"
     },
     "time": "2026-12-14T16:00:00Z"
-  }
+  },
+  "sessionVerifier": "blWdpj_p8AGB2TTN6WcB7OjipGQWBVZUyZ5Rfu0z12w"
 }
 ```
 
@@ -8989,6 +8992,46 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "inReplyTo": 1
     }
   ]
+}
+```
+
+### UserPreviewGetRequest
+
+**1 · a case**
+
+```json
+{
+  "userId": "user:01a27548-4400-7662-9c25-67d169188e7e"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3"
+}
+```
+
+### UserPreview
+
+**1 · a case**
+
+```json
+{
+  "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+  "name": "Ada Lovelace",
+  "email": "a…@example.org"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+  "name": "Ada Lovelace",
+  "email": "a…@example.org"
 }
 ```
 
@@ -12854,7 +12897,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "keyRequestId": "urZ61Bq4HbSKCMFOEs26okLwZ-KnCqWsszlngGnNDKI"
+  "keyRequestId": "urZ61Bq4HbSKCMFOEs26okLwZ-KnCqWsszlngGnNDKI",
+  "sessionSecret": "5G0TbmSPVyy1VOoPJb0W7EnTrsIYuNHzG0wBR4QgQog"
 }
 ```
 
@@ -12862,7 +12906,8 @@ Session and health routes carry no record, and a route serving bytes answers wit
 
 ```json
 {
-  "keyRequestId": "EE3B_90bLYyOITej7vM1e59x5BfL32M0TVEsFXPyQzs"
+  "keyRequestId": "EE3B_90bLYyOITej7vM1e59x5BfL32M0TVEsFXPyQzs",
+  "sessionSecret": "sV6bKcuBopDZOi64A8EDc_qqDiFelfh4F1gb13If6Y8"
 }
 ```
 

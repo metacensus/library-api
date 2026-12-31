@@ -22,7 +22,8 @@ import (
 )
 
 // requestRig is a server holding key requests on a clock the test moves, two
-// accounts, Ada and Bob, and a device with no account answering Ada's link.
+// accounts, Ada and Bob, and a device with no account answering Ada's link,
+// holding its session secret.
 type requestRig struct {
 	t             *testing.T
 	now           time.Time
@@ -30,11 +31,12 @@ type requestRig struct {
 	mux           http.Handler
 	ada, bob, dev *client
 	adaID         string
+	secret        string
 }
 
 func newRequestRig(t *testing.T, limits RateLimits) *requestRig {
 	t.Helper()
-	rig := &requestRig{t: t, now: testNow}
+	rig := &requestRig{t: t, now: testNow, secret: aKeyRequestID()}
 	clock := func() time.Time { return rig.now }
 	rig.mem = memstore.New(nil).WithClock(clock)
 	rig.mux = mount(newInMemory(Config{Store: rig.mem, KeyRequests: rig.mem, Now: clock, RateLimits: limits}))
@@ -57,14 +59,20 @@ func aKeyRequestID() string {
 	return b64.EncodeToString(b)
 }
 
-// draft is the device's request to add its key to userID, under id.
+// draft is the device's request to add its key to userID, under id, with
+// its session secret's verifier.
 func (r *requestRig) draft(id, userID string) *v1.KeyRequestCreateRequest {
 	r.t.Helper()
 	content := &v1.Key{PublicKey: r.dev.publicKey(), CredentialId: requestCredential, UserId: userID}
 	_, sig := r.dev.sign(content)
+	verifier, ok := sessionVerifier(r.secret)
+	if !ok {
+		r.t.Fatal("the rig's session secret is not 32 bytes")
+	}
 	return &v1.KeyRequestCreateRequest{
 		KeyRequestId: id, UserId: userID, PublicKey: content.GetPublicKey(), CredentialId: content.GetCredentialId(),
-		Possession: &v1.KeyRequest_Possession{Assertion: sig.GetAssertion(), Time: sig.GetTime()},
+		Possession:      &v1.KeyRequest_Possession{Assertion: sig.GetAssertion(), Time: sig.GetTime()},
+		SessionVerifier: verifier,
 	}
 }
 
@@ -96,9 +104,16 @@ func (r *requestRig) get(c *client, id string) *httptest.ResponseRecorder {
 	return c.do("GET", "/key-request/"+id, nil)
 }
 
+// trade is the device trading the request under id for a session with its
+// secret.
 func (r *requestRig) trade(id string) *httptest.ResponseRecorder {
 	r.t.Helper()
-	return r.dev.do("POST", "/key-request/"+id+"/session", &v1.KeyRequestSessionCreateRequest{})
+	return r.tradeWith(id, r.secret)
+}
+
+func (r *requestRig) tradeWith(id, secret string) *httptest.ResponseRecorder {
+	r.t.Helper()
+	return r.dev.do("POST", "/key-request/"+id+"/session", &v1.KeyRequestSessionCreateRequest{SessionSecret: secret})
 }
 
 // approve is Ada enrolling the request's key through CreateKey, its
@@ -158,6 +173,10 @@ func TestKeyRequestRoutes_CreateKeyRequest(t *testing.T) {
 		}, status: http.StatusBadRequest, code: "field_invalid"},
 		{name: "error - the id is absent", mutate: func(_ *requestRig, req *v1.KeyRequestCreateRequest) { req.KeyRequestId = "" }, status: http.StatusBadRequest, code: "field_invalid"},
 		{name: "error - public_key is not P-256", mutate: func(_ *requestRig, req *v1.KeyRequestCreateRequest) { req.PublicKey = p384Public }, status: http.StatusBadRequest, code: "field_invalid"},
+		{name: "error - the session verifier is 31 bytes", mutate: func(_ *requestRig, req *v1.KeyRequestCreateRequest) {
+			req.SessionVerifier = b64.EncodeToString(make([]byte, 31))
+		}, status: http.StatusBadRequest, code: "field_invalid"},
+		{name: "error - the session verifier is absent", mutate: func(_ *requestRig, req *v1.KeyRequestCreateRequest) { req.SessionVerifier = "" }, status: http.StatusBadRequest, code: "field_invalid"},
 		{name: "error - credential_id absent", mutate: func(_ *requestRig, req *v1.KeyRequestCreateRequest) { req.CredentialId = "" }, status: http.StatusBadRequest, code: "field_invalid"},
 		{name: "error - the link names no account", mutate: func(r *requestRig, req *v1.KeyRequestCreateRequest) {
 			*req = *r.draft(req.GetKeyRequestId(), store.NewID(store.UserID))
@@ -375,6 +394,22 @@ func TestKeyRequestRoutes_CreateKeyRequestSession(t *testing.T) {
 			status: http.StatusNotFound, code: "account_not_found",
 		},
 		{
+			name: "error - another device's secret",
+			trade: func(r *requestRig, kr *v1.KeyRequest) *httptest.ResponseRecorder {
+				r.approve(kr)
+				return r.tradeWith(kr.GetId(), aKeyRequestID())
+			},
+			status: http.StatusUnauthorized, code: "unauthenticated",
+		},
+		{
+			name: "error - a secret that is not 32 bytes",
+			trade: func(r *requestRig, kr *v1.KeyRequest) *httptest.ResponseRecorder {
+				r.approve(kr)
+				return r.tradeWith(kr.GetId(), "short")
+			},
+			status: http.StatusUnauthorized, code: "unauthenticated",
+		},
+		{
 			name:   "error - no request has the id",
 			trade:  func(r *requestRig, _ *v1.KeyRequest) *httptest.ResponseRecorder { return r.trade(aKeyRequestID()) },
 			status: http.StatusNotFound, code: "not_found",
@@ -447,7 +482,7 @@ func (r *requestRig) tradeOn(s *issueThen, kr *v1.KeyRequest) (*Handlers, *httpt
 	s.Sessions = h.sessions
 	h.sessions = s
 	dev := newClient(r.t, mount(h))
-	return h, dev.do("POST", "/key-request/"+kr.GetId()+"/session", &v1.KeyRequestSessionCreateRequest{})
+	return h, dev.do("POST", "/key-request/"+kr.GetId()+"/session", &v1.KeyRequestSessionCreateRequest{SessionSecret: r.secret})
 }
 
 // A trade whose key is revoked, or whose account is removed, as its session is
@@ -483,6 +518,24 @@ func TestKeyRequestRoutes_CreateKeyRequestSessionIssueFails(t *testing.T) {
 	rig.approve(kr)
 	_, rec := rig.tradeOn(&issueThen{fail: true}, kr)
 	wantStatus(t, rec, http.StatusServiceUnavailable, "unavailable")
+	wantStatus(t, rig.trade(kr.GetId()), http.StatusOK, "")
+}
+
+// A trade with another device's secret ends the session it was issued, and
+// leaves the request to the device that made it.
+func TestKeyRequestRoutes_CreateKeyRequestSessionNeedsTheSecret(t *testing.T) {
+	rig := newRequestRig(t, RateLimits{})
+	kr := rig.posted()
+	rig.approve(kr)
+	own := rig.secret
+	rig.secret = aKeyRequestID()
+	s := &issueThen{}
+	h, rec := rig.tradeOn(s, kr)
+	wantStatus(t, rec, http.StatusUnauthorized, "unauthenticated")
+	if _, err := h.sessions.Resolve(t.Context(), s.issued.Access); err == nil {
+		t.Error("the refused trade's session still resolves")
+	}
+	rig.secret = own
 	wantStatus(t, rig.trade(kr.GetId()), http.StatusOK, "")
 }
 

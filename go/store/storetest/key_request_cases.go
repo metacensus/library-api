@@ -23,6 +23,7 @@ const (
 	requestHoldsClause = "KeyRequestHoldsKey reports whether a live request, spent or not, holds a key whose key_id, its public key's thumbprint, is among keyIDs. A request holds its key until it expires, whatever becomes of the account."
 	requestInvalid     = "SignatureInvalid if it does not verify"
 	requestStale       = "SignatureStale if it verifies but its time is more than SignatureWindow from the request's recorded."
+	requestVerifier    = "Unauthenticated if the session verifier is not the one the request was created with, which leaves it unspent;"
 )
 
 var createKeyRequestCases = append([]storeCase{
@@ -142,6 +143,24 @@ var spendKeyRequestCases = []storeCase{
 		then:    []step{heldRequestReadsBack},
 	},
 	{
+		name:     "the session verifier is not the request's",
+		promise:  requestVerifier,
+		verifier: true,
+		given:    []step{requestHeld},
+		call:     spendHeldRequestAsAnother,
+		want:     store.Unauthenticated,
+		then:     []step{heldRequestReadsBack, heldRequestSpends},
+	},
+	{
+		name:     "the session verifier is not the request's, which is spent",
+		promise:  requestVerifier,
+		verifier: true,
+		given:    []step{requestHeld, requestSpent},
+		call:     spendHeldRequestAsAnother,
+		want:     store.Unauthenticated,
+		then:     []step{heldRequestReadsBack, heldRequestIsSpent},
+	},
+	{
 		name:    "no request has the id",
 		promise: "NotFound if there is no live request with the id",
 		given:   []step{requestDrafted},
@@ -189,13 +208,14 @@ var keyRequestHoldsKeyCases = []storeCase{
 }
 
 // keyRequestScene is what a RunKeyRequests case drafts and holds: the new
-// device's key, the request the call under test submits, and the request as
-// earlier steps left it.
+// device's key, the request the call under test submits with its session
+// verifier, and the request as earlier steps left it with its verifier.
 type keyRequestScene struct {
-	dev     *ecdsa.PrivateKey
-	request *v1.KeyRequest
-	held    *v1.KeyRequest
-	holds   bool
+	dev                    *ecdsa.PrivateKey
+	request                *v1.KeyRequest
+	verifier, heldVerifier string
+	held                   *v1.KeyRequest
+	holds                  bool
 }
 
 // aRequestID is 32 random bytes, base64url, as a signed-in browser mints a
@@ -222,6 +242,7 @@ func requestDrafted(sc *scene) {
 	public, err := signing.EncodePublicKey(&key.PublicKey)
 	sc.must(err, "encode the key")
 	sc.krs.dev = key
+	sc.krs.verifier = aRequestID()
 	sc.krs.request = &v1.KeyRequest{
 		Id:           aRequestID(),
 		Recorded:     timestamppb.New(recordedAt),
@@ -239,7 +260,7 @@ func requestDrafted(sc *scene) {
 func requestHeld(sc *scene) {
 	requestDrafted(sc)
 	sc.must(createRequest(sc), "create the request")
-	sc.krs.held = proto.Clone(sc.krs.request).(*v1.KeyRequest)
+	sc.krs.held, sc.krs.heldVerifier = proto.Clone(sc.krs.request).(*v1.KeyRequest), sc.krs.verifier
 }
 
 // requestHeldExpired holds a request that has already expired.
@@ -247,7 +268,7 @@ func requestHeldExpired(sc *scene) {
 	requestDrafted(sc)
 	sc.krs.request.Expires = fromNow(-time.Minute)
 	sc.must(createRequest(sc), "create the expired request")
-	sc.krs.held = proto.Clone(sc.krs.request).(*v1.KeyRequest)
+	sc.krs.held, sc.krs.heldVerifier = proto.Clone(sc.krs.request).(*v1.KeyRequest), sc.krs.verifier
 }
 
 // requestSpent spends the held request.
@@ -288,7 +309,7 @@ func requestPossessionByAnotherKey(sc *scene) {
 func requestPossessionAbsent(sc *scene) { sc.krs.request.Possession = nil }
 
 func createRequest(sc *scene) error {
-	return sc.kr.CreateKeyRequest(sc.ctx, store.KeyRequestCreate{Request: proto.Clone(sc.krs.request).(*v1.KeyRequest)})
+	return sc.kr.CreateKeyRequest(sc.ctx, store.KeyRequestCreate{Request: proto.Clone(sc.krs.request).(*v1.KeyRequest), SessionVerifier: sc.krs.verifier})
 }
 
 func getRequest(sc *scene) (err error) {
@@ -302,11 +323,17 @@ func getHeldRequest(sc *scene) (err error) {
 }
 
 func spendHeldRequest(sc *scene) error {
-	return sc.kr.SpendKeyRequest(sc.ctx, store.KeyRequestSpend{ID: sc.krs.held.GetId()})
+	return sc.kr.SpendKeyRequest(sc.ctx, store.KeyRequestSpend{ID: sc.krs.held.GetId(), SessionVerifier: sc.krs.heldVerifier})
+}
+
+// spendHeldRequestAsAnother spends the held request with a verifier it was
+// not created with.
+func spendHeldRequestAsAnother(sc *scene) error {
+	return sc.kr.SpendKeyRequest(sc.ctx, store.KeyRequestSpend{ID: sc.krs.held.GetId(), SessionVerifier: aRequestID()})
 }
 
 func spendUnheldRequest(sc *scene) error {
-	return sc.kr.SpendKeyRequest(sc.ctx, store.KeyRequestSpend{ID: sc.krs.request.GetId()})
+	return sc.kr.SpendKeyRequest(sc.ctx, store.KeyRequestSpend{ID: sc.krs.request.GetId(), SessionVerifier: sc.krs.verifier})
 }
 
 // holdsRequestKey asks whether a request holds the drafted request's key,
@@ -348,6 +375,13 @@ func heldRequestReadsBack(sc *scene) {
 	sc.t.Helper()
 	sc.must(getHeldRequest(sc), "read the held request back")
 	gotHeldRequest(sc)
+}
+
+// heldRequestSpends spends the held request with its own verifier: a refused
+// spend left it unspent.
+func heldRequestSpends(sc *scene) {
+	sc.t.Helper()
+	assertKind(sc, spendHeldRequest(sc), "")
 }
 
 // heldRequestIsSpent finds the held request's session taken: a second spend

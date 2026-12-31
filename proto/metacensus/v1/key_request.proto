@@ -15,14 +15,15 @@ option go_package = "github.com/metacensus/library-api/go/metacensus/v1;metacens
 // signed-in browser mints the request's id and shows it in a link,
 // `<app>/add-key#<id>.<userId>`; the new device posts its key and the proof
 // that it holds it under that id; the signed-in browser reads the request and
-// enrols the key through CreateKey, which approves it.
+// enrols the key through CreateKey, which approves it. The new device may then
+// trade the request for a session, with a secret only it holds.
 service KeyRequestRoutes {
   // Needs no session. The new device posts its key under the link's id, with
-  // the proof that it holds the key.
+  // the proof that it holds the key and its session verifier.
   //
   // Refuses:
-  //   - 400 `field_invalid`: an id that is not 32 bytes base64url, a key that
-  //     is not P-256 SPKI, or an absent credential id.
+  //   - 400 `field_invalid`: an id or session verifier that is not 32 bytes
+  //     base64url, a key that is not P-256 SPKI, or an absent credential id.
   //   - 400 `signature_invalid`
   //   - 400 `signature_stale`
   //   - 404 `account_not_found`
@@ -48,9 +49,12 @@ service KeyRequestRoutes {
   }
 
   // Needs no session. Trades an Approved request for a session on its
-  // account, once, with no passkey prompt.
+  // account, once, with no passkey prompt, for the device that holds the
+  // session secret.
   //
   // Refuses:
+  //   - 401 `unauthenticated`: a session secret that does not hash to the
+  //     session verifier the request was posted with.
   //   - 404 `account_not_found`
   //   - 404 `not_found`
   //   - 409 `already_exists`: a request whose session was already taken.
@@ -147,6 +151,11 @@ message KeyRequestCreateRequest {
 
   // As `KeyRequest.possession`.
   KeyRequest.Possession possession = 5;
+
+  // The SHA-256 of the session secret, base64url without padding: 32 random
+  // bytes the new device mints and keeps. The service keeps it beside the
+  // request, and no read serves it.
+  string session_verifier = 6;
 }
 
 message KeyRequestGetRequest {
@@ -155,4 +164,8 @@ message KeyRequestGetRequest {
 
 message KeyRequestSessionCreateRequest {
   string key_request_id = 1;
+
+  // The 32 bytes, base64url without padding, whose SHA-256 is
+  // `KeyRequestCreateRequest.session_verifier`.
+  string session_secret = 2;
 }

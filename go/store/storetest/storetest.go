@@ -316,6 +316,11 @@ type KeyRequestsHarness struct {
 	// calls: of several SpendKeyRequest calls on one request, exactly one wins.
 	// Optional: a store that is not safe for concurrent use leaves it false.
 	Concurrent bool
+
+	// SessionVerifier holds the store to keeping each request's session
+	// verifier and refusing a spend under another. It is optional while the
+	// backends come to keep it, and becomes required once both do.
+	SessionVerifier bool
 }
 
 // RunKeyRequests runs every conformance case of store.KeyRequests against the

@@ -2537,6 +2537,8 @@ type UserRoutes interface {
 	ListUsers(context.Context, *v1.UserListRequest) (*v1.UserList, error)
 	// GET /user/{userId}
 	GetUser(context.Context, *v1.UserGetRequest) (*v1.UserSigned, error)
+	// GET /user/{userId}/preview
+	GetUserPreview(context.Context, *v1.UserPreviewGetRequest) (*v1.UserPreview, error)
 	// GET /self
 	GetSelf(context.Context, *v1.SelfGetRequest) (*v1.UserSigned, error)
 	// POST /self/key
@@ -2565,6 +2567,10 @@ func (UnimplementedUserRoutes) ListUsers(context.Context, *v1.UserListRequest) (
 
 func (UnimplementedUserRoutes) GetUser(context.Context, *v1.UserGetRequest) (*v1.UserSigned, error) {
 	return nil, errNotImplemented("UserRoutes.GetUser")
+}
+
+func (UnimplementedUserRoutes) GetUserPreview(context.Context, *v1.UserPreviewGetRequest) (*v1.UserPreview, error) {
+	return nil, errNotImplemented("UserRoutes.GetUserPreview")
 }
 
 func (UnimplementedUserRoutes) GetSelf(context.Context, *v1.SelfGetRequest) (*v1.UserSigned, error) {
@@ -2628,6 +2634,21 @@ func RegisterUserRoutes(mux Mux, rt *Runtime, impl UserRoutes) {
 			return
 		}
 		resp, err := impl.GetUser(r.Context(), req)
+		rt.respond(w, r, route, resp, err)
+	}))
+	mux.Method("GET", rt.Prefix+"/user/{userId}/preview", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		const route = "UserRoutes.GetUserPreview"
+		req := new(v1.UserPreviewGetRequest)
+		var err error
+		if err := rt.bindQuery(r, req, nil); err != nil {
+			rt.writeError(w, r, route, err)
+			return
+		}
+		if req.UserId, err = rt.pathParam(r, "userId", req.UserId); err != nil {
+			rt.writeError(w, r, route, err)
+			return
+		}
+		resp, err := impl.GetUserPreview(r.Context(), req)
 		rt.respond(w, r, route, resp, err)
 	}))
 	mux.Method("GET", rt.Prefix+"/self", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

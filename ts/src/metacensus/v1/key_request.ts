@@ -100,7 +100,15 @@ export interface KeyRequestCreateRequest {
   /** As `KeyRequest.credential_id`. */
   credentialId: string;
   /** As `KeyRequest.possession`. */
-  possession?: KeyRequest_Possession | undefined;
+  possession?:
+    | KeyRequest_Possession
+    | undefined;
+  /**
+   * The SHA-256 of the session secret, base64url without padding: 32 random
+   * bytes the new device mints and keeps. The service keeps it beside the
+   * request, and no read serves it.
+   */
+  sessionVerifier: string;
 }
 
 export interface KeyRequestGetRequest {
@@ -109,4 +117,9 @@ export interface KeyRequestGetRequest {
 
 export interface KeyRequestSessionCreateRequest {
   keyRequestId: string;
+  /**
+   * The 32 bytes, base64url without padding, whose SHA-256 is
+   * `KeyRequestCreateRequest.session_verifier`.
+   */
+  sessionSecret: string;
 }

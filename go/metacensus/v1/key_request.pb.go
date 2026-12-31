@@ -234,9 +234,13 @@ type KeyRequestCreateRequest struct {
 	// As `KeyRequest.credential_id`.
 	CredentialId string `protobuf:"bytes,4,opt,name=credential_id,json=credentialId,proto3" json:"credential_id,omitempty"`
 	// As `KeyRequest.possession`.
-	Possession    *KeyRequest_Possession `protobuf:"bytes,5,opt,name=possession,proto3" json:"possession,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Possession *KeyRequest_Possession `protobuf:"bytes,5,opt,name=possession,proto3" json:"possession,omitempty"`
+	// The SHA-256 of the session secret, base64url without padding: 32 random
+	// bytes the new device mints and keeps. The service keeps it beside the
+	// request, and no read serves it.
+	SessionVerifier string `protobuf:"bytes,6,opt,name=session_verifier,json=sessionVerifier,proto3" json:"session_verifier,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *KeyRequestCreateRequest) Reset() {
@@ -304,6 +308,13 @@ func (x *KeyRequestCreateRequest) GetPossession() *KeyRequest_Possession {
 	return nil
 }
 
+func (x *KeyRequestCreateRequest) GetSessionVerifier() string {
+	if x != nil {
+		return x.SessionVerifier
+	}
+	return ""
+}
+
 type KeyRequestGetRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	KeyRequestId  string                 `protobuf:"bytes,1,opt,name=key_request_id,json=keyRequestId,proto3" json:"key_request_id,omitempty"`
@@ -349,8 +360,11 @@ func (x *KeyRequestGetRequest) GetKeyRequestId() string {
 }
 
 type KeyRequestSessionCreateRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	KeyRequestId  string                 `protobuf:"bytes,1,opt,name=key_request_id,json=keyRequestId,proto3" json:"key_request_id,omitempty"`
+	state        protoimpl.MessageState `protogen:"open.v1"`
+	KeyRequestId string                 `protobuf:"bytes,1,opt,name=key_request_id,json=keyRequestId,proto3" json:"key_request_id,omitempty"`
+	// The 32 bytes, base64url without padding, whose SHA-256 is
+	// `KeyRequestCreateRequest.session_verifier`.
+	SessionSecret string `protobuf:"bytes,2,opt,name=session_secret,json=sessionSecret,proto3" json:"session_secret,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -388,6 +402,13 @@ func (*KeyRequestSessionCreateRequest) Descriptor() ([]byte, []int) {
 func (x *KeyRequestSessionCreateRequest) GetKeyRequestId() string {
 	if x != nil {
 		return x.KeyRequestId
+	}
+	return ""
+}
+
+func (x *KeyRequestSessionCreateRequest) GetSessionSecret() string {
+	if x != nil {
+		return x.SessionSecret
 	}
 	return ""
 }
@@ -478,7 +499,7 @@ const file_metacensus_v1_key_request_proto_rawDesc = "" +
 	"\vUnspecified\x10\x00\x12\v\n" +
 	"\aPending\x10\x01\x12\f\n" +
 	"\bApproved\x10\x02:\x04\x80\xb5\x18\x01J\x04\b\t\x10\n" +
-	"R\vdevice_name\"\xe2\x01\n" +
+	"R\vdevice_name\"\x8d\x02\n" +
 	"\x17KeyRequestCreateRequest\x12$\n" +
 	"\x0ekey_request_id\x18\x01 \x01(\tR\fkeyRequestId\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\x12\x1d\n" +
@@ -487,11 +508,13 @@ const file_metacensus_v1_key_request_proto_rawDesc = "" +
 	"\rcredential_id\x18\x04 \x01(\tR\fcredentialId\x12D\n" +
 	"\n" +
 	"possession\x18\x05 \x01(\v2$.metacensus.v1.KeyRequest.PossessionR\n" +
-	"possession\"<\n" +
+	"possession\x12)\n" +
+	"\x10session_verifier\x18\x06 \x01(\tR\x0fsessionVerifier\"<\n" +
 	"\x14KeyRequestGetRequest\x12$\n" +
-	"\x0ekey_request_id\x18\x01 \x01(\tR\fkeyRequestId\"F\n" +
+	"\x0ekey_request_id\x18\x01 \x01(\tR\fkeyRequestId\"m\n" +
 	"\x1eKeyRequestSessionCreateRequest\x12$\n" +
-	"\x0ekey_request_id\x18\x01 \x01(\tR\fkeyRequestId2\x8f\x03\n" +
+	"\x0ekey_request_id\x18\x01 \x01(\tR\fkeyRequestId\x12%\n" +
+	"\x0esession_secret\x18\x02 \x01(\tR\rsessionSecret2\x8f\x03\n" +
 	"\x10KeyRequestRoutes\x12n\n" +
 	"\x10CreateKeyRequest\x12&.metacensus.v1.KeyRequestCreateRequest\x1a\x19.metacensus.v1.KeyRequest\"\x17\x82\xd3\xe4\x93\x02\x11:\x01*\"\f/key-request\x12v\n" +
 	"\rGetKeyRequest\x12#.metacensus.v1.KeyRequestGetRequest\x1a\x19.metacensus.v1.KeyRequest\"%\x82\xd3\xe4\x93\x02\x1f\x12\x1d/key-request/{key_request_id}\x12\x92\x01\n" +

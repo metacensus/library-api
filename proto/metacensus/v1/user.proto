@@ -20,6 +20,16 @@ service UserRoutes {
     option (google.api.http) = {get: "/user/{user_id}"};
   }
 
+  // Needs no session. Names an account to a device about to add its key to
+  // it: the account's name and its email, masked. Counted per address.
+  //
+  // Refuses:
+  //   - 404 `account_not_found`
+  //   - 429 `rate_limited`: an address past its rate.
+  rpc GetUserPreview(UserPreviewGetRequest) returns (UserPreview) {
+    option (google.api.http) = {get: "/user/{user_id}/preview"};
+  }
+
   // Refuses:
   //   - 404 `not_found`
   rpc GetSelf(SelfGetRequest) returns (UserSigned) {
@@ -162,6 +172,28 @@ message UserList {
 }
 
 message UserGetRequest {
+  string user_id = 1;
+}
+
+// What a device with no session reads of an account before it adds its key:
+// enough to tell the person whose account a link names. Every member reads
+// user ids in records, so the email is masked, lest each id become an
+// address.
+message UserPreview {
+  option (form) = Unsigned;
+
+  // As `UserSigned.id`.
+  string user_id = 1;
+
+  // As `User.name`.
+  string name = 2;
+
+  // `User.email` masked: its first character, an ellipsis, and its domain,
+  // such as "j…@example.org"; only the ellipsis for an email it cannot read.
+  string email = 3;
+}
+
+message UserPreviewGetRequest {
   string user_id = 1;
 }
 

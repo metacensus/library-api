@@ -95,6 +95,9 @@ var gates = map[string]gate{
 	"GetKeyRequest":           optional,
 	"CreateKeyRequestSession": cookie,
 
+	// A device with no key names the account a link names before it posts.
+	"GetUserPreview": optional,
+
 	"ListAnalysisSpecs":        member,
 	"GetAnalysisSpec":          member,
 	"CreateAnalysisSpec":       member,
@@ -258,9 +261,9 @@ func (h *Handlers) gated(r routes.Route, g gate, rt *server.Runtime, next http.H
 		// The auth routes carry the caller's address, which their rate limits key on.
 		return withClientIP(h.trustedHops, auth.CookieAdapter(h.cookieConfig(rt))(next))
 	case Optional:
-		// The key-request routes carry the caller's address, which their rate
-		// limits key on and a key request records, and the User-Agent header a
-		// key request records.
+		// The key-request routes and GetUserPreview carry the caller's address,
+		// which their rate limits key on and a key request records, and the
+		// User-Agent header a key request records.
 		return withClientIP(h.trustedHops, withUserAgent(auth.OptionalMiddleware(h.sessions)(next)))
 	case Session:
 		return auth.Middleware(h.sessions)(next)
