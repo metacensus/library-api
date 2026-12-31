@@ -44,6 +44,8 @@ SHARED_REF  := 7e91843ab5a55d55c1b59f9fd2898996aa083c40
 SHARED      := .shared/$(SHARED_REF)
 HOOKS_DIR   := .githooks
 RELEASE_OWN := 1
+# No default: a release names its TYPE or VERSION.
+TYPE        ?=
 -include $(SHARED)/release.mk
 
 ## shared — fetch the shared make fragment at SHARED_REF
