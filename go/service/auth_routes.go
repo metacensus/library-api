@@ -184,10 +184,11 @@ func validateSignUp(req *v1.SignUpRequest) error {
 // Refresh rotates the refresh token, minting a fresh session. It prefers the
 // token the adapter read from the cookie over the request body. A missing,
 // expired or already-rotated token is all one 401. A session whose account the
-// store no longer holds, or holds removed, is ended and answers account_gone,
-// so a session outliving its account ends at its next renewal. A store that
-// cannot read the account leaves the session renewed: the refresh token is the
-// credential, and the next renewal reads the account again.
+// store no longer holds, or holds removed, answers account_gone, and the first
+// renewal to find it gone ends every session of that account at once; where the
+// sessions cannot end an account's (auth.AccountSessions), it ends its own. A
+// store that cannot read the account leaves the session renewed: the refresh
+// token is the credential, and the next renewal reads the account again.
 func (h *Handlers) Refresh(ctx context.Context, req *v1.RefreshRequest) (*v1.Session, error) {
 	token := req.GetRefreshToken()
 	if c, ok := auth.RefreshCookieFrom(ctx); ok && c != "" {
@@ -202,15 +203,24 @@ func (h *Handlers) Refresh(ctx context.Context, req *v1.RefreshRequest) (*v1.Ses
 	}
 	user, err := h.store.GetUser(ctx, caller)
 	if store.KindOf(err) == store.NotFound || (err == nil && user.GetRemoval() != nil) {
-		if rerr := h.sessions.Revoke(ctx, t.Refresh); rerr != nil {
-			slog.ErrorContext(ctx, "a gone account's session not ended", "user", caller, "err", rerr)
+		if rerr := h.endGone(ctx, caller, t.Refresh); rerr != nil {
+			slog.ErrorContext(ctx, "a gone account's sessions not ended", "user", caller, "err", rerr)
 		}
-		return nil, &server.Error{Status: http.StatusUnauthorized, Code: routes.CodeAccountGone, Message: "the session's account no longer exists"}
+		return nil, &server.Error{Status: http.StatusUnauthorized, Code: routes.CodeAccountGone, Message: "the session's account no longer exists or was removed"}
 	}
 	if err != nil {
 		slog.WarnContext(ctx, "a session renewed without reading its account", "user", caller, "err", err)
 	}
 	return h.session(ctx, t), nil
+}
+
+// endGone ends every session of caller, whose account is gone, or the lineage
+// refresh belongs to where the sessions cannot end them all.
+func (h *Handlers) endGone(ctx context.Context, caller, refresh string) error {
+	if sessions, ok := h.sessions.(auth.AccountSessions); ok {
+		return sessions.RevokeCaller(ctx, caller)
+	}
+	return h.sessions.Revoke(ctx, refresh)
 }
 
 // Logout revokes the session its refresh token names — the token, its rotation
