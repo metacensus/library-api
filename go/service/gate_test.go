@@ -41,6 +41,10 @@ var todayAccess = map[string]access{
 	"CreateDeviceLinkClaim":      Optional,
 	"CreateDeviceLinkPossession": Optional,
 
+	"CreateKeyRequest":        Optional,
+	"GetKeyRequest":           Optional,
+	"CreateKeyRequestSession": Cookie,
+
 	"ListAnalysisSpecs":          Member,
 	"GetAnalysisSpec":            Member,
 	"CreateAnalysisSpec":         Member,
@@ -108,7 +112,7 @@ func TestGatesAnswerAsPinned(t *testing.T) {
 	m := memstore.New(nil)
 	cfg := Config{
 		Store: m, Reviews: m, Protocols: m, Analyses: m, Runs: m, RunChats: m,
-		Files: m, Bytes: m, DeviceLinks: m, RateLimits: RateLimits{Disabled: true},
+		Files: m, Bytes: m, DeviceLinks: m, KeyRequests: m, RateLimits: RateLimits{Disabled: true},
 	}
 	member := signedUpWith(t, cfg)
 	mux := member.mux

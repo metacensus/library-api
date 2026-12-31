@@ -57,6 +57,8 @@ var unsignedWrites = map[string]string{
 	"POST /metacensus/api/v1/device-link":                                                 "moves no content; a device with no key opens a link naming its new key, unsigned, kept 10 minutes, and it opens no session",
 	"POST /metacensus/api/v1/device-link/{deviceLinkId}/claim":                            "moves no content; the caller claims a Pending link for their account, and the account's key signs the CreateKey that follows",
 	"POST /metacensus/api/v1/device-link/{deviceLinkId}/possession":                       "relays CreateKey's possession for the approver to copy: EnrollKey verifies it again, the store checks it only so that garbage cannot wedge the link, and nothing keeps it beyond the link",
+	"POST /metacensus/api/v1/key-request":                                                 "moves no content; the possession is relayed for the approver's CreateKey, which verifies it again",
+	"POST /metacensus/api/v1/key-request/{keyRequestId}/session":                          "moves no content; it trades an approved request for a session, as Login does",
 	"POST /metacensus/api/v1/topic/{topicId}/run/{runId}/judgment":                        "a judgment is Unsigned and records its actor (library-api#232)",
 	"POST /metacensus/api/v1/topic/{topicId}/run/{runId}/approved-run":                    "an approved run is Unsigned and records its actor: a member saves the version of a run they stand behind, and each removal carries its Confirmed act",
 	"POST /metacensus/api/v1/topic/{topicId}/run/{runId}/message":                         "a message is Unsigned and not evidence: a member's words to the run's agent, and nobody signs them",

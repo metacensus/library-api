@@ -28,6 +28,8 @@ Each message links to two examples of it on the wire: a case, and another with o
 | POST | `/device-link/{deviceLinkId}/claim` | CreateDeviceLinkClaim | · | [DeviceLinkClaimCreateRequest](#devicelinkclaimcreaterequest) | [DeviceLinkClaim](#devicelinkclaim) |
 | POST | `/device-link/{deviceLinkId}/possession` | CreateDeviceLinkPossession | · | [DeviceLinkPossessionCreateRequest](#devicelinkpossessioncreaterequest) | [DeviceLinkPossession](#devicelinkpossession) |
 | GET | `/institution/key` | ListInstitutionKeys | · | [InstitutionKeyListRequest](#institutionkeylistrequest) | [InstitutionKeyList](#institutionkeylist) |
+| POST | `/key-request` | CreateKeyRequest | · | [KeyRequestCreateRequest](#keyrequestcreaterequest) | [KeyRequest](#keyrequest) |
+| GET | `/key-request/{keyRequestId}` | GetKeyRequest | · | [KeyRequestGetRequest](#keyrequestgetrequest) | [KeyRequest](#keyrequest) |
 | GET | `/methodology` | ListMethodologies | · | [MethodologyListRequest](#methodologylistrequest) | [MethodologyList](#methodologylist) |
 | GET | `/methodology/{methodologyId}` | GetMethodology | · | [MethodologyGetRequest](#methodologygetrequest) | [Methodology](#methodology) |
 | GET | `/topic/{topicId}/paper` | ListPapers | · | [PaperListRequest](#paperlistrequest) | [PaperList](#paperlist) |
@@ -122,6 +124,7 @@ Session and health routes carry no record, and a route serving bytes answers wit
 | POST | `/refresh` | Refresh | · | [RefreshRequest](#refreshrequest) | [Session](#session) |
 | POST | `/logout` | Logout | · | [LogoutRequest](#logoutrequest) | [LogoutResponse](#logoutresponse) |
 | GET | `/healthcheck` | Healthcheck | · | [HealthcheckRequest](#healthcheckrequest) | [HealthcheckResponse](#healthcheckresponse) |
+| POST | `/key-request/{keyRequestId}/session` | CreateKeyRequestSession | · | [KeyRequestSessionCreateRequest](#keyrequestsessioncreaterequest) | [Session](#session) |
 | GET | `/publication/{publicationId}/file/{publicationFileId}` | GetPublicationFile | · | [PublicationFileGetRequest](#publicationfilegetrequest) | `google.api.HttpBody` |
 | GET | `/topic/{topicId}/member` | ListMembers | · | [MemberListRequest](#memberlistrequest) | [MemberList](#memberlist) |
 | GET | `/topic/{topicId}/member/{userId}` | GetMember | · | [MemberGetRequest](#membergetrequest) | [Member](#member) |
@@ -5707,6 +5710,118 @@ Session and health routes carry no record, and a route serving bytes answers wit
       "publicKey": "QeWvSg9o25Uf0VpzqlJMD-aYtcCBNsTUJGmng9xgYneCD2oSIA3SIHdrgFHQ6IX19TW-RTN-yUoI2BX4N8wCi71CwqlKNHfts-oTSofgTzmLpiymeraub4yprQ"
     }
   ]
+}
+```
+
+### KeyRequestCreateRequest
+
+**1 · a case**
+
+```json
+{
+  "keyRequestId": "urZ61Bq4HbSKCMFOEs26okLwZ-KnCqWsszlngGnNDKI",
+  "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+  "publicKey": "bRscJsa3e9qoQF2qgWNKJWtGUsNWgrNMmzg4wGp7wcux0A3CsOK9DAUk3aVAqTHfJyLKKL3PS1iicFQAMfhTCseVZz2LCy8M_xuUnbV1OQqtUOFLlG67stBwwQ",
+  "credentialId": "06vo7jkogyucAoXTi18LHcpvzCPhWCwwO4TINYPzA5U",
+  "possession": {
+    "assertion": {
+      "authenticatorData": "PhNOz57nDb97y4gb7tn9KZtt9gMKgfbt8Ks-tB_giy6FQpatlw",
+      "clientDataJson": "Q9Z_K27Odmx2yUI2UH9FjpUSERALY-kDacR0rv5IS7bsTox-LAsZGxEZee-12kdL0MH0dnDAkh98Qftivg9RTw96eUXIb595GDvVQeHYKW584Di1hlbeVEGvitXOk_tbPMWM6gHJup-oo7mrAZTvitcyF4lYTAyV",
+      "signature": "XMETOAVhN2b5-LwUd4OhlVggsUv5Z_N8jGLoikKpld9Br7jDE5IKzqMaBOFsWZF7bFzqvwKREoQwtdxh4fSkGGIcLq5mVDw"
+    },
+    "time": "2026-12-14T16:00:00Z"
+  }
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "keyRequestId": "EE3B_90bLYyOITej7vM1e59x5BfL32M0TVEsFXPyQzs",
+  "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+  "publicKey": "QeWvSg9o25Uf0VpzqlJMD-aYtcCBNsTUJGmng9xgYneCD2oSIA3SIHdrgFHQ6IX19TW-RTN-yUoI2BX4N8wCi71CwqlKNHfts-oTSofgTzmLpiymeraub4yprQ",
+  "credentialId": "WsF5GIS9lYgeniRy-oDqAvDS8jlaLJ0PXOCPj4PzD_s",
+  "possession": {
+    "assertion": {
+      "authenticatorData": "Vx_XbhzbLUmUwnCXbo2GsE2Z3nrUShzJYrE52C6-4BqWLBsgbw",
+      "clientDataJson": "XmiA6yg1J-jRL_80xdYzSxk3MSKR2O6GhxqMF1PTQqanuwrrmP-pKhnxP2GJDCWzas3iSNCBd3XKLq-KkCOcybbu1hzXeGLFbHURkHrx-NVFvJFkbcmBIB5Z74JZw22MjaTc72SFilEC-hH1mwhTxc_CLMUAz5U0",
+      "signature": "azcTxQOmYrJ9YMKpZt2CaVdOV8O7x8H5fk9ObL7tSwHFbKWlf5vs2RYLZwUKtFv_pFE81YVjfMQgUK8RPtkg6um4FbdAo-g"
+    },
+    "time": "2026-12-14T16:00:00Z"
+  }
+}
+```
+
+### KeyRequest
+
+**1 · a case**
+
+```json
+{
+  "id": "urZ61Bq4HbSKCMFOEs26okLwZ-KnCqWsszlngGnNDKI",
+  "recorded": "2026-12-14T16:00:00Z",
+  "expires": "2026-12-14T16:00:00Z",
+  "userId": "user:01a27548-4400-7662-9c25-67d169188e7e",
+  "publicKey": "bRscJsa3e9qoQF2qgWNKJWtGUsNWgrNMmzg4wGp7wcux0A3CsOK9DAUk3aVAqTHfJyLKKL3PS1iicFQAMfhTCseVZz2LCy8M_xuUnbV1OQqtUOFLlG67stBwwQ",
+  "credentialId": "06vo7jkogyucAoXTi18LHcpvzCPhWCwwO4TINYPzA5U",
+  "possession": {
+    "assertion": {
+      "authenticatorData": "PhNOz57nDb97y4gb7tn9KZtt9gMKgfbt8Ks-tB_giy6FQpatlw",
+      "clientDataJson": "Q9Z_K27Odmx2yUI2UH9FjpUSERALY-kDacR0rv5IS7bsTox-LAsZGxEZee-12kdL0MH0dnDAkh98Qftivg9RTw96eUXIb595GDvVQeHYKW584Di1hlbeVEGvitXOk_tbPMWM6gHJup-oo7mrAZTvitcyF4lYTAyV",
+      "signature": "XMETOAVhN2b5-LwUd4OhlVggsUv5Z_N8jGLoikKpld9Br7jDE5IKzqMaBOFsWZF7bFzqvwKREoQwtdxh4fSkGGIcLq5mVDw"
+    },
+    "time": "2026-12-14T16:00:00Z"
+  },
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+  "deviceName": "Chrome on Windows",
+  "network": "203.0.113.0/24",
+  "callerNetwork": "198.51.100.0/24",
+  "state": "Pending"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "id": "EE3B_90bLYyOITej7vM1e59x5BfL32M0TVEsFXPyQzs",
+  "recorded": "2026-12-14T16:00:00Z",
+  "expires": "2026-12-14T16:00:00Z",
+  "userId": "user:01a27548-4400-7f32-a767-3db9c057a5b3",
+  "publicKey": "QeWvSg9o25Uf0VpzqlJMD-aYtcCBNsTUJGmng9xgYneCD2oSIA3SIHdrgFHQ6IX19TW-RTN-yUoI2BX4N8wCi71CwqlKNHfts-oTSofgTzmLpiymeraub4yprQ",
+  "credentialId": "WsF5GIS9lYgeniRy-oDqAvDS8jlaLJ0PXOCPj4PzD_s",
+  "possession": {
+    "assertion": {
+      "authenticatorData": "Vx_XbhzbLUmUwnCXbo2GsE2Z3nrUShzJYrE52C6-4BqWLBsgbw",
+      "clientDataJson": "XmiA6yg1J-jRL_80xdYzSxk3MSKR2O6GhxqMF1PTQqanuwrrmP-pKhnxP2GJDCWzas3iSNCBd3XKLq-KkCOcybbu1hzXeGLFbHURkHrx-NVFvJFkbcmBIB5Z74JZw22MjaTc72SFilEC-hH1mwhTxc_CLMUAz5U0",
+      "signature": "azcTxQOmYrJ9YMKpZt2CaVdOV8O7x8H5fk9ObL7tSwHFbKWlf5vs2RYLZwUKtFv_pFE81YVjfMQgUK8RPtkg6um4FbdAo-g"
+    },
+    "time": "2026-12-14T16:00:00Z"
+  },
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+  "deviceName": "Chrome on Windows",
+  "network": "203.0.113.0/24",
+  "callerNetwork": "198.51.100.0/24",
+  "state": "Approved"
+}
+```
+
+### KeyRequestGetRequest
+
+**1 · a case**
+
+```json
+{
+  "keyRequestId": "urZ61Bq4HbSKCMFOEs26okLwZ-KnCqWsszlngGnNDKI"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "keyRequestId": "EE3B_90bLYyOITej7vM1e59x5BfL32M0TVEsFXPyQzs"
 }
 ```
 
@@ -12951,6 +13066,24 @@ Session and health routes carry no record, and a route serving bytes answers wit
 ```
 
 **2 ·** as 1: nothing in it varies.
+
+### KeyRequestSessionCreateRequest
+
+**1 · a case**
+
+```json
+{
+  "keyRequestId": "urZ61Bq4HbSKCMFOEs26okLwZ-KnCqWsszlngGnNDKI"
+}
+```
+
+**2 · another case**
+
+```json
+{
+  "keyRequestId": "EE3B_90bLYyOITej7vM1e59x5BfL32M0TVEsFXPyQzs"
+}
+```
 
 ### PublicationFileGetRequest
 

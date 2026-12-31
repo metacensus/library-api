@@ -1,0 +1,156 @@
+// Key requests: a device with no key asks to add its key to an account,
+// through a link the account's signed-in browser made.
+syntax = "proto3";
+
+package metacensus.v1;
+
+import "google/api/annotations.proto";
+import "google/protobuf/timestamp.proto";
+import "metacensus/v1/auth.proto";
+import "metacensus/v1/common.proto";
+
+option go_package = "github.com/metacensus/library-api/go/metacensus/v1;metacensusv1";
+
+// A device with no key asks to add its key to an account. The account's
+// signed-in browser mints the request's id and shows it in a link,
+// `<app>/add-key#<id>.<userId>`; the new device posts its key and the proof
+// that it holds it under that id; the signed-in browser reads the request and
+// enrols the key through CreateKey, which approves it.
+service KeyRequestRoutes {
+  // Needs no session. The new device posts its key under the link's id, with
+  // the proof that it holds the key.
+  //
+  // Refuses:
+  //   - 400 `field_invalid`: an id that is not 32 bytes base64url, a key that
+  //     is not P-256 SPKI, or an absent credential id.
+  //   - 400 `signature_invalid`
+  //   - 400 `signature_stale`
+  //   - 404 `account_not_found`
+  //   - 409 `already_exists`: a live request under the id, spent or not.
+  //   - 429 `rate_limited`: an address past its rate.
+  rpc CreateKeyRequest(KeyRequestCreateRequest) returns (KeyRequest) {
+    option (google.api.http) = {
+      post: "/key-request"
+      body: "*"
+    };
+  }
+
+  // The account the request names reads it whole, and the signed-in browser
+  // polls it. Any other caller, with or without a session, reads only its
+  // `id`, `expires` and `state` once it is Approved.
+  //
+  // Refuses:
+  //   - 404 `not_found`: no live request under the id, or a Pending one read
+  //     by any caller but its account.
+  //   - 429 `rate_limited`: a request id past its rate.
+  rpc GetKeyRequest(KeyRequestGetRequest) returns (KeyRequest) {
+    option (google.api.http) = {get: "/key-request/{key_request_id}"};
+  }
+
+  // Needs no session. Trades an Approved request for a session on its
+  // account, once, with no passkey prompt.
+  //
+  // Refuses:
+  //   - 404 `account_not_found`
+  //   - 404 `not_found`
+  //   - 409 `already_exists`: a request whose session was already taken.
+  //   - 422 `invalid_content`: a request not yet Approved.
+  //   - 429 `rate_limited`: a request id past its rate.
+  rpc CreateKeyRequestSession(KeyRequestSessionCreateRequest) returns (Session) {
+    option (google.api.http) = {
+      post: "/key-request/{key_request_id}/session"
+      body: "*"
+    };
+  }
+}
+
+// A device's request to add its key to an account. Unsigned, kept 10 minutes,
+// never on a ledger.
+message KeyRequest {
+  option (form) = Unsigned;
+
+  // 32 random bytes, base64url without padding, minted by the signed-in
+  // browser: the link's id. A secret, not the server's name for the request,
+  // so it carries no `<kind>:` prefix.
+  string id = 1;
+
+  // Server's observation.
+  google.protobuf.Timestamp recorded = 2;
+
+  // `recorded` plus 10 minutes. From then on the request reads as absent.
+  google.protobuf.Timestamp expires = 3;
+
+  // As `Key.user_id`: the account the link names.
+  string user_id = 4;
+
+  // As `Key.public_key`.
+  string public_key = 5;
+
+  // As `Key.credential_id`.
+  string credential_id = 6;
+
+  // The new key's proof over `Key{public_key, credential_id, user_id}`, read
+  // under `{spec: "metacensus.sig/2", content_type: "metacensus.v1.Key"}`:
+  // exactly the content and interpretation of the CreateKey that approves it.
+  Possession possession = 7;
+
+  // The requester's User-Agent header, cut to its first 512 bytes. It is
+  // shown, never trusted.
+  string user_agent = 8;
+
+  // Browser and platform parsed from `user_agent`, such as "Chrome on
+  // Windows". Empty when it cannot be parsed.
+  string device_name = 9;
+
+  // The requester's coarse network: its address's /24 for IPv4 or /48 for
+  // IPv6, in CIDR form. Empty when the service sees no address.
+  string network = 10;
+
+  // The reading caller's coarse network, as `network`. Derived on each
+  // GetKeyRequest by the account the request names, and never stored.
+  string caller_network = 11;
+
+  State state = 12;
+
+  // With `key_id` the thumbprint of `public_key`, these are
+  // `KeyCreateRequest.possession`'s `assertion` and `time`. It is a message of
+  // its own because an Unsigned record carries no `Signature`.
+  message Possession {
+    Signature.Assertion assertion = 1;
+    google.protobuf.Timestamp time = 2;
+  }
+
+  enum State {
+    Unspecified = 0;
+    Pending = 1;
+
+    // Derived, never stored: the request's key is among its account's keys,
+    // and no revocation names it.
+    Approved = 2;
+  }
+}
+
+message KeyRequestCreateRequest {
+  // As `KeyRequest.id`.
+  string key_request_id = 1;
+
+  // As `KeyRequest.user_id`.
+  string user_id = 2;
+
+  // As `KeyRequest.public_key`.
+  string public_key = 3;
+
+  // As `KeyRequest.credential_id`.
+  string credential_id = 4;
+
+  // As `KeyRequest.possession`.
+  KeyRequest.Possession possession = 5;
+}
+
+message KeyRequestGetRequest {
+  string key_request_id = 1;
+}
+
+message KeyRequestSessionCreateRequest {
+  string key_request_id = 1;
+}

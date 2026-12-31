@@ -9,6 +9,7 @@ import type { LoginChallenge, LoginChallengeCreateRequest, LoginRequest, LogoutR
 import type { Failure, HealthcheckRequest, HealthcheckResponse, Interpretation, Signature, User } from "./metacensus/v1/common.js";
 import type { DeviceLink, DeviceLinkClaim, DeviceLinkClaimCreateRequest, DeviceLinkCreateRequest, DeviceLinkGetRequest, DeviceLinkLookupRequest, DeviceLinkPossession, DeviceLinkPossessionCreateRequest } from "./metacensus/v1/device_link.js";
 import type { InstitutionKey, InstitutionKeyList, InstitutionKeyListRequest } from "./metacensus/v1/institution.js";
+import type { KeyRequest, KeyRequestCreateRequest, KeyRequestGetRequest, KeyRequestSessionCreateRequest } from "./metacensus/v1/key_request.js";
 import type { Methodology, MethodologyGetRequest, MethodologyList, MethodologyListRequest } from "./metacensus/v1/methodology.js";
 import type { Paper, PaperCreateRequest, PaperGetRequest, PaperList, PaperListRequest } from "./metacensus/v1/paper.js";
 import type { PaperFilter, PaperFilterCreateRequest, PaperFilterGetRequest, PaperFilterList, PaperFilterListRequest, PaperFilterPreviewRequest, PaperFilterUpdateRequest } from "./metacensus/v1/paper_filter.js";
@@ -306,6 +307,16 @@ export class UnsignedClient {
   // InstitutionRoutes.ListInstitutionKeys: GET /institution/key
   listInstitutionKeys(req: InstitutionKeyListRequest): Promise<InstitutionKey[]> {
     return this.#request<InstitutionKeyList>("GET", "/institution/key", undefined).then((r) => r.items);
+  }
+
+  // KeyRequestRoutes.CreateKeyRequest: POST /key-request
+  createKeyRequest(req: KeyRequestCreateRequest): Promise<KeyRequest> {
+    return this.#request<KeyRequest>("POST", "/key-request", JSON.stringify(req));
+  }
+
+  // KeyRequestRoutes.GetKeyRequest: GET /key-request/{keyRequestId}
+  getKeyRequest(req: KeyRequestGetRequest): Promise<KeyRequest> {
+    return this.#request<KeyRequest>("GET", `/key-request/${param(req.keyRequestId)}`, undefined);
   }
 
   // MethodologyRoutes.ListMethodologies: GET /methodology
@@ -614,6 +625,13 @@ export class Client {
   // HealthRoutes.Healthcheck: GET /healthcheck
   healthcheck(req: HealthcheckRequest): Promise<HealthcheckResponse> {
     return this.#request<HealthcheckResponse>("GET", "/healthcheck", undefined);
+  }
+
+  // KeyRequestRoutes.CreateKeyRequestSession: POST /key-request/{keyRequestId}/session
+  async createKeyRequestSession(req: KeyRequestSessionCreateRequest): Promise<Session> {
+    const session = await this.#request<Session>("POST", `/key-request/${param(req.keyRequestId)}/session`, JSON.stringify(req));
+    this.#transport.token = session.token;
+    return session;
   }
 
   // PropRoutes.ListProps: GET /topic/{topicId}/prop

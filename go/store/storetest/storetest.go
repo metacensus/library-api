@@ -1,6 +1,6 @@
 // Package storetest is the conformance suite for store.Store, store.Unsigned,
-// store.Files, store.Bytes, store.Protocols, store.Reviews, store.Analyses, store.Runs, store.RunChats and
-// store.DeviceLinks: every
+// store.Files, store.Bytes, store.Protocols, store.Reviews, store.Analyses, store.Runs, store.RunChats,
+// store.DeviceLinks and store.KeyRequests: every
 // implementation runs it to prove it honours go/store's doc comments.
 //
 //	func TestConformance(t *testing.T) {
@@ -35,6 +35,10 @@
 //		})
 //		storetest.RunDeviceLinks(t, storetest.DeviceLinksHarness{
 //			Open:       func(t *testing.T) store.DeviceLinks { return myDeviceLinks(t) },
+//			Signatures: storetest.Hard,
+//		})
+//		storetest.RunKeyRequests(t, storetest.KeyRequestsHarness{
+//			Open:       func(t *testing.T) store.KeyRequests { return myKeyRequests(t) },
 //			Signatures: storetest.Hard,
 //		})
 //	}
@@ -340,6 +344,47 @@ func RunDeviceLinks(t *testing.T, h DeviceLinksHarness) {
 	}
 }
 
+type KeyRequestsHarness struct {
+	// Parallel runs the cases side by side, as Harness.Parallel does.
+	Parallel bool
+	// Open returns the key-requests store one case runs against, as
+	// Harness.Open does.
+	Open func(t *testing.T) store.KeyRequests
+
+	// Signatures is how hard the store checks the possession
+	// CreateKeyRequest verifies, as Harness.Signatures is for a signature: a
+	// possession must carry the challenge of its content either way, and under
+	// Hard must stand against the request's key.
+	Signatures Verification
+
+	// Concurrent holds the store to spending atomically under concurrent
+	// calls: of several SpendKeyRequest calls on one request, exactly one wins.
+	// Optional: a store that is not safe for concurrent use leaves it false.
+	Concurrent bool
+}
+
+// RunKeyRequests runs every conformance case of store.KeyRequests against the
+// key-requests store h opens.
+func RunKeyRequests(t *testing.T, h KeyRequestsHarness) {
+	t.Helper()
+	if h.Open == nil {
+		t.Fatal("storetest: KeyRequestsHarness.Open is nil")
+	}
+	if h.Signatures != Soft && h.Signatures != Hard {
+		t.Fatalf("storetest: KeyRequestsHarness.Signatures is %v; declare Soft or Hard", h.Signatures)
+	}
+	for _, method := range keyRequestsMethods() {
+		t.Run(method, func(t *testing.T) {
+			for _, c := range keyRequestsSuite[method] {
+				t.Run(c.title(), func(t *testing.T) { c.parallel(t, h.Parallel); c.runKeyRequests(t, h) })
+			}
+			if method == "SpendKeyRequest" && h.Concurrent {
+				t.Run("success - exactly one of concurrent spends wins", func(t *testing.T) { concurrentSpends(t, h) })
+			}
+		})
+	}
+}
+
 type ReviewsHarness struct {
 	// Parallel runs the cases side by side, as Harness.Parallel does.
 	Parallel bool
@@ -632,6 +677,15 @@ var deviceLinksSuite = map[string][]storeCase{
 	"DeviceLinkHoldsKey": deviceLinkHoldsKeyCases,
 }
 
+// keyRequestsSuite is every case of RunKeyRequests, keyed by the
+// store.KeyRequests method it covers.
+var keyRequestsSuite = map[string][]storeCase{
+	"CreateKeyRequest":   createKeyRequestCases,
+	"GetKeyRequest":      getKeyRequestCases,
+	"SpendKeyRequest":    spendKeyRequestCases,
+	"KeyRequestHoldsKey": keyRequestHoldsKeyCases,
+}
+
 // storeMethods is every method of store.Store, then of store.Remover.
 func storeMethods() []string {
 	return methodsOf(reflect.TypeFor[store.Store](), reflect.TypeFor[store.Remover]())
@@ -663,6 +717,9 @@ func runChatsMethods() []string { return methodsOf(reflect.TypeFor[store.RunChat
 
 // deviceLinksMethods is every method of store.DeviceLinks.
 func deviceLinksMethods() []string { return methodsOf(reflect.TypeFor[store.DeviceLinks]()) }
+
+// keyRequestsMethods is every method of store.KeyRequests.
+func keyRequestsMethods() []string { return methodsOf(reflect.TypeFor[store.KeyRequests]()) }
 
 func methodsOf(ifaces ...reflect.Type) []string {
 	var out []string
