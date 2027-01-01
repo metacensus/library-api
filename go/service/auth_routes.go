@@ -40,7 +40,10 @@ func (h *Handlers) CreateLoginChallenge(ctx context.Context, _ *v1.LoginChalleng
 // for the owner of whichever key recovered from its signature it holds. A key
 // no account holds answers unknown_key, unless a live key request holds it,
 // or the store cannot say: that key joins an account once its request is
-// approved, so it answers unauthenticated. Once the session is issued, the
+// approved, so it answers unauthenticated. The session records the key: the
+// recovered key the account holds live, read after the store answers; a login
+// whose key is no longer live then answers unauthenticated, or unavailable
+// where the store cannot say. Once the session is issued, the
 // store is asked again; unless it names the same owner, the session is ended
 // and the login answers unavailable where the store cannot say, and
 // unauthenticated otherwise, so a login racing a revocation of its key keeps
@@ -84,7 +87,14 @@ func (h *Handlers) Login(ctx context.Context, req *v1.LoginRequest) (*v1.Session
 	default:
 		return nil, refused
 	}
-	t, err := h.sessions.Issue(ctx, id)
+	keyID, err := h.signedInKey(ctx, id, keyIDs)
+	if err != nil || keyID == "" {
+		if se := (*server.Error)(nil); errors.As(err, &se) && se.Status == http.StatusServiceUnavailable {
+			return nil, err
+		}
+		return nil, refused
+	}
+	t, err := h.sessions.IssueWithKey(ctx, id, keyID)
 	if err != nil {
 		return nil, authStoreErr(err, internal(err))
 	}
@@ -98,6 +108,22 @@ func (h *Handlers) Login(ctx context.Context, req *v1.LoginRequest) (*v1.Session
 		return nil, refused
 	}
 	return h.session(ctx, t), nil
+}
+
+// signedInKey is the one of keyIDs, the keys a login's assertion recovers, that
+// is a live key of userID's account, or empty when none is: the key the store
+// authenticated, unless it was revoked since.
+func (h *Handlers) signedInKey(ctx context.Context, userID string, keyIDs []string) (string, error) {
+	live, _, err := h.accountKeys(ctx, userID)
+	if err != nil {
+		return "", err
+	}
+	for _, keyID := range keyIDs {
+		if live[keyID] {
+			return keyID, nil
+		}
+	}
+	return "", nil
 }
 
 // loginChallenge reads the challenge a login assertion's clientDataJSON
@@ -154,7 +180,7 @@ func (h *Handlers) SignUp(ctx context.Context, req *v1.SignUpRequest) (*v1.Sessi
 	if err := h.store.CreateAccount(ctx, record, req.GetPublicKey(), req.GetCredentialId(), req.GetUserHandle()); err != nil {
 		return nil, mapErr(err)
 	}
-	return h.issue(ctx, record.Id)
+	return h.issue(ctx, record.Id, record.GetUserSignature().GetKeyId())
 }
 
 // validateCredential refuses a credential id or user handle the store would
@@ -187,8 +213,11 @@ func validateSignUp(req *v1.SignUpRequest) error {
 // store no longer holds, or holds removed, answers account_gone, and the first
 // renewal to find it gone ends every session of that account at once; where the
 // sessions cannot end an account's (auth.AccountSessions), it ends its own. A
-// store that cannot read the account leaves the session renewed: the refresh
-// token is the credential, and the next renewal reads the account again.
+// session whose key the account no longer holds live, as after a reseed that
+// keeps the account and changes its keys, answers account_gone too and ends
+// alone: the account's other keys still stand. A store that cannot read the
+// account or its keys leaves the session renewed: the refresh token is the
+// credential, and the next renewal reads them again.
 func (h *Handlers) Refresh(ctx context.Context, req *v1.RefreshRequest) (*v1.Session, error) {
 	token := req.GetRefreshToken()
 	if c, ok := auth.RefreshCookieFrom(ctx); ok && c != "" {
@@ -197,7 +226,7 @@ func (h *Handlers) Refresh(ctx context.Context, req *v1.RefreshRequest) (*v1.Ses
 	if token == "" {
 		return nil, unauthenticated("authentication required")
 	}
-	caller, t, err := h.sessions.Refresh(ctx, token)
+	caller, keyID, t, err := h.sessions.RenewWithKey(ctx, token)
 	if err != nil {
 		return nil, authStoreErr(err, unauthenticated("authentication required"))
 	}
@@ -210,6 +239,21 @@ func (h *Handlers) Refresh(ctx context.Context, req *v1.RefreshRequest) (*v1.Ses
 	}
 	if err != nil {
 		slog.WarnContext(ctx, "a session renewed without reading its account", "user", caller, "err", err)
+		return h.session(ctx, t), nil
+	}
+	if keyID == "" {
+		return h.session(ctx, t), nil
+	}
+	live, _, kerr := h.keysOf(ctx, user)
+	if kerr != nil {
+		slog.WarnContext(ctx, "a session renewed without reading its account's keys", "user", caller, "err", kerr)
+		return h.session(ctx, t), nil
+	}
+	if !live[keyID] {
+		if rerr := h.sessions.Revoke(ctx, t.Refresh); rerr != nil {
+			slog.ErrorContext(ctx, "a gone key's session not ended", "user", caller, "key", keyID, "err", rerr)
+		}
+		return nil, &server.Error{Status: http.StatusUnauthorized, Code: routes.CodeAccountGone, Message: "the session's key is no longer on its account"}
 	}
 	return h.session(ctx, t), nil
 }
@@ -243,8 +287,8 @@ func (h *Handlers) Logout(ctx context.Context, req *v1.LogoutRequest) (*v1.Logou
 // b64 is the encoding every byte string in the signing chain uses.
 var b64 = base64.RawURLEncoding
 
-func (h *Handlers) issue(ctx context.Context, id string) (*v1.Session, error) {
-	t, err := h.sessions.Issue(ctx, id)
+func (h *Handlers) issue(ctx context.Context, id, keyID string) (*v1.Session, error) {
+	t, err := h.sessions.IssueWithKey(ctx, id, keyID)
 	if err != nil {
 		return nil, authStoreErr(err, internal(err))
 	}

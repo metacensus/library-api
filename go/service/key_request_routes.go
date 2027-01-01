@@ -177,7 +177,11 @@ func (h *Handlers) CreateKeyRequestSession(ctx context.Context, req *v1.KeyReque
 		return nil, err
 	}
 	userID := kr.GetUserId()
-	t, err := h.sessions.Issue(ctx, userID)
+	keyID, err := keyIDOf(kr.GetPublicKey())
+	if err != nil {
+		return nil, internal(err)
+	}
+	t, err := h.sessions.IssueWithKey(ctx, userID, keyID)
 	if err != nil {
 		return nil, authStoreErr(err, internal(err))
 	}

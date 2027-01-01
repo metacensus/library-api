@@ -488,20 +488,20 @@ func TestKeyRoutes_CreateKeyRevocationAnswersTheStoredRecordWhenSessionsStayOpen
 	}
 }
 
-// heldSessions holds the Issue for callerID, once it is set, until release
-// closes, closing issuing as it starts.
+// heldSessions holds the IssueWithKey for callerID, once it is set, until
+// release closes, closing issuing as it starts.
 type heldSessions struct {
 	*mintingSessions
 	callerID         string
 	issuing, release chan struct{}
 }
 
-func (h *heldSessions) Issue(ctx context.Context, callerID string) (auth.Tokens, error) {
+func (h *heldSessions) IssueWithKey(ctx context.Context, callerID, keyID string) (auth.Tokens, error) {
 	if callerID == h.callerID {
 		close(h.issuing)
 		<-h.release
 	}
-	return h.mintingSessions.Issue(ctx, callerID)
+	return h.mintingSessions.IssueWithKey(ctx, callerID, keyID)
 }
 
 // heldStore holds every CreateKeyRevocation until release closes, closing

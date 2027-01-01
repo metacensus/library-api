@@ -1592,7 +1592,9 @@ func (x *PaperFilterRevision) GetRevision() uint32 {
 //   - 400 `term_missing`: a search without a term.
 //   - 400 `term_too_long`: a search with a term over 2000 bytes.
 //   - 401 `account_gone`: a Refresh whose session's account no longer
-//     exists, or was removed; every session of the account is ended.
+//     exists, or was removed, and every session of the account is ended; or
+//     whose session's key the account no longer holds live, and that session
+//     is ended.
 //   - 401 `unknown_key`: a Login over a fresh challenge whose signature
 //     recovers no key any account holds, a removed user's key included; the
 //     passkey that made it may be dropped.

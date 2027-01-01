@@ -457,8 +457,9 @@ func TestKeyRequestRoutes_CreateKeyRequestSession(t *testing.T) {
 
 // issueThen is Sessions that runs then once it issues a session, as a
 // revocation or a removal racing the trade would, and keeps the tokens it
-// issued. With fail set, its first Issue fails as a backend that cannot answer.
-// Its Revoke, as a store's would, ends nothing under a cancelled context.
+// issued. With fail set, its first IssueWithKey fails as a backend that cannot
+// answer. Its Revoke, as a store's would, ends nothing under a cancelled
+// context.
 type issueThen struct {
 	auth.Sessions
 	then   func()
@@ -466,12 +467,12 @@ type issueThen struct {
 	issued auth.Tokens
 }
 
-func (s *issueThen) Issue(ctx context.Context, userID string) (auth.Tokens, error) {
+func (s *issueThen) IssueWithKey(ctx context.Context, userID, keyID string) (auth.Tokens, error) {
 	if s.fail {
 		s.fail = false
 		return auth.Tokens{}, auth.ErrUnavailable
 	}
-	t, err := s.Sessions.Issue(ctx, userID)
+	t, err := s.Sessions.IssueWithKey(ctx, userID, keyID)
 	s.issued = t
 	if s.then != nil {
 		s.then()
