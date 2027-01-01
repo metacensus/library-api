@@ -421,3 +421,41 @@ func concurrentSpends(t *testing.T, h KeyRequestsHarness) {
 		t.Fatalf("%d spends succeeded, want exactly one\n  promise: %s", won, requestSpendClause)
 	}
 }
+
+// KeyRequest is a Pending request recorded at recorded and expiring at
+// expires, naming key under a fresh id and account, its possession signed by
+// key at recorded from rpID, as a passkey on that domain makes it. A backend's
+// own tests build a request with it.
+func KeyRequest(t testing.TB, key *ecdsa.PrivateKey, rpID string, recorded, expires time.Time) *v1.KeyRequest {
+	t.Helper()
+	public, err := signing.EncodePublicKey(&key.PublicKey)
+	if err != nil {
+		t.Fatalf("storetest: encode the key: %v", err)
+	}
+	keyID, err := signing.KeyID(&key.PublicKey)
+	if err != nil {
+		t.Fatalf("storetest: thumbprint the key: %v", err)
+	}
+	req := &v1.KeyRequest{
+		Id:           aRequestID(),
+		Recorded:     timestamppb.New(recorded),
+		Expires:      timestamppb.New(expires),
+		UserId:       store.NewID(store.UserID),
+		PublicKey:    public,
+		CredentialId: "Y3JlZGVudGlhbA",
+		State:        v1.KeyRequest_Pending,
+	}
+	content := &v1.Key{PublicKey: public, CredentialId: req.GetCredentialId(), UserId: req.GetUserId()}
+	at := timestamppb.New(recorded)
+	challenge, err := signing.UserChallenge(content, signing.Interpretation(content), keyID, at)
+	if err != nil {
+		t.Fatalf("storetest: compute the challenge: %v", err)
+	}
+	assertion, err := signing.Assert(key, challenge, signing.AuthenticatorData(rpID, signing.FlagUP|signing.FlagUV),
+		signing.ClientData{Type: signing.TypeGet, Origin: "https://" + rpID})
+	if err != nil {
+		t.Fatalf("storetest: assert: %v", err)
+	}
+	req.Possession = &v1.KeyRequest_Possession{Assertion: assertion, Time: at}
+	return req
+}
