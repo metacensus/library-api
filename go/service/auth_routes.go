@@ -42,8 +42,8 @@ func (h *Handlers) CreateLoginChallenge(ctx context.Context, _ *v1.LoginChalleng
 // or the store cannot say: that key joins an account once its request is
 // approved, so it answers unauthenticated. The session records the key: the
 // recovered key the account holds live, read after the store answers; a login
-// whose key is no longer live then answers unauthenticated, or unavailable
-// where the store cannot say. Once the session is issued, the
+// whose key is no longer live then answers unauthenticated, and one whose keys
+// cannot be read answers as the read failed. Once the session is issued, the
 // store is asked again; unless it names the same owner, the session is ended
 // and the login answers unavailable where the store cannot say, and
 // unauthenticated otherwise, so a login racing a revocation of its key keeps
@@ -88,10 +88,10 @@ func (h *Handlers) Login(ctx context.Context, req *v1.LoginRequest) (*v1.Session
 		return nil, refused
 	}
 	keyID, err := h.signedInKey(ctx, id, keyIDs)
-	if err != nil || keyID == "" {
-		if se := (*server.Error)(nil); errors.As(err, &se) && se.Status == http.StatusServiceUnavailable {
-			return nil, err
-		}
+	if err != nil {
+		return nil, err
+	}
+	if keyID == "" {
 		return nil, refused
 	}
 	t, err := h.sessions.IssueWithKey(ctx, id, keyID)
@@ -111,10 +111,17 @@ func (h *Handlers) Login(ctx context.Context, req *v1.LoginRequest) (*v1.Session
 }
 
 // signedInKey is the one of keyIDs, the keys a login's assertion recovers, that
-// is a live key of userID's account, or empty when none is: the key the store
-// authenticated, unless it was revoked since.
+// is a live key of userID's account, or empty when none is, or the account is
+// gone: the key the store authenticated, unless it was revoked since.
 func (h *Handlers) signedInKey(ctx context.Context, userID string, keyIDs []string) (string, error) {
-	live, _, err := h.accountKeys(ctx, userID)
+	user, err := h.store.GetUser(ctx, userID)
+	if store.KindOf(err) == store.NotFound {
+		return "", nil
+	}
+	if err != nil {
+		return "", mapErr(err)
+	}
+	live, _, err := h.keysOf(ctx, user)
 	if err != nil {
 		return "", err
 	}
@@ -216,8 +223,10 @@ func validateSignUp(req *v1.SignUpRequest) error {
 // session whose key the account no longer holds live, as after a reseed that
 // keeps the account and changes its keys, answers account_gone too and ends
 // alone: the account's other keys still stand. A store that cannot read the
-// account or its keys leaves the session renewed: the refresh token is the
-// credential, and the next renewal reads them again.
+// account, or is unavailable for its keys, leaves the session renewed: the
+// refresh token is the credential, and the next renewal reads them again. Keys
+// read but unusable, such as one that does not decode, end the session and
+// answer as the read failed.
 func (h *Handlers) Refresh(ctx context.Context, req *v1.RefreshRequest) (*v1.Session, error) {
 	token := req.GetRefreshToken()
 	if c, ok := auth.RefreshCookieFrom(ctx); ok && c != "" {
@@ -245,9 +254,15 @@ func (h *Handlers) Refresh(ctx context.Context, req *v1.RefreshRequest) (*v1.Ses
 		return h.session(ctx, t), nil
 	}
 	live, _, kerr := h.keysOf(ctx, user)
-	if kerr != nil {
+	if se := (*server.Error)(nil); errors.As(kerr, &se) && se.Status == http.StatusServiceUnavailable {
 		slog.WarnContext(ctx, "a session renewed without reading its account's keys", "user", caller, "err", kerr)
 		return h.session(ctx, t), nil
+	}
+	if kerr != nil {
+		if rerr := h.sessions.Revoke(ctx, t.Refresh); rerr != nil {
+			slog.ErrorContext(ctx, "a session whose keys could not be read not ended", "user", caller, "err", rerr)
+		}
+		return nil, kerr
 	}
 	if !live[keyID] {
 		if rerr := h.sessions.Revoke(ctx, t.Refresh); rerr != nil {
