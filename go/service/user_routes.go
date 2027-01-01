@@ -224,11 +224,16 @@ func (h *Handlers) accountKeys(ctx context.Context, userID string) (live, revoke
 	if err != nil {
 		return nil, nil, mapErr(err)
 	}
-	keys, err := h.store.ListKeys(ctx, userID)
+	return h.keysOf(ctx, user)
+}
+
+// keysOf is accountKeys over the user record already read.
+func (h *Handlers) keysOf(ctx context.Context, user *v1.UserSigned) (live, revoked map[string]bool, err error) {
+	keys, err := h.store.ListKeys(ctx, user.GetId())
 	if err != nil {
 		return nil, nil, mapErr(err)
 	}
-	revoked, err = h.revokedKeys(ctx, userID)
+	revoked, err = h.revokedKeys(ctx, user.GetId())
 	if err != nil {
 		return nil, nil, err
 	}

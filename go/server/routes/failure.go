@@ -27,6 +27,7 @@ const (
 	CodeIncomplete          Code = "incomplete"
 	CodeInternal            Code = "internal"
 	CodeInvalidContent      Code = "invalid_content"
+	CodeKeyOnAccount        Code = "key_on_account"
 	CodeMessageInvalid      Code = "message_invalid"
 	CodeNotApproved         Code = "not_approved"
 	CodeNotFound            Code = "not_found"
@@ -90,6 +91,7 @@ var Codes = map[Code][]int{
 	CodeIncomplete:          {400, 422},
 	CodeInternal:            {500},
 	CodeInvalidContent:      {422},
+	CodeKeyOnAccount:        {409},
 	CodeMessageInvalid:      {400},
 	CodeNotApproved:         {422},
 	CodeNotFound:            {404},

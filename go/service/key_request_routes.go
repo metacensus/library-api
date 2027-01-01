@@ -69,22 +69,23 @@ func (h *Handlers) CreateKeyRequest(ctx context.Context, req *v1.KeyRequestCreat
 	if _, err := h.liveAccount(ctx, req.GetUserId()); err != nil {
 		return nil, err
 	}
-	// Approval is derived from the key, so one live request at a time holds a
-	// key, and a key already on the account, which never needs a request, is
-	// held by none.
+	// A key already on the account never needs a request. It is checked
+	// first: the request that approved it holds it until that request
+	// expires. Approval is derived from the key, so one live request at a
+	// time holds any other key.
+	enrolled, err := h.keyApproved(ctx, req.GetUserId(), req.GetPublicKey())
+	if err != nil {
+		return nil, err
+	}
+	if enrolled {
+		return nil, &server.Error{Status: http.StatusConflict, Code: routes.CodeKeyOnAccount, Message: "This key is already on the account."}
+	}
 	held, err := ks.KeyRequestHoldsKey(ctx, []string{keyID})
 	if err != nil {
 		return nil, mapErr(err)
 	}
 	if held {
 		return nil, &server.Error{Status: http.StatusConflict, Code: routes.CodeAlreadyExists, Message: "Another request already holds this key."}
-	}
-	enrolled, err := h.keyApproved(ctx, req.GetUserId(), req.GetPublicKey())
-	if err != nil {
-		return nil, err
-	}
-	if enrolled {
-		return nil, &server.Error{Status: http.StatusConflict, Code: routes.CodeAlreadyExists, Message: "This key is already on the account."}
 	}
 	now := h.now()
 	kr := &v1.KeyRequest{
@@ -176,7 +177,11 @@ func (h *Handlers) CreateKeyRequestSession(ctx context.Context, req *v1.KeyReque
 		return nil, err
 	}
 	userID := kr.GetUserId()
-	t, err := h.sessions.Issue(ctx, userID)
+	keyID, err := keyIDOf(kr.GetPublicKey())
+	if err != nil {
+		return nil, internal(err)
+	}
+	t, err := h.sessions.IssueWithKey(ctx, userID, keyID)
 	if err != nil {
 		return nil, authStoreErr(err, internal(err))
 	}

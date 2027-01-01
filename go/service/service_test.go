@@ -105,16 +105,16 @@ type fixedExpiry struct {
 	expiry time.Time
 }
 
-func (s fixedExpiry) Issue(ctx context.Context, callerID string) (auth.Tokens, error) {
-	t, err := s.MemorySessions.Issue(ctx, callerID)
+func (s fixedExpiry) IssueWithKey(ctx context.Context, callerID, keyID string) (auth.Tokens, error) {
+	t, err := s.MemorySessions.IssueWithKey(ctx, callerID, keyID)
 	t.RefreshExpiry = s.expiry
 	return t, err
 }
 
-func (s fixedExpiry) Refresh(ctx context.Context, refresh string) (string, auth.Tokens, error) {
-	caller, t, err := s.MemorySessions.Refresh(ctx, refresh)
+func (s fixedExpiry) RenewWithKey(ctx context.Context, refresh string) (string, string, auth.Tokens, error) {
+	caller, keyID, t, err := s.MemorySessions.RenewWithKey(ctx, refresh)
 	t.RefreshExpiry = s.expiry
-	return caller, t, err
+	return caller, keyID, t, err
 }
 
 // TestRefreshCookieMaxAgeIsTheTokens: the refresh cookie's Max-Age is the
@@ -694,8 +694,8 @@ type mintingSessions struct {
 	minted auth.Tokens
 }
 
-func (m *mintingSessions) Issue(ctx context.Context, callerID string) (auth.Tokens, error) {
-	t, err := m.MemorySessions.Issue(ctx, callerID)
+func (m *mintingSessions) IssueWithKey(ctx context.Context, callerID, keyID string) (auth.Tokens, error) {
+	t, err := m.MemorySessions.IssueWithKey(ctx, callerID, keyID)
 	m.minted = t
 	return t, err
 }

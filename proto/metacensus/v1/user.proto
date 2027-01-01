@@ -95,7 +95,11 @@ service UserRoutes {
   // account signs it, a named key included. A revoked key stays bound, so it
   // is never enrolled again. Its content is checked against the account's
   // keys before its signature: a refusal for its content answers first, and
-  // the signing key and signature are checked as the revocation is stored.
+  // ends nothing. The signing key and signature are checked as the
+  // revocation is stored, after every session of the account has ended, so
+  // a refusal for either leaves the caller signed out, as does the one
+  // content check made again then: `invalid_content` when a concurrent
+  // revocation leaves no live key.
   //
   // Refuses:
   //   - 400 `signature_invalid`

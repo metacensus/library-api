@@ -74,8 +74,8 @@ func (c *client) confirm(spec *v1.AnalysisSpec, revision uint32) *httptest.Respo
 	})
 }
 
-// TestAnalysisSpecJourney creates a spec, edits it into a second revision
-// with its changes, confirms it, and reads each revision back.
+// TestAnalysisSpecJourney creates a spec, edits it into a second revision,
+// confirms it, and reads each revision back.
 func TestAnalysisSpecJourney(t *testing.T) {
 	c, topicID, _ := analysesUp(t)
 	content := specContent(topicID)
@@ -83,7 +83,7 @@ func TestAnalysisSpecJourney(t *testing.T) {
 	if _, err := store.ParseID(store.AnalysisSpecID, created.GetId()); err != nil {
 		t.Fatalf("minted spec id: %v", err)
 	}
-	if created.GetRevision() != 1 || created.GetUserId() == "" || len(created.GetChanges()) != 0 || created.GetConfirmation() != nil {
+	if created.GetRevision() != 1 || created.GetUserId() == "" || created.GetConfirmation() != nil {
 		t.Fatalf("created = %v", created)
 	}
 
@@ -95,16 +95,15 @@ func TestAnalysisSpecJourney(t *testing.T) {
 	edited.Sandbox = v1.AnalysisSandbox_StatsR
 	var second v1.AnalysisSpec
 	decode(t, c.edit(created, 1, edited), &second)
-	want := []*v1.AnalysisSpec_Change{
-		{Part: v1.AnalysisSpec_Question, Kind: v1.AnalysisSpec_Change_Changed},
-		{Part: v1.AnalysisSpec_Filter, Key: "design", Kind: v1.AnalysisSpec_Change_Removed},
-		{Part: v1.AnalysisSpec_Study, Key: "papr:b", Kind: v1.AnalysisSpec_Change_Changed},
-		{Part: v1.AnalysisSpec_Step, Key: "s2", Kind: v1.AnalysisSpec_Change_Added},
-		{Part: v1.AnalysisSpec_Sandbox, Kind: v1.AnalysisSpec_Change_Changed},
+	if second.GetRevision() != 2 || second.GetId() != created.GetId() {
+		t.Fatalf("second revision = %v", &second)
 	}
-	if second.GetRevision() != 2 || second.GetId() != created.GetId() ||
-		!slices.EqualFunc(second.GetChanges(), want, func(a, b *v1.AnalysisSpec_Change) bool { return proto.Equal(a, b) }) {
-		t.Fatalf("second revision = %v, want changes %v", &second, want)
+	want := []specPart{
+		{v1.AnalysisSpec_Question, ""}, {v1.AnalysisSpec_Filter, "design"}, {v1.AnalysisSpec_Study, "papr:b"},
+		{v1.AnalysisSpec_Step, "s2"}, {v1.AnalysisSpec_Sandbox, ""},
+	}
+	if got := changes(created, &second); !slices.Equal(got, want) {
+		t.Errorf("changes = %v, want %v", got, want)
 	}
 
 	if rec := c.edit(created, 1, edited); rec.Code != http.StatusConflict {
@@ -375,7 +374,7 @@ func complete(a *v1.Analysis, n int) *v1.AnalysisUpdateRequest {
 		TopicId: a.GetTopicId(), AnalysisId: a.GetId(), Status: v1.Analysis_Complete,
 		Receipt: &v1.AnalysisReceipt{Manifest: "sha256:00", Library: "stats-0.1.0", Fits: []*v1.AnalysisReceipt_Fit{{SpecRevision: 1}}, Values: values},
 		Findings: []*v1.AnalysisFinding{
-			{Kind: v1.AnalysisFinding_PooledEstimate, Cautions: []v1.AnalysisCaution_Kind{v1.AnalysisCaution_ZeroCellsRepaired}, PooledEstimate: &v1.AnalysisPooledEstimate{
+			{Kind: v1.AnalysisFinding_PooledEstimate, PooledEstimate: &v1.AnalysisPooledEstimate{
 				Step: "s1", Measure: v1.AnalysisMeasure_OddsRatio, Estimate: "s1/estimate", Ci95Lower: "s1/lower", Ci95Upper: "s1/upper", Rows: rows,
 			}},
 			{Kind: v1.AnalysisFinding_Heterogeneity, Heterogeneity: &v1.AnalysisHeterogeneity{Step: "s2"}},
@@ -390,46 +389,31 @@ func (c *client) post(req *v1.AnalysisUpdateRequest) *httptest.ResponseRecorder 
 }
 
 func TestUpdateAnalysis(t *testing.T) {
-	for _, tt := range []struct {
-		name         string
-		studies      int
-		wantCautions [][]v1.AnalysisCaution_Kind
-	}{
-		{"success - a pool of four studies is cautioned", 4, [][]v1.AnalysisCaution_Kind{
-			{v1.AnalysisCaution_FewerThanFiveStudies}, {v1.AnalysisCaution_HeterogeneityUnreliable}, nil,
-		}},
-		{"success - a pool of five studies is not", 5, [][]v1.AnalysisCaution_Kind{nil, nil, nil}},
-	} {
-		t.Run(tt.name, func(t *testing.T) {
-			c, topicID, m := analysesUp(t)
-			spec := c.spec(specContent(topicID))
-			a := running(t, c, m, spec, spec.GetUserId())
-			var got v1.Analysis
-			req := complete(a, tt.studies)
-			req.Error = "ignored unless Failed"
-			decode(t, c.post(req), &got)
-			if got.GetStatus() != v1.Analysis_Complete || got.GetSpecRevision() != 1 || got.GetSandbox() != v1.AnalysisSandbox_StatsPython || got.GetError() != "" {
-				t.Fatalf("posted = %v", &got)
-			}
-			for i, f := range got.GetFindings() {
-				if !slices.Equal(f.GetCautions(), tt.wantCautions[i]) {
-					t.Errorf("finding %d cautions = %v, want %v", i, f.GetCautions(), tt.wantCautions[i])
-				}
-			}
-			var read v1.Analysis
-			decode(t, c.do("GET", "/topic/"+topicID+"/analysis/"+a.GetId(), nil), &read)
-			if !proto.Equal(&read, &got) {
-				t.Errorf("GET = %v, want %v", &read, &got)
-			}
-			if rec := c.post(complete(a, tt.studies)); rec.Code != http.StatusConflict {
-				t.Errorf("a second post = %d, want 409", rec.Code)
-			}
-			invalid := complete(a, tt.studies)
-			invalid.Status = v1.Analysis_Running
-			if rec := c.post(invalid); rec.Code != http.StatusConflict {
-				t.Errorf("an invalid second post = %d, want 409", rec.Code)
-			}
-		})
+	c, topicID, m := analysesUp(t)
+	spec := c.spec(specContent(topicID))
+	a := running(t, c, m, spec, spec.GetUserId())
+	var got v1.Analysis
+	req := complete(a, 4)
+	req.Error = "ignored unless Failed"
+	decode(t, c.post(req), &got)
+	if got.GetStatus() != v1.Analysis_Complete || got.GetSpecRevision() != 1 || got.GetSandbox() != v1.AnalysisSandbox_StatsPython || got.GetError() != "" {
+		t.Fatalf("posted = %v", &got)
+	}
+	if !slices.EqualFunc(got.GetFindings(), req.GetFindings(), func(a, b *v1.AnalysisFinding) bool { return proto.Equal(a, b) }) {
+		t.Errorf("findings = %v, want them as posted, %v", got.GetFindings(), req.GetFindings())
+	}
+	var read v1.Analysis
+	decode(t, c.do("GET", "/topic/"+topicID+"/analysis/"+a.GetId(), nil), &read)
+	if !proto.Equal(&read, &got) {
+		t.Errorf("GET = %v, want %v", &read, &got)
+	}
+	if rec := c.post(complete(a, 4)); rec.Code != http.StatusConflict {
+		t.Errorf("a second post = %d, want 409", rec.Code)
+	}
+	invalid := complete(a, 4)
+	invalid.Status = v1.Analysis_Running
+	if rec := c.post(invalid); rec.Code != http.StatusConflict {
+		t.Errorf("an invalid second post = %d, want 409", rec.Code)
 	}
 }
 
@@ -563,8 +547,7 @@ func TestChangesOncePerKey(t *testing.T) {
 		{Name: "X", Raw: []string{"a"}}, {Name: "X", Raw: []string{"b"}},
 	}}}
 	got := changes(was, now)
-	want := &v1.AnalysisSpec_Change{Part: v1.AnalysisSpec_Variant, Key: "X", Kind: v1.AnalysisSpec_Change_Added}
-	if len(got) != 1 || !proto.Equal(got[0], want) {
+	if want := (specPart{v1.AnalysisSpec_Variant, "X"}); len(got) != 1 || got[0] != want {
 		t.Errorf("changes = %v, want %v alone", got, want)
 	}
 }

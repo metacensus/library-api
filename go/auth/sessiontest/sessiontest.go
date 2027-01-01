@@ -67,10 +67,12 @@ func Run(t *testing.T, h Harness) {
 }
 
 var suite = map[string][]sessionsCase{
-	"Issue":   issueCases,
-	"Resolve": resolveCases,
-	"Refresh": refreshCases,
-	"Revoke":  revokeCases,
+	"Issue":        issueCases,
+	"IssueWithKey": issueWithKeyCases,
+	"Resolve":      resolveCases,
+	"Refresh":      refreshCases,
+	"RenewWithKey": renewWithKeyCases,
+	"Revoke":       revokeCases,
 
 	"RevokeCaller": revokeCallerCases,
 }

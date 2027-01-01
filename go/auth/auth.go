@@ -58,7 +58,11 @@ var ErrUnavailable = errors.New("auth: store unavailable")
 // ErrUnavailable is no refusal.
 //
 // Issue opens a new session lineage for a freshly authenticated caller (login,
-// sign-up) and mints its first pair; it refuses an empty callerID.
+// sign-up) and mints its first pair; it refuses an empty callerID. The lineage
+// records no key.
+//
+// IssueWithKey is Issue for a caller who signed in with keyID: the lineage
+// records the key, and it refuses an empty keyID.
 //
 // Resolve returns the caller a live access token belongs to. An access token
 // resolves until its AccessExpiry and is refused from that instant on; an
@@ -69,14 +73,19 @@ var ErrUnavailable = errors.New("auth: store unavailable")
 // A refresh token is accepted until its RefreshExpiry and refused from that
 // instant on, and refused when it is unknown.
 //
+// RenewWithKey is Refresh that also returns the key its lineage records, the
+// same on every pair the lineage mints, and empty for a lineage Issue opened.
+//
 // Revoke ends the lineage a refresh token belongs to (logout): every access and
 // refresh token minted on it is refused from then on, and every other lineage,
 // the same caller's included, is untouched. Revoking a token it does not hold
 // is not an error, so a double logout is idempotent.
 type Sessions interface {
 	Issue(ctx context.Context, callerID string) (Tokens, error)
+	IssueWithKey(ctx context.Context, callerID, keyID string) (Tokens, error)
 	Resolve(ctx context.Context, access string) (callerID string, err error)
 	Refresh(ctx context.Context, refresh string) (callerID string, t Tokens, err error)
+	RenewWithKey(ctx context.Context, refresh string) (callerID, keyID string, t Tokens, err error)
 	Revoke(ctx context.Context, refresh string) error
 }
 

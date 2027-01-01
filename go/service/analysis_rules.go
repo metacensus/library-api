@@ -130,14 +130,21 @@ func known(e protoreflect.Enum) bool {
 	return n != 0 && e.Descriptor().Values().ByNumber(n) != nil
 }
 
-// changes is what now changed from was, part by part in the order Part lists
-// them; within a keyed part, now's parts in their order, then was's removed
-// ones in theirs.
-func changes(was, now *v1.AnalysisSpec) []*v1.AnalysisSpec_Change {
-	var out []*v1.AnalysisSpec_Change
+// specPart is one part of a spec's content: a Part, and its key where the
+// part is keyed, as `AnalysisChatMessage.Proposal.Reason.key` names it.
+type specPart struct {
+	part v1.AnalysisSpec_Part
+	key  string
+}
+
+// changes is each part now added, removed or changed from was, in the order
+// Part lists them; within a keyed part, now's parts in their order, then was's
+// removed ones in theirs.
+func changes(was, now *v1.AnalysisSpec) []specPart {
+	var out []specPart
 	single := func(part v1.AnalysisSpec_Part, same bool) {
 		if !same {
-			out = append(out, &v1.AnalysisSpec_Change{Part: part, Kind: v1.AnalysisSpec_Change_Changed})
+			out = append(out, specPart{part: part})
 		}
 	}
 	ws, ns := was.GetSelection(), now.GetSelection()
@@ -161,36 +168,30 @@ func changes(was, now *v1.AnalysisSpec) []*v1.AnalysisSpec_Change {
 	return out
 }
 
-// keyed is what now changed from was among one part's keyed entries, once per
-// key: a key held twice is compared by its last entry in was and its first in
-// now.
-func keyed[M proto.Message](part v1.AnalysisSpec_Part, was, now []M, key func(M) string) []*v1.AnalysisSpec_Change {
+// keyed is each of one part's keyed entries now added, removed or changed from
+// was, once per key: a key held twice is compared by its last entry in was and
+// its first in now.
+func keyed[M proto.Message](part v1.AnalysisSpec_Part, was, now []M, key func(M) string) []specPart {
 	held := map[string]M{}
 	for _, m := range was {
 		held[key(m)] = m
 	}
 	kept := map[string]bool{}
-	var out []*v1.AnalysisSpec_Change
-	change := func(k string, kind v1.AnalysisSpec_Change_Kind) {
-		out = append(out, &v1.AnalysisSpec_Change{Part: part, Key: k, Kind: kind})
-	}
+	var out []specPart
 	for _, m := range now {
 		k := key(m)
 		if kept[k] {
 			continue
 		}
 		kept[k] = true
-		switch w, ok := held[k]; {
-		case !ok:
-			change(k, v1.AnalysisSpec_Change_Added)
-		case !proto.Equal(w, m):
-			change(k, v1.AnalysisSpec_Change_Changed)
+		if w, ok := held[k]; !ok || !proto.Equal(w, m) {
+			out = append(out, specPart{part, k})
 		}
 	}
 	for _, m := range was {
 		if k := key(m); !kept[k] {
 			kept[k] = true
-			change(k, v1.AnalysisSpec_Change_Removed)
+			out = append(out, specPart{part, k})
 		}
 	}
 	return out
@@ -359,26 +360,4 @@ func references(f *v1.AnalysisFinding) []string {
 	}
 	rows(f.GetNotPoolable().GetStudies())
 	return refs
-}
-
-// fewStudies is the pool size below which a pooled estimate, and every
-// heterogeneity of its analysis, carries a caution.
-const fewStudies = 5
-
-// caution replaces each finding's cautions with the server's.
-func caution(findings []*v1.AnalysisFinding) {
-	few := func(f *v1.AnalysisFinding) bool {
-		p := f.GetPooledEstimate()
-		return p != nil && len(p.GetRows()) < fewStudies
-	}
-	anyFew := slices.ContainsFunc(findings, few)
-	for _, f := range findings {
-		f.Cautions = nil
-		if few(f) {
-			f.Cautions = append(f.Cautions, v1.AnalysisCaution_FewerThanFiveStudies)
-		}
-		if f.GetHeterogeneity() != nil && anyFew {
-			f.Cautions = append(f.Cautions, v1.AnalysisCaution_HeterogeneityUnreliable)
-		}
-	}
 }

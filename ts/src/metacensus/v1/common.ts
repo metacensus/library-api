@@ -159,9 +159,8 @@ export enum Form_Kind {
   /**
    * Anchored - Signed, the institution countersigns it, and its digest is what a
    * ledger protects: the user signature's challenge, which a read checks
-   * the content against. Its content alone
-   * can be removed; the digest and both signatures stay, and a read says
-   * so through `removal`.
+   * the content against. Its content alone can be removed; the digest and
+   * both signatures stay, and a read says so through `removal`.
    */
   Anchored = "Anchored",
   /**
@@ -528,7 +527,9 @@ export interface PaperFilterRevision {
  *   - 400 `term_missing`: a search without a term.
  *   - 400 `term_too_long`: a search with a term over 2000 bytes.
  *   - 401 `account_gone`: a Refresh whose session's account no longer
- *     exists, or was removed; every session of the account is ended.
+ *     exists, or was removed, and every session of the account is ended; or
+ *     whose session's key the account no longer holds live, and that session
+ *     is ended.
  *   - 401 `unknown_key`: a Login over a fresh challenge whose signature
  *     recovers no key any account holds, a removed user's key included; the
  *     passkey that made it may be dropped.
@@ -547,6 +548,8 @@ export interface PaperFilterRevision {
  *     whose session was already taken.
  *   - 409 `finished`: the analysis is no longer running, or the run is
  *     complete.
+ *   - 409 `key_on_account`: a key request for a key the account already
+ *     holds.
  *   - 409 `sandbox_changed`: a write whose sandbox is `Unspecified` or a named
  *     kind other than its spec's session's.
  *   - 409 `sandbox_required`: no sandbox is named where one is needed.
