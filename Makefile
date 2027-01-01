@@ -1,8 +1,8 @@
 # The MetaCensus API contract. Run from the repository root; see README.md
 # for the three-module layout and the GOWORK/GOTOOLCHAIN pinning.
 
-.PHONY: help all gen fresh generated-paths lint format format-check breaking test test-integration check clean seal-testdata registration-testdata deps hooks tools \
-        release latest list delete-tag
+.PHONY: all gen fresh generated-paths lint format format-check breaking test test-integration check clean seal-testdata registration-testdata deps tools \
+        shared release-guard release list delete-tag
 
 # Lists targets (from the `## name — what it does` comments below) instead of
 # running the whole suite; see `help`.
@@ -37,12 +37,22 @@ TOOLENV := GOWORK=off GOTOOLCHAIN=$(GOTOOLCHAIN_PIN)
 LATEST_TAG = $(shell git tag -l 'v*' --sort=v:refname | tail -1)
 BREAKING_AGAINST ?= $(or $(and $(LATEST_TAG),$(shell git log -1 --format=%H --grep='^Breaking-Change: ' $(LATEST_TAG)..HEAD)),$(LATEST_TAG))
 
-help:
-	@echo "MetaCensus API contract. Run from the repository root."
-	@echo ""
-	@awk -F' — ' '/^## /{ sub(/^## /, ""); printf "  make %-16s %s\n", $$1, $$2 }' $(MAKEFILE_LIST)
-	@echo ""
-	@echo "  A fresh clone needs nothing first: gen and check install what they need."
+# help, hooks and latest come from metacensus/skills' make/release.mk at this
+# commit; make fetches it into the gitignored .shared/ when it is missing.
+# release stays its own recipe: it dispatches release.yml instead of tagging.
+SHARED_REF  := 7e91843ab5a55d55c1b59f9fd2898996aa083c40
+SHARED      := .shared/$(SHARED_REF)
+HOOKS_DIR   := .githooks
+RELEASE_OWN := 1
+# No default: a release names its TYPE or VERSION.
+TYPE        ?=
+-include $(SHARED)/release.mk
+
+## shared — fetch the shared make fragment at SHARED_REF
+shared: $(SHARED)/release.mk
+
+$(SHARED)/release.mk:
+	mkdir -p $(@D) && curl -fsSL https://raw.githubusercontent.com/metacensus/skills/$(SHARED_REF)/make/release.mk -o $@.tmp && mv $@.tmp $@
 
 ## all — an alias for check
 all: check
@@ -147,11 +157,6 @@ check: lint format-check fresh test test-integration $(TS_PLUGIN)
 	cd $(TS_DIR) && pnpm -s check
 	cd $(TS_DIR) && pnpm -s test
 
-## hooks — opt in to the pre-commit hook; unset core.hooksPath to opt out
-hooks:
-	git config core.hooksPath .githooks
-	@echo "core.hooksPath set to .githooks"
-
 ## clean — remove generated output and built tools; `make gen` puts them back
 clean:
 	rm -rf $(GENERATED) $(BIN)
@@ -167,16 +172,12 @@ generated-paths:
 # bare `v`.
 # ---------------------------------------------------------------------------
 
-VERSION ?=
-TYPE    ?=
 DRY_RUN ?=
 
-## release — dispatch release.yml for HEAD and watch it; prompts, and refuses a dirty tree
-release:
+## release-guard — fetch origin's tags, then refuse a release while the tree is dirty or HEAD is off origin/main
+release-guard:
 	@set -e; \
 	git fetch -q --tags origin main; \
-	VERSION=$$(./scripts/version.sh "$(VERSION)" "$(TYPE)"); \
-	TAG="v$$VERSION"; \
 	if [ -n "$$(git status --porcelain)" ]; then \
 		echo "Error: working tree is dirty; commit or clean it before releasing"; \
 		exit 1; \
@@ -186,7 +187,13 @@ release:
 		echo "release.yml refuses a commit outside main: its tag would publish"; \
 		echo "a version that sits on no branch, which the proxy keeps serving."; \
 		exit 1; \
-	fi; \
+	fi
+
+## release — dispatch release.yml for HEAD and watch it; prompts, and refuses a dirty tree
+release: release-guard
+	@set -e; \
+	VERSION=$$(./scripts/version.sh "$(VERSION)" "$(TYPE)"); \
+	TAG="v$$VERSION"; \
 	SHA=$$(git rev-parse HEAD); \
 	if [ "$(DRY_RUN)" = "1" ]; then \
 		DRY=true; echo "Dry run: checking $$TAG at $$SHA; no tag is created."; \
@@ -218,10 +225,6 @@ release:
 	done; \
 	if [ -z "$$RUN" ]; then echo "Error: dispatched, but found no run to watch; see gh run list --workflow release.yml"; exit 1; fi; \
 	gh run watch "$$RUN" --exit-status
-
-## latest — print the most recent version tag
-latest:
-	@git tag -l "v*" | grep -E "^v[0-9]" | sort -V | tail -1
 
 ## list — print every version tag
 list:
