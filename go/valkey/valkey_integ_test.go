@@ -27,8 +27,12 @@ import (
 	"github.com/metacensus/library-api/go/auth"
 	"github.com/metacensus/library-api/go/auth/challengetest"
 	"github.com/metacensus/library-api/go/auth/sessiontest"
+	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/service"
 	"github.com/metacensus/library-api/go/service/counterstest"
+	"github.com/metacensus/library-api/go/signing"
+	"github.com/metacensus/library-api/go/store"
+	"github.com/metacensus/library-api/go/store/storetest"
 )
 
 const (
@@ -312,6 +316,129 @@ func TestChallenges_Conformance(t *testing.T) {
 	})
 }
 
+func TestKeyRequests_Conformance(t *testing.T) {
+	c := shared.client(t)
+	storetest.RunKeyRequests(t, storetest.KeyRequestsHarness{
+		Open: func(*testing.T) store.KeyRequests {
+			return NewKeyRequests(c, signing.ParticipantPolicy(storetest.Origin), nil)
+		},
+		Signatures: storetest.Hard,
+		Concurrent: true,
+	})
+}
+
+// moving is a clock the test moves.
+type moving struct {
+	mu sync.Mutex
+	t  time.Time
+}
+
+func (m *moving) now() time.Time {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.t
+}
+
+func (m *moving) pass(d time.Duration) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.t = m.t.Add(d)
+}
+
+// openKeyRequests is a KeyRequests on a clock the test moves, and a request
+// builder on it: a request for key recorded now and expiring after ttl.
+func openKeyRequests(t *testing.T) (*KeyRequests, *moving, func(key *ecdsa.PrivateKey, ttl time.Duration) (*v1.KeyRequest, string)) {
+	t.Helper()
+	clock := &moving{t: time.Now().UTC()}
+	k := NewKeyRequests(shared.client(t), signing.ParticipantPolicy(storetest.Origin), clock.now)
+	request := func(key *ecdsa.PrivateKey, ttl time.Duration) (*v1.KeyRequest, string) {
+		t.Helper()
+		keyID, err := signing.KeyID(&key.PublicKey)
+		if err != nil {
+			t.Fatal(err)
+		}
+		now := clock.now()
+		return storetest.KeyRequest(t, key, storetest.RPID, now, now.Add(ttl)), keyID
+	}
+	return k, clock, request
+}
+
+func newKey(t *testing.T) *ecdsa.PrivateKey {
+	t.Helper()
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return key
+}
+
+// TestKeyRequests_ExpireOnTheClock: a request written while live is absent
+// once the store's clock passes its expires, and its id is free again, under
+// the verifier it is posted again with.
+func TestKeyRequests_ExpireOnTheClock(t *testing.T) {
+	k, clock, request := openKeyRequests(t)
+	ctx := t.Context()
+	req, keyID := request(newKey(t), 10*time.Minute)
+	if err := k.CreateKeyRequest(ctx, store.KeyRequestCreate{Request: req, SessionVerifier: "first"}); err != nil {
+		t.Fatalf("CreateKeyRequest = %v, want nil", err)
+	}
+	if err := k.CreateKeyRequest(ctx, store.KeyRequestCreate{Request: req}); store.KindOf(err) != store.AlreadyExists {
+		t.Fatalf("CreateKeyRequest while live = %v, want AlreadyExists", err)
+	}
+
+	clock.pass(10 * time.Minute)
+
+	if _, err := k.GetKeyRequest(ctx, req.GetId()); store.KindOf(err) != store.NotFound {
+		t.Errorf("GetKeyRequest after expires = %v, want NotFound", err)
+	}
+	if err := k.SpendKeyRequest(ctx, store.KeyRequestSpend{ID: req.GetId(), SessionVerifier: "first"}); store.KindOf(err) != store.NotFound {
+		t.Errorf("SpendKeyRequest after expires = %v, want NotFound", err)
+	}
+	if held, err := k.KeyRequestHoldsKey(ctx, []string{keyID}); err != nil || held {
+		t.Errorf("KeyRequestHoldsKey after expires = %v, %v; want false, nil", held, err)
+	}
+	again, _ := request(newKey(t), 10*time.Minute)
+	again.Id = req.GetId()
+	if err := k.CreateKeyRequest(ctx, store.KeyRequestCreate{Request: again, SessionVerifier: "second"}); err != nil {
+		t.Fatalf("CreateKeyRequest under the expired id = %v, want nil", err)
+	}
+	got, err := k.GetKeyRequest(ctx, again.GetId())
+	if err != nil || got.GetPublicKey() != again.GetPublicKey() {
+		t.Errorf("GetKeyRequest = %v, %v; want the request posted again", got, err)
+	}
+	if err := k.SpendKeyRequest(ctx, store.KeyRequestSpend{ID: again.GetId(), SessionVerifier: "first"}); store.KindOf(err) != store.Unauthenticated {
+		t.Errorf("SpendKeyRequest under the expired request's verifier = %v, want Unauthenticated", err)
+	}
+	if err := k.SpendKeyRequest(ctx, store.KeyRequestSpend{ID: again.GetId(), SessionVerifier: "second"}); err != nil {
+		t.Errorf("SpendKeyRequest under its own verifier = %v, want nil", err)
+	}
+}
+
+// TestKeyRequests_KeyHeldByTheLaterRequest: a key two requests name is held
+// until the later of them expires.
+func TestKeyRequests_KeyHeldByTheLaterRequest(t *testing.T) {
+	k, clock, request := openKeyRequests(t)
+	ctx := t.Context()
+	key := newKey(t)
+	later, keyID := request(key, 10*time.Minute)
+	earlier, _ := request(key, 5*time.Minute)
+	for _, req := range []*v1.KeyRequest{later, earlier} {
+		if err := k.CreateKeyRequest(ctx, store.KeyRequestCreate{Request: req}); err != nil {
+			t.Fatalf("CreateKeyRequest = %v, want nil", err)
+		}
+	}
+
+	clock.pass(5 * time.Minute)
+	if held, err := k.KeyRequestHoldsKey(ctx, []string{keyID}); err != nil || !held {
+		t.Errorf("KeyRequestHoldsKey once the earlier expires = %v, %v; want true, nil", held, err)
+	}
+
+	clock.pass(5 * time.Minute)
+	if held, err := k.KeyRequestHoldsKey(ctx, []string{keyID}); err != nil || held {
+		t.Errorf("KeyRequestHoldsKey once the later expires = %v, %v; want false, nil", held, err)
+	}
+}
+
 func TestCounters_Conformance(t *testing.T) {
 	c := shared.client(t)
 	counterstest.Run(t, counterstest.Harness{
@@ -571,9 +698,9 @@ func TestStopped_IsUnavailable(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { docker("network", "rm", network) })
-	store, addr, err := start(network, "store", "6379", "Ready to accept connections")
-	if store != "" {
-		t.Cleanup(func() { docker("rm", "-f", store) })
+	primary, addr, err := start(network, "store", "6379", "Ready to accept connections")
+	if primary != "" {
+		t.Cleanup(func() { docker("rm", "-f", primary) })
 	}
 	if err != nil {
 		t.Fatal(err)
@@ -586,11 +713,12 @@ func TestStopped_IsUnavailable(t *testing.T) {
 	sessions := NewSessions(c, auth.MemoryConfig{})
 	challenges := NewChallenges(c, auth.ChallengeConfig{})
 	counters := NewCounters(c, nil)
+	keyRequests := NewKeyRequests(c, signing.ParticipantPolicy(storetest.Origin), nil)
 	tok, err := sessions.IssueWithKey(ctx, "user:ada", "key:ada")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := docker("stop", store); err != nil {
+	if _, err := docker("stop", primary); err != nil {
 		t.Fatal(err)
 	}
 
@@ -612,6 +740,17 @@ func TestStopped_IsUnavailable(t *testing.T) {
 		{name: "error - Sessions.RevokeCaller", call: func(ctx context.Context) error { return sessions.RevokeCaller(ctx, "user:ada") }},
 		{name: "error - Challenges.Issue", call: func(ctx context.Context) error { _, _, err := challenges.Issue(ctx); return err }},
 		{name: "error - Challenges.Spend", call: func(ctx context.Context) error { return challenges.Spend(ctx, make([]byte, 32)) }},
+		{name: "error - KeyRequests.GetKeyRequest", call: func(ctx context.Context) error {
+			_, err := keyRequests.GetKeyRequest(ctx, "a-request")
+			return err
+		}},
+		{name: "error - KeyRequests.SpendKeyRequest", call: func(ctx context.Context) error {
+			return keyRequests.SpendKeyRequest(ctx, store.KeyRequestSpend{ID: "a-request"})
+		}},
+		{name: "error - KeyRequests.KeyRequestHoldsKey", call: func(ctx context.Context) error {
+			_, err := keyRequests.KeyRequestHoldsKey(ctx, []string{"a-key"})
+			return err
+		}},
 		{name: "error - Counters.Take", call: func(ctx context.Context) error {
 			_, _, err := counters.Take(ctx, "k", service.Rate{Max: 1, Window: time.Minute})
 			return err

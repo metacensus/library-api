@@ -1,12 +1,14 @@
 // Package valkey keeps a service's short-lived state in Valkey: sessions
-// (auth.AccountSessions), login challenges (auth.Challenges), rate counts
-// (service.Counters) and the pacing of calls to an outside provider (Pacer),
-// each shared by every replica that connects to the same store.
+// (auth.AccountSessions), login challenges (auth.Challenges), key requests
+// (store.KeyRequests), rate counts (service.Counters) and the pacing of calls
+// to an outside provider (Pacer), each shared by every replica that connects
+// to the same store.
 //
 // A Client finds the primary through Sentinel and follows a failover by
 // itself. Every key it writes begins with Config.Prefix, and expires when the
 // state it holds does, so the store needs no sweep and may be wiped: a wipe
-// signs everyone out and restarts every count, and loses nothing else.
+// signs everyone out, drops every open key request and restarts every count,
+// and loses nothing else.
 //
 // Each instant a promise turns on is the caller's clock, passed into the
 // store, so a token or window ends exactly when its expiry says; the Pacer

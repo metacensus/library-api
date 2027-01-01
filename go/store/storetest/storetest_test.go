@@ -2,12 +2,16 @@ package storetest
 
 import (
 	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	v1 "github.com/metacensus/library-api/go/metacensus/v1"
 	"github.com/metacensus/library-api/go/signing"
@@ -460,3 +464,23 @@ func TestEveryPromiseIsQuoted(t *testing.T) {
 }
 
 func normalize(s string) string { return strings.Join(strings.Fields(s), " ") }
+
+// TestKeyRequest_Stands: the request KeyRequest builds is one a Hard store
+// stores, and reads back whole.
+func TestKeyRequest_Stands(t *testing.T) {
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	hard := signing.ParticipantPolicy(Origin)
+	m := memstore.New(&hard)
+	now := time.Now().UTC().Truncate(time.Microsecond)
+	req := KeyRequest(t, key, RPID, now, now.Add(time.Minute))
+	if err := m.CreateKeyRequest(t.Context(), store.KeyRequestCreate{Request: req}); err != nil {
+		t.Fatalf("CreateKeyRequest = %v, want nil", err)
+	}
+	got, err := m.GetKeyRequest(t.Context(), req.GetId())
+	if err != nil || !proto.Equal(got, req) {
+		t.Errorf("GetKeyRequest = %v, %v; want the request built", got, err)
+	}
+}
