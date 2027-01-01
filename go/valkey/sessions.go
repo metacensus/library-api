@@ -15,13 +15,14 @@ import (
 
 // Sessions is auth.AccountSessions in the store. Each token is a hash under its
 // digest, holding its caller, its lineage and its expiry, and expiring then,
-// and each refresh token the key its lineage records, empty for none; a
-// lineage is the set of its tokens' keys, expiring with its latest refresh
-// token; a caller's lineages are the set of their ids, expiring with the latest
-// of them, and Issue drops the ids of those gone, so it holds no more than the
-// lineages live at the caller's latest Issue. Each method that writes runs as
-// one script, so a refresh token is consumed once however many replicas
-// present it.
+// and each refresh token the key its lineage records; a lineage is the set of
+// its tokens' keys, expiring with its latest refresh token; a caller's
+// lineages are the set of their ids, expiring with the latest of them, and
+// IssueWithKey drops the ids of those gone, so it holds no more than the
+// lineages live at the caller's latest IssueWithKey. A refresh token that
+// records no key ends its lineage when it is renewed, and is refused. Each
+// method that writes runs as one script, so a refresh token is consumed once
+// however many replicas present it.
 type Sessions struct {
 	c          *Client
 	now        func() time.Time
@@ -66,7 +67,7 @@ return 1
 	// new pair on its lineage, dropping the lineage's members that have
 	// expired, and adds it to the caller's lineages, keeping them as long as
 	// it. It answers the caller and the key the lineage records, or nil for a
-	// refusal.
+	// refusal, ending the lineage of a token that records no key.
 	// KEYS: the consumed refresh, the new access, the new refresh. ARGV: now,
 	// access expiry and refresh expiry in Unix milliseconds, the lineage
 	// prefix, the caller prefix.
@@ -78,6 +79,12 @@ redis.call('DEL', KEYS[1])
 local lineage = ARGV[4] .. rec[2]
 redis.call('SREM', lineage, KEYS[1])
 if tonumber(ARGV[1]) >= tonumber(rec[3]) then return false end
+if key == '' then
+  for _, k in ipairs(redis.call('SMEMBERS', lineage)) do redis.call('DEL', k) end
+  redis.call('DEL', lineage)
+  redis.call('SREM', ARGV[5] .. rec[1], rec[2])
+  return false
+end
 for _, k in ipairs(redis.call('SMEMBERS', lineage)) do
   if redis.call('EXISTS', k) == 0 then redis.call('SREM', lineage, k) end
 end
@@ -120,20 +127,12 @@ return 1
 `)
 )
 
-func (s *Sessions) Issue(ctx context.Context, callerID string) (auth.Tokens, error) {
-	return s.issue(ctx, callerID, "")
-}
-
 func (s *Sessions) IssueWithKey(ctx context.Context, callerID, keyID string) (auth.Tokens, error) {
-	if keyID == "" {
-		return auth.Tokens{}, errors.New("valkey: cannot issue tokens for an empty keyID")
-	}
-	return s.issue(ctx, callerID, keyID)
-}
-
-func (s *Sessions) issue(ctx context.Context, callerID, keyID string) (auth.Tokens, error) {
 	if callerID == "" {
 		return auth.Tokens{}, errors.New("valkey: cannot issue tokens for an empty callerID")
+	}
+	if keyID == "" {
+		return auth.Tokens{}, errors.New("valkey: cannot issue tokens for an empty keyID")
 	}
 	lineage, t, err := s.mint()
 	if err != nil {
@@ -167,11 +166,6 @@ func (s *Sessions) Resolve(ctx context.Context, access string) (string, error) {
 		return "", errors.New("valkey: access token expired")
 	}
 	return caller, nil
-}
-
-func (s *Sessions) Refresh(ctx context.Context, refresh string) (string, auth.Tokens, error) {
-	caller, _, t, err := s.RenewWithKey(ctx, refresh)
-	return caller, t, err
 }
 
 func (s *Sessions) RenewWithKey(ctx context.Context, refresh string) (string, string, auth.Tokens, error) {

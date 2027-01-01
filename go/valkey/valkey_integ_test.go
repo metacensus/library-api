@@ -285,7 +285,7 @@ func TestSentinel_OverTLS(t *testing.T) {
 		t.Fatal(err)
 	}
 	sessions := NewSessions(s.client(t), auth.MemoryConfig{})
-	tok, err := sessions.Issue(t.Context(), "user:ada")
+	tok, err := sessions.IssueWithKey(t.Context(), "user:ada", "key:ada")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -319,12 +319,54 @@ func TestCounters_Conformance(t *testing.T) {
 	})
 }
 
+// TestSessions_RenewWithoutAKey: a refresh token that records no key, as one
+// written before sessions recorded keys, ends its lineage when it is renewed,
+// and is refused; the lineage leaves its caller's, and the caller's other
+// lineages stand.
+func TestSessions_RenewWithoutAKey(t *testing.T) {
+	c := shared.client(t)
+	ctx := t.Context()
+	s := NewSessions(c, auth.MemoryConfig{})
+	caller := "user:" + rand.Text()
+	tok, err := s.IssueWithKey(ctx, caller, "key:ada")
+	if err != nil {
+		t.Fatal(err)
+	}
+	other, err := s.IssueWithKey(ctx, caller, "key:ada")
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := strings.TrimPrefix(lineageKey(t, ctx, c, s.refreshKey(tok.Refresh)), c.key("session:lineage", ""))
+	if err := c.vk.Do(ctx, c.vk.B().Hdel().Key(s.refreshKey(tok.Refresh)).Field("key").Build()).Error(); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, _, err := s.RenewWithKey(ctx, tok.Refresh); err == nil {
+		t.Error("RenewWithKey of a token that records no key succeeded, want it refused")
+	}
+	if _, err := s.Resolve(ctx, tok.Access); err == nil {
+		t.Error("the lineage's access token still resolves, want it ended")
+	}
+	member, err := c.vk.Do(ctx, c.vk.B().Sismember().Key(c.key("session:caller", caller)).Member(id).Build()).AsBool()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if member {
+		t.Error("the ended lineage is still among the caller's")
+	}
+	if got, err := s.Resolve(ctx, other.Access); err != nil || got != caller {
+		t.Errorf("the caller's other lineage: Resolve = %q, %v; want %q", got, err, caller)
+	}
+	if _, _, _, err := s.RenewWithKey(ctx, other.Refresh); err != nil {
+		t.Errorf("the caller's other lineage does not renew: %v", err)
+	}
+}
+
 // TestKeys_UnderThePrefix: every key a store writes begins with the prefix,
 // and expires.
 func TestKeys_UnderThePrefix(t *testing.T) {
 	c := shared.client(t)
 	ctx := t.Context()
-	tok, err := NewSessions(c, auth.MemoryConfig{}).Issue(ctx, "user:ada")
+	tok, err := NewSessions(c, auth.MemoryConfig{}).IssueWithKey(ctx, "user:ada", "key:ada")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -373,7 +415,7 @@ func TestSessions_CallerLineages(t *testing.T) {
 				t.Fatal(err)
 			}
 		}, want: 2},
-		{name: "success - Issue drops a lineage gone", issue: 2, end: func(t *testing.T, ctx context.Context, _ string, issued []auth.Tokens) {
+		{name: "success - IssueWithKey drops a lineage gone", issue: 2, end: func(t *testing.T, ctx context.Context, _ string, issued []auth.Tokens) {
 			// As expiry would: every key of the first lineage gone.
 			for _, k := range []string{lineageKey(t, ctx, c, s.refreshKey(issued[0].Refresh)), s.accessKey(issued[0].Access), s.refreshKey(issued[0].Refresh)} {
 				if err := c.vk.Do(ctx, c.vk.B().Del().Key(k).Build()).Error(); err != nil {
@@ -386,12 +428,12 @@ func TestSessions_CallerLineages(t *testing.T) {
 				t.Fatal(err)
 			}
 		}, want: 1},
-		{name: "success - Refresh adds back a lineage missing from them", issue: 1, end: func(t *testing.T, ctx context.Context, caller string, issued []auth.Tokens) {
+		{name: "success - RenewWithKey adds back a lineage missing from them", issue: 1, end: func(t *testing.T, ctx context.Context, caller string, issued []auth.Tokens) {
 			id := strings.TrimPrefix(lineageKey(t, ctx, c, s.refreshKey(issued[0].Refresh)), c.key("session:lineage", ""))
 			if err := c.vk.Do(ctx, c.vk.B().Srem().Key(c.key("session:caller", caller)).Member(id).Build()).Error(); err != nil {
 				t.Fatal(err)
 			}
-			_, rotated, err := s.Refresh(ctx, issued[0].Refresh)
+			_, _, rotated, err := s.RenewWithKey(ctx, issued[0].Refresh)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -408,7 +450,7 @@ func TestSessions_CallerLineages(t *testing.T) {
 			caller := "user:" + rand.Text()
 			issued := make([]auth.Tokens, tt.issue)
 			for i := range issued {
-				tok, err := s.Issue(ctx, caller)
+				tok, err := s.IssueWithKey(ctx, caller, "key:ada")
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -417,7 +459,7 @@ func TestSessions_CallerLineages(t *testing.T) {
 			if tt.end != nil {
 				tt.end(t, ctx, caller, issued)
 			}
-			if _, err := s.Issue(ctx, caller); err != nil {
+			if _, err := s.IssueWithKey(ctx, caller, "key:ada"); err != nil {
 				t.Fatal(err)
 			}
 			got, err := c.vk.Do(ctx, c.vk.B().Scard().Key(c.key("session:caller", caller)).Build()).AsInt64()
@@ -432,7 +474,7 @@ func TestSessions_CallerLineages(t *testing.T) {
 }
 
 // TestSessions_CallerLineagesExpiry: a caller's lineages expire no sooner than
-// the latest of its lineages, whichever Issue or Refresh set it.
+// the latest of its lineages, whichever IssueWithKey or RenewWithKey set it.
 func TestSessions_CallerLineagesExpiry(t *testing.T) {
 	c := shared.client(t)
 	short := NewSessions(c, auth.MemoryConfig{RefreshTTL: time.Hour})
@@ -443,23 +485,23 @@ func TestSessions_CallerLineagesExpiry(t *testing.T) {
 		// of the one that expires last.
 		latest func(t *testing.T, ctx context.Context, caller string) string
 	}{
-		{name: "success - Refresh extends them", latest: func(t *testing.T, ctx context.Context, caller string) string {
-			tok, err := short.Issue(ctx, caller)
+		{name: "success - RenewWithKey extends them", latest: func(t *testing.T, ctx context.Context, caller string) string {
+			tok, err := short.IssueWithKey(ctx, caller, "key:ada")
 			if err != nil {
 				t.Fatal(err)
 			}
-			_, rotated, err := long.Refresh(ctx, tok.Refresh)
+			_, _, rotated, err := long.RenewWithKey(ctx, tok.Refresh)
 			if err != nil {
 				t.Fatal(err)
 			}
 			return rotated.Refresh
 		}},
-		{name: "success - a shorter Issue keeps them", latest: func(t *testing.T, ctx context.Context, caller string) string {
-			tok, err := long.Issue(ctx, caller)
+		{name: "success - a shorter IssueWithKey keeps them", latest: func(t *testing.T, ctx context.Context, caller string) string {
+			tok, err := long.IssueWithKey(ctx, caller, "key:ada")
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, err := short.Issue(ctx, caller); err != nil {
+			if _, err := short.IssueWithKey(ctx, caller, "key:ada"); err != nil {
 				t.Fatal(err)
 			}
 			return tok.Refresh
@@ -544,7 +586,7 @@ func TestStopped_IsUnavailable(t *testing.T) {
 	sessions := NewSessions(c, auth.MemoryConfig{})
 	challenges := NewChallenges(c, auth.ChallengeConfig{})
 	counters := NewCounters(c, nil)
-	tok, err := sessions.Issue(ctx, "user:ada")
+	tok, err := sessions.IssueWithKey(ctx, "user:ada", "key:ada")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -560,9 +602,12 @@ func TestStopped_IsUnavailable(t *testing.T) {
 		name string
 		call func(ctx context.Context) error
 	}{
-		{name: "error - Sessions.Issue", call: func(ctx context.Context) error { _, err := sessions.Issue(ctx, "user:ada"); return err }},
+		{name: "error - Sessions.IssueWithKey", call: func(ctx context.Context) error {
+			_, err := sessions.IssueWithKey(ctx, "user:ada", "key:ada")
+			return err
+		}},
 		{name: "error - Sessions.Resolve", call: func(ctx context.Context) error { _, err := sessions.Resolve(ctx, tok.Access); return err }},
-		{name: "error - Sessions.Refresh", call: func(ctx context.Context) error { _, _, err := sessions.Refresh(ctx, tok.Refresh); return err }},
+		{name: "error - Sessions.RenewWithKey", call: func(ctx context.Context) error { _, _, _, err := sessions.RenewWithKey(ctx, tok.Refresh); return err }},
 		{name: "error - Sessions.Revoke", call: func(ctx context.Context) error { return sessions.Revoke(ctx, tok.Refresh) }},
 		{name: "error - Sessions.RevokeCaller", call: func(ctx context.Context) error { return sessions.RevokeCaller(ctx, "user:ada") }},
 		{name: "error - Challenges.Issue", call: func(ctx context.Context) error { _, _, err := challenges.Issue(ctx); return err }},

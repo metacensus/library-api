@@ -42,12 +42,13 @@ func (h *Handlers) CreateLoginChallenge(ctx context.Context, _ *v1.LoginChalleng
 // or the store cannot say: that key joins an account once its request is
 // approved, so it answers unauthenticated. The session records the key: the
 // recovered key the account holds live, read after the store answers; a login
-// whose key is no longer live then answers unauthenticated, and one whose keys
-// cannot be read answers as the read failed. Once the session is issued, the
-// store is asked again; unless it names the same owner, the session is ended
-// and the login answers unavailable where the store cannot say, and
-// unauthenticated otherwise, so a login racing a revocation of its key keeps
-// no session. Every attempt counts against the caller's address.
+// whose key is no longer live, or whose account is gone, then answers
+// unauthenticated, and one whose keys cannot be read answers as the read
+// failed. Once the session is issued, the store is asked again; unless it
+// names the same owner, the session is ended and the login answers
+// unavailable where the store cannot say, and unauthenticated otherwise, so a
+// login racing a revocation of its key keeps no session. Every attempt counts
+// against the caller's address.
 func (h *Handlers) Login(ctx context.Context, req *v1.LoginRequest) (*v1.Session, error) {
 	if err := takeIP(ctx, h.loginIP); err != nil {
 		return nil, err
@@ -248,9 +249,6 @@ func (h *Handlers) Refresh(ctx context.Context, req *v1.RefreshRequest) (*v1.Ses
 	}
 	if err != nil {
 		slog.WarnContext(ctx, "a session renewed without reading its account", "user", caller, "err", err)
-		return h.session(ctx, t), nil
-	}
-	if keyID == "" {
 		return h.session(ctx, t), nil
 	}
 	live, _, kerr := h.keysOf(ctx, user)
