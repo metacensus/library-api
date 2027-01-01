@@ -19,7 +19,8 @@ import (
 // whether its session was taken, and expiring then; each key a request names
 // is a key under its thumbprint, holding the latest expiry of the requests
 // naming it, and expiring then. A store that cannot answer is Unavailable,
-// wrapping auth.ErrUnavailable.
+// wrapping auth.ErrUnavailable; a caller's own context ending is that
+// context's error, as is.
 type KeyRequests struct {
 	c      *Client
 	policy signing.Policy
@@ -99,7 +100,7 @@ func (k *KeyRequests) CreateKeyRequest(ctx context.Context, create store.KeyRequ
 	if refused(err) {
 		return store.AlreadyExists
 	}
-	return k.failed(op, err)
+	return k.failed(ctx, op, err)
 }
 
 func (k *KeyRequests) GetKeyRequest(ctx context.Context, id string) (*v1.KeyRequest, error) {
@@ -118,7 +119,7 @@ func (k *KeyRequests) SpendKeyRequest(ctx context.Context, spend store.KeyReques
 	case refused(err):
 		return store.NotFound
 	case err != nil:
-		return k.failed(op, err)
+		return k.failed(ctx, op, err)
 	case spent < 0:
 		return store.Unauthenticated
 	case spent == 0:
@@ -140,7 +141,7 @@ func (k *KeyRequests) KeyRequestHoldsKey(ctx context.Context, keyIDs []string) (
 	defer cancel()
 	held, err := k.c.vk.Do(call, k.c.vk.B().Mget().Key(keys...).Build()).ToArray()
 	if err != nil {
-		return false, k.failed("KeyRequestHoldsKey", err)
+		return false, k.failed(ctx, "KeyRequestHoldsKey", err)
 	}
 	now := k.now().UnixMilli()
 	for _, h := range held {
@@ -158,7 +159,7 @@ func (k *KeyRequests) live(ctx context.Context, op, id string) (*v1.KeyRequest, 
 	defer cancel()
 	rec, err := k.c.vk.Do(call, k.c.vk.B().Hmget().Key(k.c.key("keyrequest", id)).Field("record", "expires").Build()).ToArray()
 	if err != nil {
-		return nil, k.failed(op, err)
+		return nil, k.failed(ctx, op, err)
 	}
 	doc, derr := rec[0].ToString()
 	expires, eerr := rec[1].AsInt64()
@@ -193,11 +194,15 @@ func (k *KeyRequests) possesses(req *v1.KeyRequest) (string, error) {
 	return keyID, nil
 }
 
-// failed is a call's error: every failure of the store to answer is
+// failed is err from the call op made under ctx: ctx's own error once the
+// caller's context has ended, and otherwise the store's failure to answer,
 // Unavailable.
-func (k *KeyRequests) failed(op string, err error) error {
-	if err == nil {
+func (k *KeyRequests) failed(ctx context.Context, op string, err error) error {
+	switch {
+	case err == nil:
 		return nil
+	case ctx.Err() != nil:
+		return ctx.Err()
 	}
 	return store.Errf(store.Unavailable, op, unavailable(err))
 }
