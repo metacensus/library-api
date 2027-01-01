@@ -33,10 +33,10 @@ on:
 permissions:
   contents: read
 
-# One release at a time: two runs could otherwise mint the same next version.
-concurrency:
-  group: release
-  cancel-in-progress: false
+# Concurrency is per tag, on the jobs that publish, so every tag publishes: a
+# group shared by all releases drops a pending run when a third queues. Two
+# runs that resolve the same tag queue behind each other, and the second fails
+# at the tag push, which refuses a tag that exists.
 
 jobs:
   prepare:
@@ -101,6 +101,9 @@ jobs:
   tag:
     name: Create the tag
     needs: [prepare, verify, gate]
+    concurrency:
+      group: release-tag-${{ needs.prepare.outputs.tag }}
+      cancel-in-progress: false
     # Never without green CI at the commit: main's run, else the gate's.
     if: ${{ !cancelled() && !inputs.dry_run && needs.verify.result == 'success' && (needs.gate.result == 'success' || needs.gate.result == 'skipped') }}
     runs-on: ubuntu-latest
@@ -134,6 +137,9 @@ jobs:
     name: Publish the npm package
     needs: [prepare, tag]
     if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.tag.result == 'success' }}
+    concurrency:
+      group: release-npm-${{ needs.prepare.outputs.tag }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -186,11 +192,18 @@ jobs:
           if [ -z "${NODE_AUTH_TOKEN}" ]; then
             echo "No NPM_TOKEN secret set — relying on OIDC trusted publishing."
           fi
-          # No --tag: publish defaults to `latest`, safe because prepare
-          # validated the version as plain semver.
+          # Releases of different tags publish concurrently, so a version
+          # below the registry's `latest` is published under `older` and never
+          # moves `latest` back. prepare validated the version as plain semver.
           tarball="$RUNNER_TEMP/metacensus-library-api-${TAG#v}.tgz"
           test -f "$tarball" || { echo "no tarball at $tarball"; exit 1; }
-          npm publish "$tarball" --provenance --access public
+          name=$(node -p "require('./package.json').name")
+          latest=$(npm view "$name" dist-tags.latest 2>/dev/null || true)
+          dist=latest
+          if [ -n "$latest" ] && [ "$(printf '%s\n%s\n' "${TAG#v}" "$latest" | sort -V | tail -1)" != "${TAG#v}" ]; then
+            dist=older
+          fi
+          npm publish "$tarball" --provenance --access public --tag "$dist"
 
   verify-go-module:
     name: Verify the Go module is published
@@ -232,6 +245,9 @@ jobs:
     name: Create the GitHub release
     needs: [prepare, publish-npm, verify-go-module]
     if: ${{ !cancelled() && needs.prepare.result == 'success' && needs.publish-npm.result == 'success' && needs.verify-go-module.result == 'success' }}
+    concurrency:
+      group: release-github-${{ needs.prepare.outputs.tag }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     permissions:
       contents: write
