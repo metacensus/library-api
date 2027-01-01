@@ -321,15 +321,22 @@ func TestCounters_Conformance(t *testing.T) {
 
 // TestSessions_RenewWithoutAKey: a refresh token that records no key, as one
 // written before sessions recorded keys, ends its lineage when it is renewed,
-// and is refused.
+// and is refused; the lineage leaves its caller's, and the caller's other
+// lineages stand.
 func TestSessions_RenewWithoutAKey(t *testing.T) {
 	c := shared.client(t)
 	ctx := t.Context()
 	s := NewSessions(c, auth.MemoryConfig{})
-	tok, err := s.IssueWithKey(ctx, "user:"+rand.Text(), "key:ada")
+	caller := "user:" + rand.Text()
+	tok, err := s.IssueWithKey(ctx, caller, "key:ada")
 	if err != nil {
 		t.Fatal(err)
 	}
+	other, err := s.IssueWithKey(ctx, caller, "key:ada")
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := strings.TrimPrefix(lineageKey(t, ctx, c, s.refreshKey(tok.Refresh)), c.key("session:lineage", ""))
 	if err := c.vk.Do(ctx, c.vk.B().Hdel().Key(s.refreshKey(tok.Refresh)).Field("key").Build()).Error(); err != nil {
 		t.Fatal(err)
 	}
@@ -338,6 +345,19 @@ func TestSessions_RenewWithoutAKey(t *testing.T) {
 	}
 	if _, err := s.Resolve(ctx, tok.Access); err == nil {
 		t.Error("the lineage's access token still resolves, want it ended")
+	}
+	member, err := c.vk.Do(ctx, c.vk.B().Sismember().Key(c.key("session:caller", caller)).Member(id).Build()).AsBool()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if member {
+		t.Error("the ended lineage is still among the caller's")
+	}
+	if got, err := s.Resolve(ctx, other.Access); err != nil || got != caller {
+		t.Errorf("the caller's other lineage: Resolve = %q, %v; want %q", got, err, caller)
+	}
+	if _, _, _, err := s.RenewWithKey(ctx, other.Refresh); err != nil {
+		t.Errorf("the caller's other lineage does not renew: %v", err)
 	}
 }
 

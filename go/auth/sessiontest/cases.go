@@ -88,7 +88,7 @@ var renewWithKeyCases = []sessionsCase{
 		run: func(sc *scene) {
 			ada := sc.caller()
 			first := sc.issue(ada)
-			second := sc.refresh(first.Refresh, ada)
+			second := sc.renewOwn(first.Refresh, ada)
 			if second.Access == first.Access || second.Refresh == first.Refresh {
 				sc.fail("RenewWithKey handed back a token it was minted from")
 			}
@@ -101,8 +101,8 @@ var renewWithKeyCases = []sessionsCase{
 		run: func(sc *scene) {
 			ada := sc.caller()
 			tok := sc.issue(ada)
-			sc.refresh(tok.Refresh, ada)
-			sc.refreshRefused(tok.Refresh)
+			sc.renewOwn(tok.Refresh, ada)
+			sc.renewRefused(tok.Refresh)
 		},
 	},
 	{
@@ -112,7 +112,7 @@ var renewWithKeyCases = []sessionsCase{
 			ada := sc.caller()
 			tok := sc.issue(ada)
 			sc.at(sc.refreshExpiry(tok).Add(-time.Second))
-			sc.refresh(tok.Refresh, ada)
+			sc.renewOwn(tok.Refresh, ada)
 		},
 	},
 	{
@@ -120,9 +120,9 @@ var renewWithKeyCases = []sessionsCase{
 		promise: "A refresh token is accepted until its RefreshExpiry",
 		run: func(sc *scene) {
 			ada := sc.caller()
-			tok := sc.refresh(sc.issue(ada).Refresh, ada)
+			tok := sc.renewOwn(sc.issue(ada).Refresh, ada)
 			sc.at(sc.refreshExpiry(tok).Add(-time.Second))
-			sc.refresh(tok.Refresh, ada)
+			sc.renewOwn(tok.Refresh, ada)
 		},
 	},
 	{
@@ -131,7 +131,7 @@ var renewWithKeyCases = []sessionsCase{
 		run: func(sc *scene) {
 			tok := sc.issue(sc.caller())
 			sc.at(sc.refreshExpiry(tok))
-			sc.refreshRefused(tok.Refresh)
+			sc.renewRefused(tok.Refresh)
 		},
 	},
 	{
@@ -139,15 +139,15 @@ var renewWithKeyCases = []sessionsCase{
 		promise: "and refused from that instant on",
 		run: func(sc *scene) {
 			ada := sc.caller()
-			tok := sc.refresh(sc.issue(ada).Refresh, ada)
+			tok := sc.renewOwn(sc.issue(ada).Refresh, ada)
 			sc.at(sc.refreshExpiry(tok))
-			sc.refreshRefused(tok.Refresh)
+			sc.renewRefused(tok.Refresh)
 		},
 	},
 	{
 		name:    "unknown",
 		promise: "and refused when it is unknown",
-		run:     func(sc *scene) { sc.refreshRefused(rand.Text()) },
+		run:     func(sc *scene) { sc.renewRefused(rand.Text()) },
 	},
 	{
 		name:    "the same key on every pair",
@@ -181,11 +181,11 @@ var revokeCases = []sessionsCase{
 		run: func(sc *scene) {
 			ada := sc.caller()
 			first := sc.issue(ada)
-			second := sc.refresh(first.Refresh, ada)
+			second := sc.renewOwn(first.Refresh, ada)
 			sc.revoke(second.Refresh)
 			sc.resolveRefused(first.Access)
 			sc.resolveRefused(second.Access)
-			sc.refreshRefused(second.Refresh)
+			sc.renewRefused(second.Refresh)
 		},
 	},
 	{
@@ -197,8 +197,8 @@ var revokeCases = []sessionsCase{
 			sc.revoke(revoked.Refresh)
 			sc.resolves(adas.Access, ada)
 			sc.resolves(bobs.Access, bob)
-			sc.refresh(adas.Refresh, ada)
-			sc.refresh(bobs.Refresh, bob)
+			sc.renewOwn(adas.Refresh, ada)
+			sc.renewOwn(bobs.Refresh, bob)
 		},
 	},
 	{
@@ -227,14 +227,14 @@ var revokeCallerCases = []sessionsCase{
 		run: func(sc *scene) {
 			ada := sc.caller()
 			first := sc.issue(ada)
-			rotated := sc.refresh(first.Refresh, ada)
+			rotated := sc.renewOwn(first.Refresh, ada)
 			other := sc.issue(ada)
 			sc.revokeCaller(ada)
 			sc.resolveRefused(first.Access)
 			sc.resolveRefused(rotated.Access)
 			sc.resolveRefused(other.Access)
-			sc.refreshRefused(rotated.Refresh)
-			sc.refreshRefused(other.Refresh)
+			sc.renewRefused(rotated.Refresh)
+			sc.renewRefused(other.Refresh)
 		},
 	},
 	{
@@ -247,7 +247,7 @@ var revokeCallerCases = []sessionsCase{
 			bobs := sc.issue(bob)
 			sc.revokeCaller(ada)
 			sc.resolves(bobs.Access, bob)
-			sc.refresh(bobs.Refresh, bob)
+			sc.renewOwn(bobs.Refresh, bob)
 		},
 	},
 	{
@@ -260,7 +260,7 @@ var revokeCallerCases = []sessionsCase{
 			sc.revokeCaller(ada)
 			after := sc.issue(ada)
 			sc.resolves(after.Access, ada)
-			sc.refresh(after.Refresh, ada)
+			sc.renewOwn(after.Refresh, ada)
 		},
 	},
 	{
@@ -279,7 +279,7 @@ var revokeCallerCases = []sessionsCase{
 				wg.Wait()
 				if err == nil {
 					sc.resolveRefused(minted.Access)
-					sc.refreshRefused(minted.Refresh)
+					sc.renewRefused(minted.Refresh)
 				}
 			}
 		},
@@ -363,13 +363,13 @@ func (sc *scene) resolveRefused(access string) {
 	}
 }
 
-// refresh renews a lineage issue opened for caller.
-func (sc *scene) refresh(refresh, caller string) auth.Tokens {
+// renewOwn renews a lineage issue opened for caller.
+func (sc *scene) renewOwn(refresh, caller string) auth.Tokens {
 	sc.t.Helper()
 	return sc.renew(refresh, caller, sc.keyOf(caller))
 }
 
-func (sc *scene) refreshRefused(refresh string) {
+func (sc *scene) renewRefused(refresh string) {
 	sc.t.Helper()
 	if got, _, _, err := sc.s.RenewWithKey(sc.t.Context(), refresh); err == nil {
 		sc.fail("RenewWithKey = %q; want it refused", got)
