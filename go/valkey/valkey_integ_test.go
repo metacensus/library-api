@@ -327,6 +327,17 @@ func TestKeyRequests_Conformance(t *testing.T) {
 	})
 }
 
+// TestKeyRequests_CallerCancelled: a call whose caller's context has ended
+// answers that context's error, as is.
+func TestKeyRequests_CallerCancelled(t *testing.T) {
+	k := NewKeyRequests(shared.client(t), signing.ParticipantPolicy(storetest.Origin), nil)
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if _, err := k.GetKeyRequest(ctx, "a-request"); !errors.Is(err, context.Canceled) || store.KindOf(err) != "" {
+		t.Errorf("GetKeyRequest = %v, want context.Canceled and no Kind", err)
+	}
+}
+
 // moving is a clock the test moves.
 type moving struct {
 	mu sync.Mutex
@@ -740,6 +751,11 @@ func TestStopped_IsUnavailable(t *testing.T) {
 		{name: "error - Sessions.RevokeCaller", call: func(ctx context.Context) error { return sessions.RevokeCaller(ctx, "user:ada") }},
 		{name: "error - Challenges.Issue", call: func(ctx context.Context) error { _, _, err := challenges.Issue(ctx); return err }},
 		{name: "error - Challenges.Spend", call: func(ctx context.Context) error { return challenges.Spend(ctx, make([]byte, 32)) }},
+		{name: "error - KeyRequests.CreateKeyRequest", call: func(ctx context.Context) error {
+			now := time.Now()
+			req := storetest.KeyRequest(t, newKey(t), storetest.RPID, now, now.Add(time.Minute))
+			return keyRequests.CreateKeyRequest(ctx, store.KeyRequestCreate{Request: req})
+		}},
 		{name: "error - KeyRequests.GetKeyRequest", call: func(ctx context.Context) error {
 			_, err := keyRequests.GetKeyRequest(ctx, "a-request")
 			return err
