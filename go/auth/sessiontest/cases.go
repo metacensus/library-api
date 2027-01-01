@@ -43,6 +43,45 @@ var issueCases = []sessionsCase{
 			}
 		},
 	},
+	{
+		name:    "records no key",
+		promise: "The lineage records no key.",
+		run: func(sc *scene) {
+			ada := sc.caller()
+			sc.renew(sc.issue(ada).Refresh, ada, "")
+		},
+	},
+}
+
+var issueWithKeyCases = []sessionsCase{
+	{
+		name:    "mints a pair for the caller, recording the key",
+		promise: "IssueWithKey is Issue for a caller who signed in with keyID: the lineage records the key",
+		run: func(sc *scene) {
+			ada, key := sc.caller(), sc.key()
+			tok := sc.issueWithKey(ada, key)
+			sc.resolves(tok.Access, ada)
+			sc.renew(tok.Refresh, ada, key)
+		},
+	},
+	{
+		name:    "empty callerID",
+		promise: "it refuses an empty callerID",
+		run: func(sc *scene) {
+			if _, err := sc.s.IssueWithKey(sc.t.Context(), "", sc.key()); err == nil {
+				sc.fail("IssueWithKey(\"\", key) succeeded")
+			}
+		},
+	},
+	{
+		name:    "empty keyID",
+		promise: "and it refuses an empty keyID",
+		run: func(sc *scene) {
+			if _, err := sc.s.IssueWithKey(sc.t.Context(), sc.caller(), ""); err == nil {
+				sc.fail("IssueWithKey(caller, \"\") succeeded")
+			}
+		},
+	},
 }
 
 var resolveCases = []sessionsCase{
@@ -142,6 +181,50 @@ var refreshCases = []sessionsCase{
 	},
 	// Omitted: whether replaying a consumed token also ends its lineage is unstated.
 	// Omitted: whether Refresh ends the access token minted beside the one it consumes is unstated.
+}
+
+var renewWithKeyCases = []sessionsCase{
+	{
+		name:    "the same key on every pair",
+		promise: "RenewWithKey is Refresh that also returns the key its lineage records, the same on every pair the lineage mints",
+		run: func(sc *scene) {
+			ada, key := sc.caller(), sc.key()
+			first := sc.renew(sc.issueWithKey(ada, key).Refresh, ada, key)
+			second := sc.renew(first.Refresh, ada, key)
+			sc.resolves(second.Access, ada)
+			sc.refresh(second.Refresh, ada)
+		},
+	},
+	{
+		name:    "each lineage its own key",
+		promise: "RenewWithKey is Refresh that also returns the key its lineage records",
+		run: func(sc *scene) {
+			ada, adas, others := sc.caller(), sc.key(), sc.key()
+			first, second := sc.issueWithKey(ada, adas), sc.issueWithKey(ada, others)
+			sc.renew(first.Refresh, ada, adas)
+			sc.renew(second.Refresh, ada, others)
+		},
+	},
+	{
+		name:    "empty for a lineage Issue opened",
+		promise: "and empty for a lineage Issue opened",
+		run: func(sc *scene) {
+			ada := sc.caller()
+			sc.renew(sc.issue(ada).Refresh, ada, "")
+		},
+	},
+	{
+		name:    "consumed token reused",
+		promise: "A refresh token is single-use: once consumed it is refused.",
+		run: func(sc *scene) {
+			ada, key := sc.caller(), sc.key()
+			tok := sc.issueWithKey(ada, key)
+			sc.renew(tok.Refresh, ada, key)
+			if _, _, _, err := sc.s.RenewWithKey(sc.t.Context(), tok.Refresh); err == nil {
+				sc.fail("RenewWithKey of a consumed token succeeded")
+			}
+		},
+	},
 }
 
 var revokeCases = []sessionsCase{
@@ -264,6 +347,8 @@ var revokeCallerCases = []sessionsCase{
 
 func (sc *scene) caller() string { return "sessiontest-" + rand.Text() }
 
+func (sc *scene) key() string { return "sessiontest-key-" + rand.Text() }
+
 func (sc *scene) fail(format string, args ...any) {
 	sc.t.Helper()
 	sc.t.Fatalf(format+"\n  promise: %s", append(args, sc.promise)...)
@@ -293,6 +378,25 @@ func (sc *scene) issue(caller string) auth.Tokens {
 	tok, err := sc.s.Issue(sc.t.Context(), caller)
 	if err != nil {
 		sc.fail("Issue(%q): %v", caller, err)
+	}
+	return tok
+}
+
+func (sc *scene) issueWithKey(caller, key string) auth.Tokens {
+	sc.t.Helper()
+	tok, err := sc.s.IssueWithKey(sc.t.Context(), caller, key)
+	if err != nil {
+		sc.fail("IssueWithKey(%q, %q): %v", caller, key, err)
+	}
+	return tok
+}
+
+// renew renews refresh through RenewWithKey, which must answer caller and key.
+func (sc *scene) renew(refresh, caller, key string) auth.Tokens {
+	sc.t.Helper()
+	got, gotKey, tok, err := sc.s.RenewWithKey(sc.t.Context(), refresh)
+	if err != nil || got != caller || gotKey != key {
+		sc.fail("RenewWithKey = %q, %q, %v; want %q, %q", got, gotKey, err, caller, key)
 	}
 	return tok
 }
