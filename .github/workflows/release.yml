@@ -198,7 +198,15 @@ jobs:
           tarball="$RUNNER_TEMP/metacensus-library-api-${TAG#v}.tgz"
           test -f "$tarball" || { echo "no tarball at $tarball"; exit 1; }
           name=$(node -p "require('./package.json').name")
-          latest=$(npm view "$name" dist-tags.latest 2>/dev/null || true)
+          # Only a 404, a package with no release yet, means no `latest`.
+          if out=$(npm view "$name" dist-tags.latest 2>&1); then
+            latest=$out
+          elif grep -q E404 <<<"$out"; then
+            latest=
+          else
+            echo "$out" >&2
+            exit 1
+          fi
           dist=latest
           if [ -n "$latest" ] && [ "$(printf '%s\n%s\n' "${TAG#v}" "$latest" | sort -V | tail -1)" != "${TAG#v}" ]; then
             dist=older
@@ -358,6 +366,7 @@ jobs:
           RESEED: ${{ matrix.reseed }}
           SLUG: ${{ steps.app.outputs.app-slug }}
         run: |
+          at_most() { [ "$(printf '%s\n%s\n' "$1" "$2" | sort -V | head -1)" = "$1" ]; }
           branch="deps/library-api-$TAG"
           id="$(gh api "/users/${SLUG}[bot]" --jq .id)"
           git config user.name "${SLUG}[bot]"
@@ -397,15 +406,22 @@ jobs:
             gh pr edit "$pr" --body "$body"
           fi
 
+          # Runs for different tags can reach here together: only bumps older
+          # than this one close, and a newer open bump closes this one instead.
+          superseded=false
           for old in $(gh pr list --state open --json headRefName \
               -q '.[].headRefName | select(startswith("deps/library-api-v"))'); do
-            if [ "$old" != "$branch" ]; then
+            [ "$old" != "$branch" ] || continue
+            if at_most "${old#deps/library-api-}" "$TAG"; then
               gh pr close "$old" --delete-branch --comment "Superseded by #$pr."
+            else
+              superseded=true
+              gh pr close "$pr" --delete-branch --comment "Superseded by the open bump on $old."
             fi
           done
 
           # A draft cannot self-merge: a person merges it once it is ready.
-          if [ -z "$draft" ]; then
+          if [ -z "$draft" ] && [ "$superseded" = false ]; then
             # Behind a merge queue the queue's own method applies.
             gh pr merge "$pr" --auto --squash
           fi
