@@ -193,16 +193,10 @@ var errStoreDown = fmt.Errorf("%w: connection refused", auth.ErrUnavailable)
 // downSessions and downChallenges are stores that cannot answer.
 type downSessions struct{}
 
-func (downSessions) Issue(context.Context, string) (auth.Tokens, error) {
-	return auth.Tokens{}, errStoreDown
-}
 func (downSessions) IssueWithKey(context.Context, string, string) (auth.Tokens, error) {
 	return auth.Tokens{}, errStoreDown
 }
 func (downSessions) Resolve(context.Context, string) (string, error) { return "", errStoreDown }
-func (downSessions) Refresh(context.Context, string) (string, auth.Tokens, error) {
-	return "", auth.Tokens{}, errStoreDown
-}
 func (downSessions) RenewWithKey(context.Context, string) (string, string, auth.Tokens, error) {
 	return "", "", auth.Tokens{}, errStoreDown
 }
@@ -323,7 +317,7 @@ func TestRefresh_AccountGone(t *testing.T) {
 			decode(t, signup, &session)
 			c.token = session.GetToken()
 			adaID := c.self()
-			other, err := sessions.Issue(t.Context(), adaID)
+			other, err := sessions.IssueWithKey(t.Context(), adaID, c.keyID())
 			if err != nil {
 				t.Fatalf("open Ada's other session: %v", err)
 			}
@@ -348,7 +342,7 @@ func TestRefresh_AccountGone(t *testing.T) {
 			if _, err := sessions.Resolve(t.Context(), sessions.minted.Access); err == nil {
 				t.Error("the refused renewal's access token still resolves")
 			}
-			if _, _, err := sessions.MemorySessions.Refresh(t.Context(), sessions.minted.Refresh); err == nil {
+			if _, _, _, err := sessions.MemorySessions.RenewWithKey(t.Context(), sessions.minted.Refresh); err == nil {
 				t.Error("the refused renewal's refresh token still renews")
 			}
 			_, err = sessions.Resolve(t.Context(), other.Access)
@@ -386,16 +380,15 @@ func (r revokedKeyStore) ListKeys(ctx context.Context, userID string) ([]*v1.Key
 
 // TestRefresh_KeyGone: a renewal reads the key its session records, the one
 // Ada signed up or logged in with. One her account no longer holds live ends
-// that session alone and answers account_gone; one it holds renews, as does a
-// session that records no key, and one whose keys the store is unavailable
-// for. Keys that do not decode end the session and answer internal.
+// that session alone and answers account_gone, leaving her session with
+// another key; one it holds renews, as does one whose keys the store is
+// unavailable for. Keys that do not decode end the session and answer
+// internal.
 func TestRefresh_KeyGone(t *testing.T) {
 	tests := []struct {
 		name string
 		// login renews the session Ada's login opened, not her sign-up's.
 		login bool
-		// keyless renews a session that records no key.
-		keyless bool
 		// renewAgainst is the store the renewal reads, given the one Ada signed
 		// up in and her key.
 		renewAgainst func(st store.Store, keyID string) store.Store
@@ -404,9 +397,6 @@ func TestRefresh_KeyGone(t *testing.T) {
 		want   string
 	}{
 		{name: "success - the key is live", renewAgainst: func(st store.Store, _ string) store.Store { return st }},
-		{name: "success - the session records no key", keyless: true, renewAgainst: func(st store.Store, keyID string) store.Store {
-			return revokedKeyStore{Store: st, keyID: keyID}
-		}},
 		{name: "success - the store cannot read the keys", renewAgainst: func(st store.Store, _ string) store.Store {
 			return revokedKeyStore{Store: st, err: store.Unavailable}
 		}},
@@ -441,12 +431,9 @@ func TestRefresh_KeyGone(t *testing.T) {
 				wantStatus(t, opened, http.StatusOK, "")
 			}
 			cookie := refreshCookie(opened)
-			keyless, err := sessions.Issue(t.Context(), adaID)
+			another, err := sessions.IssueWithKey(t.Context(), adaID, "key:another")
 			if err != nil {
-				t.Fatalf("open Ada's keyless session: %v", err)
-			}
-			if tt.keyless {
-				cookie = &http.Cookie{Name: cookie.Name, Value: keyless.Refresh}
+				t.Fatalf("open Ada's session with another key: %v", err)
 			}
 
 			mux := mount(newInMemory(Config{Store: tt.renewAgainst(st, c.keyID()), Now: clock, Sessions: sessions}))
@@ -467,8 +454,8 @@ func TestRefresh_KeyGone(t *testing.T) {
 			if _, err := sessions.Resolve(t.Context(), sessions.minted.Access); err == nil {
 				t.Error("the refused renewal's access token still resolves")
 			}
-			if _, err := sessions.Resolve(t.Context(), keyless.Access); err != nil {
-				t.Errorf("Ada's keyless session ended: %v", err)
+			if _, err := sessions.Resolve(t.Context(), another.Access); err != nil {
+				t.Errorf("Ada's session with another key ended: %v", err)
 			}
 		})
 	}
@@ -476,9 +463,9 @@ func TestRefresh_KeyGone(t *testing.T) {
 
 // TestLogin_KeyGone: a login reads the account's keys once the store has
 // authenticated it, to record the key the session opens with. A key revoked
-// between the two answers unauthenticated, keys the store is unavailable for
-// answer 503, and keys that do not decode answer internal; none issues a
-// session.
+// between the two answers unauthenticated, as does an account gone between
+// them; keys the store is unavailable for answer 503, and keys that do not
+// decode answer internal; none issues a session.
 func TestLogin_KeyGone(t *testing.T) {
 	tests := []struct {
 		name string
@@ -491,6 +478,9 @@ func TestLogin_KeyGone(t *testing.T) {
 		{name: "success - the key is live", loginAgainst: func(st store.Store, _ string) store.Store { return st }, status: http.StatusOK},
 		{name: "error - the key is revoked after it authenticates", status: http.StatusUnauthorized, want: "unauthenticated", loginAgainst: func(st store.Store, keyID string) store.Store {
 			return revokedKeyStore{Store: st, keyID: keyID}
+		}},
+		{name: "error - the account is gone after it authenticates", status: http.StatusUnauthorized, want: "unauthenticated", loginAgainst: func(st store.Store, _ string) store.Store {
+			return unreadableUsers{Store: st, err: store.NotFound}
 		}},
 		{name: "error - the keys read is unavailable", status: http.StatusServiceUnavailable, want: "unavailable", loginAgainst: func(st store.Store, _ string) store.Store {
 			return revokedKeyStore{Store: st, err: store.Unavailable}

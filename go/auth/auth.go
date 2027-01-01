@@ -8,10 +8,10 @@
 // Two tokens, the browser-auth standard. An access token is short-lived and
 // opaque, sent as `Authorization: Bearer <token>`; Resolve turns it back into a
 // caller on every authenticated request, and it expires on its own. A refresh
-// token is long-lived, single-use and rotated: Refresh consumes one and mints a
-// fresh pair, Revoke ends the whole lineage at logout. Both are opaque and
-// server-stored — the point of storing them is that logout can drop them now,
-// which a self-describing token could not promise before its own expiry.
+// token is long-lived, single-use and rotated: RenewWithKey consumes one and
+// mints a fresh pair, Revoke ends the whole lineage at logout. Both are opaque
+// and server-stored — the point of storing them is that logout can drop them
+// now, which a self-describing token could not promise before its own expiry.
 //
 // The CookieAdapter (see cookie.go) is what keeps the refresh token out of a
 // browser's JavaScript: it moves the token between the JSON contract and an
@@ -57,34 +57,28 @@ var ErrUnavailable = errors.New("auth: store unavailable")
 // against these promises. A refused token is a non-nil error, and one wrapping
 // ErrUnavailable is no refusal.
 //
-// Issue opens a new session lineage for a freshly authenticated caller (login,
-// sign-up) and mints its first pair; it refuses an empty callerID. The lineage
-// records no key.
-//
-// IssueWithKey is Issue for a caller who signed in with keyID: the lineage
-// records the key, and it refuses an empty keyID.
+// IssueWithKey opens a new session lineage for a freshly authenticated caller
+// (login, sign-up) who signed in with keyID, and mints its first pair; the
+// lineage records the key. It refuses an empty callerID, and an empty keyID.
 //
 // Resolve returns the caller a live access token belongs to. An access token
 // resolves until its AccessExpiry and is refused from that instant on; an
 // unknown access token is refused.
 //
-// Refresh consumes a refresh token and mints a new pair for the same caller on
-// the same lineage. A refresh token is single-use: once consumed it is refused.
-// A refresh token is accepted until its RefreshExpiry and refused from that
-// instant on, and refused when it is unknown.
-//
-// RenewWithKey is Refresh that also returns the key its lineage records, the
-// same on every pair the lineage mints, and empty for a lineage Issue opened.
+// RenewWithKey consumes a refresh token and mints a new pair for the same
+// caller on the same lineage, and returns the caller and the key the lineage
+// records, the same on every pair the lineage mints. A refresh token is
+// single-use: once consumed it is refused. A refresh token is accepted until
+// its RefreshExpiry and refused from that instant on, and refused when it is
+// unknown.
 //
 // Revoke ends the lineage a refresh token belongs to (logout): every access and
 // refresh token minted on it is refused from then on, and every other lineage,
 // the same caller's included, is untouched. Revoking a token it does not hold
 // is not an error, so a double logout is idempotent.
 type Sessions interface {
-	Issue(ctx context.Context, callerID string) (Tokens, error)
 	IssueWithKey(ctx context.Context, callerID, keyID string) (Tokens, error)
 	Resolve(ctx context.Context, access string) (callerID string, err error)
-	Refresh(ctx context.Context, refresh string) (callerID string, t Tokens, err error)
 	RenewWithKey(ctx context.Context, refresh string) (callerID, keyID string, t Tokens, err error)
 	Revoke(ctx context.Context, refresh string) error
 }
@@ -95,9 +89,9 @@ type Sessions interface {
 //
 // RevokeCaller ends every lineage of callerID: every access and refresh token
 // minted for it is refused from then on, and every other caller's lineages are
-// untouched. A Refresh concurrent with it mints nothing that outlives it. A
-// lineage Issue opens after it is untouched too. Revoking a caller with no
-// session is not an error.
+// untouched. A RenewWithKey concurrent with it mints nothing that outlives it.
+// A lineage IssueWithKey opens after it is untouched too. Revoking a caller
+// with no session is not an error.
 type AccountSessions interface {
 	Sessions
 	RevokeCaller(ctx context.Context, callerID string) error

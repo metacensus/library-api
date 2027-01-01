@@ -13,7 +13,7 @@ func TestMemoryConfigAccessTTL(t *testing.T) {
 		AccessTTL: time.Minute,
 	})
 
-	tok, err := s.Issue(ctx, "ada")
+	tok, err := s.IssueWithKey(ctx, "ada", "key:ada")
 	if err != nil {
 		t.Fatalf("issue: %v", err)
 	}

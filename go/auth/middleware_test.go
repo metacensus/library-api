@@ -31,7 +31,7 @@ func (cancelledSessions) Resolve(ctx context.Context, _ string) (string, error) 
 
 func TestMiddleware(t *testing.T) {
 	sessions := auth.NewMemorySessions()
-	tokens, err := sessions.Issue(t.Context(), "user:ada")
+	tokens, err := sessions.IssueWithKey(t.Context(), "user:ada", "key:ada")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -73,7 +73,7 @@ func TestMiddleware(t *testing.T) {
 
 func TestOptionalMiddleware(t *testing.T) {
 	sessions := auth.NewMemorySessions()
-	tokens, err := sessions.Issue(t.Context(), "user:ada")
+	tokens, err := sessions.IssueWithKey(t.Context(), "user:ada", "key:ada")
 	if err != nil {
 		t.Fatal(err)
 	}

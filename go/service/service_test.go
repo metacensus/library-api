@@ -706,7 +706,7 @@ func assertEnded(t *testing.T, s auth.Sessions, pair auth.Tokens) {
 	if _, err := s.Resolve(t.Context(), pair.Access); err == nil {
 		t.Error("the issued access token resolves, want it refused")
 	}
-	if _, _, err := s.Refresh(t.Context(), pair.Refresh); err == nil {
+	if _, _, _, err := s.RenewWithKey(t.Context(), pair.Refresh); err == nil {
 		t.Error("the issued refresh token refreshes, want it refused")
 	}
 }

@@ -81,20 +81,12 @@ func NewMemorySessionsWith(cfg MemoryConfig) *MemorySessions {
 	}
 }
 
-func (m *MemorySessions) Issue(_ context.Context, callerID string) (Tokens, error) {
-	return m.issue(callerID, "")
-}
-
 func (m *MemorySessions) IssueWithKey(_ context.Context, callerID, keyID string) (Tokens, error) {
-	if keyID == "" {
-		return Tokens{}, errors.New("auth: cannot issue tokens for an empty keyID")
-	}
-	return m.issue(callerID, keyID)
-}
-
-func (m *MemorySessions) issue(callerID, keyID string) (Tokens, error) {
 	if callerID == "" {
 		return Tokens{}, errors.New("auth: cannot issue tokens for an empty callerID")
+	}
+	if keyID == "" {
+		return Tokens{}, errors.New("auth: cannot issue tokens for an empty keyID")
 	}
 	session, err := randomToken()
 	if err != nil {
@@ -117,11 +109,6 @@ func (m *MemorySessions) Resolve(_ context.Context, access string) (string, erro
 		return "", errors.New("auth: access token expired")
 	}
 	return rec.caller, nil
-}
-
-func (m *MemorySessions) Refresh(ctx context.Context, refresh string) (string, Tokens, error) {
-	caller, _, t, err := m.RenewWithKey(ctx, refresh)
-	return caller, t, err
 }
 
 func (m *MemorySessions) RenewWithKey(_ context.Context, refresh string) (string, string, Tokens, error) {
